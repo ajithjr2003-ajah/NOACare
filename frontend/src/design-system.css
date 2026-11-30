@@ -1,0 +1,1254 @@
+/* =========================================================
+   NOACare Unified Design System
+   One source of truth for typography, colour, spacing,
+   surfaces, controls and responsive behaviour.
+   This stylesheet is imported LAST by App.jsx.
+   ========================================================= */
+
+:root {
+  --nc-page: #EAF5FF;
+  --nc-page-deep: #DCEEFF;
+  --nc-surface: #FFFFFF;
+  --nc-surface-soft: #F8FCFF;
+  --nc-primary: #087CF0;
+  --nc-primary-hover: #066BD0;
+  --nc-navy: #0A3285;
+  --nc-text: #17345F;
+  --nc-muted: #637D9D;
+  --nc-border: #D7E8FA;
+  --nc-border-strong: #BED5EF;
+  --nc-success: #26966B;
+  --nc-warning: #B7791F;
+  --nc-danger: #C44752;
+
+  --nc-card-new: #EAF4FF;
+  --nc-card-list: #E5FBF3;
+  --nc-card-assessment: #F0EBFF;
+  --nc-card-safety: #FFECEF;
+
+  --nc-font: 'Poppins', Arial, sans-serif;
+  --nc-radius-sm: 8px;
+  --nc-radius: 13px;
+  --nc-radius-lg: 17px;
+  --nc-shadow: 0 5px 18px rgba(10, 50, 133, 0.055);
+  --nc-shadow-hover: 0 9px 26px rgba(10, 50, 133, 0.10);
+  --nc-content-width: 1680px;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--nc-page);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--nc-text);
+  background: linear-gradient(135deg, #FFFFFF 0%, var(--nc-page) 54%, var(--nc-page-deep) 100%);
+  font-family: var(--nc-font);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  color: var(--nc-text);
+  background: transparent;
+  text-align: left;
+  font-family: var(--nc-font);
+}
+
+#root, #root button, #root input, #root select, #root textarea {
+  font-family: var(--nc-font);
+}
+
+#root h1, #root h2, #root h3, #root h4, #root h5 {
+  color: var(--nc-navy);
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+#root h1 { font-size: clamp(24px, 2vw, 31px); font-weight: 700; }
+#root h2 { font-size: clamp(17px, 1.35vw, 20px); font-weight: 700; }
+#root h3 { font-size: 15px; font-weight: 600; }
+#root h4 { font-size: 13px; font-weight: 600; }
+#root p { line-height: 1.6; }
+#root label { color: var(--nc-text); font-size: 12px; font-weight: 500; }
+
+/* =========================================================
+   Shared assessment frame and real logo header
+   ========================================================= */
+
+.nc-assessment-frame {
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(135deg, #FFFFFF 0%, var(--nc-page) 54%, var(--nc-page-deep) 100%);
+}
+
+.nc-brand-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  height: 72px;
+  padding: 8px clamp(18px, 3vw, 42px);
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid var(--nc-border);
+  box-shadow: 0 3px 14px rgba(10, 50, 133, 0.045);
+  backdrop-filter: blur(12px);
+}
+
+.nc-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 auto;
+  width: 152px;
+  height: 56px;
+  text-decoration: none;
+}
+
+.nc-brand img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.nc-brand-divider {
+  width: 1px;
+  height: 34px;
+  background: var(--nc-border);
+}
+
+.nc-brand-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.nc-brand-caption strong {
+  color: var(--nc-navy);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nc-brand-caption span,
+.nc-header-context {
+  color: var(--nc-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.nc-header-context {
+  margin-left: auto;
+  letter-spacing: 1.1px;
+  font-weight: 700;
+}
+
+.nc-assessment-content {
+  width: 100%;
+  max-width: var(--nc-content-width);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 22px clamp(16px, 2.4vw, 38px) 32px;
+}
+
+/* Override old page-level viewport sizing so the shared header
+   participates in the document flow instead of being covered. */
+.patient-workspace,
+.clinical-workspace,
+.lv-page,
+.md-page,
+.review-page {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 auto !important;
+  padding: 0 0 28px !important;
+  color: var(--nc-text) !important;
+  background: transparent !important;
+  font-family: var(--nc-font) !important;
+  overflow: visible !important;
+}
+
+.md-container {
+  width: 100% !important;
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+}
+
+/* Remove any historic pseudo-logo/fixed logo overlays. */
+.patient-workspace::before,
+.clinical-workspace::before,
+.lv-page::before,
+.md-page::before,
+.review-page::before,
+.patient-workspace::after,
+.clinical-workspace::after,
+.lv-page::after,
+.md-page::after,
+.review-page::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* =========================================================
+   Shared page headings
+   ========================================================= */
+
+.patient-heading,
+.ci-page-header,
+.lv-header,
+.md-header,
+.review-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  margin: 0 0 20px !important;
+}
+
+.patient-eyebrow,
+.ci-eyebrow,
+.lv-eyebrow,
+.md-eyebrow,
+.review-eyebrow {
+  display: block;
+  margin: 0 0 6px !important;
+  color: var(--nc-primary) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1.35px !important;
+  text-transform: uppercase;
+}
+
+.patient-heading h1,
+.ci-page-header h1,
+.lv-header h1,
+.md-header h1,
+.review-header h1 {
+  margin: 0 0 5px !important;
+  color: var(--nc-navy) !important;
+  font-size: clamp(24px, 2vw, 30px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.7px !important;
+}
+
+.patient-heading p,
+.ci-page-header p,
+.lv-header p,
+.md-header p,
+.review-subtitle {
+  margin: 0 !important;
+  color: var(--nc-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.6;
+}
+
+.review-step,
+.lv-step-chip,
+.md-step-badge {
+  flex: 0 0 auto;
+  border: 1px solid var(--nc-border) !important;
+  border-radius: 10px !important;
+  background: var(--nc-surface) !important;
+  color: var(--nc-primary) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+}
+
+/* =========================================================
+   Shared cards, panels and section headers
+   ========================================================= */
+
+.patient-card,
+.ci-card,
+.lv-card,
+.md-card,
+.review-patient-banner,
+.review-summary-card,
+.review-section,
+.review-status-card,
+.review-clinical-note,
+.review-confirmation,
+.patient-summary,
+.ci-sidebar > *,
+.lv-side-card,
+.confirmation-card,
+.auth-layout,
+.register-card {
+  border: 1px solid var(--nc-border) !important;
+  border-radius: var(--nc-radius) !important;
+  background: var(--nc-surface) !important;
+  box-shadow: var(--nc-shadow) !important;
+}
+
+.patient-card,
+.ci-card,
+.lv-card,
+.md-section,
+.review-section {
+  overflow: hidden;
+}
+
+.patient-card-header,
+.ci-section-heading,
+.lv-card-heading,
+.md-section-heading {
+  background: var(--nc-surface-soft) !important;
+  border-bottom: 1px solid var(--nc-border) !important;
+}
+
+.patient-card h2,
+.ci-card h2,
+.lv-card h2,
+.md-card h2,
+.review-section h2 {
+  color: var(--nc-navy) !important;
+}
+
+/* =========================================================
+   Consistent form fields and controls
+   ========================================================= */
+
+#root input:not([type="checkbox"]):not([type="radio"]),
+#root select,
+#root textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--nc-border-strong) !important;
+  border-radius: var(--nc-radius-sm) !important;
+  background: #FFFFFF !important;
+  color: var(--nc-text) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+#root textarea { min-height: 88px; resize: vertical; }
+
+#root input::placeholder,
+#root textarea::placeholder {
+  color: #91A8C2 !important;
+  opacity: 1;
+}
+
+#root input:focus,
+#root select:focus,
+#root textarea:focus {
+  outline: none !important;
+  border-color: var(--nc-primary) !important;
+  box-shadow: 0 0 0 3px rgba(8, 124, 240, .12) !important;
+}
+
+#root input[type="checkbox"],
+#root input[type="radio"] {
+  accent-color: var(--nc-primary);
+}
+
+#root button {
+  font-family: var(--nc-font) !important;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+#root button:focus-visible,
+#root a:focus-visible {
+  outline: 3px solid rgba(8, 124, 240, .24);
+  outline-offset: 2px;
+}
+
+#root .primary-action,
+#root .continue-button,
+#root .login-button,
+#root .ci-next-button,
+#root .lv-next-button,
+#root .primary-button,
+#root .next-button,
+#root .review-finish-button {
+  min-height: 42px;
+  border: 1px solid var(--nc-primary) !important;
+  border-radius: 9px !important;
+  background: var(--nc-primary) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(8, 124, 240, .14);
+  font-weight: 600 !important;
+}
+
+#root .primary-action:hover,
+#root .continue-button:hover,
+#root .login-button:hover,
+#root .ci-next-button:hover,
+#root .lv-next-button:hover,
+#root .primary-button:hover,
+#root .next-button:hover,
+#root .review-finish-button:hover {
+  background: var(--nc-primary-hover) !important;
+  box-shadow: var(--nc-shadow-hover);
+}
+
+#root button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+/* =========================================================
+   Step 1 – Patient details
+   ========================================================= */
+
+.patient-workspace { max-width: 1600px !important; }
+.patient-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(260px, .95fr);
+  gap: 16px;
+}
+.patient-main, .patient-sidebar { min-width: 0; }
+.patient-card { margin-bottom: 14px; }
+.patient-card-header { padding: 13px 17px !important; }
+.patient-card-body { padding: 16px !important; }
+.patient-form-grid,
+.patient-fields-grid {
+  gap: 14px !important;
+}
+.step-progress {
+  max-width: 100%;
+}
+.step-progress .step,
+.step-progress-item {
+  font-family: var(--nc-font) !important;
+}
+
+/* =========================================================
+   Step 2 – Clinical information
+   ========================================================= */
+
+.clinical-workspace { max-width: 1600px !important; }
+.ci-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+  gap: 16px;
+  align-items: start;
+}
+.ci-main, .ci-sidebar { min-width: 0; }
+.ci-card { margin-bottom: 14px; }
+.ci-card > * { min-width: 0; }
+.ci-section-heading { padding: 12px 16px !important; }
+.ci-field label { display: block; margin-bottom: 6px; }
+.ci-help { color: var(--nc-muted) !important; }
+.ci-indication-grid { gap: 10px !important; }
+.ci-indication-grid > * {
+  border-radius: 10px !important;
+  border-color: var(--nc-border-strong) !important;
+}
+.ci-indication-grid > *.selected,
+.ci-indication-grid > *[aria-pressed="true"] {
+  border-color: var(--nc-primary) !important;
+  background: #F0F7FF !important;
+}
+.ci-progress { max-width: 100%; }
+
+/* =========================================================
+   Step 3 – Laboratory and vitals
+   ========================================================= */
+
+.lv-page { max-width: 1600px !important; }
+.lv-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+.lv-main, .lv-sidebar { min-width: 0; }
+.lv-card { margin-bottom: 14px; }
+.lv-card-heading { padding: 12px 16px !important; }
+.lv-fields-grid { gap: 13px !important; }
+.lv-field label { display: block; margin-bottom: 6px; }
+.lv-side-card { padding: 15px !important; }
+.lv-bottom-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  background: rgba(255,255,255,.97) !important;
+  border-top: 1px solid var(--nc-border) !important;
+  backdrop-filter: blur(10px);
+}
+
+/* =========================================================
+   Step 4 – Medication details
+   ========================================================= */
+
+.md-page { padding-bottom: 32px !important; }
+.md-container { max-width: 1180px !important; }
+.md-card {
+  margin-bottom: 14px !important;
+  padding: 20px 22px !important;
+}
+.md-section-heading { border: 0 !important; background: transparent !important; }
+.md-header { align-items: center; }
+.md-progress,
+.md-progress-track { border-radius: 99px; }
+.md-progress-fill { background: var(--nc-primary) !important; }
+
+/* =========================================================
+   Step 5 – Review and report
+   ========================================================= */
+
+.review-page { max-width: 1600px !important; }
+.review-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 16px !important;
+  padding: 12px 16px !important;
+  border: 1px solid var(--nc-border) !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+}
+.review-progress-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.review-progress-item > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+.review-progress-item > span.completed {
+  background: #6BA783 !important;
+  color: #FFFFFF !important;
+}
+.review-progress-item > span.current {
+  background: var(--nc-primary) !important;
+  color: #FFFFFF !important;
+}
+.review-progress-item small {
+  color: var(--nc-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.review-patient-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px !important;
+  padding: 17px 20px !important;
+}
+.review-summary-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin-bottom: 16px !important;
+}
+.review-summary-card {
+  min-width: 0;
+  padding: 15px 17px !important;
+}
+.review-main-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 285px !important;
+  gap: 16px !important;
+  align-items: start;
+}
+.review-sections, .review-sidebar { min-width: 0; }
+.review-section { margin-bottom: 12px !important; }
+.review-section > summary {
+  min-height: 54px;
+  padding: 10px 15px !important;
+  cursor: pointer;
+}
+.review-section-content { padding: 12px 16px 16px !important; }
+.review-detail-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0 18px !important;
+}
+.review-detail {
+  min-width: 0;
+  padding: 10px 0 !important;
+  border-bottom: 1px solid #EAF1F8 !important;
+  overflow-wrap: anywhere;
+}
+.review-detail > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--nc-muted) !important;
+  font-size: 10px !important;
+  font-weight: 400 !important;
+}
+.review-detail > strong {
+  color: var(--nc-text) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  overflow-wrap: anywhere;
+}
+.review-nested { grid-column: 1 / -1; min-width: 0; }
+.review-status-card,
+.review-clinical-note { padding: 16px !important; }
+.review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px !important;
+}
+.review-back-button,
+.review-print-button {
+  min-height: 40px;
+  padding: 9px 14px !important;
+  border: 1px solid var(--nc-border-strong) !important;
+  border-radius: 9px !important;
+  background: #FFFFFF !important;
+  color: var(--nc-navy) !important;
+}
+.review-confirmation { padding: 16px 18px !important; }
+
+/* =========================================================
+   Dashboard – unified NOACare medical-blue design
+   Dashboard background image is supplied by Dashboard.jsx.
+   Assessment screens keep their own shared assessment frame.
+   ========================================================= */
+
+.noac-dashboard {
+  --dashboard-ink: var(--nc-navy);
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 620px;
+  margin: 0;
+  padding: 14px !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--nc-text) !important;
+  font-family: var(--nc-font) !important;
+  background:
+    linear-gradient(
+      115deg,
+      rgba(234, 245, 255, .82),
+      rgba(255, 255, 255, .88) 48%,
+      rgba(220, 238, 255, .82)
+    ),
+    var(--dashboard-background, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+.noac-dashboard *,
+.noac-dashboard *::before,
+.noac-dashboard *::after {
+  box-sizing: border-box;
+  font-family: var(--nc-font) !important;
+}
+
+.noac-dashboard .dashboard-topbar {
+  position: relative;
+  z-index: 30;
+  flex: 0 0 68px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 68px !important;
+  height: 68px !important;
+  padding: 7px 18px !important;
+  gap: 18px !important;
+  border: 1px solid var(--nc-border) !important;
+  border-radius: 13px 13px 0 0 !important;
+  background: rgba(255, 255, 255, .97) !important;
+  box-shadow: var(--nc-shadow);
+  backdrop-filter: blur(10px);
+}
+
+.noac-dashboard .menu-toggle {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--nc-navy);
+  background: transparent;
+}
+
+.noac-dashboard .topbar-brand {
+  display: flex !important;
+  align-items: center;
+  gap: 10px !important;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--nc-navy) !important;
+}
+
+.noac-dashboard .topbar-brand img {
+  display: block !important;
+  flex: 0 0 auto;
+  width: 82px !important;
+  height: 52px !important;
+  object-fit: contain !important;
+}
+
+.noac-dashboard .topbar-brand-name {
+  color: var(--nc-navy) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+
+.noac-dashboard .topbar-brand small {
+  color: var(--nc-muted) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+}
+
+.noac-dashboard .topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.noac-dashboard .secure-label {
+  color: var(--nc-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.noac-dashboard .profile-button {
+  min-width: 0;
+  padding: 4px 0;
+  color: var(--nc-text);
+}
+
+.noac-dashboard .profile-details strong {
+  color: var(--nc-navy);
+}
+
+.noac-dashboard .profile-details small {
+  color: var(--nc-muted);
+}
+
+/* Flex layout is intentional: do not set dashboard-main width: 0.
+   That previous grid/flex conflict collapsed the entire home page. */
+.noac-dashboard .dashboard-body {
+  display: flex !important;
+  flex: 1 1 auto;
+  align-items: stretch;
+  gap: 14px !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+  overflow: hidden;
+  padding: 13px !important;
+  border: 1px solid var(--nc-border) !important;
+  border-top: 0 !important;
+  border-radius: 0 0 13px 13px !important;
+  background: rgba(255, 255, 255, .72) !important;
+}
+
+.noac-dashboard .dashboard-sidebar {
+  display: flex;
+  flex: 0 0 225px;
+  flex-direction: column;
+  width: 225px !important;
+  min-width: 225px !important;
+  max-width: 225px !important;
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 14px 10px !important;
+  border: 1px solid var(--nc-border) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, .88) !important;
+  box-shadow: none !important;
+  transition: width .2s ease, flex-basis .2s ease;
+}
+
+.noac-dashboard .dashboard-sidebar.sidebar-hidden {
+  display: none !important;
+  flex: 0 0 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+.noac-dashboard .sidebar-section-label {
+  margin: 9px 12px 16px;
+  color: #8296B2;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.noac-dashboard .sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.noac-dashboard .nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px !important;
+  padding: 9px 11px !important;
+  border: 0;
+  border-radius: 9px !important;
+  color: var(--nc-text) !important;
+  background: transparent;
+  text-align: left;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+
+.noac-dashboard .nav-item:hover {
+  color: var(--nc-primary) !important;
+  background: #EAF4FF !important;
+}
+
+.noac-dashboard .nav-item.nav-active {
+  color: #FFFFFF !important;
+  background: var(--nc-primary) !important;
+  box-shadow: 0 4px 12px rgba(8, 124, 240, .16);
+}
+
+.noac-dashboard .nav-item.nav-active * {
+  color: #FFFFFF !important;
+}
+
+.noac-dashboard .nav-icon {
+  flex: 0 0 23px;
+  width: 23px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.noac-dashboard .sidebar-bottom {
+  margin-top: auto;
+  padding: 13px 9px 5px;
+  border-top: 1px solid var(--nc-border);
+}
+
+.noac-dashboard .sidebar-bottom strong {
+  color: var(--nc-navy);
+  font-size: 12px;
+}
+
+.noac-dashboard .sidebar-bottom p {
+  color: var(--nc-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.noac-dashboard .sidebar-bottom small {
+  color: #8296B2;
+  font-size: 10px;
+}
+
+/* Critical: the main panel must be allowed to occupy remaining flex space. */
+.noac-dashboard .dashboard-main {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none;
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 5px 7px 16px !important;
+  background: transparent !important;
+  scrollbar-width: thin;
+}
+
+.noac-dashboard .welcome-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 205px !important;
+  padding: clamp(20px, 2.4vw, 34px) !important;
+  overflow: hidden;
+  border: 1px solid var(--nc-border) !important;
+  border-radius: var(--nc-radius-lg) !important;
+  background: linear-gradient(110deg, #FFFFFF 0%, #F4FAFF 62%, #DCEEFF 100%) !important;
+  box-shadow: var(--nc-shadow);
+}
+
+.noac-dashboard .welcome-banner > div:first-child {
+  position: relative;
+  z-index: 2;
+  max-width: 62%;
+}
+
+.noac-dashboard .welcome-banner h1 {
+  margin: 10px 0 7px;
+  color: var(--nc-navy) !important;
+  font-size: clamp(24px, 2.1vw, 32px) !important;
+  font-weight: 700 !important;
+}
+
+.noac-dashboard .welcome-banner p {
+  max-width: 490px;
+  color: var(--nc-muted) !important;
+  font-size: 12px !important;
+}
+
+.noac-dashboard .welcome-art {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  width: 36%;
+  display: grid;
+  place-items: center;
+  opacity: .78;
+  pointer-events: none;
+}
+
+.noac-dashboard .welcome-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 190px;
+  object-fit: contain;
+}
+
+.noac-dashboard .primary-action {
+  min-height: 42px;
+  padding: 11px 17px;
+  border: 1px solid var(--nc-primary);
+  border-radius: 9px;
+  color: #FFFFFF;
+  background: var(--nc-primary);
+  box-shadow: 0 4px 12px rgba(8, 124, 240, .14);
+}
+
+.noac-dashboard .primary-action:hover {
+  background: var(--nc-primary-hover);
+}
+
+.noac-dashboard .section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 21px 0 12px;
+}
+
+.noac-dashboard .section-heading h2 {
+  margin: 0 0 4px;
+  color: var(--nc-navy);
+  font-size: 18px;
+}
+
+.noac-dashboard .section-heading p {
+  margin: 0;
+  color: var(--nc-muted);
+  font-size: 12px;
+}
+
+.noac-dashboard .workspace-badge {
+  padding: 7px 11px;
+  border-radius: 20px;
+  color: var(--nc-primary);
+  background: #EAF4FF;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .6px;
+}
+
+.noac-dashboard .feature-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 13px !important;
+  min-width: 0;
+}
+
+.noac-dashboard .feature-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 158px !important;
+  padding: 17px 13px !important;
+  border: 1px solid var(--nc-border) !important;
+  border-radius: 13px !important;
+  text-align: left;
+  box-shadow: none !important;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.noac-dashboard .feature-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--nc-shadow-hover) !important;
+}
+
+.noac-dashboard .feature-blue { background: var(--nc-card-new) !important; }
+.noac-dashboard .feature-green { background: var(--nc-card-list) !important; }
+.noac-dashboard .feature-purple { background: var(--nc-card-assessment) !important; }
+.noac-dashboard .feature-red { background: var(--nc-card-safety) !important; }
+
+.noac-dashboard .feature-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  color: var(--nc-primary);
+  background: rgba(255, 255, 255, .82);
+  font-size: 21px;
+}
+
+.noac-dashboard .feature-card strong {
+  margin-bottom: 6px;
+  color: var(--nc-navy) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+.noac-dashboard .feature-card p {
+  margin: 0;
+  color: var(--nc-muted) !important;
+  font-size: 11px !important;
+  line-height: 1.5;
+}
+
+.noac-dashboard .feature-arrow {
+  align-self: flex-end;
+  margin-top: auto;
+  color: var(--nc-primary);
+}
+
+.noac-dashboard .tools-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.noac-dashboard .tool-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 11px;
+  border: 1px solid var(--nc-border) !important;
+  border-radius: 10px !important;
+  color: var(--nc-text);
+  background: #FFFFFF !important;
+  text-align: left;
+  font-size: 11px;
+}
+
+.noac-dashboard .tool-card:hover {
+  border-color: var(--nc-border-strong) !important;
+  color: var(--nc-primary);
+  background: #F7FBFF !important;
+}
+
+.noac-dashboard .tool-arrow {
+  margin-left: auto;
+}
+
+.noac-dashboard .dashboard-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 18px;
+  padding: 13px 15px;
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .88);
+}
+
+.noac-dashboard .dashboard-notice strong {
+  color: var(--nc-navy);
+  font-size: 12px;
+}
+
+.noac-dashboard .dashboard-notice p {
+  margin: 4px 0 0;
+  color: var(--nc-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.noac-dashboard .module-page {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 1450px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 10px 3px;
+}
+
+.noac-dashboard .module-page h1 {
+  margin: 12px 0 5px;
+  color: var(--nc-navy);
+  font-size: 26px;
+}
+
+.noac-dashboard .module-placeholder {
+  margin-top: 22px;
+  padding: 35px 25px;
+  border: 1px solid var(--nc-border);
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+
+.noac-dashboard .dashboard-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px 2px;
+  color: var(--nc-muted);
+  font-size: 10px;
+}
+
+/* Tablet and smaller desktop */
+@media (max-width: 1100px) {
+  .noac-dashboard .dashboard-sidebar {
+    flex-basis: 195px;
+    width: 195px !important;
+    min-width: 195px !important;
+    max-width: 195px !important;
+  }
+  .noac-dashboard .feature-grid,
+  .noac-dashboard .tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .noac-dashboard .secure-label { display: none; }
+}
+
+@media (max-width: 700px) {
+  .noac-dashboard {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 7px !important;
+    background-attachment: scroll;
+  }
+  .noac-dashboard .dashboard-topbar {
+    flex-basis: 58px;
+    min-height: 58px !important;
+    height: 58px !important;
+    padding: 6px 9px !important;
+    gap: 8px !important;
+  }
+  .noac-dashboard .topbar-brand img {
+    width: 62px !important;
+    height: 42px !important;
+  }
+  .noac-dashboard .topbar-brand small,
+  .noac-dashboard .topbar-brand-name,
+  .noac-dashboard .profile-details {
+    display: none;
+  }
+  .noac-dashboard .dashboard-body {
+    flex-direction: column;
+    overflow: visible;
+    padding: 8px !important;
+  }
+  .noac-dashboard .dashboard-sidebar,
+  .noac-dashboard .dashboard-sidebar.sidebar-hidden {
+    display: flex !important;
+    flex: 0 0 auto;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto;
+    max-height: 230px;
+  }
+  .noac-dashboard .dashboard-sidebar.sidebar-hidden {
+    display: none !important;
+  }
+  .noac-dashboard .dashboard-main {
+    flex: 1 1 auto;
+    width: 100% !important;
+    height: auto;
+    overflow: visible;
+    padding: 8px 2px 14px !important;
+  }
+  .noac-dashboard .welcome-banner {
+    min-height: 180px !important;
+  }
+  .noac-dashboard .welcome-banner > div:first-child {
+    max-width: 85%;
+  }
+  .noac-dashboard .welcome-art {
+    width: 42%;
+    opacity: .25;
+  }
+  .noac-dashboard .feature-grid,
+  .noac-dashboard .tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .noac-dashboard .feature-grid,
+  .noac-dashboard .tools-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .noac-dashboard .workspace-badge { display: none; }
+  .noac-dashboard .dashboard-footer { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noac-dashboard *,
+  .noac-dashboard *::before,
+  .noac-dashboard *::after {
+    transition-duration: .01ms !important;
+  }
+}

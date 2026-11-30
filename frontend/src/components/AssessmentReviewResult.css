@@ -1,0 +1,676 @@
+.review-page {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 28px 32px 36px;
+  color: #14213d;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.review-page * {
+  box-sizing: border-box;
+}
+
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.review-eyebrow {
+  margin: 0 0 8px;
+  color: #4169e1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.review-header h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.review-subtitle {
+  margin: 7px 0 0;
+  color: #74809a;
+  font-size: 13px;
+}
+
+.review-step {
+  padding: 12px 15px;
+  border: 1px solid #dfe5f5;
+  border-radius: 9px;
+  background: #f7f8ff;
+  color: #4169e1;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.review-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  margin-bottom: 18px;
+  border: 1px solid #e3e8f4;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.review-progress-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.review-progress-item span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.review-progress-item .completed {
+  background: #58a77b;
+}
+
+.review-progress-item .current {
+  background: #4169e1;
+}
+
+.review-progress-item small {
+  color: #687792;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.review-patient-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 19px 22px;
+  margin-bottom: 15px;
+  border: 1px solid #e0e6f5;
+  border-radius: 12px;
+  background: #f8f9ff;
+}
+
+.review-patient-banner > div:first-child > span {
+  color: #7785a2;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+}
+
+.review-patient-banner h2 {
+  margin: 6px 0 0;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.review-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #586b88;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-dot.green {
+  background: #58a77b;
+}
+
+.status-dot.amber {
+  background: #d69a38;
+}
+
+.review-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.review-summary-card {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid #e3e8f2;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.review-summary-card span {
+  display: block;
+  margin-bottom: 9px;
+  color: #78849d;
+  font-size: 11px;
+}
+
+.review-summary-card strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #14213d;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.review-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+  align-items: start;
+  gap: 17px;
+}
+
+.review-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+
+.review-section {
+  overflow: hidden;
+  border: 1px solid #e2e7f1;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.review-section summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 61px;
+  padding: 12px 17px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.review-section summary::-webkit-details-marker {
+  display: none;
+}
+
+.review-section summary::after {
+  content: '+';
+  margin-left: auto;
+  color: #4169e1;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.review-section[open] summary::after {
+  content: '−';
+}
+
+.review-section-number {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #f0f3ff;
+  color: #4169e1;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.review-section-title {
+  color: #172747;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.review-section-action {
+  margin-left: auto;
+  color: #8290a9;
+  font-size: 10px;
+}
+
+.review-section-content {
+  padding: 0 18px 18px;
+  border-top: 1px solid #edf0f6;
+}
+
+.review-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.review-detail {
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.review-detail span {
+  display: block;
+  margin-bottom: 6px;
+  color: #8190a9;
+  font-size: 10px;
+}
+
+.review-detail strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #172747;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.review-detail strong.not-assessed {
+  color: #a0a8b7;
+  font-weight: 500;
+}
+
+.review-nested {
+  grid-column: 1 / -1;
+  padding: 12px 0 4px;
+}
+
+.review-nested h4 {
+  margin: 0 0 5px;
+  color: #4169e1;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.review-empty {
+  margin: 15px 0 0;
+  color: #8a95a9;
+  font-size: 12px;
+}
+
+.review-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-status-card,
+.review-clinical-note {
+  padding: 18px;
+  border: 1px solid #e3e8f2;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.review-status-card h3 {
+  margin: 5px 0 13px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.review-progress-track {
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border-radius: 20px;
+  background: #edf0f7;
+}
+
+.review-progress-track div {
+  height: 100%;
+  border-radius: inherit;
+  background: #58a77b;
+}
+
+.review-check-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid #edf0f5;
+  font-size: 10px;
+}
+
+.review-check-row span {
+  color: #7b879e;
+}
+
+.review-check-row strong {
+  font-size: 10px;
+}
+
+.review-check-row .recorded {
+  color: #39865c;
+}
+
+.review-check-row .missing {
+  color: #c38a2f;
+}
+
+.review-clinical-note {
+  border-color: #f0dfc5;
+  background: #fffaf2;
+}
+
+.review-clinical-note h3 {
+  margin: 0 0 11px;
+  color: #765322;
+  font-size: 13px;
+}
+
+.review-clinical-note ul {
+  margin: 0;
+  padding-left: 17px;
+  color: #806a4d;
+  font-size: 10px;
+  line-height: 1.8;
+}
+
+.review-clinical-note p {
+  padding-top: 12px;
+  margin: 12px 0 0;
+  border-top: 1px solid #f0dfc5;
+  color: #765322;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.review-confirmation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 19px;
+  margin-top: 18px;
+  border: 1px solid #e2e7f1;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.review-confirmation h3 {
+  margin: 0 0 5px;
+  font-size: 13px;
+}
+
+.review-confirmation p,
+.review-confirmation span {
+  margin: 0;
+  color: #7b879e;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.review-confirmation span {
+  max-width: 260px;
+  text-align: right;
+}
+
+.review-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 17px;
+}
+
+.review-action-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.review-actions button {
+  min-height: 42px;
+  padding: 0 17px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.review-back-button {
+  border: 1px solid #d8dfed;
+  background: #fff;
+  color: #263a5d;
+}
+
+.review-print-button {
+  border: 1px solid #d8dfed;
+  background: #fff;
+  color: #4169e1;
+}
+
+.review-finish-button {
+  border: 1px solid #4169e1;
+  background: #4169e1;
+  color: #fff;
+}
+
+.review-actions button:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.97);
+}
+
+@media (max-width: 1000px) {
+  .review-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .review-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .review-page {
+    padding: 18px 13px 25px;
+  }
+
+  .review-header h1 {
+    font-size: 25px;
+  }
+
+  .review-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .review-progress {
+    padding: 12px;
+    gap: 5px;
+  }
+
+  .review-progress-item {
+    gap: 5px;
+  }
+
+  .review-progress-item small {
+    font-size: 9px;
+  }
+
+  .review-progress-item span {
+    width: 23px;
+    height: 23px;
+  }
+
+  .review-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .review-sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .review-confirmation {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .review-confirmation span {
+    max-width: none;
+    text-align: left;
+  }
+}
+
+@media print {
+  .review-page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .review-actions,
+  .review-progress,
+  .review-step,
+  .review-section-action {
+    display: none !important;
+  }
+
+  .review-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .review-section {
+    break-inside: avoid;
+  }
+
+  .review-section:not([open]) .review-section-content {
+    display: block;
+  }
+
+  .review-sidebar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  body {
+    background: white !important;
+  }
+}
+
+/* Step 5 interaction screening summary */
+.review-interaction-panel {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #e2e7f1;
+  border-radius: 11px;
+  background: #fff;
+}
+.review-interaction-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+.review-interaction-heading h3 {
+  margin: 0 0 5px;
+  color: #172747;
+  font-size: 16px;
+}
+.review-interaction-heading p:not(.review-eyebrow) {
+  margin: 0;
+  color: #78849d;
+  font-size: 11px;
+}
+.review-alert-count {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #edf7f0;
+  color: #34754f;
+  font-size: 10px;
+  font-weight: 800;
+}
+.review-alert-count.has-alerts {
+  background: #fff0ef;
+  color: #b33d37;
+}
+.review-interaction-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 15px;
+  padding: 11px 12px;
+  border: 1px solid #e5e9f5;
+  border-radius: 8px;
+  background: #f8f9ff;
+  color: #65738d;
+  font-size: 10px;
+}
+.review-interaction-meta strong { color: #243858; }
+.review-interaction-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 13px;
+}
+.review-interaction-alert {
+  padding: 13px 14px;
+  border: 1px solid #ead9a9;
+  border-left: 3px solid #d29a36;
+  border-radius: 8px;
+  background: #fffaf0;
+}
+.review-interaction-alert.high {
+  border-color: #efc6c4;
+  border-left-color: #c94f4b;
+  background: #fff7f7;
+}
+.review-alert-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.review-alert-title-row h4 {
+  margin: 0 0 7px;
+  color: #273958;
+  font-size: 12px;
+}
+.review-alert-title-row span {
+  color: #a14b36;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.review-interaction-alert p {
+  margin: 5px 0 0;
+  color: #66748d;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.review-interaction-empty,
+.review-interaction-disclaimer {
+  margin: 13px 0 0;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #f7f8fc;
+  color: #75819a;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.review-interaction-disclaimer {
+  border: 1px solid #e7eaf2;
+}
+@media (max-width: 700px) {
+  .review-interaction-heading { flex-direction: column; }
+  .review-interaction-meta { flex-direction: column; }
+}
+@media print {
+  .review-interaction-panel,
+  .review-interaction-alert { break-inside: avoid; }
+}

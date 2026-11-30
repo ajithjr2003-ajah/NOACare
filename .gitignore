@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Database backups and local data
+*.backup
+*.dump
+*.sql
+*.sqlite
+*.db
+
+# Local development files
+*.local
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Development backups and archives
+*.backup.js
+*_backup.jsx
+*.zip
+# Backup files and folders
+**/*backup*/
+*.backup.*
+*.backup.js
+*_backup.*
+*.zip

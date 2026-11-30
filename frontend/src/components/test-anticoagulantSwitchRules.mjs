@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { evaluateAnticoagulantSwitch } from './anticoagulantSwitchRules.js';
+const base={currentAnticoagulant:'Warfarin',newAnticoagulant:'Apixaban',region:'USA',age:65,inr:'1.8',inrDate:'2026-11-28',lastDoseDate:'2026-11-27',lastDoseTime:'20:00',switchDate:'2026-11-29',switchTime:'09:00',today:'2026-11-28'};
+assert.equal(evaluateAnticoagulantSwitch(base).ruleCode,'US_WARFARIN_TO_APIXABAN_INR_MET');
+const predates=evaluateAnticoagulantSwitch({...base,inrDate:'2026-11-27'});
+assert.match(predates.message,/before the planned transition date/i);
+assert.equal(evaluateAnticoagulantSwitch({...base,lastDoseDate:'',lastDoseTime:''}).title,'Last warfarin dose details required');
+assert.equal(evaluateAnticoagulantSwitch({...base,switchDate:'',switchTime:''}).title,'Planned transition date and time required');
+assert.equal(evaluateAnticoagulantSwitch({...base,inrDate:'2026-11-29'}).title,'INR measurement date is in the future');
+assert.equal(evaluateAnticoagulantSwitch({...base,lastDoseDate:'2026-11-29',lastDoseTime:'10:00'}).title,'Last-dose date is in the future');
+assert.equal(evaluateAnticoagulantSwitch({...base,region:'India'}).title,'Region-specific switching protocol required');
+console.log('Switching safety regression tests passed: 7 assertions.');

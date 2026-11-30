@@ -1,0 +1,362 @@
+/*
+  NOACare Professional Layout & Centering Fix
+  Import this file AFTER index.css, App.css, component CSS and NOACare_Visual_Theme.css.
+  Appearance/layout only: does not change React logic, clinical content or calculations.
+*/
+
+/* 1. Remove Vite starter constraints that were keeping the entire app narrow */
+:root {
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  background: #edf5ff;
+}
+
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+  text-align: left;
+  color: #10234f;
+  background:
+    radial-gradient(ellipse at 5% 5%, rgba(100, 177, 255, .19), transparent 32rem),
+    radial-gradient(ellipse at 95% 90%, rgba(25, 164, 231, .12), transparent 34rem),
+    linear-gradient(135deg, #f4f8ff 0%, #edf5ff 52%, #f8fbff 100%) !important;
+}
+
+/* Critical fix: remove the 1126px Vite starter width and global centering */
+#root {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 100vh;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+/* Avoid inherited starter typography/margins affecting page headings */
+#root h1,
+#root h2,
+#root h3,
+#root h4 {
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  letter-spacing: normal;
+}
+
+#root p {
+  margin-top: 0;
+}
+
+/* 2. Shared centered page frame for the assessment workflow */
+.patient-workspace,
+.clinical-workspace,
+.lv-page,
+.review-page,
+.result-page,
+.patient-assessment,
+.assessment-page {
+  width: 100% !important;
+  max-width: 1540px !important;
+  min-height: 100vh;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: clamp(16px, 2.4vw, 38px) !important;
+  padding-right: clamp(16px, 2.4vw, 38px) !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+}
+
+/* Center and balance the patient and clinical page headings */
+.patient-heading,
+.ci-page-header,
+.lv-header {
+  width: 100%;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Keep two-column assessment content centered and proportional */
+.patient-layout {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(270px, .9fr);
+  gap: clamp(16px, 2vw, 24px);
+  align-items: start;
+}
+
+.ci-layout {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(255px, 285px);
+  gap: clamp(14px, 1.7vw, 22px);
+  align-items: start;
+}
+
+.lv-layout,
+.lv-content,
+.lv-main-grid {
+  width: 100%;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Prevent grid children and wide fields from pushing the page sideways */
+.patient-layout > *,
+.ci-layout > *,
+.lv-layout > *,
+.lv-content > *,
+.lv-main-grid > * {
+  min-width: 0;
+}
+
+/* 3. Professional assessment cards */
+.patient-card,
+.patient-card-heading,
+.ci-card,
+.lv-card,
+.review-card,
+.result-card {
+  border-radius: 14px;
+}
+
+.patient-card,
+.ci-card,
+.lv-card,
+.review-card,
+.result-card {
+  background: rgba(255, 255, 255, .97);
+  border: 1px solid #dce8f7;
+  box-shadow: 0 5px 20px rgba(30, 75, 135, .055);
+}
+
+/* Keep form controls readable and consistent */
+#root input,
+#root select,
+#root textarea {
+  max-width: 100%;
+  font-family: inherit;
+}
+
+#root button {
+  font-family: inherit;
+}
+
+/* 4. Dashboard: center the complete app shell, preserve the sidebar layout */
+.noac-dashboard {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: clamp(10px, 1.5vw, 22px);
+  box-sizing: border-box;
+  background:
+    radial-gradient(circle at 4% 20%, rgba(75, 169, 255, .18), transparent 28rem),
+    radial-gradient(circle at 96% 75%, rgba(28, 177, 231, .14), transparent 30rem),
+    linear-gradient(135deg, #eaf5ff, #f8fbff 55%, #eaf5ff) !important;
+}
+
+.noac-dashboard .dashboard-topbar,
+.noac-dashboard .dashboard-body {
+  width: 100%;
+  max-width: 1600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.noac-dashboard .dashboard-topbar {
+  border: 1px solid #dcecff;
+  border-radius: 20px 20px 0 0;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 5px 22px rgba(35,91,158,.06);
+}
+
+.noac-dashboard .dashboard-body {
+  display: flex !important;
+  min-height: calc(100vh - 100px);
+  border: 1px solid #dcecff;
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+  overflow: hidden;
+  background: rgba(255,255,255,.78);
+  box-shadow: 0 14px 40px rgba(35,91,158,.09);
+}
+
+.noac-dashboard .dashboard-sidebar {
+  flex: 0 0 250px;
+  width: 250px;
+  min-width: 0;
+  background: rgba(255,255,255,.96);
+  border-right: 1px solid #e0ebf8;
+}
+
+.noac-dashboard .dashboard-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: clamp(20px, 2.5vw, 38px);
+  background: transparent;
+  text-align: left;
+}
+
+.noac-dashboard .welcome-banner {
+  width: 100%;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.noac-dashboard .feature-grid {
+  width: 100%;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.noac-dashboard .feature-card {
+  min-width: 0;
+}
+
+/* 5. Auth screens remain centered and full-width */
+.access-page {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 3vw, 42px);
+  box-sizing: border-box;
+}
+
+.access-page .auth-layout {
+  width: 100%;
+  max-width: 1540px;
+  min-height: min(850px, calc(100vh - 48px));
+  margin: 0 auto;
+}
+
+.register-card {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 6. Large desktop: comfortable margins and centered readable width */
+@media (min-width: 1600px) {
+  .patient-workspace,
+  .clinical-workspace,
+  .lv-page,
+  .review-page,
+  .result-page {
+    max-width: 1600px !important;
+  }
+}
+
+/* 7. Laptop and 90% Chrome zoom: retain balanced columns */
+@media (min-width: 901px) and (max-width: 1250px) {
+  .patient-workspace,
+  .clinical-workspace,
+  .lv-page {
+    padding-left: 22px !important;
+    padding-right: 22px !important;
+  }
+
+  .patient-layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(245px, .85fr);
+  }
+
+  .ci-layout {
+    grid-template-columns: minmax(0, 1fr) 245px;
+  }
+
+  .noac-dashboard .dashboard-sidebar {
+    flex-basis: 220px;
+    width: 220px;
+  }
+
+  .noac-dashboard .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 8. Tablet/mobile */
+@media (max-width: 900px) {
+  .patient-heading,
+  .ci-page-header,
+  .lv-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .patient-layout,
+  .ci-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .noac-dashboard .dashboard-body {
+    display: block !important;
+    overflow: visible;
+  }
+
+  .noac-dashboard .dashboard-sidebar {
+    width: 100%;
+    min-width: 0;
+    border-right: 0;
+    border-bottom: 1px solid #e0ebf8;
+  }
+
+  .noac-dashboard .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .patient-workspace,
+  .clinical-workspace,
+  .lv-page {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  .noac-dashboard {
+    padding: 7px;
+  }
+
+  .noac-dashboard .dashboard-main {
+    padding: 14px 10px;
+  }
+
+  .noac-dashboard .feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .access-page {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

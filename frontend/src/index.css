@@ -1,0 +1,19 @@
+/* NOACare base document styles; the unified design system is loaded by App.jsx. */
+:root {
+  font-family: 'Poppins', Arial, sans-serif;
+  color: #17345F;
+  background: #EAF5FF;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  color-scheme: light;
+}
+html, body, #root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+body { min-height: 100vh; }
