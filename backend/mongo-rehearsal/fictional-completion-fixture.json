@@ -88,7 +88,8 @@
           "section": "4.2",
           "version": "April 2025, LPDELI042025",
           "url": "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3",
-          "document": "Pfizer Limited India, Eliquis (apixaban) Tablets Prescribing Information, revision April 2025, sections 4.1-4.6; Import permissions listed in section 11"
+          "document": "Pfizer Limited India, Eliquis (apixaban) Tablets Prescribing Information, LPDELI042025 (April 2025), sections 4.1-4.6; Indian import permissions in section 11; manufacturer-directed source confirmed 16 December 2026",
+          "documentSha256": "a61d98694cf55c1f74e50f4dfc77b1352e922f04cf0fb9733aa1bfb173fda8c0"
         },
         "sourceVersion": "April 2025, LPDELI042025",
         "sourceSections": [
@@ -120,7 +121,7 @@
         "region": "INDIA",
         "drug": "apixaban",
         "profile": "PFIZER_INDIA_PI",
-        "document": "Pfizer Limited India, Eliquis (apixaban) Tablets Prescribing Information, revision April 2025, sections 4.1-4.6; Import permissions listed in section 11",
+        "document": "Pfizer Limited India, Eliquis (apixaban) Tablets Prescribing Information, LPDELI042025 (April 2025), sections 4.1-4.6; Indian import permissions in section 11; manufacturer-directed source confirmed 16 December 2026",
         "configured": true,
         "clinicalReleaseVerified": false,
         "requiresClinicianApproval": true,
