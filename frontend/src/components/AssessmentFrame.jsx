@@ -1,0 +1,125 @@
+import './AssessmentFrame.css';
+import { indiaOnly } from './deploymentScope.mjs';
+
+const regionOptions = [
+  { value: 'India', label: 'India' },
+  { value: 'USA', label: 'USA' },
+  { value: 'EU', label: 'Europe' }
+];
+
+const workflowSteps = [
+  { number: 1, short: 'Patient', title: 'Patient Details', description: 'Demographics, body measurements and relevant history' },
+  { number: 2, short: 'Diagnosis', title: 'Diagnosis & Risk', description: 'Indication, stroke risk, bleeding risk and clinical severity' },
+  { number: 3, short: 'Labs', title: 'Laboratory & Vitals', description: 'Renal and hepatic function, CBC, coagulation and vital signs' },
+  { number: 4, short: 'Medicines', title: 'Medicines & Switching', description: 'Current anticoagulants, concomitant medicines, interactions and transitions' },
+  { number: 5, short: 'Review', title: 'Clinical Rule Review', description: 'Regional rule output, evidence limitations, safety alerts and clinician review' }
+];
+
+export default function AssessmentFrame({
+  saving = false,
+  step,
+  children,
+  regulatoryRegion = '',
+  onRegulatoryRegionChange,
+  registeredCountry = ''
+}) {
+  const activeStep = Number(step);
+  return (
+    <>
+    {saving && <div role="status">Saving assessment. Please wait…</div>}
+    <div className="nc-assessment-frame" inert={saving} aria-busy={saving}>
+      <a className="nc81-skip" href="#nc81-assessment-content">Skip to assessment form</a>
+      <header className="nc-brand-header">
+        <div className="nc-brand" aria-label="NOACare">
+          <img src="/assets/noacare-logo.png" alt="NOACare" />
+        </div>
+        <div className="nc-brand-divider" />
+        <div className="nc-brand-caption">
+          <strong>NOACare</strong>
+          <span>Clinical Decision Support System</span>
+        </div>
+        <div className="nc-header-context">CLINICAL ASSESSMENT</div>
+      </header>
+
+      <p className="nc79-progress-note">Step {activeStep} of 5 · Recorded steps do not establish clinical clearance</p>
+      <nav className="nc-workflow" aria-label="NOACare assessment progress">
+        <ol className="nc-workflow-list">
+          {workflowSteps.map((item) => {
+            const completed = activeStep > item.number;
+            const current = activeStep === item.number;
+            return (
+              <li
+                key={item.number}
+                className={[
+                  'nc-workflow-step',
+                  completed ? 'is-complete' : '',
+                  current ? 'is-current' : ''
+                ].filter(Boolean).join(' ')}
+                aria-current={current ? 'step' : undefined}
+              >
+                <div className="nc-workflow-marker" aria-hidden="true">
+                  {completed ? '✓' : item.number}
+                </div>
+                <div className="nc-workflow-copy">
+                  <span className="nc-workflow-short">{item.short}</span>
+                  <strong>{item.title}</strong>
+                  <small className="nc80-sr-only">{item.description}</small>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="nc-workflow-progress" aria-hidden="true">
+          <span style={{ width: `${((Math.max(1, Math.min(5, activeStep)) - 1) / 4) * 100}%` }} />
+        </div>
+      </nav>
+
+      <section className="nc-region-panel" aria-label="Prescribing reference region">
+        <div className="nc-region-heading">
+          <div>
+            <span className="nc-section-eyebrow">REGULATORY CONTEXT</span>
+            <label htmlFor="noacare-regulatory-region">
+              Prescribing reference region <span aria-hidden="true">*</span>
+            </label>
+          </div>
+          <span className="nc-region-required">Required for regional rule selection</span>
+        </div>
+        <div className="nc80-region-select"><select
+          id="noacare-regulatory-region"
+          value={regulatoryRegion}
+          onChange={(event) => onRegulatoryRegionChange?.(event.target.value)}
+          required
+          disabled={indiaOnly || activeStep === 5}
+        >
+          <option value="">Select region</option>
+          {regionOptions.filter(option => !indiaOnly || option.value === 'India').map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select></div>
+        <p>
+          {indiaOnly ? 'India-only assessment workspace. Historical foreign assessments are not converted to Indian assessments.' : registeredCountry
+            ? `Registered account country: ${registeredCountry}. This is only a suggested default; confirm the jurisdiction applicable to this patient's treatment.`
+            : 'Select the jurisdiction whose approved product information and clinical references apply to this patient.'}
+        </p>
+        <p className="nc-region-caution">
+          {activeStep === 5
+            ? 'The prescribing region is locked during final review so the displayed screening result cannot be mistaken for a result from a different jurisdiction. To change it, return to Medicines & Switching and review the candidate again.'
+            : 'Region selection does not imply that every drug, indication or dose pathway is verified or enabled. Unsupported combinations must return an evidence limitation or clinician-review result.'}
+        </p>
+      </section>
+
+      <p className="nc-draft-privacy-notice" role="note">
+        Unsaved edits are kept only in this open page. Save each step before refreshing, closing or signing out.
+        To resume a server-saved draft, use the Patient List. Do not enter real patient data in this restricted deployment.
+      </p>
+      <main id="nc81-assessment-content" tabIndex={-1} className="nc-assessment-content" data-assessment-step={activeStep}>
+        {children}
+      </main>
+      <footer className="nc-assessment-footer">
+        <span>NOACare · Clinical decision support only</span>
+        <span>Final prescribing decisions remain with the responsible clinician.</span>
+      </footer>
+    </div>
+    </>
+  );
+}

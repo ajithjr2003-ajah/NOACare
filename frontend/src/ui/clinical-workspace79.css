@@ -1,0 +1,59 @@
+/* Update 79: scoped presentation overrides, loaded last. Legacy important
+   geometry declarations require narrowly targeted matching overrides. */
+#root .noac-dashboard.dashboard-shell { background:#f4f7fa; }
+#root .noac-dashboard .dashboard-topbar { min-height:58px!important;height:58px!important;flex-basis:58px;border-radius:10px 10px 0 0!important;box-shadow:none; }
+#root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden) { padding:10px 8px!important;scrollbar-width:thin; }
+#root .noac-dashboard .sidebar-section-label { margin:6px 10px 9px;color:#52657a; }
+#root .noac-dashboard .nav-item { min-height:38px!important;padding:7px 9px!important;white-space:normal;line-height:1.3;gap:9px; }
+#root .noac-dashboard .nav-item.nav-active { background:#164a75!important; }
+#root .noac-dashboard .welcome-banner { min-height:132px!important;padding:18px 22px!important;background:linear-gradient(110deg,#fff,#edf5fa)!important;box-shadow:none; }
+#root .noac-dashboard .welcome-banner h1 { font-size:clamp(20px,2vw,27px)!important;margin:5px 0; }
+#root .noac-dashboard .welcome-art img { max-height:126px; }
+#root .noac-dashboard .welcome-banner .primary-action { margin-top:10px!important;min-height:40px!important;background:#164a75!important; }
+#root .noac-dashboard .feature-card { min-height:118px!important;padding:12px!important;background:#fff!important;border-radius:10px!important;border-top:3px solid #5b83a6!important; }
+#root .noac-dashboard .feature-green { border-top-color:#508e86!important; }
+#root .noac-dashboard .feature-purple { border-top-color:#8274a8!important; }
+#root .noac-dashboard .feature-red { border-top-color:#b47765!important; }
+#root .noac-dashboard .feature-icon { width:32px;height:32px;margin-bottom:8px;background:#eaf1f7;border-radius:7px; }
+#root .noac-dashboard .feature-card p { color:#43566b!important;font-size:12px!important; }
+#root .noac-dashboard .tool-card { background:#fff!important;box-shadow:none!important; }
+#root .noac-dashboard .nav-icon svg,#root .noac-dashboard .feature-icon svg,#root .noac-dashboard .tool-card svg { width:19px;height:19px;flex-shrink:0; }
+#root .access-page .auth-layout { max-width:1160px;min-height:min(720px,100vh);border-radius:14px; }
+#root .access-page .auth-left { padding:32px 9%;background:linear-gradient(145deg,#e9f2fa,#f5f8fc); }
+#root .access-page .auth-left h1 { font-size:clamp(26px,3vw,40px);letter-spacing:-.7px; }
+#root .access-page .auth-brand-logo { width:112px;height:85px;margin-bottom:20px; }
+#root .access-page .auth-status { margin-top:32px; }
+#root .access-page .auth-right { padding:30px 9%; }
+#root .access-page .auth-error { border:1px solid #bd6767;background:#fff4f4;color:#8b2020!important;padding:10px 12px;border-radius:8px; }
+#root .nc-assessment-frame { background:#f4f7fa; }
+#root .nc-assessment-frame .nc-brand-header { min-height:52px!important;padding-block:6px!important; }
+#root .nc-assessment-frame .nc79-progress-note { max-width:1320px;margin:8px auto 0;padding:0 14px;color:#43566b;font-size:12px;text-align:center; }
+#root .nc-assessment-frame .nc-workflow { margin-top:8px!important;padding-bottom:4px; }
+#root .nc-assessment-frame .nc-workflow-copy small { line-height:1.3; }
+#root .nc-assessment-frame .nc-region-panel { margin-top:9px!important;padding:10px 14px!important;box-shadow:none; }
+#root .nc-assessment-frame .nc-region-panel select { min-height:38px!important; }
+#root .nc-assessment-frame .nc-draft-privacy-notice { margin-block:7px!important;padding:8px 12px!important; }
+#root .nc-assessment-frame :is(.patient-heading,.ci-page-header,.lv-header,.md-header,.review-header) { margin-bottom:12px!important; }
+#root .nc-assessment-frame :is(.patient-card,.ci-card,.lv-card,.md-card,.review-section) { border-radius:10px!important;box-shadow:none!important;margin-bottom:12px!important; }
+#root .nc-assessment-frame :is(.patient-card-header,.ci-section-heading,.lv-card-heading,.md-section-heading) { padding-block:10px!important; }
+#root .nc-assessment-frame .md-card { padding:16px!important; }
+#root .nc-assessment-frame :is(.review-rule-panel,.review-dose-candidate-panel,.review-interaction-panel) { padding:16px!important;border-radius:10px!important;box-shadow:none!important;margin-bottom:14px!important;overflow-wrap:anywhere; }
+#root .nc-assessment-frame .review-summary-card { padding:10px 13px!important;box-shadow:none!important; }
+#root .nc-assessment-frame .review-detail { padding-block:7px!important; }
+#root .nc-assessment-frame .review-dose-candidate-grid { margin:12px 0!important; }
+#root .nc-assessment-frame .nc79-withheld .review-dose-candidate-value { border:1px solid #cfb879;background:#fffbef;color:#714f12; }
+#root .nc-assessment-frame .nc79-review-note { color:#43566b;font-size:13px;font-weight:600;margin:8px 0; }
+#root .nc-assessment-frame .review-dose-candidate-note summary { cursor:pointer; }
+#root .nc-assessment-frame .nc79-clear-entry { min-height:40px;padding:8px 13px;margin:8px;border:1px solid #526c86;border-radius:8px;background:white;color:#173b60;font:inherit;font-weight:600;cursor:pointer; }
+#root .nc-assessment-frame .nc79-clear-entry:disabled { cursor:not-allowed;color:#63758a;border-color:#b9c6d2;background:#f4f7fa; }
+#root .nc-assessment-frame .nc79-lab-table-wrap { max-width:100%;overflow-x:auto; }
+#root .nc-assessment-frame .nc79-lab-table { width:100%;border-collapse:collapse;text-align:left;font-size:13px; }
+#root .nc-assessment-frame .nc79-lab-table caption { text-align:left;color:#43566b;padding:8px 0; }
+#root .nc-assessment-frame .nc79-lab-table th,#root .nc-assessment-frame .nc79-lab-table td { border-bottom:1px solid #dce4ed;padding:8px;vertical-align:top; }
+#root .nc-assessment-frame .nc79-lab-table thead { background:#eaf1f7; }
+#root .nc-assessment-frame :is(summary,.nc79-lab-table-wrap):focus-visible { outline:3px solid #236bb1;outline-offset:3px; }
+@media(min-width:1000px){#root .nc-assessment-frame :is(.patient-layout,.ci-layout,.lv-layout,.review-main-grid){grid-template-columns:minmax(0,1fr) minmax(260px,320px)!important;gap:16px!important;}}
+@media(max-width:850px){#root .access-page .auth-layout{min-height:0;}#root .access-page .auth-left{min-height:0;padding:20px;}#root .access-page .auth-right{padding:24px;}#root .noac-dashboard .welcome-banner{padding:14px!important;}#root .nc-assessment-frame :is(.patient-layout,.ci-layout,.lv-layout,.review-main-grid){grid-template-columns:minmax(0,1fr)!important;}#root .nc-assessment-frame .review-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
+@media(max-width:480px){#root .nc-assessment-frame .review-summary-grid{grid-template-columns:minmax(0,1fr)!important;}#root .noac-dashboard .feature-grid{grid-template-columns:minmax(0,1fr)!important;}}
+@media(prefers-reduced-motion:reduce){#root .noac-dashboard .feature-card{transition:none!important;transform:none!important;}}
+@media print{#root .nc-assessment-frame .nc79-lab-table-wrap{overflow:visible;}#root .nc-assessment-frame .nc79-lab-table{font-size:10pt;}#root .nc-assessment-frame .review-dose-candidate-panel{break-inside:auto;}}

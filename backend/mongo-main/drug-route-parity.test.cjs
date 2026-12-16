@@ -1,0 +1,25 @@
+"use strict";
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createProductionHttpRehearsal}=require('./production-http.cjs');
+const {fixture,password,env}=require('./http-fixture.cjs');
+const {harness,deps}=require('./http-test-harness.cjs');
+const {createDrugSearchRouter}=require('../routes/drugSearchFactory.cjs');
+const paths=['/api/drugs/search?q=example','/api/drugs/123/details','/api/drugs/123/product-details'];
+function setup(){const e=env(),f=fixture('FIXTURE:'+password);let calls=0,mode='normal';
+ const transport=async url=>{calls++;assert.match(url,/^https:\/\/rxnav\.nlm\.nih\.gov\//);let data;
+ if(mode==='fail')return {ok:false,status:503};
+ if(url.includes('approximateTerm'))data={approximateGroup:{candidate:[{rxcui:'123',name:'Example fixture',score:'100',rank:'1'}]}};
+ else if(url.includes('properties.json'))data={properties:{rxcui:'123',name:'Example fixture',tty:'SCD'}};
+ else if(url.includes('historystatus'))data={rxcuiStatusHistory:{attributes:{rxcui:'123',name:'Example fixture',tty:'SCD'},definitionalFeatures:{}}};
+ else if(url.includes('related.json'))data={relatedGroup:{conceptGroup:[{tty:'IN',conceptProperties:mode==='unresolved'?[]:[{rxcui:'321',name:'Ingredient fixture',tty:'IN'},{rxcui:'321',name:'Ingredient fixture',tty:'IN'}]}]}};
+ else throw Error('UNEXPECTED_FIXTURE_URL');return {ok:true,json:async()=>data};};
+ const app=createProductionHttpRehearsal({...f,env:e,adminIds:['1'],...deps(),rxNormFixtureFetch:transport});
+ const req=harness(app,e)();return {req,calls:()=>calls,mode:m=>mode=m,login:async()=>{await req('/api/auth/csrf');assert.equal((await req('/api/auth/login','POST',{username:'synthetic-admin',password})).status,200);}};}
+test('factory rejects missing authentication dependency',()=>assert.throws(()=>createDrugSearchRouter({}),/dependencies required/));
+test('all three drug routes refuse anonymous requests before transport',async()=>{const s=setup();for(const path of paths)assert.equal((await s.req(path)).status,401);assert.equal(s.calls(),0);});
+test('active Mongo session reaches all three unchanged medicine handlers',async()=>{const s=setup();await s.login();const a=await s.req(paths[0]);assert.equal(a.status,200);assert.equal(a.body.results[0].rxcui,'123');const b=await s.req(paths[1]);assert.equal(b.status,200);assert.equal(b.body.ingredientResolutionStatus,'resolved');const c=await s.req(paths[2]);assert.equal(c.status,200);assert.equal(c.body.product.ingredients.length,1);assert.equal(c.body.product.ingredientResolutionMethod,'related_ingredient_concepts');assert.match(c.body.note,/does not establish/);});
+test('unresolved product never acquires inferred ingredient',async()=>{const s=setup();await s.login();s.mode('unresolved');const r=await s.req(paths[2]);assert.equal(r.status,200);assert.deepEqual(r.body.product.ingredients,[]);assert.equal(r.body.product.ingredientResolutionStatus,'unavailable');});
+test('bad identifiers and blank search rejected before transport',async()=>{const s=setup();await s.login();for(const p of ['/api/drugs/search?q=','/api/drugs/abc/details','/api/drugs/abc/product-details'])assert.equal((await s.req(p)).status,400);assert.equal(s.calls(),0);});
+test('upstream failure remains stable 502 response',async()=>{const s=setup();await s.login();s.mode('fail');for(const p of paths)assert.equal((await s.req(p)).status,502);});
+test('revoked session cannot reach any medicine endpoint',async()=>{const s=setup();await s.login();const cookie=s.req.cookie();assert.equal((await s.req('/api/auth/logout','POST',{})).status,200);for(const p of paths)assert.equal((await s.req(p,'GET',undefined,{Cookie:cookie})).status,401);assert.equal(s.calls(),0);});
+test('default rehearsal remains locked and main database remains refused',async()=>{const e=env(),f=fixture('FIXTURE:'+password),app=createProductionHttpRehearsal({...f,env:e,adminIds:['1'],...deps()});const req=harness(app,e)();await req('/api/auth/csrf');await req('/api/auth/login','POST',{username:'synthetic-admin',password});assert.equal((await req(paths[0])).status,503);assert.throws(()=>createProductionHttpRehearsal({...f,db:{databaseName:'NOACare'},env:e,rxNormFixtureFetch:()=>{}}));});

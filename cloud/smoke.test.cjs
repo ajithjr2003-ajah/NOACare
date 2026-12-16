@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');const {run}=require('./smoke.cjs');
+const origin='https://noacare-india-preview.onrender.com';
+function fixture(){return async (p,m,b,h)=>{if(p==='/healthz')return {status:200,text:'{"clinicalRelease":"NOT_AUTHORIZED"}'};if(p==='/')return h?.authorization===''?{status:401}:{status:200,text:'NOT FOR PATIENT CARE<script src="/assets/index.js"></script>'};if(p==='/assets/index.js')return {status:200,headers:{'content-type':'text/javascript'}};if(p==='/assets/noacare-logo.png')return {status:200,headers:{'content-type':'image/png'}};if(p==='/favicon.svg')return {status:200,headers:{'content-type':'image/svg+xml'}};if(p==='/api/auth/csrf')return {status:200,text:'{"csrfToken":"fictional"}',headers:{'set-cookie':['csrf=fictional; Secure']}};if(p==='/api/auth/login'){assert.equal(h.origin,origin);assert.equal(h['x-csrf-token'],'fictional');return {status:200,headers:{'set-cookie':['session=fictional; Secure']}};}if(p==='/api/auth/session'){assert.equal(h.cookie,'session=fictional');return {status:200};}if(p.endsWith('/export'))return {status:403};throw Error('unknown request');};}
+const options=call=>({call,origin,password:'fictional',attempts:2,pause:async()=>{},report:()=>{}});
+test('smoke exercises every required stage',async()=>{await run(options(fixture()));});
+test('failed connection gives specific health error',async()=>{await assert.rejects(run(options(async()=>{throw Object.assign(Error(),{code:'ECONNREFUSED'});})),/health.*ECONNREFUSED/);});
+test('wrong health response stops test',async()=>{await assert.rejects(run(options(async()=>({status:503}))),/health.*HTTP 503/);});
+test('missing asset identifies exact failing stage',async()=>{const f=fixture();await assert.rejects(run(options((...a)=>a[0]==='/favicon.svg'?{status:404}:f(...a))),/static asset \/favicon.svg/);});
+test('rejected login is not considered passing',async()=>{const f=fixture();await assert.rejects(run(options((...a)=>a[0]==='/api/auth/login'?{status:401}:f(...a))),/Smoke stage login/);});
+test('unlocked export fails',async()=>{const f=fixture();await assert.rejects(run(options((...a)=>a[0].endsWith('/export')?{status:200}:f(...a))),/export lock/);});

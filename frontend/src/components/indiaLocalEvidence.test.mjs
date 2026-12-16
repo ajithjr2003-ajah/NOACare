@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
+import { evaluateAnticoagulantSwitch } from './anticoagulantSwitchRules.js';
+import { evaluateNoacDoseCandidate } from './noacDoseCandidateEngine.js';
+const oral=name=>({name,route:'Oral',routeConfirmed:true});
+const base={anticoagulant:'apixaban',regulatoryRegion:'INDIA',crcl:70,indication:'NVAF',medicationReconciliationStatus:'COMPLETE',indiaProduct:{profile:'PFIZER_INDIA_PI',currentLabelAndAuthorizationConfirmed:true}};
+const review=(name,extra={})=>analyzeNoacInteractions({...base,medications:[oral(name)],...extra});
+const has=(r,code)=>r.alerts.some(a=>a.code===code);
+const code='INDIA_ELIQUIS_NON_DUAL_STRONG_INHIBITOR_REVIEW';
+test('six named Indian Eliquis inhibitors have specific review without dose clearance',()=>{for(const name of ['amiodarone','diltiazem','fluconazole','naproxen','quinidine','verapamil']){const r=review(name);assert.ok(has(r,code),name);assert.equal(r.alerts.find(a=>a.code===code).severity,'review');assert.equal(r.screeningCompleted,false);}});
+test('naproxen retains pharmacodynamic bleeding alert',()=>assert.ok(has(review('naproxen'),'NSAID_BLEEDING_RISK')));
+test('unconfirmed or foreign product does not get Pfizer India advice',()=>{for(const extra of [{indiaProduct:null},{regulatoryRegion:'EU'},{regulatoryRegion:'USA'},{indiaProduct:{profile:'RIVAXA',currentLabelAndAuthorizationConfirmed:true}}])assert.ok(!has(review('diltiazem',extra),code));});
+test('India VKA overlap aliases recognized and held',()=>{for(const name of ['acenocoumarol','acenocumarol','nicoumalone']){const r=review(name);assert.ok(r.alerts.some(a=>a.code==='INDIA_ACENOCOUMAROL_OVERLAP'&&a.severity==='high'));assert.equal(r.screeningCompleted,false);}});
+test('VKA exact matching does not classify substring or foreign region',()=>{assert.ok(!has(review('acenocoumarol-like'),'INDIA_ACENOCOUMAROL_OVERLAP'));assert.ok(!has(review('acenocoumarol',{regulatoryRegion:'EU'}),'INDIA_ACENOCOUMAROL_OVERLAP'));});
+test('additional platelet and thrombolytic agents flagged',()=>{for(const name of ['dipyridamole','abciximab','eptifibatide','tirofiban','dextran','sulfinpyrazone','alteplase','tenecteplase','reteplase','streptokinase','urokinase'])assert.ok(review(name).alerts.some(a=>a.code==='INDIA_ELIQUIS_OTHER_HAEMOSTASIS_AGENT'&&a.severity==='high'),name);});
+const rivaxa={anticoagulant:'rivaroxaban',indiaProduct:{profile:'RIVAXA',currentLabelAndAuthorizationConfirmed:true}};
+test('Rivaxa midazolam evidence retains procedural review',()=>{const r=review('midazolam',rivaxa);assert.ok(has(r,'INDIA_RIVAXA_MIDAZOLAM_REVIEW'));assert.equal(r.screeningCompleted,false);assert.ok(!has(review('midazolam',{...rivaxa,indiaProduct:null}),'INDIA_RIVAXA_MIDAZOLAM_REVIEW'));});
+const patient={age:69,sex:'male',weight:75};const clinicalInfo={indication:'NVAF',activeMajorBleeding:'No',mechanicalValve:'No',rheumaticMitralStenosis:'No',pregnancy:'No'};const laboratoryVitals={crcl:70,serumCreatinine:1.1,activeBleeding:'No',liverDisease:'No',cirrhosis:'No'};const safety={severeHypersensitivity:'No',hepaticCoagulopathy:'No',triplePositiveAPS:'No',breastfeeding:'No'};
+const dose=(drug,medications,profile)=>evaluateNoacDoseCandidate({patient,clinicalInfo,laboratoryVitals,drug,region:'INDIA',apixabanProfile:'PFIZER_INDIA_PI',additionalSafety:{...safety,indiaProduct:{profile,currentLabelAndAuthorizationConfirmed:true}},medications,medicationReconciliationStatus:'COMPLETE'});
+test('new DDI review alerts suppress dose and frequency candidates',()=>{for(const name of ['diltiazem','acenocoumarol','tenecteplase'])assert.equal(dose('Apixaban',[oral(name)],'PFIZER_INDIA_PI').candidate,null,name);assert.equal(dose('Rivaroxaban',[oral('midazolam')],'RIVAXA').candidate,null);});
+const sw=(currentAnticoagulant,newAnticoagulant,extra={})=>evaluateAnticoagulantSwitch({region:'INDIA',indication:'NVAF',age:68,currentAnticoagulant,newAnticoagulant,...extra});
+test('unresolved AF transitions expose consensus without automatic schedule',()=>{for(const [from,to] of [['Warfarin','Dabigatran'],['UFH','Dabigatran'],['Dabigatran','LMWH']]){const r=sw(from,to);assert.equal(r.status,'MANUAL_REVIEW_REQUIRED');assert.equal(r.ruleCode,'INDIA_AF_CONSENSUS_REFERENCE_ONLY');assert.equal(r.actionable,false);assert.equal(r.automatedPrescribing,false);assert.equal(r.startTime,undefined);assert.ok(r.sources[0].url.includes('2015.10.380'));}});
+test('historical AF consensus not extrapolated to VTE LVT foreign region or NOAC-to-NOAC',()=>{for(const extra of [{indication:'DVT'},{indication:'PE'},{indication:'LVT'},{region:'EU'},{region:'USA'}])assert.notEqual(sw('Warfarin','Dabigatran',extra).ruleCode,'INDIA_AF_CONSENSUS_REFERENCE_ONLY');assert.notEqual(sw('Apixaban','Dabigatran').ruleCode,'INDIA_AF_CONSENSUS_REFERENCE_ONLY');});
+
+test('unverified Supexa VKA transition retains label-linked manual review',()=>{const r=sw('Edoxaban','Warfarin');assert.equal(r.status,'MANUAL_REVIEW_REQUIRED');assert.equal(r.actionable,false);assert.equal(r.automatedPrescribing,false);assert.ok(r.sources[0].url.includes('zuventus.com'));});

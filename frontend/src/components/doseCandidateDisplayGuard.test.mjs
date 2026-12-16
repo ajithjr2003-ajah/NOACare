@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getDisplayableDoseCandidate } from './doseCandidateDisplayGuard.js';
+const valid = { status: 'DOSE_CANDIDATE_AVAILABLE_REQUIRES_CLINICIAN_APPROVAL', ddiScreeningStatus: 'COMPLETED', requiresClinicianApproval: true, automatedPrescribing: false, actionable: false, flags: [], candidate: { dose: 'synthetic dose', frequency: 'synthetic frequency', notAnOrder: true, requiresClinicianApproval: true } };
+test('valid provisional candidate remains visible', () => assert.equal(getDisplayableDoseCandidate(valid), valid.candidate));
+test('edoxaban status accepted', () => assert.equal(getDisplayableDoseCandidate({...valid,status:'CANDIDATE_REQUIRES_CLINICIAN_REVIEW'}),valid.candidate));
+for (const status of ['BLOCK','CONTRAINDICATED','MANUAL_REVIEW_REQUIRED','UNKNOWN',undefined]) test(`reject status ${status}`,()=>assert.equal(getDisplayableDoseCandidate({...valid,status}),null));
+for (const ddiScreeningStatus of ['NOT_RUN','INCOMPLETE',undefined]) test(`reject DDI ${ddiScreeningStatus}`,()=>assert.equal(getDisplayableDoseCandidate({...valid,ddiScreeningStatus}),null));
+for (const flags of [undefined,[null],[{severity:'REVIEW'}],[{severity:'BLOCK'}]]) test(`reject flags ${JSON.stringify(flags)}`,()=>assert.equal(getDisplayableDoseCandidate({...valid,flags}),null));
+test('informational flag accepted',()=>assert.equal(getDisplayableDoseCandidate({...valid,flags:[{severity:'INFO'}]}),valid.candidate));
+for (const field of ['dose','frequency','notAnOrder','requiresClinicianApproval']) test(`reject missing candidate ${field}`,()=>assert.equal(getDisplayableDoseCandidate({...valid,candidate:{...valid.candidate,[field]:undefined}}),null));
+for (const field of ['actionable','automatedPrescribing','requiresClinicianApproval']) test(`reject missing result ${field}`,()=>assert.equal(getDisplayableDoseCandidate({...valid,[field]:undefined}),null));
+for (const clinicalSeverity of ['BLOCK','HIGH','WARNING','UNKNOWN']) test('reject conflicting clinical severity '+clinicalSeverity,()=>assert.equal(getDisplayableDoseCandidate({...valid,flags:[{severity:'INFO',clinicalSeverity}]}),null));

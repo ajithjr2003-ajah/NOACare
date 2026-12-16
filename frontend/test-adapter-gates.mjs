@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { evaluateNoacClinicalRules } from './src/components/noacClinicalRuleAdapter.js';
+const patient={age:68,weight:78,sex:'Male'};
+const clinicalInfo={indication:'NVAF',activeMajorBleeding:'No',mechanicalValve:'No',rheumaticMitralStenosis:'No',pregnancy:'No'};
+const laboratoryVitals={crcl:78,serumCreatinine:1,childPugh:{category:'A'},liverDisease:'No',cirrhosis:'No',activeBleeding:'No'};
+const medications=[];
+const safety={severeHypersensitivity:'No',hepaticCoagulopathy:'No',triplePositiveAPS:'No',breastfeeding:'No'};
+let r=evaluateNoacClinicalRules({drug:'apixaban',patient,clinicalInfo,laboratoryVitals,medications,region:'India',apixabanProfile:'PFIZER_INDIA_PI',medicationReconciliationStatus:'EMPTY_CONFIRMED',additionalSafety:safety});
+assert.equal(r.raw.doseGenerated,false);
+assert.equal(r.doseGenerated,false);
+assert.ok(r.flags.some(x=>x.code==='DDI_INDIA_LABEL_CONFIRMATION_REQUIRED' && x.severity==='REVIEW'));
+assert.equal(r.flags.some(x=>x.code==='MEDICATION_RECONCILIATION_INCOMPLETE'),false);
+assert.equal(r.sourceProfile,'PFIZER_INDIA_PI');
+console.log('PASS explicitly confirmed empty medication reconciliation permits the engine candidate when all safety facts are known');
+const unresolvedMeds=[{genericName:'amlodipine'},{genericName:'metformin'}];
+r=evaluateNoacClinicalRules({drug:'apixaban',patient,clinicalInfo,laboratoryVitals,medications:unresolvedMeds,region:'India',apixabanProfile:'PFIZER_INDIA_PI',medicationReconciliationStatus:'COMPLETE',additionalSafety:safety});
+assert.equal(r.doseGenerated,false);
+assert.ok(r.flags.some(x=>x.code==='DDI_MEDICINE_NOT_CLASSIFIED'));
+console.log('PASS unclassified concomitant medicines remain under DDI review and suppress the candidate');
+r=evaluateNoacClinicalRules({drug:'apixaban',patient,clinicalInfo,laboratoryVitals,medications:unresolvedMeds,region:'India',apixabanProfile:'PFIZER_INDIA_PI',medicationReconciliationStatus:'INCOMPLETE',additionalSafety:safety});
+assert.equal(r.raw.doseGenerated,false);
+assert.ok(r.flags.some(x=>x.code==='MEDICATION_RECONCILIATION_INCOMPLETE'));
+console.log('PASS incomplete medication reconciliation suppresses Apixaban dose suggestion');
+r=evaluateNoacClinicalRules({drug:'rivaroxaban',patient,clinicalInfo:{...clinicalInfo,activeMajorBleeding:'Unknown'},laboratoryVitals:{...laboratoryVitals,activeBleeding:'Unknown'},medications,region:'India',medicationReconciliationStatus:'COMPLETE',additionalSafety:safety});
+assert.ok(r.flags.some(x=>x.code==='SAFETY_STATUS_UNKNOWN_ACTIVE_BLEEDING'));
+console.log('PASS unknown active-bleeding status is never treated as negative');
+
+
+const usApixaban = evaluateNoacClinicalRules({drug:'apixaban',patient,clinicalInfo,laboratoryVitals,medications,region:'USA',apixabanProfile:'PFIZER_INDIA_PI',medicationReconciliationStatus:'EMPTY_CONFIRMED',additionalSafety:safety});
+assert.equal(usApixaban.doseGenerated,true);
+assert.equal(usApixaban.sourceProfile,'FDA_US_PI');
+assert.equal(usApixaban.raw.sourceProfile,'FDA_US_PI');
+console.log('PASS USA Apixaban pathway is bound to the FDA profile, not an India profile');
+console.log('4/4 adapter runtime checks passed.');

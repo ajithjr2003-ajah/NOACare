@@ -1,0 +1,410 @@
+import { measurement, restoreMeasurement } from './renalMeasurement.mjs';
+import { calculateBmi } from './clinicalRiskScores.js';
+
+import { useMemo, useState } from 'react';
+import './PatientDetails.css';
+import { calculateCockcroftGault } from './cockcroftGault.mjs';
+
+const initialPatient = {
+  patientId: '',
+  age: '',
+  sex: '',
+  height: '',
+  weight: '',
+  creatinine: '',
+  liverStatus: 'Unknown',
+  sbp: '',
+  dbp: '',
+  heartRate: ''
+};
+
+function PatientDetails({ initialData = {}, onBack, onNext, onDraftChange }) {
+  const [patient, setPatient] = useState(() => ({ ...initialPatient, ...(initialData || {}), ...restoreMeasurement(initialData, "creatinine") }));
+  const [error, setError] = useState('');
+
+  // Apply externally restored drafts before rendering children.
+  const initialDataKey = JSON.stringify(initialData || {});
+  const [previousInitialDataKey, setPreviousInitialDataKey] = useState(initialDataKey);
+
+  if (initialDataKey !== previousInitialDataKey) {
+    setPreviousInitialDataKey(initialDataKey);
+    try {
+      const restoredData = JSON.parse(initialDataKey);
+      setPatient({ ...initialPatient, ...restoredData, ...restoreMeasurement(restoredData, "creatinine") });
+    } catch (restoreError) {
+      console.error('Patient details could not be restored:', restoreError);
+    }
+  }
+const update = (e) => {
+    const { name, value } = e.target;
+    const updatedPatient = name === 'creatinine' || name === 'creatinineUnit'
+      ? { ...patient, ...measurement(name === 'creatinine' ? value : '', name === 'creatinineUnit' ? value : patient.creatinineUnit, 'creatinine') }
+      : { ...patient, [name]: value };
+    setPatient(updatedPatient);
+    onDraftChange?.(updatedPatient);
+    setError('');
+  };
+
+  const calculations = useMemo(() => {
+    const age = Number(patient.age);
+    const height = Number(patient.height);
+    const weight = Number(patient.weight);
+
+    const bmi = calculateBmi(height, weight);
+
+    const crcl = calculateCockcroftGault({
+      ageYears: age,
+      weightKg: weight,
+      sex: patient.sex,
+      creatinineMgDl: patient.creatinine
+    });
+
+    let bmiStatus = 'Not available';
+
+    if (bmi !== null) {
+      if (bmi < 18.5) bmiStatus = 'Underweight';
+      else if (bmi < 25) bmiStatus = 'Normal';
+      else if (bmi < 30) bmiStatus = 'Overweight';
+      else bmiStatus = 'Obesity';
+    }
+
+    return {
+      bmi: bmi !== null ? bmi.toFixed(1) : '--',
+      bmiStatus,
+      crcl
+    };
+  }, [patient]);
+
+  const handleNext = () => {
+    if (
+      !patient.patientId.trim() ||
+      !patient.age ||
+      !patient.height ||
+      !patient.weight ||
+      !String(patient.creatinine ?? '').trim()
+    ) {
+      setError('Please complete all required patient details, including serum creatinine.');
+      return;
+    }
+
+    const enteredCreatinine = Number(patient.creatinine);
+    if (calculations.crcl == null || !Number.isFinite(enteredCreatinine) || enteredCreatinine <= 0) {
+      setError('Check age, sex, weight and positive serum creatinine with the selected unit.');
+      return;
+    }
+
+    if (!['male', 'female'].includes(String(patient.sex || '').trim().toLowerCase())) {
+      setError('Please explicitly select the patient sex.');
+      return;
+    }
+
+    if (
+      Number(patient.age) < 18 ||
+      Number(patient.age) > 120 ||
+      !Number.isInteger(Number(patient.age)) ||
+      Number(patient.height) <= 0 ||
+      Number(patient.height) > 250 ||
+      Number(patient.weight) <= 0 ||
+      Number(patient.weight) > 500
+    ) {
+      setError('Please enter valid patient measurements. This workflow currently supports adults aged 18–120.');
+      return;
+    }
+
+    onNext({
+      ...patient,
+      bmi: calculations.bmi,
+      bmiStatus: calculations.bmiStatus,
+      crcl: calculations.crcl
+    });
+  };
+
+  return (
+    <div className="patient-workspace">
+
+      <div className="patient-heading">
+        <div>
+          <span className="patient-eyebrow">PATIENT REGISTRATION</span>
+          <h1>New Patient</h1>
+          <p>Enter essential patient details to enable NOAC assessment.</p>
+        </div>
+
+        <div className="step-progress">
+          {['Patient Details', 'Clinical Info', 'Lab & Vitals', 'Medication Details', 'Review & Result'].map((step, i) => (
+            <div className="step-item" key={step}>
+              <div className={`step-circle ${i === 0 ? 'step-current' : ''}`}>
+                {i + 1}
+              </div>
+              <span className={i === 0 ? 'step-label-current' : ''}>
+                {step}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="patient-layout">
+
+        <div className="patient-form-column">
+
+          <section className="patient-card">
+            <div className="patient-card-heading">
+              <span>👤</span>
+              <h2>Demographics</h2>
+            </div>
+
+            <div className="patient-card-content patient-grid">
+
+              <div className="patient-field">
+                <label htmlFor="patient-patientId">Patient ID <b>*</b></label>
+                <input
+                  id="patient-patientId" name="patientId"
+                  value={patient.patientId}
+                  onChange={update}
+                  placeholder="e.g. P0001"
+                  maxLength={30}
+                />
+              </div>
+
+              <div className="patient-field">
+                <label htmlFor="patient-age">Age <b>*</b></label>
+                <div className="input-unit">
+                  <input
+                    id="patient-age" name="age"
+                    type="number"
+                    min="18"
+                    max="120"
+                    value={patient.age}
+                    onChange={update}
+                    placeholder="Enter age"
+                  />
+                  <span>years</span>
+                </div>
+              </div>
+
+              <div className="patient-field">
+                <span id="patient-sex">Sex <b>*</b></span>
+                <div className="sex-options" role="radiogroup" aria-labelledby="patient-sex">
+                  <label>
+                    <input
+                      type="radio"
+                      name="sex"
+                      value="male"
+                      checked={patient.sex === 'male'}
+                      onChange={update}
+                    />
+                    Male
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="sex"
+                      value="female"
+                      checked={patient.sex === 'female'}
+                      onChange={update}
+                    />
+                    Female
+                  </label>
+                </div>
+              </div>
+
+              <div className="patient-field">
+                <label htmlFor="patient-height">Height <b>*</b></label>
+                <div className="input-unit">
+                  <input
+                    id="patient-height" name="height"
+                    type="number"
+                    min="1"
+                    value={patient.height}
+                    onChange={update}
+                    placeholder="170"
+                  />
+                  <span>cm</span>
+                </div>
+              </div>
+
+              <div className="patient-field">
+                <label htmlFor="patient-weight">Weight <b>*</b></label>
+                <div className="input-unit">
+                  <input
+                    id="patient-weight" name="weight"
+                    type="number"
+                    min="0.1"
+                    step="0.1"
+                    value={patient.weight}
+                    onChange={update}
+                    placeholder="71.5"
+                  />
+                  <span>kg</span>
+                </div>
+              </div>
+
+              <div className="calculation-box">
+                <strong>▦ BMI: {calculations.bmi} kg/m²</strong>
+                <span className="calculation-status">{calculations.bmiStatus}</span>
+                <small>BMI = Weight / Height²</small>
+              </div>
+
+            </div>
+          </section>
+
+          <section className="patient-card">
+            <div className="patient-card-heading">
+              <span>🫘</span>
+              <h2>Renal Function</h2>
+            </div>
+
+            <div className="patient-card-content renal-content">
+
+              <div className="patient-field">
+                <label htmlFor="patient-scr">Serum Creatinine <b>*</b></label>
+                <select aria-label="Serum creatinine unit" name="creatinineUnit" value={patient.creatinineUnit} onChange={update}>
+                  <option>mg/dL</option><option>µmol/L</option>
+                </select>
+                <div className="input-unit">
+                  <input
+                    id="patient-scr" name="creatinine"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={patient.creatinineRaw}
+                    onChange={update}
+                    placeholder={patient.creatinineUnit === 'mg/dL' ? '1.1' : '97.24'}
+                  />
+                  <span>{patient.creatinineUnit}</span>
+                </div>
+                <small>Changing the unit clears the value. Step 3 starts with this value and lets you update it when a newer laboratory result is available.</small>
+              </div>
+
+              <div className="calculation-box renal-result" role="status">
+                <strong>▦ CrCl: {calculations.crcl == null ? 'Not available' : `${calculations.crcl.toFixed(1)} mL/min`}</strong>
+                <small>Cockcroft–Gault estimated creatinine clearance</small>
+                <small>Uses actual weight and unrounded serum creatinine. Confirm weight selection in unusual body composition.</small>
+              </div>
+
+            </div>
+          </section>
+
+          <section className="patient-card">
+            <div className="patient-card-heading">
+              <span>🫀</span>
+              <h2>Hepatic Function</h2>
+            </div>
+
+            <div className="patient-card-content">
+              <div className="patient-field">
+                <label htmlFor="patient-liverStatus">Liver Status <b>*</b></label>
+                <select
+                  id="patient-liverStatus" name="liverStatus"
+                  value={patient.liverStatus}
+                  onChange={update}
+                >
+                  <option>Normal</option>
+                  <option>Mild impairment</option>
+                  <option>Moderate impairment</option>
+                  <option>Severe impairment</option>
+                  <option>Unknown</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section className="patient-card">
+            <div className="patient-card-heading">
+              <span>🩺</span>
+              <h2>Vital Signs <small>(Optional)</small></h2>
+            </div>
+
+            <div className="patient-card-content vital-grid">
+              {[
+                ['sbp', 'SBP', 'mmHg'],
+                ['dbp', 'DBP', 'mmHg'],
+                ['heartRate', 'Heart Rate', 'bpm']
+              ].map(([name, label, unit]) => (
+                <div className="patient-field" key={name}>
+                  <label htmlFor={`patient-${name}`}>{label}</label>
+                  <div className="input-unit">
+                    <input
+                      id={`patient-${name}`} name={name}
+                      type="number"
+                      min="1"
+                      value={patient[name]}
+                      onChange={update}
+                      placeholder="--"
+                    />
+                    <span>{unit}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {error && (
+            <div className="patient-error" role="alert">
+              ⚠ {error}
+            </div>
+          )}
+
+        </div>
+
+        <aside className="patient-side-column">
+
+          <section className="patient-card summary-card">
+            <div className="patient-card-heading">
+              <span>▣</span>
+              <h2>Quick Summary</h2>
+            </div>
+
+            <div className="summary-content">
+              <div><span>Age</span><strong>{patient.age || '--'} years</strong></div>
+              <div><span>Sex</span><strong>{patient.sex === 'male' ? 'Male' : patient.sex === 'female' ? 'Female' : 'Not selected'}</strong></div>
+              <div><span>BMI</span><strong>{calculations.bmi} kg/m²</strong></div>
+              <div><span>CrCl</span><strong>{calculations.crcl == null ? 'Not available' : `${calculations.crcl.toFixed(1)} mL/min`}</strong></div>
+              <div><span>Liver Status</span><strong>{patient.liverStatus}</strong></div>
+            </div>
+          </section>
+
+          <section className="patient-card information-card">
+            <div className="patient-card-heading">
+              <span>ⓘ</span>
+              <h2>Why we collect this?</h2>
+            </div>
+
+            <div className="information-content">
+              <p><b>✓ Age & Weight</b> – Important for renal function estimation and selected NOAC dose criteria.</p>
+              <p><b>✓ Sex</b> – Used in the Cockcroft–Gault calculation.</p>
+              <p><b>✓ Serum Creatinine</b> – Required to estimate creatinine clearance.</p>
+              <p><b>✓ Liver Status</b> – Important when assessing NOAC suitability and contraindications.</p>
+              <p><b>✓ BMI</b> – Provides information about body size; it does not independently determine NOAC dose.</p>
+            </div>
+          </section>
+
+          <div className="clinical-note">
+            <strong>Clinical reminder</strong>
+            <p>
+              Calculations are preliminary decision-support estimates.
+              Verify actual, ideal or adjusted body weight selection,
+              renal function and product-specific prescribing criteria
+              before making a clinical decision.
+            </p>
+          </div>
+
+        </aside>
+
+      </div>
+
+      <div className="patient-actions">
+        <button className="patient-back-button" onClick={onBack}>
+          ← Back
+        </button>
+
+        <button className="patient-next-button" onClick={handleNext}>
+          Next: Diagnosis &amp; Risk →
+        </button>
+      </div>
+
+    </div>
+  );
+}
+
+export default PatientDetails;

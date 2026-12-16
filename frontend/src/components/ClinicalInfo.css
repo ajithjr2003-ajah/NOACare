@@ -1,0 +1,962 @@
+
+/* =====================================================
+   NOACARE - CLINICAL INFORMATION
+   Premium Clinical Decision Support Interface
+===================================================== */
+
+.clinical-workspace {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 17px 22px 15px;
+  box-sizing: border-box;
+  color: #142750;
+  font-family: inherit;
+}
+
+/* =====================================================
+   PAGE HEADER
+===================================================== */
+
+.ci-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.ci-eyebrow {
+  display: block;
+  color: #3276df;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  margin-bottom: 5px;
+}
+
+.ci-page-header h1 {
+  font-size: 25px;
+  line-height: 1.2;
+  margin: 0 0 5px;
+  color: #10275a;
+  font-weight: 800;
+}
+
+.ci-page-header p {
+  font-size: 12px;
+  color: #687b9b;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   PROGRESS
+===================================================== */
+
+.ci-progress {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 17px;
+  flex-shrink: 0;
+}
+
+.ci-progress-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 48px;
+}
+
+.ci-progress-item > span {
+  width: 29px;
+  height: 29px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #cad6e8;
+  background: #fff;
+  color: #667895;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ci-progress-item > span.completed {
+  background: #21a66b;
+  border-color: #21a66b;
+  color: #fff;
+}
+
+.ci-progress-item > span.current {
+  background: #2875e8;
+  border-color: #2875e8;
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(40, 117, 232, 0.2);
+}
+
+.ci-progress-item small {
+  color: #7685a0;
+  font-size: 9px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* =====================================================
+   MAIN TWO COLUMN LAYOUT
+===================================================== */
+
+.ci-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 15px;
+  align-items: start;
+}
+
+.ci-main,
+.ci-sidebar {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+/* =====================================================
+   CARD DESIGN
+===================================================== */
+
+.ci-card {
+  background: #fff;
+  border: 1px solid #dce5f3;
+  border-radius: 11px;
+  overflow: hidden;
+  box-shadow: 0 2px 9px rgba(31, 70, 125, 0.035);
+}
+
+.ci-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 41px;
+  padding: 9px 14px;
+  background: linear-gradient(100deg, #eff5ff, #f8faff);
+  border-bottom: 1px solid #e6edf7;
+}
+
+.ci-section-heading h3 {
+  margin: 0;
+  color: #153269;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.ci-section-heading p {
+  margin: 3px 0 0;
+  color: #71819d;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* =====================================================
+   INDICATION SELECTION
+===================================================== */
+
+.ci-indication-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  padding: 12px;
+}
+
+.ci-indication {
+  position: relative;
+  min-width: 0;
+  min-height: 95px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #d5dfed;
+  border-radius: 9px;
+  background: #fff;
+  color: #20385e;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+
+.ci-indication:hover {
+  border-color: #4d8ce9;
+  background: #f7faff;
+}
+
+.ci-indication.selected {
+  border: 2px solid #2676ed;
+  background: #eef5ff;
+  box-shadow: 0 3px 10px rgba(38, 118, 237, 0.09);
+}
+
+.ci-indication-icon {
+  color: #2374e7;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.ci-indication strong {
+  font-size: 13px;
+  color: #14336d;
+}
+
+.ci-indication small {
+  color: #6d7d99;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.ci-radio {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  color: #2676ed;
+  font-size: 15px;
+}
+
+/* =====================================================
+   FORM GRID
+===================================================== */
+
+.ci-form-grid,
+.ci-assessment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 15px;
+  padding: 13px 15px;
+}
+
+.ci-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ci-field > label {
+  color: #263c60;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.ci-required {
+  color: #dc3545;
+}
+
+.ci-field input,
+.ci-field select {
+  width: 100%;
+  height: 36px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #c8d5e7;
+  border-radius: 7px;
+  background: #fff;
+  color: #21375c;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ci-field select {
+  cursor: pointer;
+}
+
+.ci-field input:focus,
+.ci-field select:focus {
+  border-color: #357de5;
+  box-shadow: 0 0 0 3px rgba(53, 125, 229, 0.1);
+}
+
+.ci-field input::placeholder {
+  color: #9ba9bc;
+}
+
+.ci-input-unit {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ci-input-unit input {
+  padding-right: 48px;
+}
+
+.ci-input-unit span {
+  position: absolute;
+  right: 10px;
+  font-size: 10px;
+  font-weight: 650;
+  color: #7786a0;
+  pointer-events: none;
+}
+
+.ci-help {
+  color: #7b8ba4;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+/* =====================================================
+   SUBSECTIONS
+===================================================== */
+
+.ci-subsection {
+  border-top: 1px solid #e8edf5;
+}
+
+.ci-divider {
+  height: 1px;
+  margin: 5px 14px;
+  background: #e6edf5;
+}
+
+/* =====================================================
+   AUTOMATIC CALCULATION INFORMATION
+===================================================== */
+
+.ci-auto-info {
+  margin: 0 14px 12px;
+  padding: 9px 11px;
+  border: 1px solid #dce7f8;
+  border-radius: 7px;
+  background: #f3f7ff;
+  color: #526b91;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+/* =====================================================
+   SCORE CARD
+===================================================== */
+
+.ci-score-card {
+  margin: 0 14px 13px;
+  padding: 12px 14px;
+  border: 1px solid #d9e5f7;
+  border-radius: 9px;
+  background: linear-gradient(120deg, #eff5ff, #f8faff);
+}
+
+.ci-score-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ci-score-top > strong {
+  color: #17386f;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.ci-score-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.ci-score-status.success {
+  background: #dcf6e8;
+  color: #167448;
+}
+
+.ci-score-status.warning {
+  background: #fff0d4;
+  color: #986000;
+}
+
+.ci-score-status.danger {
+  background: #ffe4e6;
+  color: #b42332;
+}
+
+.ci-score-status.pending {
+  background: #e8edf5;
+  color: #687995;
+}
+
+.ci-score-number {
+  margin-top: 7px;
+  color: #1768dc;
+  font-size: 30px;
+  font-weight: 850;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ci-score-card > p {
+  margin: 5px 0 0;
+  color: #627593;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   CLINICAL NOTES
+===================================================== */
+
+.ci-clinical-note {
+  margin: 0 14px 13px;
+  padding: 10px 12px;
+  border-left: 3px solid #4386e8;
+  border-radius: 5px;
+  background: #f2f7ff;
+  color: #526b91;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+/* =====================================================
+   HESTIA RESULT
+===================================================== */
+
+.ci-hestia-result {
+  margin: 0 14px 14px;
+  padding: 12px 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.ci-hestia-result strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.ci-hestia-result p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.ci-hestia-result.success {
+  background: #eaf8ef;
+  border-color: #c9ecd7;
+  color: #176b41;
+}
+
+.ci-hestia-result.danger {
+  background: #fff0ef;
+  border-color: #f2cdca;
+  color: #a42c32;
+}
+
+.ci-hestia-result.pending {
+  background: #f0f3f8;
+  border-color: #dfe6ef;
+  color: #60718b;
+}
+
+/* =====================================================
+   LVT NOTICE
+===================================================== */
+
+.ci-lvt-notice {
+  margin: 0 14px 13px;
+  padding: 13px;
+  border: 1px solid #d8e5f8;
+  border-radius: 8px;
+  background: #f1f6ff;
+}
+
+.ci-lvt-notice strong {
+  color: #1b4d9a;
+  font-size: 12px;
+}
+
+.ci-lvt-notice p {
+  margin: 5px 0 0;
+  color: #5d7292;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+/* =====================================================
+   CLINICAL WARNINGS
+===================================================== */
+
+.ci-warning-list {
+  margin: 0 14px 13px;
+  padding: 11px;
+  border: 1px solid #f0d4a8;
+  border-radius: 8px;
+  background: #fff8ed;
+}
+
+.ci-warning-list > strong {
+  display: block;
+  color: #87590c;
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+
+.ci-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 7px;
+  padding: 9px 10px;
+  border: 1px solid #f2d7b1;
+  border-radius: 7px;
+  background: #fff8ed;
+  color: #875a17;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.ci-warning:first-child {
+  margin-top: 0;
+}
+
+/* =====================================================
+   ERROR
+===================================================== */
+
+.ci-error {
+  padding: 11px 13px;
+  border: 1px solid #efc2c5;
+  border-radius: 8px;
+  background: #fff0f1;
+  color: #ad2836;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   RIGHT SIDE SUMMARY
+===================================================== */
+
+.ci-summary-content {
+  padding: 7px 13px;
+}
+
+.ci-summary-content > div,
+.ci-mini-score-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.ci-summary-content > div:last-child,
+.ci-mini-score-list > div:last-child {
+  border-bottom: none;
+}
+
+.ci-summary-content span,
+.ci-mini-score-list span {
+  color: #657792;
+  font-size: 10px;
+}
+
+.ci-summary-content strong,
+.ci-mini-score-list strong {
+  color: #173365;
+  font-size: 10px;
+  font-weight: 750;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ci-score-summary {
+  border-color: #e2e5f4;
+}
+
+.ci-mini-score-list {
+  padding: 5px 13px;
+}
+
+.ci-mini-score-list strong {
+  color: #246cdb;
+  font-size: 13px;
+}
+
+/* =====================================================
+   WHY INFORMATION PANEL
+===================================================== */
+
+.ci-why-content {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 13px;
+}
+
+.ci-why-content p {
+  margin: 0;
+  color: #657793;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.ci-why-content strong {
+  color: #1c396a;
+  font-size: 10px;
+}
+
+/* =====================================================
+   CLINICAL REMINDER
+===================================================== */
+
+.ci-clinical-reminder {
+  padding: 13px;
+  border: 1px solid #f0d9ad;
+  border-radius: 9px;
+  background: #fff8eb;
+}
+
+.ci-clinical-reminder strong {
+  display: block;
+  color: #8d5b0a;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.ci-clinical-reminder p {
+  margin: 0;
+  color: #82652f;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* =====================================================
+   ACTION BUTTONS
+===================================================== */
+
+.ci-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-top: 1px solid #e4eaf3;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(9px);
+}
+
+.ci-actions button {
+  min-height: 39px;
+  padding: 0 15px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.ci-back-button {
+  color: #1c3969;
+  border: 1px solid #c7d4e6;
+  background: #fff;
+}
+
+.ci-back-button:hover {
+  background: #f2f6fc;
+}
+
+.ci-draft-button {
+  color: #2366c7;
+  border: 1px solid #c5d9f7;
+  background: #edf4ff;
+}
+
+.ci-draft-button:hover {
+  background: #e1edff;
+}
+
+.ci-next-button {
+  margin-left: auto;
+  color: #fff;
+  border: 1px solid #2268d7;
+  background: linear-gradient(110deg, #1463db, #3988e9);
+  box-shadow: 0 3px 8px rgba(35, 103, 213, 0.16);
+}
+
+.ci-next-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(35, 103, 213, 0.2);
+}
+
+.ci-actions button:focus-visible,
+.ci-indication:focus-visible {
+  outline: 3px solid rgba(48, 119, 225, 0.25);
+  outline-offset: 3px;
+}
+
+/* =====================================================
+   TABLET
+===================================================== */
+
+@media (max-width: 1050px) {
+
+  .clinical-workspace {
+    padding: 15px;
+  }
+
+  .ci-layout {
+    grid-template-columns: minmax(0, 1fr) 225px;
+    gap: 11px;
+  }
+
+  .ci-page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ci-progress {
+    justify-content: space-between;
+  }
+
+}
+
+/* =====================================================
+   SMALL TABLET
+===================================================== */
+
+@media (max-width: 760px) {
+
+  .ci-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ci-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .ci-indication-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ci-page-header h1 {
+    font-size: 23px;
+  }
+
+}
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 480px) {
+
+  .clinical-workspace {
+    padding: 12px 9px;
+  }
+
+  .ci-page-header {
+    gap: 13px;
+  }
+
+  .ci-page-header h1 {
+    font-size: 21px;
+  }
+
+  .ci-progress {
+    gap: 4px;
+  }
+
+  .ci-progress-item {
+    min-width: 0;
+  }
+
+  .ci-progress-item > span {
+    width: 27px;
+    height: 27px;
+    font-size: 11px;
+  }
+
+  .ci-progress-item small {
+    font-size: 8px;
+  }
+
+  .ci-form-grid,
+  .ci-assessment-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .ci-indication-grid {
+    gap: 7px;
+    padding: 9px;
+  }
+
+  .ci-indication {
+    min-height: 88px;
+    padding: 9px;
+  }
+
+  .ci-sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .ci-section-heading {
+    padding: 9px 11px;
+  }
+
+  .ci-section-heading h3 {
+    font-size: 13px;
+  }
+
+  .ci-actions {
+    flex-wrap: wrap;
+  }
+
+  .ci-actions button {
+    padding: 0 10px;
+    font-size: 10px;
+  }
+
+  .ci-next-button {
+    flex: 1;
+  }
+
+}
+
+/* =====================================================
+   REDUCED MOTION
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ci-indication,
+  .ci-actions button,
+  .ci-field input,
+  .ci-field select {
+    transition: none;
+  }
+
+}
+
+/* =========================================
+   NOACARE - CLINICAL INFORMATION BACKGROUND
+========================================= */
+
+.ci-page,
+.clinical-info-page,
+.clinical-workspace {
+  background: #f4f7fc !important;
+  min-height: 100vh;
+  color: #10234f;
+  box-sizing: border-box;
+}
+
+.ci-page *,
+.clinical-info-page *,
+.clinical-workspace * {
+  color-scheme: light;
+}
+
+/* Main form cards */
+.ci-page .ci-card,
+.clinical-info-page .ci-card,
+.clinical-workspace .ci-card {
+  background: #ffffff;
+}
+
+/* Bottom navigation */
+.ci-page .ci-actions,
+.clinical-info-page .ci-actions,
+.clinical-workspace .ci-actions {
+  background: rgba(244, 247, 252, 0.97);
+}
+
+/* =========================================
+   NOACARE - FINAL CLINICAL PAGE BACKGROUND
+========================================= */
+
+/* Change the parent background only while
+   the Clinical Information page is displayed */
+body:has(.clinical-workspace),
+#root:has(.clinical-workspace) {
+  background: #f4f7fc !important;
+  min-height: 100vh;
+}
+
+/* Full-width clinical workspace */
+.clinical-workspace {
+  width: 100%;
+  max-width: 1600px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 22px;
+  box-sizing: border-box;
+  background: #f4f7fc !important;
+  color: #142750;
+}
+
+/* White clinical cards */
+.clinical-workspace .ci-card {
+  background: #ffffff !important;
+  border: 1px solid #e1e8f2;
+  box-shadow: 0 3px 12px rgba(30, 55, 90, 0.045);
+}
+
+/* Light clinical workspace panels */
+.clinical-workspace .ci-score-card,
+.clinical-workspace .ci-auto-info {
+  background: #f0f5ff;
+}
+
+/* Consistent bottom navigation */
+.clinical-workspace .ci-actions {
+  background: rgba(244, 247, 252, 0.97);
+  border-top: 1px solid #dfe7f2;
+}
+
+/* Prevent content from overflowing */
+.clinical-workspace,
+.clinical-workspace * {
+  box-sizing: border-box;
+}
+
+@media (max-width: 760px) {
+  .clinical-workspace {
+    padding: 14px 10px;
+  }
+}
+
+
+/* Explicit not-applicable safety-field presentation */
+.ci-field-note {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #d9e2ec;
+  border-radius: 8px;
+  background: #f5f8fb;
+  color: #526174;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}

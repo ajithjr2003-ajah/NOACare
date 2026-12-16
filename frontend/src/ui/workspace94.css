@@ -1,0 +1,26 @@
+/* Shared U94 visual layer; clinical severity, hold and print rules remain authoritative. */
+:root{--u94-line:#d7e4ef;--u94-surface:#fff;--u94-ink:#18354f;--u94-focus:#1268aa;--u94-gap:clamp(12px,1.5vw,22px);--u94-pad:clamp(14px,2vw,24px);--u94-radius:12px;--u94-shadow:0 3px 12px rgba(25,54,83,.055)}
+#root :is(.noac-dashboard,.access-page,.nc-assessment-frame) :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--u94-focus);outline-offset:3px}
+#root :is(.noac-dashboard,.access-page,.nc-assessment-frame) :is(button,input,select,textarea):disabled{cursor:not-allowed}
+#root .noac-dashboard :is(.module-page,.patient-list-page,.patient-profile-page){width:100%;min-width:0;max-width:100%;padding:var(--u94-pad);border-radius:var(--u94-radius)}
+#root .noac-dashboard :is(.general-ddi,.bleed-reference,.sw-reference,.nc-ref){width:100%;max-width:none;min-width:0;margin-top:var(--u94-gap)}
+#root .noac-dashboard :is(.gddi-grid,.br-grid,.sw-grid,.nc-ref-grid,.pilot-admin-grid,.pilot-admin-list){gap:var(--u94-gap);min-width:0}
+#root .noac-dashboard :is(.gddi-panel,.br-panel,.sw-panel,.nc-ref-panel,.pilot-admin-grid article,.pilot-admin-list article,.patient-table-container,.patient-assessment-card,.patient-summary-card){padding:var(--u94-pad);border:1px solid var(--u94-line);border-radius:var(--u94-radius);box-shadow:var(--u94-shadow);min-width:0;overflow-wrap:anywhere}
+#root .noac-dashboard :is(.gddi-notice,.br-notice,.sw-notice,.nc-ref-notice){border-radius:var(--u94-radius);padding:var(--u94-pad);overflow-wrap:anywhere}
+#root .noac-dashboard :is(.general-ddi,.bleed-reference,.sw-reference,.nc-ref,.pilot-admin) :is(input:not([type=radio]):not([type=checkbox]),select,textarea,button){min-height:44px;max-width:100%}
+#root .noac-dashboard :is(.general-ddi,.bleed-reference,.sw-reference,.nc-ref,.pilot-admin) button{white-space:normal;overflow-wrap:anywhere}
+#root .noac-dashboard :is(.gddi-panel,.br-panel,.sw-panel,.nc-ref-panel,.pilot-admin) h2{margin-block:0 14px}
+#root .noac-dashboard :is(.patient-table-scroll,.nc-ref-table,.sw-table){max-width:100%;overflow-x:auto}
+#root .noac-dashboard :is(.nc-ref-table,.sw-table) th{background:#edf4fa;color:var(--u94-ink);font-weight:650}
+#root .noac-dashboard :is(.nc-ref-filters,.nc94-assessment-actions,.module-actions){row-gap:10px}
+#root .noac-dashboard .nc-ref-filters label{min-width:min(100%,150px)}
+#root .noac-dashboard .nc-ref-panel button+button{margin-inline-start:8px}
+#root .noac-dashboard .nc80-home :is(.nc80-module,.nc80-tool){border-radius:var(--u94-radius);box-shadow:var(--u94-shadow)!important}
+#root .access-page :is(.confirmation-card,.auth-layout,.register-card){max-width:100%;border-radius:var(--u94-radius)}
+#root .access-page :is(.auth-form,.register-form) :is(input:not([type=radio]):not([type=checkbox]),select,button){min-height:44px}
+#root .nc-assessment-frame :is(.nc-assessment-content,.nc-region-panel){min-width:0;max-width:100%}
+#root .nc-assessment-frame :is(.nc-assessment-content,.nc-region-panel) :is(input,select,textarea){max-width:100%}
+@media(max-width:900px){#root .noac-dashboard :is(.gddi-grid,.br-grid,.sw-grid,.nc-ref-grid){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){#root .noac-dashboard .dashboard-body{flex-direction:column}#root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden){width:100%;max-width:100%;min-width:0;flex:0 0 auto}#root .noac-dashboard .dashboard-main{width:100%;flex:1 1 auto;min-width:0}#root .noac-dashboard .br-methods{grid-template-columns:minmax(0,1fr)}#root .noac-dashboard .nc-ref-filters{align-items:stretch}#root .noac-dashboard .nc-ref-filters label{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){#root :is(.noac-dashboard,.access-page,.nc-assessment-frame) *{scroll-behavior:auto;transition-duration:0.01ms;animation-duration:0.01ms}}
+@media print{#root .nc-assessment-frame :is(.nc-assessment-content,.nc-region-panel){max-width:100%}}

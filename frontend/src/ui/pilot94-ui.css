@@ -1,0 +1,15 @@
+/* U94 pilot presentation: scoped to registration and assessment navigation. */
+.nc94-pilot-registration { width: min(600px, 100%); padding: clamp(20px, 4vw, 36px); }
+.nc94-pilot-registration .register-form { min-width: 0; }
+.nc94-pilot-registration .register-form input,
+.nc94-pilot-registration .register-form select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #b9ccdc; border-radius: 8px; padding: 10px 12px; font: inherit; background: #fff; color: #172c42; }
+.nc94-pilot-registration .register-heading p { color: #43556f; line-height: 1.55; }
+.nc94-pilot-info { display: grid; gap: 4px; padding: 14px; border: 1px solid #c4d9e6; background: #f0f7fb; border-radius: 8px; color: #173b62; overflow-wrap: anywhere; }
+.nc94-pilot-info span, .nc94-pilot-safety { font-size: 13px; line-height: 1.5; }
+.nc94-pilot-safety { border-left: 3px solid #bd8a32; padding: 10px 12px; background: #fff8e6; color: #674a13; margin: 4px 0; }
+.nc94-pilot-registration :is(input,select,button):focus-visible, .nc94-assessment-actions button:focus-visible, .nc94-patient-search:focus-visible { outline: 3px solid #176db0; outline-offset: 2px; }
+.nc94-pilot-registration button:disabled { cursor: not-allowed; opacity: .65; }
+.nc94-patient-search { display:block; width: min(100%, 360px); min-height: 42px; margin: 8px 0 16px; border: 1px solid #b9ccdc; border-radius: 8px; padding: 8px 12px; font: inherit; }
+.nc94-assessment-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.nc94-assessment-actions button { border:1px solid #1c6099; color:#164a7b; background:#f0f7fc; border-radius:7px; padding:8px 12px; cursor:pointer; font:inherit; font-weight:600; }
+.nc94-assessment-actions button:hover { background:#e1eff8; }

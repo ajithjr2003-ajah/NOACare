@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: HTTPS Render origin and strong access code required
+ok 1 - HTTPS Render origin and strong access code required
+  ---
+  duration_ms: 1.658216
+  type: 'test'
+  ...
+# Subtest: public health discloses only synthetic release status
+ok 2 - public health discloses only synthetic release status
+  ---
+  duration_ms: 25.947795
+  type: 'test'
+  ...
+# Subtest: wrong host, plaintext proxy and anonymous access refused
+ok 3 - wrong host, plaintext proxy and anonymous access refused
+  ---
+  duration_ms: 5.547691
+  type: 'test'
+  ...
+# Subtest: authorized frontend displays clinical warning and security headers
+ok 4 - authorized frontend displays clinical warning and security headers
+  ---
+  duration_ms: 7.6695
+  type: 'test'
+  ...
+# Subtest: cross-origin and missing write origin refused
+ok 5 - cross-origin and missing write origin refused
+  ---
+  duration_ms: 3.977826
+  type: 'test'
+  ...
+# Subtest: same-origin proxy retains CSRF, strips gateway credential and enforces Secure cookies
+ok 6 - same-origin proxy retains CSRF, strips gateway credential and enforces Secure cookies
+  ---
+  duration_ms: 4.972213
+  type: 'test'
+  ...
+# Subtest: clinical signing, export and feedback remain blocked
+ok 7 - clinical signing, export and feedback remain blocked
+  ---
+  duration_ms: 5.709911
+  type: 'test'
+  ...
+# Subtest: smoke exercises every required stage
+ok 8 - smoke exercises every required stage
+  ---
+  duration_ms: 1.682251
+  type: 'test'
+  ...
+# Subtest: failed connection gives specific health error
+ok 9 - failed connection gives specific health error
+  ---
+  duration_ms: 2.331708
+  type: 'test'
+  ...
+# Subtest: wrong health response stops test
+ok 10 - wrong health response stops test
+  ---
+  duration_ms: 0.364988
+  type: 'test'
+  ...
+# Subtest: missing asset identifies exact failing stage
+ok 11 - missing asset identifies exact failing stage
+  ---
+  duration_ms: 0.43437
+  type: 'test'
+  ...
+# Subtest: rejected login is not considered passing
+ok 12 - rejected login is not considered passing
+  ---
+  duration_ms: 0.361844
+  type: 'test'
+  ...
+# Subtest: unlocked export fails
+ok 13 - unlocked export fails
+  ---
+  duration_ms: 0.518845
+  type: 'test'
+  ...
+# Subtest: initializes only the named loopback replica and waits for matching primary
+ok 14 - initializes only the named loopback replica and waits for matching primary
+  ---
+  duration_ms: 1.439383
+  type: 'test'
+  ...
+# Subtest: rejects foreign replica name before shell access
+ok 15 - rejects foreign replica name before shell access
+  ---
+  duration_ms: 0.738429
+  type: 'test'
+  ...
+# Subtest: ping retry then success
+ok 16 - ping retry then success
+  ---
+  duration_ms: 0.219644
+  type: 'test'
+  ...
+# Subtest: ping timeout refuses initiation
+ok 17 - ping timeout refuses initiation
+  ---
+  duration_ms: 0.308455
+  type: 'test'
+  ...
+# Subtest: failed replica initiation stops before primary wait
+ok 18 - failed replica initiation stops before primary wait
+  ---
+  duration_ms: 0.336597
+  type: 'test'
+  ...
+# Subtest: primary timeout does not proceed
+ok 19 - primary timeout does not proceed
+  ---
+  duration_ms: 1.626479
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121.256629

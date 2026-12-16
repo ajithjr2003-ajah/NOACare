@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AGENTS,getSwitchReference,getReferenceCoverage } from './switchingReference.mjs';
+const lookup=(from,to,indication='NVAF')=>getSwitchReference({from,to,indication});
+for(const indication of ['NVAF','DVT','PE','Other / unknown','']) {
+ const rows=getReferenceCoverage(indication);
+ test(`${indication||'missing'} has 56 unique directions`,()=>{assert.equal(rows.length,56);assert.equal(new Set(rows.map(x=>x.from+'>'+x.to)).size,56);});
+ for(const row of rows) test(`${indication||'missing'} ${row.from} to ${row.to} stays non-actionable`,()=>{
+  for(const k of ['actionable','automaticDose','automaticStartTime','automaticStopOrder','bridgingInstruction']) assert.equal(row[k],false);
+  assert.equal(row.clinicianReviewRequired,true);assert.notEqual(row.from,row.to);
+  if(row.status==='MANUAL_REVIEW_REQUIRED'){assert.ok(row.reason);assert.equal(row.criterion,undefined);}else{assert.ok(row.criterion);assert.ok(row.product);assert.match(row.source.url,/^https:\/\//);assert.ok(row.requirement);}
+  if(!['NVAF','DVT','PE'].includes(indication))assert.equal(row.status,'MANUAL_REVIEW_REQUIRED');
+ });
+}
+for(const a of AGENTS)test(`same drug ${a} blocked`,()=>assert.equal(lookup(a,a).status,'MANUAL_REVIEW_REQUIRED'));
+test('missing and unknown agents held',()=>{assert.equal(lookup('','Apixaban').status,'MANUAL_REVIEW_REQUIRED');assert.equal(lookup('Aspirin','Apixaban').status,'MANUAL_REVIEW_REQUIRED');});
+test('India Eliquis INR documentary criterion',()=>{const r=lookup('Warfarin','Apixaban');assert.match(r.criterion,/below 2.0/);assert.equal(r.product,'Pfizer India Eliquis');});
+test('India Rivaxa VTE criterion, no NVAF leakage',()=>{assert.equal(lookup('Warfarin','Rivaroxaban').status,'MANUAL_REVIEW_REQUIRED');assert.match(lookup('Warfarin','Rivaroxaban','DVT').criterion,/at or below 2.5/);});
+test('India AFOGATRAN NVAF only',()=>{assert.match(lookup('Warfarin','Dabigatran').criterion,/below 2.0/);assert.equal(lookup('Warfarin','Dabigatran','PE').status,'MANUAL_REVIEW_REQUIRED');});
+test('India Supexa INR only NVAF in current scope',()=>{assert.match(lookup('Warfarin','Edoxaban').criterion,/at or below 2.5/);assert.equal(lookup('Warfarin','Edoxaban','DVT').status,'MANUAL_REVIEW_REQUIRED');});
+test('oral expert guidance distinct and directional',()=>{assert.equal(lookup('Apixaban','Rivaroxaban').status,'EXPERT_GUIDANCE_REFERENCE');assert.equal(lookup('Apixaban','Rivaroxaban','PE').status,'MANUAL_REVIEW_REQUIRED');assert.equal(lookup('Apixaban','Rivaroxaban').side,'source');});
+test('UFH expert guidance distinct',()=>assert.equal(lookup('UFH','Apixaban').status,'EXPERT_GUIDANCE_REFERENCE'));
+test('Supexa fondaparinux VTE only',()=>{assert.equal(lookup('Fondaparinux','Edoxaban').status,'MANUAL_REVIEW_REQUIRED');assert.equal(lookup('Fondaparinux','Edoxaban','PE').status,'PRODUCT_LABEL_REFERENCE');});
+test('no generic parenteral conversion',()=>assert.equal(lookup('UFH','LMWH').status,'MANUAL_REVIEW_REQUIRED'));
+test('warfarin reverse reference does not prescribe',()=>{const r=lookup('Edoxaban','Warfarin');assert.match(r.criterion,/No bridge regimen/);assert.equal(r.bridgingInstruction,false);});
