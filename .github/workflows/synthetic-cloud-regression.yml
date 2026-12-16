@@ -36,5 +36,15 @@ jobs:
           src/components/noacClinicalRuleAdapter.integration.test.mjs
           src/components/noacClinicalRuleAdapter.regression.test.mjs
           src/components/noacClinicalRuleAdapter.status-contract.test.mjs
+      - name: Install locked backend dependencies
+        working-directory: backend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Offline MongoDB release and repository regression
+        working-directory: backend
+        run: >-
+          node --test
+          mongo-main/*.test.cjs
+          mongo-main/production-http.integration.cjs
+          mongo-rehearsal/*.test.cjs
       - name: Synthetic regression and container smoke test
         run: bash cloud/validate-linux.sh
