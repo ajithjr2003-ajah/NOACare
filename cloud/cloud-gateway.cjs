@@ -21,7 +21,9 @@ function createGateway({publicOrigin,upstreamPort,frontendOrigin,dist,accessCode
   const supplied=Buffer.from(req.headers.authorization||'');if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)){res.setHeader('WWW-Authenticate','Basic realm="NOACare India synthetic preview"');return send(401,'Preview access required.');}
   const method=req.method;if(!['GET','HEAD','POST','PATCH'].includes(method))return send(405,'Method refused.');
   let ref;try{if(req.headers.referer)ref=new URL(req.headers.referer).origin;}catch{return send(403,'Origin refused.');}
-  if((req.headers.origin!==undefined&&req.headers.origin!==origin)||(ref&&ref!==origin)||req.headers['sec-fetch-site']==='cross-site')return send(403,'Origin refused.');
+  // Allow only read-only top-level homepage navigation from external links.
+  const homepageNavigation=method==='GET'&&(req.url==='/'||req.url==='/index.html')&&req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document'&&req.headers.origin===undefined;
+  if((req.headers.origin!==undefined&&req.headers.origin!==origin)||(!homepageNavigation&&((ref&&ref!==origin)||req.headers['sec-fetch-site']==='cross-site')))return send(403,'Origin refused.');
   if(!['GET','HEAD'].includes(method)&&req.headers.origin!==origin&&ref!==origin)return send(403,'Origin required.');
   if(!req.url.startsWith('/')||req.url.startsWith('//')||/[\\\r\n]/.test(req.url))return send(400,'Invalid path.');
   let u;try{u=new URL(req.url,origin);}catch{return send(400,'Invalid path.');}if(u.origin!==origin)return send(400,'Invalid path.');
