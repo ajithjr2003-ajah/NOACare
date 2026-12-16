@@ -1,0 +1,22 @@
+name: Synthetic cloud regression
+on:
+  push:
+    branches: [development/cloud-regression-20261216, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Shell syntax validation
+        run: bash -n cloud/validate-linux.sh
+      - name: Synthetic regression and container smoke test
+        run: bash cloud/validate-linux.sh
