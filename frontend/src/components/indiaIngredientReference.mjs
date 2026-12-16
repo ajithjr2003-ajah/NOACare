@@ -72,6 +72,14 @@ export function validIndiaPack(pack,drug){
  // Explicit strength in the actual pack name must agree with the separately entered unit strength.
  const name=pack?.mode==='other'&&typeof pack.brand==='string'?pack.brand.replace(/[™®]/g,'').trim():'';
  const namedStrength=name.match(/(?:\s+|[-–]\s*)(\d{1,4}(?:\.\d{1,3})?)\s*mg\s*$/i);
+ // Recognized brand names may omit the written mg unit (e.g. Eliquis 2.5).
+ // Reject contradictory entered strength rather than silently discarding the suffix.
+ const bareStrength=known&&!namedStrength?name.match(/(?:\s+|[-–]\s*)(\d{1,4}(?:\.\d{1,3})?)\s*$/):null;
+ if(bareStrength&&Number(bareStrength[1])!==Number(pack.strength))return false;
+ // Pfizer's exact Indian Eliquis document identifies 2.5 and 5 mg tablets.
+ // This check does not verify the pack's authorization or convert strength to dose.
+ const bareName=norm(name).replace(/(?:\s+|[-–]\s*)\d{1,4}(?:\.\d{1,3})?(?:\s*mg)?$/i,'').trim();
+ if(bareName==='eliquis'&&![2.5,5].includes(Number(pack.strength)))return false;
  if(name&&(/\d\s*mg\s*(?:\/|\+)|\d\s*(?:mcg|µg|g)\b/i.test(name)||(/\d\s*mg\b/i.test(name)&&!namedStrength)))return false;
  if(namedStrength&&Number(namedStrength[1])!==Number(pack.strength))return false;
  return Boolean(pack && ingredients.includes(ingredient) && norm(pack.ingredient)===ingredient &&

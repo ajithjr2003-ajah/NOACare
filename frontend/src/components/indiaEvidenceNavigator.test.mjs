@@ -10,3 +10,5 @@ for(const [drug,ids] of Object.entries(drugs)) {
 test('unknown and mismatched product never selected',()=>{for(const id of ['',undefined,'OTHER','RIVAXA','__proto__'])assert.equal(select('INDIA','dabigatran',id),null);});
 test('unresolved products visibly held',()=>{for(const [d,id] of [['dabigatran','PRADAXA'],['dabigatran','DABLEXA'],['dabigatran','AFOGATRAN'],['edoxaban','SUPEXA_OD_INDIA_PI']])assert.match(select('INDIA',d,id).status,/held/);});
 test('exact product documents distinct',()=>{const rows=Object.keys(drugs).flatMap(d=>options('INDIA',d));assert.equal(new Set(rows.map(r=>r.id)).size,7);assert.equal(new Set(rows.map(r=>r.url)).size,7);});
+
+test('Pfizer India manufacturer PDF fingerprint is recorded without changing authorization',()=>{const r=select('INDIA','apixaban','PFIZER_INDIA_PI');assert.match(r.note,/a61d98694cf55c1f74e50f4dfc77b1352e922f04cf0fb9733aa1bfb173fda8c0/);assert.match(r.note,/30-page/);assert.equal(r.actionable,false);});

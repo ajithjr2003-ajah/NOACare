@@ -27,7 +27,7 @@ export const APixabanRules = Object.freeze({
   sources: {
     DR_REDDY_PI: "Dr. Reddy's APIXABAN 2.5/5 DRL Approved Professional Information, dated 30-Oct-2023",
     APIGY_PI: "APIGY Apixaban Tablets Prescribing Information supplied by the user; jurisdiction/version to be confirmed",
-    PFIZER_INDIA_PI: "Pfizer Limited India, Eliquis (apixaban) Tablets Prescribing Information, revision April 2025, sections 4.1-4.6; Import permissions listed in section 11",
+    PFIZER_INDIA_PI: "Pfizer Limited India, Eliquis (apixaban) Tablets Prescribing Information, LPDELI042025 (April 2025), sections 4.1-4.6; Indian import permissions in section 11; manufacturer-directed source confirmed 16 December 2026",
     FDA_US_PI: "US FDA Eliquis Prescribing Information, revised 06/2026, Reference ID 5822317; adult dosing sections 2.1, 2.5-2.6; renal/hepatic sections 8.6-8.7",
     EMA_EU_PI: "EMA Eliquis EPAR Product Information, English SmPC, revision 10-Apr-2026, revision 40; adult posology and safety sections 4.2-4.5"
   },
@@ -52,6 +52,7 @@ const VTE_DOSE_SOURCES = {
   PFIZER_INDIA_PI: {
     section: "4.2",
     version: "April 2025, LPDELI042025",
+    documentSha256: "a61d98694cf55c1f74e50f4dfc77b1352e922f04cf0fb9733aa1bfb173fda8c0",
     url: "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
   }
 };
@@ -222,6 +223,10 @@ function finalize(result) {
   // NOACare is clinician-facing decision support, never an autonomous prescriber.
   // Even an otherwise clear reference result must retain mandatory prescriber review.
   result.requiresPrescriberReview = true;
+  if (result.sourceProfile === "PFIZER_INDIA_PI" && !result.doseGenerated) {
+    result.dose = null;
+    result.frequency = null;
+  }
   return result;
 }
 
@@ -298,6 +303,34 @@ export function evaluateApixaban(patient = {}, options = {}) {
   if (weight === null || weight <= 0) warn(result, "Valid body weight in kg is required.");
   if (crcl === null || crcl <= 0) warn(result, "Valid Cockcroft–Gault creatinine clearance (CrCl) in mL/min is required.");
   if (result.warnings.length) return finalize(result);
+
+  // Indian profile: reject ambiguous numeric text and invalid clinical measurements
+  // before the existing dose-reduction thresholds can be evaluated.
+  if (profile === "PFIZER_INDIA_PI") {
+    const positiveDecimal = value => (typeof value === "number" ||
+      (typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value.trim()))) &&
+      Number.isFinite(Number(value)) && Number(value) > 0;
+    const validInputs = Number.isInteger(age) && positiveDecimal(patient.age) &&
+      positiveDecimal(patient.weightKg) && positiveDecimal(patient.crcl) &&
+      (indication !== "NVAF" || positiveDecimal(patient.serumCreatinineMgDl));
+    if (!validInputs) {
+      warn(result, "Indian apixaban review: verify adult age in completed years, positive weight and CrCl, and positive serum creatinine in mg/dL for NVAF. Use unambiguous decimal values; no dose generated.");
+      return finalize(result);
+    }
+  }
+
+  // LPDELI042025 section 4.3, p.6: a documented significant major-bleeding
+  // lesion is contraindicated. An explicitly unresolved finding cannot be cleared.
+  if (profile === "PFIZER_INDIA_PI" && Object.hasOwn(patient, "majorBleedingLesion")) {
+    const lesion = normalizeClinicalBoolean(patient.majorBleedingLesion);
+    if (lesion !== false) {
+      if (lesion === true) result.status = "CONTRAINDICATED";
+      warn(result, lesion === true
+        ? "Pfizer India Eliquis PI section 4.3 (p.6): a lesion or condition considered a significant major-bleeding risk is contraindicated. No dose generated."
+        : "Resolve the reported major-bleeding lesion assessment before dose generation.");
+      return finalize(result);
+    }
+  }
 
   const safety = validateRequiredSafety(patient, result);
   if (!safety.complete) return finalize(result);
@@ -477,6 +510,21 @@ export function evaluateApixaban(patient = {}, options = {}) {
   const ix = result.interactions;
   if (ix.otherAnticoagulants.length || ix.thrombolytics.length) {
     warn(result, `Potential concomitant anticoagulant/thrombolytic detected: ${[...ix.otherAnticoagulants, ...ix.thrombolytics].join(", ")}. Concomitant use is generally contraindicated/not recommended except protocol-defined transitions or specific procedural circumstances. Do not generate a routine dose until the transition/indication is verified.`);
+    return finalize(result);
+  }
+
+  if (profile === "PFIZER_INDIA_PI" && ix.strongDualInhibitors.length) {
+    warn(result, `Pfizer India Eliquis PI section 4.5 (p.9): concomitant systemic strong CYP3A4/P-gp inhibitors (${ix.strongDualInhibitors.join(", ")}) are not recommended. Confirm systemic exposure; no dose generated.`);
+    return finalize(result);
+  }
+
+  // India PI section 4.5 (p.9) distinguishes treatment from prevention.
+  // Retain the conservative review requirement rather than inventing adjustments.
+  if (profile === "PFIZER_INDIA_PI" && ix.strongDualInducers.length) {
+    const names = ix.strongDualInducers.join(", ");
+    warn(result, ["DVT", "PE"].includes(indication)
+      ? `Pfizer India Eliquis PI section 4.5 (p.9): acute DVT/PE treatment with systemic strong CYP3A4/P-gp inducers (${names}) is not recommended; efficacy may be compromised. No dose generated.`
+      : `Pfizer India Eliquis PI section 4.5 (p.9): prevention indications require caution with systemic strong CYP3A4/P-gp inducers (${names}); no label dose adjustment is specified. Verify route and clinical suitability before generating a candidate.`);
     return finalize(result);
   }
 

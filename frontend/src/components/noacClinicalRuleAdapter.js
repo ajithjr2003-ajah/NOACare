@@ -536,6 +536,7 @@ export function evaluateNoacClinicalRules({
         hepaticCoagulopathyWithBleedingRisk: additionalSafety.hepaticCoagulopathy ?? 'Unknown',
         mechanicalHeartValve: clinicalInfo.mechanicalValve ?? 'Unknown',
         triplePositiveAPS: additionalSafety.triplePositiveAPS ?? 'Unknown',
+        ...(Object.hasOwn(additionalSafety, 'majorBleedingLesion') ? { majorBleedingLesion: additionalSafety.majorBleedingLesion } : {}),
         pregnancy, breastfeeding
       }, { labelProfile: regionalApixabanProfile, region, usApixabanAdjustmentConfirmed,
         usApixabanContinuationFiveConfirmed: additionalSafety.usApixabanContinuationFiveConfirmed === true });
