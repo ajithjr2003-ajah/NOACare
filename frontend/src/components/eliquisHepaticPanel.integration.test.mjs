@@ -45,3 +45,8 @@ test('FDA Eliquis does not inherit the EMA/Pfizer hepatic lab exclusion rule', (
   assert.equal(result.candidate?.dose, '5 mg');
   assert.ok(!result.flags.some(flag => flag.message.includes('clinical trial exclusion')));
 });
+
+test('India adapter propagates reported major-bleeding lesion into candidate hold', () => {
+  for (const finding of ['Yes','Unknown',null]) assert.equal(assess('INDIA',panel,{}, {majorBleedingLesion:finding}).candidate,null);
+  assert.equal(assess('INDIA',panel,{}, {majorBleedingLesion:'No'}).candidate?.dose,'5 mg');
+});

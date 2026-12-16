@@ -147,3 +147,18 @@ for(const p of [dablexa105,bayer105])test(`${p.brand} 105 fails closed for incom
 for(const indication of ['DVT','PE'])test(`Supexa 105 ${indication} extended prevention with separate attestation`,()=>{const i=vteSup({clinicalInfo:{indication,treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,hestiaInstability:'No',hestiaThrombolysis:'No'}});const r=evaluate(i,spack,true,false,true,{vteConfirmed:true,recurrence105Confirmed:true});assert105(r,'60 mg','Once daily');assert.equal(r.reference.treatmentPhase,'Extended prevention reference only');held(evaluate(i,spack,true,false,true,{vteConfirmed:true}));});
 
 test('Supexa extended PE rejects undocumented instability or reperfusion findings',()=>{const i=vteSup({clinicalInfo:{indication:'PE',treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,hestiaInstability:'Unknown',hestiaThrombolysis:'No'}});held(evaluate(i,spack,true,false,true,{vteConfirmed:true,recurrence105Confirmed:true}));});
+
+test('recognized Indian brand suffix without mg must agree with entered strength',()=>{
+ for(const brand of ['Eliquis 2.5','Eliquis™-2.5','ELIQUIS  2.5']){
+  const p=pack('Apixaban',{brand,strength:'5'});assert.equal(validIndiaPack(p,'Apixaban'),false);held(run({},p));
+ }
+ assert.equal(validIndiaPack(pack('Apixaban',{brand:'Eliquis 5',strength:'5'}),'Apixaban'),true);
+ assert.equal(validIndiaPack(pack('Apixaban',{brand:'Eliquis 2.5',strength:'2.5'}),'Apixaban'),true);
+});
+test('Eliquis entered pack strength must be a documented Indian presentation',()=>{
+ for(const brand of ['Eliquis','Eliquis 10','Eliquis 10 mg']){
+  const p=pack('Apixaban',{brand,strength:'10'});assert.equal(validIndiaPack(p,'Apixaban'),false);held(run({},p));
+ }
+ assert.equal(validIndiaPack(pack('Apixaban',{brand:'Eliquis',strength:'5'}),'Apixaban'),true);
+ assert.equal(validIndiaPack(pack('Apixaban',{brand:'Synthetic custom brand',strength:'5'}),'Apixaban'),true);
+});

@@ -18,5 +18,23 @@ jobs:
           node-version: '24.24.0'
       - name: Shell syntax validation
         run: bash -n cloud/validate-linux.sh
+      - name: Focused India clinical regression
+        working-directory: frontend
+        run: >-
+          node --test
+          src/clinicalRules/test-apixabanRules.mjs
+          src/clinicalRules/test-apixaban-profile-attribution.mjs
+          src/clinicalRules/test-apixabanRegionalProfiles.mjs
+          src/clinicalRules/active-bleeding-regression.test.mjs
+          src/components/indiaIngredientReference.test.mjs
+          src/components/indiaEvidenceNavigator.test.mjs
+          src/components/test-noac-dose-candidate-engine.mjs
+          src/components/test-noac-dose-candidate-integration.mjs
+          src/components/switchingReference.test.mjs
+          src/components/indiaProductDdi110.test.mjs
+          src/components/eliquisHepaticPanel.integration.test.mjs
+          src/components/noacClinicalRuleAdapter.integration.test.mjs
+          src/components/noacClinicalRuleAdapter.regression.test.mjs
+          src/components/noacClinicalRuleAdapter.status-contract.test.mjs
       - name: Synthetic regression and container smoke test
         run: bash cloud/validate-linux.sh

@@ -160,3 +160,59 @@ test("Pfizer India PI blocks strong dual inhibitors without inventing a dose adj
   assert.equal(r.doseGenerated, false);
   assert.match(r.warnings.join(" "), /Pfizer India Eliquis PI/);
 });
+
+// India input-integrity update: no change to valid adult label thresholds.
+test('India NVAF rejects invalid or ambiguous serum creatinine before dose generation', () => {
+  for (const value of [0, -1, '0', '-1', '0x1', '1e0', true, '', null, undefined, Infinity, NaN]) {
+    const r = run({ serumCreatinineMgDl: value });
+    assert.equal(r.dose, null, String(value));
+    assert.equal(r.frequency, null, String(value));
+    assert.equal(r.doseGenerated, false);
+  }
+});
+test('India rejects fractional age and ambiguous weight or clearance', () => {
+  for (const input of [{ age: 79.5 }, { age: '0x41' }, { weightKg: '7.5e1' }, { crcl: '0x50' }]) {
+    assert.equal(run(input).dose, null, JSON.stringify(input));
+    assert.equal(run({ ...input, indication: 'DVT', treatmentDay: 1 }).dose, null);
+  }
+});
+test('India valid decimal inputs and dose-reduction boundary remain unchanged', () => {
+  assert.equal(run({age:'79',weightKg:'60',serumCreatinineMgDl:'1.49'}).dose,'5 mg');
+  assert.equal(run({age:'80',weightKg:'60',serumCreatinineMgDl:'1.49'}).dose,'2.5 mg');
+  assert.equal(run({age:79,weightKg:60,serumCreatinineMgDl:1.5}).dose,'2.5 mg');
+  assert.equal(run({indication:'DVT',treatmentDay:7}).dose,'10 mg');
+  assert.equal(run({indication:'DVT',treatmentDay:8}).dose,'5 mg');
+});
+
+
+// Direct comparison to manufacturer-supplied LPDELI042025, sections 4.2, 4.3, 4.5.
+test('India significant major bleeding lesion contraindication and unresolved explicit finding', () => {
+  for (const value of [true, 'Yes', null, 'Unknown']) {
+    const r = run({majorBleedingLesion:value});
+    assert.equal(r.dose,null); assert.equal(r.frequency,null); assert.equal(r.doseGenerated,false);
+    if (value === true || value === 'Yes') assert.equal(r.status,'CONTRAINDICATED');
+  }
+  assert.equal(run({majorBleedingLesion:false}).dose,'5 mg');
+});
+test('India systemic strong inhibitors hold before numerical instructions are generated', () => {
+  for (const drug of ['ketoconazole','itraconazole','voriconazole','posaconazole','ritonavir']) {
+    const r=run({medications:[drug],medicationReconciliationStatus:'COMPLETE'});
+    assert.equal(r.dose,null); assert.equal(r.frequency,null); assert.equal(r.doseGenerated,false);
+    assert.match(r.warnings.join(' '),/not recommended/); assert.deepEqual(r.instructions,[]);
+  }
+});
+test('India strong inducer treatment versus prevention wording and conservative hold', () => {
+  for (const indication of ['DVT','PE','NVAF','EXTENDED_VTE']) {
+    for (const drug of ['rifampicin','phenytoin','carbamazepine','phenobarbital']) {
+      const r=run({indication,treatmentDay:8,completedTreatmentMonths:6,hemodynamicallyUnstablePE:false,medications:[drug],medicationReconciliationStatus:'COMPLETE'});
+      assert.equal(r.dose,null);assert.equal(r.frequency,null);assert.equal(r.doseGenerated,false);
+      assert.match(r.warnings.join(' '), ['DVT','PE'].includes(indication)?/not recommended/:/require caution/);
+    }
+  }
+});
+test('India PE and extended phase boundaries match page 2–3 and carry PDF fingerprint', () => {
+  for (const [patch,expected] of [[{indication:'PE',treatmentDay:7,hemodynamicallyUnstablePE:false},'10 mg'],[{indication:'PE',treatmentDay:8,hemodynamicallyUnstablePE:false},'5 mg'],[{indication:'EXTENDED_VTE',completedTreatmentMonths:5.99},null],[{indication:'EXTENDED_VTE',completedTreatmentMonths:6},'2.5 mg']]) {
+    const r=run(patch);assert.equal(r.dose,expected);
+    if(expected)assert.equal(r.doseSource.documentSha256,'a61d98694cf55c1f74e50f4dfc77b1352e922f04cf0fb9733aa1bfb173fda8c0');
+  }
+});
