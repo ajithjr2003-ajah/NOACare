@@ -1,3 +1,4 @@
+@import "./ui/workspace.generated.css";
 /* NOACare base document styles; the unified design system is loaded by App.jsx. */
 :root {
   font-family: 'Poppins', Arial, sans-serif;

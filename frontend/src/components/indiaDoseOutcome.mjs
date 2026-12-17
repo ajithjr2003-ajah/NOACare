@@ -1,0 +1,50 @@
+import { indiaAuthorizationHold109 } from './indiaAuthorization109.mjs';
+// Presentation only. Never manufactures a dose, modifies a clinical rule or approves a switch.
+import { getDisplayableDoseCandidate } from './doseCandidateDisplayGuard.js';
+import { candidateReviewContextIssue, interactionReviewContextIssue } from './assessmentReviewContext.mjs';
+import { gateSwitchingDoseCandidate } from './integratedSwitchingReview.js';
+const norm = value => typeof value === 'string' ? value.trim().toUpperCase() : '';
+const info = value => ['INFO', 'INFORMATIONAL'].includes(norm(value));
+const blocking = value => /BLOCK|CONTRAINDICAT|CRITICAL|^HIGH$/.test(norm(value));
+const profileFor = drug => norm(drug)==='APIXABAN'?'PFIZER_INDIA_PI':norm(drug)==='RIVAROXABAN'?'RIVAXA':null;
+const text = value => typeof value === 'string' && value.trim() ? value.trim() : '';
+export function indiaDoseOutcome({ region, indication, drug, profile, doseReview, ddi, switching, isSwitching, target, contextIssue, ddiContextIssue, switchContextIssue } = {}) {
+  if (!['INDIA','IN'].includes(norm(region))) return null;
+  const issues = [];
+  const add = (v) => { if (text(v) && !issues.includes(text(v))) issues.push(text(v)); };
+  const flags = Array.isArray(doseReview?.flags) ? doseReview.flags : [];
+  const alerts = Array.isArray(ddi?.alerts) ? ddi.alerts : [];
+  const blocked = [doseReview?.status, switching?.status, switching?.severity].some(blocking) ||
+    [...flags,...alerts].some(f=>blocking(f?.severity)||blocking(f?.clinicalSeverity));
+  const ddiComplete = ddi?.screeningStatus === 'COMPLETED' && ddi?.screeningCompleted === true && Array.isArray(ddi.alerts) && !ddiContextIssue && !interactionReviewContextIssue(ddi,{region,indication,drug});
+  const unresolvedDdi = alerts.some(a=>!info(a?.clinicalSeverity??a?.severity)||(a?.severity!=null&&!info(a.severity)));
+  const ddiStatus = !ddiComplete?'INCOMPLETE':unresolvedDdi?'REVIEW_REQUIRED':'SCREENED_NO_UNRESOLVED_ALERTS';
+  if (!ddiComplete) add('Complete or repeat medication reconciliation and DDI screening for the selected drug and indication.');
+  if (unresolvedDdi) add('Resolve the recorded drug interactions with the prescriber or pharmacist. Do not apply a blanket dose reduction.');
+  add(ddiContextIssue);
+  const switchComplete = isSwitching==='Yes' && !switchContextIssue && norm(target)===norm(drug) && !!norm(target) &&
+    switching?.status==='REVIEW_REQUIRED' && switching?.severity==='REVIEW' && switching?.actionable===false &&
+    switching?.automatedPrescribing===false && switching?.requiresClinicianApproval===true && switching?.assessmentCompleteness==='COMPLETE_SUBMITTED_PLAN_REVIEW';
+  const switchStatus = isSwitching==='No'?'NOT_REQUESTED':switchComplete?'SUBMITTED_PLAN_REVIEWED':isSwitching==='Yes'?'REVIEW_REQUIRED':'INTENT_REQUIRED';
+  if (switchStatus==='INTENT_REQUIRED') add('Confirm whether anticoagulant switching is intended.');
+  if (switchStatus==='REVIEW_REQUIRED') {
+    add('Complete the source/target product, treatment phase, last-dose history, applicable INR or timing checks, and submitted transition plan.');
+    if (Array.isArray(switching?.integrationReasons)) switching.integrationReasons.forEach(add);
+  }
+  add(switchContextIssue);
+  const expected = profileFor(drug);
+  if (!expected || profile!==expected) add('Confirm the applicable current Indian product evidence. Unresolved or unverified product rules cannot generate a patient regimen.');
+  if (!['NVAF','DVT','PE'].includes(norm(indication))) add(norm(indication)==='LVT'?'LVT requires specialist-directed management; no automated dose or switch.':'Select an in-scope indication.');
+  add(contextIssue);
+  for (const f of flags) if (!info(f?.severity)||(f?.clinicalSeverity!=null&&!info(f.clinicalSeverity))) add(text(f?.message)||'Resolve an incomplete clinical safety check.');
+  const c = getDisplayableDoseCandidate(gateSwitchingDoseCandidate(doseReview, switching, isSwitching));
+  // Old completed records are retained, but a previously displayed acute-PE
+  // candidate cannot establish present eligibility after the evidence hold.
+  const authorizationHold=indiaAuthorizationHold109({region,drug,profile,indication,treatmentPhase:c?.treatmentPhase});
+  if(authorizationHold)add(authorizationHold.message);
+  const candidateIssue = c ? candidateReviewContextIssue(c,{region,indication,drug}) : null;
+  add(candidateIssue);
+  const candidate = !blocked && !issues.length && c && !candidateIssue ? c : null;
+  if (!candidate) add(text(doseReview?.reason)||'Repeat the assessment after the required patient data and safety checks are available.');
+  return {status:candidate?'CANDIDATE_FOR_CLINICIAN_REVIEW':blocked?'BLOCKED':'REVIEW_REQUIRED', dose:candidate?.dose??null,frequency:candidate?.frequency??null, candidate, ddiStatus,switchStatus,issues,requiresClinicianApproval:true,actionable:false,automatedPrescribing:false};
+}

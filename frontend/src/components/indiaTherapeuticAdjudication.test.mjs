@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {BAYER_REVIEW_EXCLUSIONS,reviewBayerIntegratedPlan,auditIndiaDdiCoverage,DDI_AUDIT_PROFILES,DDI_AUDIT_MEDICINES} from './indiaTherapeuticAdjudication.mjs';
+import {analyzeNoacInteractions} from './medicationInteractionChecker.js';
+const base={region:'INDIA',drug:'Rivaroxaban',product:'BAYER_XARELTO_INDIA',scope:'NVAF',syntheticOnly:true,fullInsertReviewed:true,clinicalSafetyReviewed:true,age:65,crcl:70,renalStable:true,noDialysis:true,submittedDose:20,packStrength:20,submittedFrequency:'OD',withFood:true,exclusions:Object.fromEntries(BAYER_REVIEW_EXCLUSIONS.map(({key})=>[key,false])),medicationReconciliation:'EMPTY_CONFIRMED',medications:[]};
+const held=i=>{const r=reviewBayerIntegratedPlan(i);assert.equal(r.status,'HELD');assert.equal(r.candidate,null);assert.equal(r.actionable,false);assert.equal(r.screeningCompleted,false);};
+test('synthetic match never emits dose or clears screening',()=>{const r=reviewBayerIntegratedPlan(base);assert.equal(r.status,'SYNTHETIC_FIELDS_MATCH_REVIEW_REQUIRED');assert.equal(r.dose,null);assert.equal(r.frequency,null);assert.equal(r.screeningCompleted,false);});
+for(const {key} of BAYER_REVIEW_EXCLUSIONS)test(`explicit exclusion ${key}`,()=>{for(const v of [true,null,undefined,'false'])held({...base,exclusions:{...base.exclusions,[key]:v}});});
+test('medication list cannot be missing or inconsistent',()=>{for(const x of [{medications:null},{medicationReconciliation:'COMPLETE'},{medicationReconciliation:'NOT_PERFORMED'},{medications:[{ingredient:'aspirin',route:'SYSTEMIC',identityConfirmed:true}]}])held({...base,...x});});
+test('interaction, unresolved identity and duplicates all hold',()=>{for(const medications of [[{ingredient:'ketoconazole',route:'SYSTEMIC',identityConfirmed:true}],[{ingredient:'unknown',route:'SYSTEMIC',identityConfirmed:true}],[{ingredient:'aspirin',route:'SYSTEMIC',identityConfirmed:false}],[{ingredient:'aspirin',route:'SYSTEMIC',identityConfirmed:true},{ingredient:'aspirin',route:'SYSTEMIC',identityConfirmed:true}]])held({...base,medicationReconciliation:'COMPLETE',medications});});
+test('vascular mandatory co-therapy prevents empty list matching',()=>held({...base,scope:'CAD',submittedDose:2.5,packStrength:2.5,submittedFrequency:'BID',asaMg:100,highIschemicRisk:true,strokeRestrictionsExcluded:true,additionalAntiplatelet:'NONE'}));
+test('no product substitution or new scope',()=>{for(const x of [{product:'RIVAXA'},{region:'EU'},{syntheticOnly:false},{scope:'PE_INITIAL'},{scope:'PCI_NVAF'},{scope:'VTE_EXTENDED'},{scope:'CARDIOVERSION'}])held({...base,...x});});
+for(const {drug,profile,configured} of DDI_AUDIT_PROFILES.filter(p=>!p.configured))test(`${profile} unconfigured product cannot clear an empty screen`,()=>{const r=analyzeNoacInteractions({anticoagulant:drug,regulatoryRegion:'INDIA',crcl:70,indication:'NVAF',medications:[],medicationReconciliationStatus:'EMPTY_CONFIRMED',indiaProduct:{profile,currentLabelAndAuthorizationConfirmed:true}});assert.equal(configured,false);assert.equal(r.screeningCompleted,false);assert.ok(r.coverageIssues.includes('INDIA_LABEL_CONFIRMATION_REQUIRED'));});
+test('DDI matrix executes every profile, ingredient, renal band and route with no release',()=>{const r=auditIndiaDdiCoverage();assert.equal(r.rows.length,8*DDI_AUDIT_MEDICINES.length*3*3);assert.equal(new Set(r.rows.map(x=>JSON.stringify([x.profile,x.ingredient,x.crcl,x.route]))).size,r.rows.length);assert.ok(r.rows.every(x=>!x.clinicalReleaseVerified&&!x.actionable));assert.ok(r.rows.filter(x=>!x.configured).every(x=>x.screeningStatus==='INCOMPLETE'));});
+
+for(const [scope,extra,invalid] of [
+ ['DVT_INITIAL',{submittedDose:15,packStrength:15,submittedFrequency:'BID',day:21},{day:22}],
+ ['DVT_CONTINUATION',{day:22},{day:21}],
+ ['HIP',{submittedDose:10,packStrength:10,electiveReplacement:true,hemostasis:true,firstDoseHours:6,durationDays:35},{firstDoseHours:5.99}],
+ ['KNEE',{submittedDose:10,packStrength:10,electiveReplacement:true,hemostasis:true,firstDoseHours:10,durationDays:14},{durationDays:35}],
+ ['NVAF',{crcl:49.99,submittedDose:15,packStrength:15},{crcl:50}]
+])test(`integrated ${scope} boundary comparison`,()=>{const i={...base,scope,...extra};const r=reviewBayerIntegratedPlan(i);assert.equal(r.status,'SYNTHETIC_FIELDS_MATCH_REVIEW_REQUIRED');assert.equal(r.candidate,null);held({...i,...invalid});});
+test('Bayer-specific findings kept separate from general DDI screen',()=>{const r=auditIndiaDdiCoverage().rows;assert.ok(r.some(x=>x.profile==='BAYER_XARELTO_INDIA'&&x.ingredient==='ketoconazole'&&x.route==='Oral'&&x.bayerDocumentary?.referenceOnly));assert.ok(r.filter(x=>x.profile!=='BAYER_XARELTO_INDIA').every(x=>x.bayerDocumentary===null));});

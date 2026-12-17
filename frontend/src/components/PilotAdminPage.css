@@ -1,0 +1,8 @@
+.pilot-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:18px 0}.pilot-admin-grid article,.pilot-admin-list article{background:#fff;border:1px solid #d8e3ed;border-radius:12px;padding:16px;color:#173b62;overflow-wrap:anywhere}.pilot-admin-grid h3{margin:8px 0 0}.pilot-admin-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:16px 0}.pilot-admin textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #b9ccdc;border-radius:8px;padding:12px;font:inherit}.pilot-admin button:disabled{opacity:.55;cursor:not-allowed}.pilot-admin-list button{padding:8px 14px;border:1px solid #1c6099;border-radius:7px;color:#164a7b;background:#f0f7fc;cursor:pointer}.pilot-admin-list p{margin:8px 0}
+/* Keep cards readable on narrow dashboards and make action states explicit. */
+.pilot-admin-grid,.pilot-admin-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.pilot-admin-grid article,.pilot-admin-list article{min-width:0}
+.pilot-admin label{display:block;font-weight:600;margin:16px 0 8px}
+.pilot-admin textarea:focus-visible,.pilot-admin button:focus-visible{outline:3px solid #176db0;outline-offset:2px}
+.pilot-admin-list button{min-height:42px;white-space:normal;text-align:left}
+.pilot-admin-list button:not(:disabled):hover{background:#e1eff8}

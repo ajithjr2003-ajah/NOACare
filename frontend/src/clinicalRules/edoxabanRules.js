@@ -24,8 +24,8 @@ export const EDOXABAN_SOURCES = Object.freeze({
   },
   USA: {
     title: "DailyMed SAVAYSA (edoxaban) prescribing information",
-    version: "Updated 10-Jul-2025",
-    verificationStatus: "CURRENT_LABEL_LOCATED_PRODUCT_MATCH_REQUIRED",
+    version: "Revised 10/2023; 43-page SAVAYSA US PI supplied in this project",
+    verificationStatus: "UPLOADED_SOURCE_IDENTIFIED_PRODUCT_MATCH_AND_CURRENCY_CHECK_REQUIRED",
     sections: ["1", "2", "4", "5", "7", "8"],
     note: "US label-specific adult NVAF and DVT/PE pathways. Confirm exact marketed product."
   },
@@ -83,6 +83,17 @@ const num = (v) => {
   return Number.isFinite(n) ? n : null;
 };
 
+// Safety fields must be explicitly confirmed. Missing, blank and unrecognised
+// values remain unknown; they must never be interpreted as a negative finding.
+const clinicalBoolean = (value) => {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if (["yes", "y", "true", "1"].includes(normalized)) return true;
+  if (["no", "n", "false", "0"].includes(normalized)) return false;
+  return null;
+};
+
 export function evaluateEdoxabanRules(input = {}) {
   const region = norm(input.region);
   const indication = norm(input.indication);
@@ -98,7 +109,8 @@ export function evaluateEdoxabanRules(input = {}) {
   if (age === null || !Number.isInteger(age) || age < 18 || age > 120) {
     add("BLOCK", "ADULT_AGE_REQUIRED", "A valid adult age (18-120 years) is required. This release does not assess paediatric patients.");
   }
-  if (!["NVAF", "DVT", "PE", "DVT_PE", "LVT"].includes(indication)) {
+  if (!["NVAF", "DVT", "PE", "DVT_PE", "LVT"].includes(indication) &&
+      !(region === "EU" && indication === "EXTENDED_VTE")) {
     add("REVIEW", "UNSUPPORTED_OR_MISSING_INDICATION", "Select a supported indication (NVAF, DVT or PE). Do not infer the indication.");
   }
   if (indication === "LVT") {
@@ -125,25 +137,124 @@ export function evaluateEdoxabanRules(input = {}) {
   }
   if (!Array.isArray(input.concomitantMedications)) {
     add("REVIEW", "MEDICATION_LIST_MISSING", "Provide a complete medication list. P-gp inhibitor/inducer and bleeding-risk interaction screening is incomplete.");
-  } else if (input.concomitantMedications.length === 0) {
-    add("REVIEW", "MEDICATION_LIST_EMPTY_CONFIRM", "Medication list is empty. Confirm that reconciliation was completed rather than assuming no interacting medicines.");
+  } else if (input.concomitantMedications.length === 0 &&
+      String(input.medicationReconciliationStatus ?? "").trim().toUpperCase() !== "EMPTY_CONFIRMED") {
+    add("REVIEW", "MEDICATION_LIST_EMPTY_CONFIRM", "Medication list is empty. Confirm that reconciliation was completed rather than assuming no interacting medicines. Use EMPTY_CONFIRMED only after explicitly confirming no concomitant medicines.");
   }
-  if (input.activeBleeding === true) {
-    add("BLOCK", "ACTIVE_PATHOLOGICAL_BLEEDING", "Active pathological bleeding is a contraindication in the US label; urgent clinician assessment is required.");
-  } else if (input.activeBleeding !== false) {
-    add("REVIEW", "BLEEDING_STATUS_MISSING", "Confirm active pathological bleeding status.");
+  // Direct-engine safety gates. These are intentionally enforced here as well
+  // as in the shared adapter so this module cannot be mistaken for a complete
+  // assessment when called independently.
+  const safety = {
+    activeBleeding: clinicalBoolean(input.activeBleeding),
+    mechanicalHeartValve: clinicalBoolean(input.mechanicalHeartValve),
+    moderateSevereMitralStenosis: clinicalBoolean(input.moderateSevereMitralStenosis),
+    triplePositiveAPS: clinicalBoolean(input.triplePositiveAPS),
+    pregnant: clinicalBoolean(input.pregnant),
+    breastfeeding: clinicalBoolean(input.breastfeeding),
+    hepaticCoagulopathy: clinicalBoolean(input.hepaticCoagulopathy),
+    severeHypersensitivity: clinicalBoolean(input.severeHypersensitivity)
+  };
+
+  // Hepatic assessment: preserve jurisdiction-specific evidence boundaries.
+  const childPughClass = String(input.childPughClass ?? "").trim().toUpperCase();
+  const liverDisease = clinicalBoolean(input.liverDisease);
+  const cirrhosis = clinicalBoolean(input.cirrhosis);
+  const hepaticHistoryPresent = liverDisease === true || cirrhosis === true;
+  const validChildPugh = ["A", "B", "C"].includes(childPughClass);
+
+  // US SAVAYSA prescribing information, section 8.7.
+  if (region === "USA") {
+    if (validChildPugh && ["B", "C"].includes(childPughClass)) {
+      add("BLOCK", "US_CHILD_PUGH_BC_NOT_RECOMMENDED",
+        "US SAVAYSA prescribing information section 8.7: use in moderate or severe hepatic impairment (Child-Pugh B or C) is not recommended. Stop the routine edoxaban pathway and obtain clinician review.");
+    } else if (hepaticHistoryPresent && !validChildPugh) {
+      add("REVIEW", "US_CHILD_PUGH_ASSESSMENT_REQUIRED",
+        "Liver disease or cirrhosis is reported, but a valid Child-Pugh class is unavailable. Complete and clinically verify hepatic assessment before interpreting edoxaban suitability.");
+    }
   }
-  if (input.mechanicalHeartValve === true || input.moderateSevereMitralStenosis === true) {
-    add("REVIEW", "VALVE_DISEASE_NOT_RECOMMENDED", "US labeling does not recommend edoxaban in mechanical heart valves or moderate-to-severe mitral stenosis; clinician review required.");
+
+  if (region === "EU") {
+    const tests = [
+      ["ALT", input.alt, input.altUpperLimitNormal, (value, limit) => value > 2 * limit],
+      ["AST", input.ast, input.astUpperLimitNormal, (value, limit) => value > 2 * limit],
+      ["Total bilirubin", input.bilirubin, input.bilirubinUpperLimitNormal, (value, limit) => value >= 1.5 * limit]
+    ];
+    for (const [test, measured, upperLimit, exceeds] of tests) {
+      if (measured == null || String(measured).trim() === '') continue;
+      const result = typeof measured === "boolean" ? null : num(measured);
+      const limit = typeof upperLimit === "boolean" ? null : num(upperLimit);
+      if (result === null || result < 0 || limit === null || limit <= 0) {
+        add("REVIEW", "EU_HEPATIC_TEST_UNINTERPRETABLE", `${test}: verify the measured result and its laboratory upper limit before interpreting EMA Lixiana eligibility.`);
+      } else if (exceeds(result, limit)) {
+        add("REVIEW", "EU_HEPATIC_TRIAL_EXCLUSION_REVIEW", `${test} meets the EMA Lixiana clinical study exclusion criterion. Confirm hepatic assessment before considering a dose.`);
+      }
+    }
   }
-  if (input.triplePositiveAPS === true) {
-    add("REVIEW", "TRIPLE_POSITIVE_APS", "Edoxaban is not recommended in triple-positive antiphospholipid syndrome under the US label; specialist review required.");
+
+  // EU: conservative review only. Do not equate Child-Pugh classes
+  // automatically with the SmPC's hepatic-impairment severity categories.
+  if (region === "EU") {
+    if (hepaticHistoryPresent && !validChildPugh) {
+      add("REVIEW", "EU_HEPATIC_ASSESSMENT_INCOMPLETE",
+        "Liver disease or cirrhosis is reported, but the hepatic assessment is incomplete. Confirm hepatic severity against the current EU product information.");
+    } else if (validChildPugh) {
+      add("REVIEW", "EU_CHILD_PUGH_REQUIRES_SEVERITY_REVIEW",
+        "A Child-Pugh class is recorded. Confirm the actual hepatic-impairment severity against the current EU product information. Do not infer an SmPC severity category directly from the Child-Pugh class.");
+    }
   }
-  if (input.pregnant === true || input.breastfeeding === true) {
-    add("REVIEW", "PREGNANCY_OR_BREASTFEEDING", "Pregnancy or breastfeeding requires specialist review; do not generate a dose recommendation.");
+
+  const regionalSafetyNote = region === "INDIA"
+    ? "No Indian edoxaban product information is verified in this build; manual review is required."
+    : region === "USA"
+      ? "Verify against the current US FDA SAVAYSA prescribing information (label currency check required)."
+      : region === "EU"
+        ? "Verify against the current EU EMA Lixiana SmPC (revision check required)."
+        : "Verify against the applicable current regional product information.";
+
+  if (safety.activeBleeding === true) {
+    add("BLOCK", "ACTIVE_PATHOLOGICAL_BLEEDING", `Active clinically significant/pathological bleeding is a contraindication. Stop routine assessment and obtain urgent clinician review. ${regionalSafetyNote}`);
+  } else if (safety.activeBleeding === null) {
+    add("REVIEW", "BLEEDING_STATUS_MISSING", "Active pathological bleeding status is missing or unknown. Confirm an explicit Yes or No before interpreting edoxaban suitability.");
   }
-  if (input.hepaticCoagulopathy === true) {
-    add("BLOCK", "HEPATIC_COAGULOPATHY", "Hepatic disease associated with coagulopathy and clinically relevant bleeding risk requires exclusion/clinician assessment under the applicable label.");
+
+  if (safety.mechanicalHeartValve === true || safety.moderateSevereMitralStenosis === true) {
+    add("REVIEW", "VALVE_DISEASE_NOT_RECOMMENDED", `Edoxaban is not recommended in patients with prosthetic mechanical heart valves or moderate-to-severe mitral stenosis. Specialist review is required. ${regionalSafetyNote}`);
+  }
+  if (safety.mechanicalHeartValve === null) {
+    add("REVIEW", "MECHANICAL_HEART_VALVE_STATUS_UNKNOWN", "Mechanical/prosthetic heart-valve status is missing or unknown. Confirm an explicit Yes or No.");
+  }
+  if (safety.moderateSevereMitralStenosis === null) {
+    add("REVIEW", "MITRAL_STENOSIS_STATUS_UNKNOWN", "Moderate/severe rheumatic mitral-stenosis status is missing or unknown. Confirm an explicit Yes or No.");
+  }
+
+  if (safety.triplePositiveAPS === true) {
+    add("REVIEW", "TRIPLE_POSITIVE_APS", "DOACs including edoxaban are not recommended in patients with thrombotic antiphospholipid syndrome, particularly triple-positive APS. Specialist anticoagulation review is required.");
+  } else if (safety.triplePositiveAPS === null) {
+    add("REVIEW", "TRIPLE_POSITIVE_APS_STATUS_UNKNOWN", "Triple-positive antiphospholipid syndrome status is missing or unknown. Confirm the antibody profile; do not infer a negative result from a general APS history.");
+  }
+
+  if (safety.pregnant === true) {
+    add("BLOCK", "PREGNANCY_CONTRAINDICATED", `Pregnancy requires stopping routine NOAC assessment and obtaining specialist review. ${regionalSafetyNote}`);
+  } else if (safety.pregnant === null) {
+    add("REVIEW", "PREGNANCY_STATUS_UNKNOWN", "Pregnancy status is missing or unknown. Confirm an explicit Yes or No where pregnancy assessment applies.");
+  }
+
+  if (safety.breastfeeding === true) {
+    add("BLOCK", "BREASTFEEDING_CONTRAINDICATED", `Breastfeeding requires stopping routine NOAC assessment and obtaining specialist review. ${regionalSafetyNote}`);
+  } else if (safety.breastfeeding === null) {
+    add("REVIEW", "BREASTFEEDING_STATUS_UNKNOWN", "Breastfeeding status is missing or unknown. Confirm an explicit Yes or No where breastfeeding assessment applies.");
+  }
+
+  if (safety.hepaticCoagulopathy === true) {
+    add("BLOCK", "HEPATIC_COAGULOPATHY", `Hepatic disease associated with coagulopathy and clinically relevant bleeding risk is a contraindication/exclusion. Stop routine assessment and obtain clinician review. ${regionalSafetyNote}`);
+  } else if (safety.hepaticCoagulopathy === null) {
+    add("REVIEW", "HEPATIC_COAGULOPATHY_STATUS_UNKNOWN", "Hepatic coagulopathy with clinically relevant bleeding risk is missing or unknown. Confirm an explicit Yes or No.");
+  }
+
+  if (safety.severeHypersensitivity === true) {
+    add("BLOCK", "SEVERE_HYPERSENSITIVITY", `Severe hypersensitivity to edoxaban or formulation ingredients is a contraindication. Stop routine assessment and obtain clinician review. ${regionalSafetyNote}`);
+  } else if (safety.severeHypersensitivity === null) {
+    add("REVIEW", "SEVERE_HYPERSENSITIVITY_STATUS_UNKNOWN", "Severe hypersensitivity to edoxaban or formulation ingredients is missing or unknown. Confirm an explicit Yes or No.");
   }
   if (flags.length === 0) {
     add("INFO", "NO_CONFIGURED_FLAG", "No configured flag was triggered. This does NOT establish that edoxaban is safe or appropriate; clinician review remains mandatory.");

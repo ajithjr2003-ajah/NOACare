@@ -1,0 +1,133 @@
+/*! tailwindcss v4.1.10 | MIT License | https://tailwindcss.com */
+#root {
+  --spacing: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+}
+#root {
+  --ncui-surface: #ffffff;
+  --ncui-canvas: #f5f7fb;
+  --ncui-ink: #162d49;
+  --ncui-muted: #465c73;
+  --ncui-border: #cbd8e5;
+  --ncui-primary: #1259a5;
+  --ncui-primary-hover: #104782;
+  --ncui-focus: #174d91;
+}
+#root .noac-dashboard.dashboard-shell {
+  background: var(--ncui-canvas);
+  color: var(--ncui-ink);
+}
+#root .noac-dashboard .dashboard-topbar, #root .noac-dashboard .dashboard-sidebar {
+  background: var(--ncui-surface);
+  border-color: var(--ncui-border);
+}
+#root .noac-dashboard .welcome-banner {
+  border-radius: var(--radius-2xl);
+  border: 1px solid;
+  box-shadow: 0 2px 6px #162d4910;
+  border-color: var(--ncui-border);
+  background: linear-gradient(115deg, #e8f2ff, #fff 75%);
+}
+#root .noac-dashboard .welcome-banner h1 {
+  color: var(--ncui-ink);
+}
+#root .noac-dashboard .welcome-banner p, #root .noac-dashboard .section-heading p {
+  color: var(--ncui-muted);
+}
+#root .noac-dashboard .primary-action {
+  min-height: calc(var(--spacing) * 11);
+  border-radius: var(--radius-lg);
+  font-weight: 600;
+  background: var(--ncui-primary);
+  color: #fff;
+}
+#root .noac-dashboard .primary-action:hover:not(:disabled) {
+  background: var(--ncui-primary-hover);
+}
+#root .noac-dashboard .feature-card, #root .noac-dashboard .tool-card {
+  border-radius: var(--radius-xl);
+  border: 1px solid;
+  box-shadow: 0 2px 6px #162d4910;
+  border-color: var(--ncui-border);
+  background: var(--ncui-surface);
+  color: var(--ncui-ink);
+}
+#root .noac-dashboard .feature-card p {
+  color: var(--ncui-muted);
+}
+#root .noac-dashboard .feature-card:hover:not(:disabled), #root .noac-dashboard .tool-card:hover:not(:disabled) {
+  border-color: var(--ncui-primary);
+  box-shadow: 0 5px 14px #162d491c;
+}
+#root .noac-dashboard .nav-item {
+  min-height: calc(var(--spacing) * 11);
+  border-radius: var(--radius-lg);
+}
+#root .access-page .confirmation-card, #root .access-page .auth-layout {
+  border-radius: var(--radius-2xl);
+  border: 1px solid;
+  box-shadow: 0 12px 28px #162d4920;
+  border-color: var(--ncui-border);
+}
+#root .access-page .login-button {
+  min-height: calc(var(--spacing) * 11);
+  border-radius: var(--radius-lg);
+}
+#root .nc-assessment-frame .nc-region-panel {
+  border-radius: var(--radius-xl);
+  border: 1px solid;
+  box-shadow: 0 2px 6px #162d4910;
+  border-color: var(--ncui-border);
+}
+#root .nc-assessment-frame .nc-region-heading label {
+  font-size: 14px;
+}
+#root .nc-assessment-frame .nc-region-panel select {
+  min-height: 44px;
+  font-size: 14px;
+}
+#root .nc-assessment-frame .nc-region-panel p {
+  font-size: 12px;
+}
+#root .nc-assessment-frame .nc-region-panel .nc-region-caution {
+  color: #7a430b;
+}
+#root .nc-assessment-frame .nc-draft-privacy-notice {
+  font-size: 13px;
+}
+#root .nc-assessment-frame .nc-workflow-copy strong {
+  font-size: 12px;
+}
+#root .nc-assessment-frame .nc-workflow-copy small {
+  font-size: 11px;
+}
+#root .nc-assessment-frame .nc-assessment-footer {
+  font-size: 12px;
+  color: var(--ncui-muted);
+}
+#root .noac-dashboard :is(button, a, input, select, textarea):focus-visible, #root .access-page :is(button, a, input, select, textarea):focus-visible, #root .nc-assessment-frame :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid var(--ncui-focus);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  #root .nc-assessment-frame .nc-workflow-copy strong {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+  #root .nc-assessment-frame .nc-region-panel p {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .noac-dashboard .feature-card, #root .noac-dashboard .tool-card {
+    transition: none;
+  }
+  #root .noac-dashboard .feature-card:hover {
+    transform: none;
+  }
+  #root .nc-assessment-frame .nc-workflow-progress span {
+    transition: none;
+  }
+}

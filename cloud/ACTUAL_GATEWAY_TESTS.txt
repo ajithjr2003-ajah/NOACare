@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: HTTPS Render origin and strong access code required
+ok 1 - HTTPS Render origin and strong access code required
+  ---
+  duration_ms: 1.776752
+  type: 'test'
+  ...
+# Subtest: public health discloses only synthetic release status
+ok 2 - public health discloses only synthetic release status
+  ---
+  duration_ms: 29.073968
+  type: 'test'
+  ...
+# Subtest: wrong host, plaintext proxy and anonymous access refused
+ok 3 - wrong host, plaintext proxy and anonymous access refused
+  ---
+  duration_ms: 9.625726
+  type: 'test'
+  ...
+# Subtest: authorized frontend displays clinical warning and security headers
+ok 4 - authorized frontend displays clinical warning and security headers
+  ---
+  duration_ms: 14.982487
+  type: 'test'
+  ...
+# Subtest: cross-origin and missing write origin refused
+ok 5 - cross-origin and missing write origin refused
+  ---
+  duration_ms: 6.415125
+  type: 'test'
+  ...
+# Subtest: same-origin proxy retains CSRF, strips gateway credential and enforces Secure cookies
+ok 6 - same-origin proxy retains CSRF, strips gateway credential and enforces Secure cookies
+  ---
+  duration_ms: 8.347582
+  type: 'test'
+  ...
+# Subtest: clinical signing, export and feedback remain blocked
+ok 7 - clinical signing, export and feedback remain blocked
+  ---
+  duration_ms: 4.367555
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 150.166922

@@ -1,10 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { measurement, restoreMeasurement } from './renalMeasurement.mjs';
+import { useEffect, useMemo, useState , useRef } from 'react';
 import './LaboratoryVitals.css';
+import { calculateCockcroftGault } from './cockcroftGault.mjs';
+import { calculateChildPugh } from './childPughCalculator.mjs';
 
 const initialValues = {
   hemoglobin: '', hematocrit: '', platelets: '',
   serumCreatinine: '', egfr: '',
+  renalReplacementStatus: 'UNKNOWN', renalFunctionStability: 'UNKNOWN', renalSpecialistReviewStatus: 'NOT_DOCUMENTED',
   ast: '', alt: '', bilirubin: '', albumin: '',
+  astUpperLimitNormal: '', altUpperLimitNormal: '', bilirubinUpperLimitNormal: '',
   inr: '', pt: '', aptt: '',
   systolic: '', diastolic: '', heartRate: '',
   respiratoryRate: '', spo2: '', temperature: '',
@@ -26,38 +31,6 @@ function status(value, low, high, unit, lowMessage, highMessage) {
 
 // Child–Turcotte–Pugh (Child–Pugh) assessment. A score is shown only
 // when all five components are available; missing data are never scored as normal.
-function calculateChildPugh(v) {
-  const bilirubin = n(v.bilirubin); // mg/dL
-  const albumin = n(v.albumin); // g/dL
-  const inr = n(v.inr);
-  const required = [bilirubin, albumin, inr];
-  const encephalopathy = v.encephalopathy;
-  const ascites = v.ascites;
-  const complete = required.every(x => x !== null && Number.isFinite(x) && x >= 0) &&
-    ['No', 'Grade 1–2', 'Grade 3–4'].includes(encephalopathy) &&
-    ['No', 'Mild', 'Moderate–severe'].includes(ascites);
-
-  const items = [
-    { name: 'Encephalopathy', value: encephalopathy, points: encephalopathy === 'No' ? 1 : encephalopathy === 'Grade 1–2' ? 2 : encephalopathy === 'Grade 3–4' ? 3 : null, criteria: 'No = 1; Grade 1–2 = 2; Grade 3–4 = 3' },
-    { name: 'Ascites', value: ascites, points: ascites === 'No' ? 1 : ascites === 'Mild' ? 2 : ascites === 'Moderate–severe' ? 3 : null, criteria: 'None = 1; Mild = 2; Moderate–severe = 3' },
-    { name: 'Total bilirubin', value: bilirubin === null ? 'Not entered' : `${bilirubin} mg/dL`, points: bilirubin === null ? null : bilirubin < 2 ? 1 : bilirubin <= 3 ? 2 : 3, criteria: '<2 = 1; 2–3 = 2; >3 mg/dL = 3' },
-    { name: 'Albumin', value: albumin === null ? 'Not entered' : `${albumin} g/dL`, points: albumin === null ? null : albumin > 3.5 ? 1 : albumin >= 2.8 ? 2 : 3, criteria: '>3.5 = 1; 2.8–3.5 = 2; <2.8 g/dL = 3' },
-    { name: 'INR', value: inr === null ? 'Not entered' : inr, points: inr === null ? null : inr < 1.7 ? 1 : inr <= 2.3 ? 2 : 3, criteria: '<1.7 = 1; 1.7–2.3 = 2; >2.3 = 3' }
-  ];
-
-  if (!complete) return { complete: false, total: null, category: 'Incomplete', items, message: 'Complete all five components to calculate the Child–Pugh score. Missing values are not assumed to be normal.' };
-
-  const total = items.reduce((sum, item) => sum + item.points, 0);
-  const category = total <= 6 ? 'A' : total <= 9 ? 'B' : 'C';
-  return {
-    complete: true,
-    total,
-    category,
-    items,
-    message: `Child–Pugh class ${category} (${total} points).`
-  };
-}
-
 // Cockcroft–Gault CrCl is recalculated from the current Step 3 serum creatinine.
 // The serum creatinine field is explicitly recorded in mg/dL.
 function firstEntered(...values) {
@@ -67,42 +40,17 @@ function firstEntered(...values) {
 }
 
 function calculateCurrentCrCl(patient, serumCreatinine) {
-  // Step 1 patient information is reused; the clinician only enters/updates
-  // serum creatinine in Step 3. Never fall back to the old Step 1 CrCl.
-  const ageRaw = firstEntered(patient?.age, patient?.ageYears);
-  const weightRaw = firstEntered(patient?.weight, patient?.bodyWeight, patient?.actualBodyWeight);
-  const sexRaw = firstEntered(patient?.sex, patient?.gender);
-  const age = Number(ageRaw);
-  const weight = Number(weightRaw);
-  const creatinine = n(serumCreatinine);
-  const sex = String(sexRaw || '').trim().toLowerCase();
-
-  if (!Number.isFinite(age) || age < 18 || age > 120 ||
-      !Number.isFinite(weight) || weight <= 0 ||
-      creatinine === null || !Number.isFinite(creatinine) || creatinine <= 0) {
-    return {
-      value: null,
-      reason: 'CrCl needs valid age (18–120 years), body weight (kg), and current serum creatinine (mg/dL).'
-    };
-  }
-
-  const isFemale = ['female', 'f'].includes(sex);
-  const isMale = ['male', 'm'].includes(sex);
-  if (!isFemale && !isMale) {
-    return {
-      value: null,
-      reason: 'Sex is missing or unrecognised. Confirm the patient record; no sex adjustment has been assumed.'
-    };
-  }
-
-  const result = ((140 - age) * weight) / (72 * creatinine) * (isFemale ? 0.85 : 1);
-  if (!Number.isFinite(result) || result <= 0) {
-    return { value: null, reason: 'The entered values do not produce a valid CrCl. Check age, weight and creatinine.' };
-  }
-
+  const value = calculateCockcroftGault({
+    ageYears: firstEntered(patient?.age, patient?.ageYears),
+    weightKg: firstEntered(patient?.weight, patient?.bodyWeight, patient?.actualBodyWeight),
+    sex: firstEntered(patient?.sex, patient?.gender),
+    creatinineMgDl: serumCreatinine
+  });
   return {
-    value: Math.round(result * 10) / 10,
-    reason: 'Live Cockcroft–Gault estimate using the current Step 3 creatinine and Step 1 age, sex and weight.'
+    value,
+    reason: value == null
+      ? 'Confirm adult age (18–120 years), actual body weight (kg), recorded sex and current serum creatinine (mg/dL).'
+      : 'Estimate based on the current serum creatinine and recorded age, sex and actual body weight.'
   };
 }
 
@@ -116,18 +64,18 @@ function makeResults(v, patient) {
   const rr = n(v.respiratoryRate), spo2 = n(v.spo2), temp = n(v.temperature);
 
   const rows = [
-    { name: 'Haemoglobin', value: hb, unit: 'g/dL', ...status(hb, female ? 12 : 13.5, female ? 16 : 17.5, 'g/dL', 'Low haemoglobin may indicate anaemia or blood loss. Review symptoms, bleeding history and previous results.', 'Raised haemoglobin may reflect haemoconcentration or another condition.') },
+    { name: 'Haemoglobin', value: hb, unit: 'g/dL', ...status(hb, female ? 12.0 : 13.5, female ? 16.0 : 17.5, 'g/dL', 'Low haemoglobin may indicate anaemia or blood loss. Review symptoms, bleeding history and previous results.', 'Raised haemoglobin may reflect haemoconcentration or another condition.') },
     { name: 'Haematocrit', value: hct, unit: '%', ...status(hct, female ? 36 : 41, female ? 46 : 53, '%', 'Low haematocrit may accompany anaemia or blood loss.', 'Raised haematocrit may occur with haemoconcentration.') },
     { name: 'Platelets', value: plt, unit: '/µL', ...status(plt, 150000, 450000, '/µL', 'Thrombocytopenia: review cause, trend, bleeding symptoms and anticoagulation plan.', 'Raised platelet count: interpret with inflammation, iron deficiency and other causes.') },
-    { name: 'Serum creatinine', value: cr, unit: 'mg/dL', status: cr === null ? 'Not assessed' : 'Entered', severity: cr === null ? 'not-assessed' : 'info', range: 'Lab-specific', detail: 'Interpret using the local laboratory range and previous results. Use Cockcroft–Gault CrCl for drug-specific NOAC decisions where required.' },
-    { name: 'eGFR', value: egfr, unit: 'mL/min/1.73 m²', status: egfr === null ? 'Not assessed' : 'Entered', severity: egfr === null ? 'not-assessed' : 'info', range: 'mL/min/1.73 m²', detail: 'Supports kidney disease assessment; it does not replace Cockcroft–Gault CrCl for NOAC dosing where CrCl is specified.' },
+    { name: 'Serum creatinine', value: cr, unit: 'mg/dL', status: cr === null ? 'Not assessed' : 'Entered', severity: cr === null ? 'not-assessed' : 'info', range: female ? '0.59–1.04 mg/dL (adult female; representative)' : '0.74–1.35 mg/dL (adult male; representative)', detail: 'Representative adult interval only. Creatinine varies with muscle mass, age, assay and laboratory. Review trend and local laboratory interval. Use Cockcroft–Gault CrCl for drug-specific NOAC decisions where required.' },
+    { name: 'eGFR', value: egfr, unit: 'mL/min/1.73 m²', status: egfr === null ? 'Not assessed' : 'Entered', severity: egfr === null ? 'not-assessed' : 'info', range: '≥90 mL/min/1.73 m² is generally G1; interpret with kidney-damage markers', detail: 'eGFR category alone does not diagnose or exclude CKD. CKD requires persistence for at least 3 months or other evidence of kidney damage. It does not replace Cockcroft–Gault CrCl for NOAC dosing where CrCl is specified.' },
     { name: 'AST', value: ast, unit: 'U/L', ...status(ast, 10, 40, 'U/L', 'Low AST is usually not clinically significant.', 'Elevated AST: assess liver disease, medicines, muscle injury and clinical context.') },
     { name: 'ALT', value: alt, unit: 'U/L', ...status(alt, 7, 56, 'U/L', 'Low ALT is usually not clinically significant.', 'Elevated ALT: assess possible hepatocellular injury and clinical context.') },
     { name: 'Total bilirubin', value: bili, unit: 'mg/dL', ...status(bili, 0.1, 1.2, 'mg/dL', 'Low bilirubin is usually not clinically significant.', 'Raised bilirubin requires assessment for hepatic or biliary causes.') },
-    { name: 'Albumin', value: alb, unit: 'g/dL', ...status(alb, 3.5, 5, 'g/dL', 'Low albumin may reflect liver dysfunction, inflammation, malnutrition or renal protein loss.', 'Raised albumin may occur with dehydration.') },
-    { name: 'INR', value: inr, unit: '', status: inr === null ? 'Not assessed' : 'Entered', severity: inr === null ? 'not-assessed' : 'info', range: 'Lab-specific', detail: 'INR does not quantify apixaban, dabigatran, edoxaban or rivaroxaban effect. Do not use it to adjust a NOAC dose.' },
-    { name: 'PT', value: pt, unit: 'sec', status: pt === null ? 'Not assessed' : 'Entered', severity: pt === null ? 'not-assessed' : 'info', range: 'Lab-specific', detail: 'PT response is reagent-dependent and cannot reliably quantify NOAC anticoagulant activity.' },
-    { name: 'aPTT', value: aptt, unit: 'sec', status: aptt === null ? 'Not assessed' : 'Entered', severity: aptt === null ? 'not-assessed' : 'info', range: 'Lab-specific', detail: 'aPTT is not a reliable quantitative NOAC measure; a normal result does not exclude relevant drug levels.' },
+    { name: 'Albumin', value: alb, unit: 'g/dL', ...status(alb, 3.5, 5.0, 'g/dL', 'Low albumin may reflect liver dysfunction, inflammation, malnutrition or renal protein loss.', 'Raised albumin may occur with dehydration.') },
+    { name: 'INR', value: inr, unit: '', status: inr === null ? 'Not assessed' : 'Entered', severity: inr === null ? 'not-assessed' : 'info', range: '0.8–1.2 (typical baseline, without vitamin K antagonist; lab-specific)', detail: 'Baseline interval only. INR does not quantify apixaban, dabigatran, edoxaban or rivaroxaban effect. Do not use it to adjust a NOAC dose; warfarin and liver disease alter interpretation.' },
+    { name: 'PT', value: pt, unit: 'sec', status: pt === null ? 'Not assessed' : 'Entered', severity: pt === null ? 'not-assessed' : 'info', range: 'Use the reporting laboratory interval', detail: 'PT reference interval is reagent- and laboratory-dependent. PT response cannot reliably quantify NOAC anticoagulant activity.' },
+    { name: 'aPTT', value: aptt, unit: 'sec', status: aptt === null ? 'Not assessed' : 'Entered', severity: aptt === null ? 'not-assessed' : 'info', range: 'Use the reporting laboratory interval', detail: 'aPTT reference interval is reagent- and laboratory-dependent. It is not a reliable quantitative NOAC measure; a normal result does not exclude relevant drug levels.' },
     { name: 'Systolic BP', value: sbp, unit: 'mmHg', ...status(sbp, 90, 120, 'mmHg', 'Low systolic BP: assess symptoms, haemodynamic stability and possible bleeding.', 'Raised systolic BP: recheck and assess cardiovascular context.') },
     { name: 'Diastolic BP', value: dbp, unit: 'mmHg', ...status(dbp, 60, 80, 'mmHg', 'Low diastolic BP: assess symptoms and haemodynamic status.', 'Raised diastolic BP: recheck and assess cardiovascular context.') },
     { name: 'Heart rate', value: hr, unit: 'bpm', ...status(hr, 60, 100, 'bpm', 'Low resting heart rate: interpret with symptoms, medicines and baseline.', 'Raised resting heart rate: assess pain, fever, dehydration and arrhythmia.') },
@@ -204,9 +152,10 @@ function ResultItem({ item }) {
 export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, initialData = {}, onBack, onNext, onDraftChange }) {
   const [values, setValues] = useState(() => ({
     ...initialValues,
-    serumCreatinine: firstEntered(initialData?.serumCreatinine, initialData?.creatinine, patient?.creatinine) != null
-      ? String(firstEntered(initialData?.serumCreatinine, initialData?.creatinine, patient?.creatinine))
-      : '',
+    ...(initialData || {}),
+    ...(initialData && Object.hasOwn(initialData, 'serumCreatinine')
+      ? restoreMeasurement(initialData, 'serumCreatinine')
+      : restoreMeasurement(initialData?.creatinine != null ? initialData : patient, 'creatinine', 'serumCreatinine')),
     systolic: firstEntered(initialData?.systolic, patient?.sbp) != null
       ? String(firstEntered(initialData?.systolic, patient?.sbp))
       : '',
@@ -215,16 +164,31 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
       : '',
     heartRate: firstEntered(initialData?.heartRate, patient?.heartRate) != null
       ? String(firstEntered(initialData?.heartRate, patient?.heartRate))
-      : '',
-    ...(initialData || {})
+      : ''
   }));
   const [showAll, setShowAll] = useState(false);
 
+  const onDraftChangeRef = useRef(onDraftChange);
+
   useEffect(() => {
-    onDraftChange?.(values);
+    onDraftChangeRef.current = onDraftChange;
+  }, [onDraftChange]);
+
+  useEffect(() => {
+    onDraftChangeRef.current?.(values);
   }, [values]);
 
-  const update = e => setValues(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  const update = event => {
+    const { name, value } = event.target;
+    setValues(previous => ({
+      ...previous,
+      ...(name === 'serumCreatinine' || name === 'serumCreatinineUnit'
+        ? measurement(name === 'serumCreatinine' ? value : '', name === 'serumCreatinineUnit' ? value : previous.serumCreatinineUnit, 'serumCreatinine')
+        : { [name]: value }),
+      ...(['serumCreatinine', 'serumCreatinineUnit', 'renalReplacementStatus', 'renalFunctionStability'].includes(name) &&
+        (name === 'serumCreatinine' || previous[name] !== value) ? { renalSpecialistReviewStatus: 'NOT_DOCUMENTED' } : {})
+    }));
+  };
   const interpretation = useMemo(() => makeResults(values, patient), [values, patient]);
   const childPugh = useMemo(() => calculateChildPugh(values), [values]);
   const showChildPugh = values.liverDisease === 'Yes' || values.cirrhosis === 'Yes';
@@ -240,8 +204,26 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
   const shownRows = showAll ? interpretation.rows : interpretation.rows.filter(r => r.value !== null);
 
   const continueNext = () => {
+    const currentCreatinine = n(values.serumCreatinine);
+    if (crcl === null || currentCreatinine === null || !Number.isFinite(currentCreatinine) || currentCreatinine <= 0) {
+      window.alert('Check current serum creatinine, its unit, age, recorded sex and actual weight before continuing.');
+      return;
+    }
+
+    const clinicalBleeding = String(clinicalInfo?.activeMajorBleeding || '').trim();
+    const laboratoryBleeding = String(values.activeBleeding || '').trim();
+    if (['Yes', 'No'].includes(clinicalBleeding) &&
+        ['Yes', 'No'].includes(laboratoryBleeding) &&
+        clinicalBleeding !== laboratoryBleeding) {
+      window.alert('Active bleeding answers conflict between Clinical Information and Laboratory & Vitals. Review both sections and make them consistent before continuing.');
+      return;
+    }
+
+    const current = { ...values };
+    delete current.creatinine;
+    delete current.cockcroftGaultCrCl;
     onNext?.({
-      ...values,
+      ...current,
       crcl,
       crclCalculation,
       interpretation: interpretation,
@@ -276,17 +258,32 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
             <Field label="Haematocrit" name="hematocrit" value={values.hematocrit} onChange={update} unit="%" placeholder="e.g. 42" />
             <Field label="Platelet count" name="platelets" value={values.platelets} onChange={update} unit="/µL" placeholder="e.g. 250000" step="1" />
           </div>
-          <p className="lv-helper">Illustrative adult reference intervals. Prefer the reporting laboratory's own intervals.</p>
+          <p className="lv-helper">Representative adult reference intervals (not universal cutoffs). Use the reporting laboratory's validated interval when available; interpret by age, sex, pregnancy status, method and clinical context.</p>
         </section>
 
         <section className="lv-card">
           <div className="lv-card-heading"><div><span className="lv-section-number">02</span><h2>Renal Profile</h2><p>Renal function informs drug-specific eligibility and dose assessment.</p></div><span className="lv-card-icon">RENAL</span></div>
           <div className="lv-fields-grid">
-            <Field label="Serum creatinine" name="serumCreatinine" value={values.serumCreatinine} onChange={update} unit="mg/dL" placeholder="e.g. 1.0" />
+            <SelectField label="Serum creatinine unit (changing clears result)" name="serumCreatinineUnit" value={values.serumCreatinineUnit} onChange={update} options={['mg/dL','µmol/L'].map(value => ({ value, label:value }))} />
+            <Field label="Serum creatinine" name="serumCreatinine" value={values.serumCreatinineRaw} onChange={update} unit={values.serumCreatinineUnit} />
             <Field label="eGFR (optional)" name="egfr" value={values.egfr} onChange={update} unit="mL/min/1.73 m²" placeholder="e.g. 85" />
-            <div className="lv-readonly-field"><span>Live Cockcroft–Gault CrCl</span><strong>{crclText}</strong><small>{crclCalculation.reason} Use for drug-specific assessment where required; eGFR does not replace it.</small></div>
+            <SelectField label="Renal replacement therapy" name="renalReplacementStatus" value={values.renalReplacementStatus} onChange={update}
+              options={[{ value: 'UNKNOWN', label: 'Unknown' }, { value: 'NONE', label: 'None verified' },
+                { value: 'INTERMITTENT_HEMODIALYSIS', label: 'Intermittent haemodialysis' },
+                { value: 'PERITONEAL_DIALYSIS', label: 'Peritoneal dialysis' },
+                { value: 'CONTINUOUS_RENAL_REPLACEMENT', label: 'Continuous renal replacement therapy' }]} />
+            <SelectField label="Renal function stability" name="renalFunctionStability" value={values.renalFunctionStability} onChange={update}
+              options={[{ value: 'UNKNOWN', label: 'Unknown' }, { value: 'STABLE', label: 'Stable and verified' },
+                { value: 'UNSTABLE', label: 'Unstable or acute change' }]} />
+            {(['INTERMITTENT_HEMODIALYSIS', 'PERITONEAL_DIALYSIS', 'CONTINUOUS_RENAL_REPLACEMENT'].includes(values.renalReplacementStatus) ||
+                values.renalFunctionStability === 'UNSTABLE' || (crcl !== null && crcl < 15)) && (
+              <SelectField label="Specialist renal plan" name="renalSpecialistReviewStatus" value={values.renalSpecialistReviewStatus} onChange={update}
+                options={[{ value: 'NOT_DOCUMENTED', label: 'Review pending' },
+                  { value: 'REVIEW_DOCUMENTED', label: 'Specialist plan documented in the clinical record' }]} />
+            )}
+            <div className="lv-readonly-field" role="status"><span>Live Cockcroft–Gault CrCl</span><strong>{crclText}</strong><small>{crclCalculation.reason} Confirm actual weight is appropriate in unusual body composition. Drug-specific checks use the unrounded estimate. Confirm renal function stability and measurement recency.</small></div>
           </div>
-          <div className="lv-info-note"><strong>Important:</strong> NOAC renal dosing is indication- and drug-specific. Do not substitute eGFR for Cockcroft–Gault CrCl where CrCl is specified.</div>
+          <div className="lv-info-note"><strong>Important:</strong> eGFR ≥90 is generally G1, but does not by itself establish normal kidney health. CKD classification also depends on kidney-damage markers and persistence. NOAC renal dosing is indication- and drug-specific. Do not substitute eGFR for Cockcroft–Gault CrCl where CrCl is specified.</div>
         </section>
 
         <section className="lv-card">
@@ -295,6 +292,9 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
             <Field label="AST" name="ast" value={values.ast} onChange={update} unit="U/L" placeholder="e.g. 25" />
             <Field label="ALT" name="alt" value={values.alt} onChange={update} unit="U/L" placeholder="e.g. 30" />
             <Field label="Total bilirubin" name="bilirubin" value={values.bilirubin} onChange={update} unit="mg/dL" placeholder="e.g. 0.8" />
+            <Field label="AST laboratory upper limit" name="astUpperLimitNormal" value={values.astUpperLimitNormal} onChange={update} unit="U/L" />
+            <Field label="ALT laboratory upper limit" name="altUpperLimitNormal" value={values.altUpperLimitNormal} onChange={update} unit="U/L" />
+            <Field label="Bilirubin laboratory upper limit" name="bilirubinUpperLimitNormal" value={values.bilirubinUpperLimitNormal} onChange={update} unit="mg/dL" />
             <Field label="Albumin" name="albumin" value={values.albumin} onChange={update} unit="g/dL" placeholder="e.g. 4.0" />
             <Field label="INR" name="inr" value={values.inr} onChange={update} placeholder="e.g. 1.0" />
             <Field label="PT" name="pt" value={values.pt} onChange={update} unit="sec" placeholder="Optional" />
@@ -316,7 +316,7 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
               </div>
               <div className="lv-child-pugh-table">
                 <div className="lv-child-pugh-row head"><span>Parameter</span><span>Entered value</span><span>Points</span></div>
-                {childPugh.items.map(item => <div className="lv-child-pugh-row" key={item.name}><span><strong>{item.name}</strong><small>{item.criteria}</small></span><span>{item.value}</span><strong>{item.points == null ? '—' : `${item.points} / 3`}</strong></div>)}
+                {childPugh.items.map(item => <div className="lv-child-pugh-row" key={item.name}><span><strong>{item.name}</strong><small>{item.criteria}</small></span><span>{item.value}</span><strong>{item.points == null ? '”' : `${item.points} / 3`}</strong></div>)}
               </div>
               <p className={`lv-child-pugh-message ${childPugh.complete ? 'complete' : 'pending'}`}>{childPugh.message}</p>
               {childPugh.complete && (
@@ -380,7 +380,7 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
           <div className="lv-legend-row"><i className="caution" /> Caution / review</div>
           <div className="lv-legend-row"><i className="critical" /> Critical / urgent review</div>
           <div className="lv-legend-row"><i className="not-assessed" /> Not assessed</div>
-          <p>Intervals vary by laboratory and patient context. These flags support review; they do not prescribe or adjust anticoagulants.</p>
+          <p>Intervals shown are representative adult values, not a single worldwide standard. The reporting laboratory's validated interval takes precedence. These flags support review; they do not prescribe or adjust anticoagulants.</p>
         </section>
       </aside>
     </div>
@@ -388,7 +388,10 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
     <div className="lv-bottom-bar">
       <button type="button" className="lv-back-button" onClick={onBack}>← Back</button>
       <div className="lv-bottom-info"><span>Step 3 of 5</span><strong>Laboratory &amp; Vitals</strong></div>
-      <button type="button" className="lv-next-button" onClick={continueNext}>Continue to Review <span>→</span></button>
+      <button type="button" className="lv-next-button" onClick={continueNext}>Next: Medicines &amp; Switching <span>→</span></button>
     </div>
   </div>;
 }
+
+
+

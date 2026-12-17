@@ -1,5 +1,16 @@
+import { indiaRiskReview, INDIA_ESC_VA_FIELDS } from './indiaRiskReview.mjs';
+import { INDIA_CARDIOVERSION_FIELDS, INDIA_CARDIOVERSION_GUIDANCE } from './indiaCardioversionReview.mjs';
+import { displayCrCl } from '../ui/reviewPresentation.mjs';
+import { INDIA_RISK_EVIDENCE, indiaVteBaselineRenal, pePresentationBinding } from './indiaRiskContext.mjs';
+import { indiaDate, lvtDocumentationIssues, lvtEdit } from './indiaLvtDocumentation.mjs';
+import { indiaIndicationAllowed, filterIndiaIndications, isIndiaRegion, INDIA_SCOPE_MESSAGE, INDIA_LVT_GUIDANCE } from './indiaIndicationScope.mjs';
+import { INDIA_LVT_RESEARCH_98 } from './indiaFocusedScope98.mjs';
+import { cardioversionConfirmations } from '../clinicalRules/eliquisCardioversion.js';
+import { acsEligibility, vascularEligibility } from '../clinicalRules/xareltoVascularPlan.js';
+import { MEDICAL_PROPHYLAXIS, medicalEligibility, medicalBleedingExclusions } from '../clinicalRules/xareltoMedicalProphylaxis.js';
+import { calculateCha2ds2va, calculateCha2ds2vasc, calculateHasBled } from './clinicalRiskScores.js';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState , useRef } from 'react';
 import './ClinicalInfo.css';
 
 // =====================================================
@@ -26,6 +37,9 @@ const initialClinicalData = {
   diabetes: 'Unknown',
   strokeHistory: 'Unknown',
   vascularDisease: 'Unknown',
+  indiaEscHeartFailure: 'Unknown',
+  indiaEscHypertension: 'Unknown',
+  indiaEscVascularDisease: 'Unknown',
 
   hasbledHypertension: 'Unknown',
   hasbledRenal: 'Unknown',
@@ -45,6 +59,19 @@ const initialClinicalData = {
   vteType: 'Proximal DVT',
   provokingFactor: 'Unknown',
   previousVTE: 'Unknown',
+  treatmentPhase: '',
+  orthopaedicProcedure: '',
+  orthopaedicPradaxaStage: '',
+  orthopaedicHours: '',
+  orthopaedicHaemostasis: 'Unknown',
+  orthopaedicNeuraxialSafety: 'Unknown',
+  orthopaedicFirstDose: 'Unknown',
+  apixabanTreatmentDay: '',
+  rivaroxabanTreatmentDay: '',
+  initialParenteralDays: '',
+  priorVteTreatmentCompleted: 'Unknown',
+  completedTreatmentMonths: '',
+  extendedVteRecurrenceRisk: '',
 
   chronicCardiopulmonary: 'Unknown',
   oxygenSaturation: '',
@@ -87,14 +114,20 @@ const indicationOptions = [
   {
     value: 'DVT',
     title: 'DVT',
-    subtitle: 'Deep vein thrombosis',
-    icon: '↗'
+    subtitle: 'Deep vein thrombosis (VTE)',
+    icon: '↔'
   },
   {
     value: 'PE',
     title: 'PE',
-    subtitle: 'Pulmonary embolism',
+    subtitle: 'Pulmonary embolism (VTE)',
     icon: '♧'
+  },
+  {
+    value: 'ORTHO_VTEP',
+    title: 'Joint replacement prophylaxis',
+    subtitle: 'Elective hip or knee replacement',
+    icon: '+'
   },
   {
     value: 'LVT',
@@ -315,18 +348,26 @@ function ClinicalInfo({
   initialData,
   onBack,
   onNext,
-  onDraftChange
+  onDraftChange,
+  regulatoryRegion = 'India'
 }) {
 
   const [form, setForm] = useState(() => ({
     ...initialClinicalData,
+    ...(isIndiaRegion(regulatoryRegion) ? { lvtCause: 'Unknown', thrombusLocation: 'Unknown', imagingMethod: 'Unknown', indiaLvtImagingConfirmed: false, indiaPeCancerHistory: 'Unknown', indiaPePresentationConfirmed: 'Unknown', indiaVteStableAfter30Days: 'Unknown', indiaVteBaselineCrCl: '', indiaVteBaselineCrClConfirmed: 'Unknown' } : {}),
     ...(initialData || {})
   }));
 
   const [error, setError] = useState('');
 
+  const onDraftChangeRef = useRef(onDraftChange);
+
   useEffect(() => {
-    onDraftChange?.(form);
+    onDraftChangeRef.current = onDraftChange;
+  }, [onDraftChange]);
+
+  useEffect(() => {
+    onDraftChangeRef.current?.(form);
   }, [form]);
 
   // ===================================================
@@ -334,19 +375,13 @@ function ClinicalInfo({
   // ===================================================
 
   const update = (name, value) => {
-    setForm(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setForm(prev => isIndiaRegion(regulatoryRegion) ? {...lvtEdit(prev, name, value), ...(['oxygenSaturation','indiaPeCancerHistory','chronicCardiopulmonary','hestiaInstability'].includes(name) ? {indiaPePresentationConfirmed:'Unknown',indiaPePresentationBinding:null} : name==='indiaPePresentationConfirmed' ? {indiaPePresentationBinding:value==='Yes'?pePresentationBinding(patientData.age,patientData.sbp,patientData.heartRate,prev.oxygenSaturation):null} : {})} : ({ ...prev, [name]: value }));
 
     setError('');
   };
 
   const updateIndication = (value) => {
-    setForm(prev => ({
-      ...prev,
-      indication: value
-    }));
+    setForm(prev => isIndiaRegion(regulatoryRegion) ? {...lvtEdit(prev, 'indication', value), indiaPePresentationConfirmed:'Unknown'} : ({ ...prev, indication: value }));
 
     setError('');
   };
@@ -399,91 +434,43 @@ function ClinicalInfo({
   // NVAF ONLY
   // ===================================================
 
-  const cha2ds2vasc = useMemo(() => {
-    const fields = ['heartFailure', 'hypertension', 'diabetes', 'strokeHistory', 'vascularDisease'];
-    const complete = fields.every(field => ['Yes', 'No'].includes(form[field]));
+  const isEuropeanRegion = String(regulatoryRegion).toUpperCase() === 'EU';
 
-    if (!Number.isFinite(age) || age < 18 || age > 120 || !complete || !['male', 'female'].includes(sex)) {
-      return { score: null, status: 'Incomplete', complete: false, components: null };
-    }
-
-    const components = {
-      heartFailure: form.heartFailure === 'Yes' ? 1 : 0,
-      hypertension: form.hypertension === 'Yes' ? 1 : 0,
-      age75OrOlder: age >= 75 ? 2 : 0,
-      diabetes: form.diabetes === 'Yes' ? 1 : 0,
-      strokeTIAThromboembolism: form.strokeHistory === 'Yes' ? 2 : 0,
-      vascularDisease: form.vascularDisease === 'Yes' ? 1 : 0,
-      age65To74: age >= 65 && age < 75 ? 1 : 0,
-      femaleSex: sex === 'female' ? 1 : 0
-    };
-    const score = Object.values(components).reduce((sum, value) => sum + value, 0);
-    // Sex-specific treatment thresholds: men 0/1/≥2; women 1/2/≥3.
-    const nonSexScore = score - components.femaleSex;
-    const status = nonSexScore >= 2 ? 'Recommended' : nonSexScore === 1 ? 'Consider' : 'Low';
-
-    return { score, status, complete: true, components, nonSexScore };
-  }, [form, age, sex]);
+  const indiaRiskRows = useMemo(() => isIndiaRegion(regulatoryRegion) ? indiaRiskReview({age: patientData.age, sex: patientData.sex, sbp: patientData.sbp, heartRate: patientData.heartRate}, form) : [], [regulatoryRegion, patientData.age, patientData.sex, patientData.sbp, patientData.heartRate, form]);
+  const indiaScore = key => indiaRiskRows.find(row => row.key === key)?.result ?? {score:null,status:'Incomplete',complete:false,components:null};
+  const cha2ds2vascInternational = useMemo(() => isEuropeanRegion
+    ? calculateCha2ds2va(form, age)
+    : calculateCha2ds2vasc(form, age, sex), [form, age, sex, isEuropeanRegion]);
+  const cha2ds2vasc = isIndiaRegion(regulatoryRegion) ? indiaScore('cha2ds2vasc') : cha2ds2vascInternational;
 
   // ===================================================
   // HAS-BLED SCORE
   // NVAF ONLY
   // ===================================================
 
-  const hasbled = useMemo(() => {
-    const onWarfarin = form.currentAnticoagulant === 'Warfarin';
-    const fields = [
-      'hasbledRenal', 'hasbledLiver', 'hasbledStroke',
-      'hasbledBleeding', 'hasbledDrugs', 'hasbledAlcohol'
-    ];
-    // SBP >160 is derived from Patient Details when available; otherwise require the manual response.
-    if (!Number.isFinite(patientSBP)) fields.push('hasbledHypertension');
-    if (onWarfarin) fields.push('hasbledLabileINR');
-    const complete = fields.every(field => ['Yes', 'No'].includes(form[field]));
+  const indiaEscVa = isIndiaRegion(regulatoryRegion) ? indiaScore('cha2ds2va') : null;
 
-    if (!Number.isFinite(age) || age < 18 || age > 120 || !complete) {
-      return { score: null, status: 'Incomplete', complete: false, components: null };
-    }
-
-    // If a current SBP is supplied, use the validated >160 mmHg threshold;
-    // otherwise use the explicitly recorded clinical response.
-    const hypertensionPoint = Number.isFinite(patientSBP)
-      ? (patientSBP > 160 ? 1 : 0)
-      : (form.hasbledHypertension === 'Yes' ? 1 : 0);
-
-    const components = {
-      uncontrolledHypertension: hypertensionPoint,
-      abnormalRenalFunction: form.hasbledRenal === 'Yes' ? 1 : 0,
-      abnormalLiverFunction: form.hasbledLiver === 'Yes' ? 1 : 0,
-      previousStroke: form.hasbledStroke === 'Yes' ? 1 : 0,
-      bleedingHistoryOrPredisposition: form.hasbledBleeding === 'Yes' ? 1 : 0,
-      labileINR: onWarfarin && form.hasbledLabileINR === 'Yes' ? 1 : 0,
-     ageOver65: age > 65 ? 1 : 0,
-      antiplateletOrNSAID: form.hasbledDrugs === 'Yes' ? 1 : 0,
-      excessiveAlcohol: form.hasbledAlcohol === 'Yes' ? 1 : 0
-    };
-    const score = Object.values(components).reduce((sum, value) => sum + value, 0);
-    const status = score >= 3 ? 'High' : score >= 1 ? 'Moderate' : 'Low';
-    return { score, status, complete: true, components };
-  }, [form, age, patientSBP]);
+  const hasbledInternational = useMemo(() => calculateHasBled(form, age, patientSBP), [form, age, patientSBP]);
+  const hasbled = isIndiaRegion(regulatoryRegion) ? indiaScore('hasbled') : hasbledInternational;
 
   // ===================================================
   // VTE-BLEED SCORE
   // DVT / PE
   // ===================================================
 
-  const vteBleed = useMemo(() => {
+  const vteBleedRaw = useMemo(() => {
     const hasValidSBP = Number.isFinite(patientSBP) && patientSBP > 0;
     const sexComplete = ['male', 'female'].includes(sex);
     const maleHTNComplete = sex !== 'male' || hasValidSBP || ['Yes', 'No'].includes(form.uncontrolledHypertension);
     // VTE-BLEED uses renal dysfunction defined by GFR <60 mL/min; Cockcroft-Gault CrCl is not silently substituted.
-    const renalComplete = ['Yes', 'No'].includes(form.renalDysfunction);
+    const renalResponse = isIndiaRegion(regulatoryRegion) ? indiaVteBaselineRenal(form) : form.renalDysfunction;
+    const renalComplete = ['Yes', 'No'].includes(renalResponse);
     const complete =
       ['Yes', 'No'].includes(form.activeCancer) &&
       ['Yes', 'No'].includes(form.anemia) &&
       ['Yes', 'No'].includes(form.bleedingHistory) &&
       sexComplete && maleHTNComplete && renalComplete &&
-      Number.isFinite(age) && age >= 18;
+      Number.isFinite(age) && age >= 18 && (!isIndiaRegion(regulatoryRegion) || (Number.isInteger(age) && age <= 120));
 
     if (!complete) {
       return { score: null, status: 'Incomplete', complete: false, components: null };
@@ -495,7 +482,7 @@ function ClinicalInfo({
     );
     // Use the explicitly documented renal dysfunction response (GFR <60 mL/min).
     // Do not substitute Cockcroft-Gault CrCl for GFR without a validated rule.
-    const renalPositive = form.renalDysfunction === 'Yes';
+    const renalPositive = renalResponse === 'Yes';
 
     const components = {
       activeCancer: form.activeCancer === 'Yes' ? 2 : 0,
@@ -511,16 +498,18 @@ function ClinicalInfo({
       status: score >= 2 ? 'High' : 'Low',
       complete: true,
       components,
-      thresholds: { hypertensionSBP: '≥140 mmHg (male only)', renalFunction: 'GFR <60 mL/min', anemia: 'Hb <13 g/dL male or <12 g/dL female' }
+      thresholds: { hypertensionSBP: '≥140 mmHg (male only)', renalFunction: isIndiaRegion(regulatoryRegion) ? 'Baseline Cockcroft–Gault CrCl <60 mL/min' : 'GFR <60 mL/min', anemia: 'Hb <13 g/dL male or <12 g/dL female' }
     };
-  }, [form, age, sex, patientSBP]);
+  }, [form, age, sex, patientSBP, regulatoryRegion]);
+
+  const vteBleed = isIndiaRegion(regulatoryRegion) ? indiaScore('vteBleed') : vteBleedRaw;
 
   // ===================================================
   // sPESI SCORE
   // PE ONLY
   // ===================================================
 
-  const spesi = useMemo(() => {
+  const spesiInternational = useMemo(() => {
     const complete =
       ['Yes', 'No'].includes(form.activeCancer) &&
       ['Yes', 'No'].includes(form.chronicCardiopulmonary) &&
@@ -547,7 +536,8 @@ function ClinicalInfo({
       components,
       interpretation: score === 0 ? 'Low sPESI risk category (0 points).' : 'Elevated sPESI risk category (≥1 point).'
     };
-  }, [form.activeCancer, form.chronicCardiopulmonary, age, patientSBP, patientHeartRate, oxygen]);
+  }, [form, age, patientSBP, patientHeartRate, oxygen]);
+  const spesi = isIndiaRegion(regulatoryRegion) ? indiaScore('spesi') : spesiInternational;
 
   // ===================================================
   // HESTIA ASSESSMENT
@@ -604,14 +594,15 @@ function ClinicalInfo({
   const lvtAssessment = useMemo(() => {
     const lvef = form.lvef === '' ? NaN : Number(form.lvef);
     const validLVEF = Number.isFinite(lvef) && lvef >= 0 && lvef <= 100;
-    const today = getLocalDateString();
+    const today = isIndiaRegion(regulatoryRegion) ? indiaDate() : getLocalDateString();
     const validImagingDate = Boolean(form.imagingDate) && form.imagingDate <= today;
     const followUpAnswered = ['Yes', 'No'].includes(form.followUpImaging);
     const validFollowUpDate = form.followUpImaging !== 'Yes' ||
       (Boolean(form.followUpImagingDate) && form.followUpImagingDate >= today);
 
+    const indiaIssues = isIndiaRegion(regulatoryRegion) ? lvtDocumentationIssues(form, today) : [];
     const complete = Boolean(
-      form.imagingMethod && validImagingDate && validLVEF &&
+      indiaIssues.length === 0 && form.imagingMethod && validImagingDate && validLVEF &&
       ['Apical', 'Mural', 'Other'].includes(form.thrombusLocation) &&
       ['Laminated', 'Protruding', 'Mobile'].includes(form.thrombusMorphology) &&
       ['Yes', 'No'].includes(form.previousEmbolism) &&
@@ -629,7 +620,7 @@ function ClinicalInfo({
       flags.push(`Follow-up imaging planned for ${form.followUpImagingDate}`);
     }
 
-    const warnings = [];
+    const warnings = [...indiaIssues];
     if (form.thrombusMorphology === 'Mobile' || form.thrombusMorphology === 'Protruding') {
       warnings.push('Mobile or protruding thrombus morphology: prompt specialist cardiovascular review and assessment of embolic risk are important.');
     }
@@ -670,7 +661,7 @@ function ClinicalInfo({
       flags,
       warnings
     };
-  }, [form]);
+  }, [form, regulatoryRegion]);
 
   // SAFETY WARNINGS
   // ===================================================
@@ -682,7 +673,7 @@ function ClinicalInfo({
       ['mechanicalValve', 'Mechanical heart valve'],
       ['rheumaticMitralStenosis', 'Moderate-to-severe rheumatic mitral stenosis'],
       ['activeMajorBleeding', 'Active major bleeding'],
-      ['pregnancy', 'Pregnancy'],
+      ...(sex === 'male' ? [] : [['pregnancy', 'Pregnancy']]),
       ['antiphospholipidSyndrome', 'Antiphospholipid syndrome']
     ];
     const unresolvedSafetyChecks = safetyFields
@@ -711,7 +702,7 @@ function ClinicalInfo({
       );
     }
 
-    if (form.pregnancy === 'Yes') {
+    if (sex !== 'male' && form.pregnancy === 'Yes') {
       warnings.push(
         'Pregnancy: DOACs are generally avoided; specialist anticoagulation assessment is required.'
       );
@@ -788,7 +779,8 @@ function ClinicalInfo({
     hestia,
     hasbled,
     cha2ds2vasc,
-    lvtAssessment
+    lvtAssessment,
+    sex
   ]);
 
   // ===================================================
@@ -796,6 +788,11 @@ function ClinicalInfo({
   // ===================================================
 
   const handleNext = () => {
+
+    if (!indiaIndicationAllowed(regulatoryRegion, form.indication)) {
+      setError(INDIA_SCOPE_MESSAGE);
+      return;
+    }
 
     if (!form.indication || !form.treatmentStatus) {
       setError('Please select an indication and treatment status.');
@@ -840,7 +837,10 @@ function ClinicalInfo({
       return;
     }
 
-    if (form.indication === 'LVT') {
+    if (form.indication === 'LVT' && isIndiaRegion(regulatoryRegion)) {
+      const issues = lvtDocumentationIssues(form);
+      if (issues.length) { setError(issues.join(' ')); return; }
+    } else if (form.indication === 'LVT') {
       if (form.lvef === '' || !Number.isFinite(Number(form.lvef)) || Number(form.lvef) < 0 || Number(form.lvef) > 100) {
         setError('Enter a valid LVEF between 0 and 100% for the LVT assessment.');
         return;
@@ -870,6 +870,13 @@ function ClinicalInfo({
 
     onNext({
       ...form,
+      apixabanTreatmentDay: form.treatmentPhase === 'TREATMENT' ? form.apixabanTreatmentDay : '',
+      rivaroxabanTreatmentDay: form.treatmentPhase === 'TREATMENT' ? form.rivaroxabanTreatmentDay : '',
+      initialParenteralDays: ['DVT', 'PE'].includes(form.indication) ? form.initialParenteralDays : '',
+      priorVteTreatmentCompleted: ['DVT', 'PE'].includes(form.indication) && form.treatmentPhase === 'EXTENDED'
+        ? form.priorVteTreatmentCompleted : 'Unknown',
+      completedTreatmentMonths: form.treatmentPhase === 'EXTENDED' ? form.completedTreatmentMonths : '',
+      extendedVteRecurrenceRisk: form.treatmentPhase === 'EXTENDED' ? form.extendedVteRecurrenceRisk : '',
       assessmentInputs: {
         age,
         sex,
@@ -882,6 +889,7 @@ function ClinicalInfo({
         cha2ds2vasc: form.indication === 'NVAF'
           ? cha2ds2vasc
           : null,
+        cha2ds2va: form.indication === 'NVAF' && isIndiaRegion(regulatoryRegion) ? indiaEscVa : null,
         hasbled: form.indication === 'NVAF'
           ? hasbled
           : null,
@@ -902,6 +910,7 @@ function ClinicalInfo({
       unresolvedSafetyChecks: safetyWarnings.unresolvedSafetyChecks,
       assessmentCompleteness: {
         cha2ds2vasc: form.indication === 'NVAF' ? cha2ds2vasc.complete : null,
+        cha2ds2va: form.indication === 'NVAF' && isIndiaRegion(regulatoryRegion) ? indiaEscVa.complete : null,
         hasbled: form.indication === 'NVAF' ? hasbled.complete : null,
         vteBleed: ['DVT', 'PE'].includes(form.indication) ? vteBleed.complete : null,
         spesi: form.indication === 'PE' ? spesi.complete : null,
@@ -996,9 +1005,22 @@ function ClinicalInfo({
               description="Choose the patient's primary treatment indication."
             />
 
+            {isIndiaRegion(regulatoryRegion) && <p role="note">{INDIA_SCOPE_MESSAGE}</p>}
+            {!indiaIndicationAllowed(regulatoryRegion, form.indication) && <p role="alert">Existing diagnosis is outside the Indian assessment scope. Review the original diagnosis before changing it.</p>}
             <div className="ci-indication-grid">
 
-              {indicationOptions.map(option => (
+              {filterIndiaIndications(regulatoryRegion, [...indicationOptions,
+                ...(['USA', 'EU'].includes(String(regulatoryRegion).trim().toUpperCase()) ? [
+                  { value: 'CAD', title: 'Coronary artery disease', subtitle: 'Xarelto vascular prevention', icon: '+' },
+                  { value: 'PAD', title: 'Peripheral artery disease', subtitle: 'Xarelto vascular prevention', icon: '+' }
+                ] : []),
+                ...(String(regulatoryRegion).trim().toUpperCase() === 'EU' ? [
+                  { value: 'ACS', title: 'Acute coronary syndrome', subtitle: 'EMA Xarelto with aspirin after stabilization', icon: '+' }
+                ] : []),
+                ...(String(regulatoryRegion).trim().toUpperCase() === 'USA' ? [
+                  { value: MEDICAL_PROPHYLAXIS, title: 'Medical illness prophylaxis',
+                    subtitle: 'U.S. Xarelto acute medical admission', icon: '+' }
+                ] : [])]).map(option => (
 
                 <button
                   type="button"
@@ -1095,6 +1117,123 @@ function ClinicalInfo({
 
             </div>
 
+            {form.indication === 'ACS' && (
+              <div className="ci-form-grid">
+                {[...acsEligibility, vascularEligibility[1]].map(([name, label]) => (
+                  <YesNoField key={name} name={name} label={label} value={form[name] || 'Unknown'} onChange={update} />
+                ))}
+                <NumberField name="acsHoursSinceAdmission" label="Verified hours since hospital admission"
+                  value={form.acsHoursSinceAdmission || ''} min={0} step="any" onChange={update} />
+                <YesNoField name="acsDualAntiplateletVerified" label="Prescriber selected and reviewed aspirin plus oral clopidogrel 75 mg once daily"
+                  value={form.acsDualAntiplateletVerified || 'Unknown'} onChange={update} />
+                <p>Reconcile exact oral aspirin and, if selected, clopidogrel in Medication Details.</p>
+              </div>
+            )}
+
+            {['CAD', 'PAD'].includes(form.indication) && (
+              <div className="ci-form-grid">
+                {vascularEligibility.map(([name, label]) => (
+                  <YesNoField key={name} name={name} label={label} value={form[name] || 'Unknown'} onChange={update} />
+                ))}
+                {form.indication === 'PAD' && <>
+                  <YesNoField name="vascularRecentRevascularization" label="Recent lower-limb revascularisation for symptomatic PAD"
+                    value={form.vascularRecentRevascularization || 'Unknown'} onChange={update} />
+                  {form.vascularRecentRevascularization === 'Yes' &&
+                    <YesNoField name="vascularHaemostasis" label="Post-revascularisation haemostasis confirmed"
+                      value={form.vascularHaemostasis || 'Unknown'} onChange={update} />}
+                </>}
+                <p>Reconcile the verified aspirin dose, oral route and once-daily frequency in Medication Details.</p>
+              </div>
+            )}
+
+            {form.indication === MEDICAL_PROPHYLAXIS && (
+              <div className="ci-form-grid">
+                {[...medicalEligibility, ...medicalBleedingExclusions].map(([name, label]) => (
+                  <YesNoField key={name} label={label} name={name} value={form[name] || 'Unknown'} onChange={update} />
+                ))}
+                <label>
+                  Confirmed prophylaxis day from inpatient initiation
+                  <input name="medicalCourseDay" type="number" min="1" max="39"
+                    value={form.medicalCourseDay || ''} onChange={event => update('medicalCourseDay', event.target.value)} />
+                </label>
+                <label>
+                  Prescriber-planned total course in days
+                  <input name="medicalPlannedDuration" type="number" min="31" max="39"
+                    value={form.medicalPlannedDuration || ''} onChange={event => update('medicalPlannedDuration', event.target.value)} />
+                </label>
+              </div>
+            )}
+
+            {form.indication === 'ORTHO_VTEP' && (
+              <div className="ci-form-grid">
+                <SelectField label="Elective joint replacement" name="orthopaedicProcedure" value={form.orthopaedicProcedure}
+                  onChange={update} options={[{ value: '', label: 'Select procedure' }, { value: 'HIP', label: 'Hip replacement' },
+                    { value: 'KNEE', label: 'Knee replacement' }]} />
+                <label>
+                  Hours from surgery to proposed first dose
+                  <input name="orthopaedicHours" type="number" min="0" step="any"
+                    value={form.orthopaedicHours} onChange={event => update('orthopaedicHours', event.target.value)} />
+                </label>
+                <YesNoField label="Surgical haemostasis confirmed" name="orthopaedicHaemostasis"
+                  value={form.orthopaedicHaemostasis} onChange={update} />
+                <YesNoField label="Neuraxial anaesthesia and catheter safety verified" name="orthopaedicNeuraxialSafety"
+                  value={form.orthopaedicNeuraxialSafety} onChange={update} />
+                <SelectField label="Pradaxa postoperative phase, if assessing Pradaxa" name="orthopaedicPradaxaStage"
+                  value={form.orthopaedicPradaxaStage} onChange={update} options={[
+                    { value: '', label: 'Select verified phase' },
+                    { value: 'SURGERY_DAY_START', label: 'First dose on the operation date' },
+                    { value: 'LATER_DAY_START', label: 'First dose on a later date' },
+                    { value: 'MAINTENANCE', label: 'Maintenance after a documented first dose' }
+                  ]} />
+                {isEuropeanRegion && <>
+                  <YesNoField name="orthopaedicPradaxaInhibitorVerified" label="Prescriber verified one oral verapamil, amiodarone or quinidine exposure for EMA Pradaxa"
+                    value={form.orthopaedicPradaxaInhibitorVerified || 'Unknown'} onChange={update} />
+                  <YesNoField name="orthopaedicPradaxaVerapamilDailySelected" label="Prescriber selected 75 mg once daily for verapamil plus moderate renal impairment"
+                    value={form.orthopaedicPradaxaVerapamilDailySelected || 'Unknown'} onChange={update} />
+                </>}
+                <YesNoField label="This is the initial postoperative prophylaxis dose" name="orthopaedicFirstDose"
+                  value={form.orthopaedicFirstDose} onChange={update} />
+              </div>
+            )}
+
+            {form.indication === 'NVAF' && ['EU', 'INDIA'].includes(String(regulatoryRegion).trim().toUpperCase()) && (
+              <div className="ci-form-grid">
+                <YesNoField name="cardioversionRequested" label={isIndiaRegion(regulatoryRegion) ? 'Assess a planned cardioversion (any NOAC)' : 'Assess an Eliquis cardioversion initiation plan'}
+                  value={form.cardioversionRequested || 'Unknown'} onChange={update} />
+                {form.cardioversionRequested === 'Yes' && <>
+                  {isIndiaRegion(regulatoryRegion) && <>
+                    <p role="note">Elective specialist review only. No procedure authorization. <a href={INDIA_CARDIOVERSION_GUIDANCE.url} target="_blank" rel="noreferrer">{INDIA_CARDIOVERSION_GUIDANCE.title}</a></p>
+                    {INDIA_CARDIOVERSION_FIELDS.map(([name,label]) => <YesNoField key={name} name={name} label={label} value={form[name] || 'Unknown'} onChange={update} />)}
+                    <p>The following existing initiation fields are for verified Indian Eliquis only; other products remain documentary review.</p>
+                  </>}
+                  {cardioversionConfirmations.map(([name,label]) => (
+                    <YesNoField key={name} name={name} label={label} value={form[name] || 'Unknown'} onChange={update} />
+                  ))}
+                  <SelectField name="cardioversionStrategy" label="Verified prescriber-selected initiation strategy"
+                    value={form.cardioversionStrategy || ''} onChange={update} options={[
+                      { value: '', label: 'Select verified strategy' },
+                      { value: 'FIVE_DOSES', label: 'At least five doses before cardioversion' },
+                      { value: 'FIRST_LOADING_DOSE', label: 'Early procedure, first loading dose and no previous apixaban dose' }
+                    ]} />
+                  <NumberField name="cardioversionLeadHours" label="Verified hours from first dose to planned procedure"
+                    value={form.cardioversionLeadHours || ''} min={0} step="any" onChange={update} />
+                  <NumberField name="cardioversionDoseCount" label="Verified pre-procedure dose count, or zero before first loading dose"
+                    value={form.cardioversionDoseCount ?? ''} min={0} onChange={update} />
+                </>}
+              </div>
+            )}
+
+            {form.indication === 'NVAF' && isEuropeanRegion && (
+              <div className="ci-form-grid">
+                <YesNoField name="euLixianaHighCrcl" label="Prescriber classified creatinine clearance as high for this EMA Lixiana assessment"
+                  value={form.euLixianaHighCrcl || 'Unknown'} onChange={update} />
+                {form.euLixianaHighCrcl === 'Yes' && (
+                  <YesNoField name="euLixianaHighCrclBalance" label="Verified Lixiana product and prescriber review of thromboembolic and bleeding risk"
+                    value={form.euLixianaHighCrclBalance || 'Unknown'} onChange={update} />
+                )}
+              </div>
+            )}
+
             {form.indication === 'NVAF' && (
 
               <div className="ci-subsection">
@@ -1177,7 +1316,89 @@ function ClinicalInfo({
                     onChange={update}
                   />
 
+                  <SelectField
+                    label="DVT/PE treatment purpose"
+                    name="treatmentPhase"
+                    value={form.treatmentPhase}
+                    onChange={update}
+                    options={[
+                      { value: '', label: 'Not confirmed' },
+                      { value: 'TREATMENT', label: 'Active DVT/PE treatment' },
+                      { value: 'EXTENDED', label: 'Extended prevention of recurrence' }
+                    ]}
+                    help="Confirm treatment purpose with the prescriber. The app does not infer the phase from the diagnosis date or duration alone."
+                  />
+
+                  {form.treatmentPhase === 'TREATMENT' && (
+                    <>
+                      <NumberField
+                        label="Apixaban regimen day"
+                        name="apixabanTreatmentDay"
+                        value={form.apixabanTreatmentDay}
+                        onChange={update}
+                        min={1}
+                        placeholder="Whole day, starting at 1"
+                      />
+                      <NumberField
+                        label="Rivaroxaban regimen day"
+                        name="rivaroxabanTreatmentDay"
+                        value={form.rivaroxabanTreatmentDay}
+                        onChange={update}
+                        min={1}
+                        placeholder="Whole day, starting at 1"
+                      />
+                    </>
+                  )}
+
+                  {['TREATMENT', 'EXTENDED'].includes(form.treatmentPhase) && (
+                    <NumberField
+                      label="Completed initial parenteral anticoagulation"
+                      name="initialParenteralDays"
+                      value={form.initialParenteralDays}
+                      onChange={update}
+                      unit="days"
+                      min={0}
+                      placeholder="Whole days from the clinical record"
+                    />
+                  )}
+
+                  {form.treatmentPhase === 'EXTENDED' && (
+                    <>
+                      <YesNoField
+                        label="Prior DVT/PE treatment course completed?"
+                        name="priorVteTreatmentCompleted"
+                        value={form.priorVteTreatmentCompleted}
+                        onChange={update}
+                      />
+                      <NumberField
+                        label="Completed standard DVT/PE treatment"
+                        name="completedTreatmentMonths"
+                        value={form.completedTreatmentMonths}
+                        onChange={update}
+                        unit="months"
+                        min={0}
+                      />
+                      {['eu', 'eea', 'europe', 'european union', 'india', 'in'].includes(String(regulatoryRegion).trim().toLowerCase()) && (
+                        <SelectField
+                          label="Rivaroxaban recurrence risk assessment"
+                          name="extendedVteRecurrenceRisk"
+                          value={form.extendedVteRecurrenceRisk}
+                          onChange={update}
+                          options={[
+                            { value: '', label: 'Not assessed' },
+                            { value: 'NOT_HIGH', label: 'Confirmed not high' },
+                            { value: 'HIGH', label: 'High recurrence risk' }
+                          ]}
+                        />
+                      )}
+                    </>
+                  )}
+
                 </div>
+
+                {form.treatmentPhase === 'TREATMENT' && (
+                  <p className="ci-help">Count from the first day of the named drug’s confirmed treatment regimen. Leave the field blank when the regimen day is unknown or a switch is being assessed and the treatment phase has yet to be verified.</p>
+                )}
 
               </div>
 
@@ -1200,6 +1421,7 @@ function ClinicalInfo({
                     value={form.lvtCause}
                     onChange={update}
                     options={[
+                      ...(isIndiaRegion(regulatoryRegion) ? [{ value: 'Unknown', label: 'Select underlying condition' }] : []),
                       { value: 'Post-MI', label: 'Post myocardial infarction' },
                       { value: 'Cardiomyopathy', label: 'Cardiomyopathy' },
                       { value: 'Dilated cardiomyopathy', label: 'Dilated cardiomyopathy' },
@@ -1228,6 +1450,81 @@ function ClinicalInfo({
           </section>
 
           {/* =========================================
+              COMMON SAFETY SCREEN
+          ========================================= */}
+
+          <section className="ci-card">
+
+            <SectionHeading
+              title="Important Anticoagulation Safety Checks"
+              description="Complete these safety questions before interpreting the risk scores. For the Indian NVAF pathway, both valve conditions must be explicitly excluded before the score is displayed."
+            />
+
+            <div className="ci-assessment-grid">
+
+              <YesNoField
+                label="Mechanical Heart Valve"
+                name="mechanicalValve"
+                value={form.mechanicalValve}
+                onChange={update}
+              />
+
+              <YesNoField
+                label="Moderate-to-Severe Rheumatic Mitral Stenosis"
+                name="rheumaticMitralStenosis"
+                value={form.rheumaticMitralStenosis}
+                onChange={update}
+              />
+
+              <YesNoField
+                label="Active Major Bleeding"
+                name="activeMajorBleeding"
+                value={form.activeMajorBleeding}
+                onChange={update}
+              />
+
+              {sex === 'male' ? (
+                <div className="ci-field-note" role="status">Pregnancy status: Not applicable based on the sex recorded in Patient Details.</div>
+              ) : (
+                <YesNoField
+                  label="Pregnancy"
+                  name="pregnancy"
+                  value={form.pregnancy}
+                  onChange={update}
+                />
+              )}
+
+              <YesNoField
+                label="Antiphospholipid Syndrome"
+                name="antiphospholipidSyndrome"
+                value={form.antiphospholipidSyndrome}
+                onChange={update}
+              />
+
+            </div>
+
+            {safetyWarnings.warnings.length > 0 && (
+
+              <div className="ci-warning-list">
+
+                <strong>Clinical warnings ({safetyWarnings.warnings.length})</strong>
+
+                {safetyWarnings.warnings.map((warning, index) => (
+
+                  <div className="ci-warning" key={index}>
+                    <span>⚠ </span>
+                    {warning}
+                  </div>
+
+                ))}
+
+              </div>
+
+            )}
+
+          </section>
+
+          {/* =========================================
               NVAF ASSESSMENT
           ========================================= */}
 
@@ -1236,7 +1533,7 @@ function ClinicalInfo({
             <section className="ci-card">
 
               <SectionHeading
-                title="CHA₂DS₂-VASc Assessment"
+                title={isEuropeanRegion ? "CHA₂DS₂-VA Assessment" : "CHA₂DS₂-VASc Assessment"}
                 description="Stroke and systemic embolism risk assessment for atrial fibrillation."
               />
 
@@ -1280,18 +1577,28 @@ function ClinicalInfo({
               </div>
 
               <div className="ci-auto-info">
-                Age and sex category are obtained automatically from Patient Details.
-                Age 65–74 = 1 point; age ≥75 = 2 points; female sex category = 1 point.
+                Age from Patient Details: {Number.isInteger(age) && age >= 18 && age <= 120 ? `${age} years` : 'Missing or invalid — return to Patient Details'}.
+                {!isEuropeanRegion && <> Sex category: {sex === 'unknown' ? 'Missing or unsupported — return to Patient Details' : sex}. </>}
+                Age 65–74 = 1 point; age ≥75 = 2 points.
+                {!isEuropeanRegion && " Female sex category = 1 point."}
+                {isEuropeanRegion && " The European CHA₂DS₂-VA score excludes the sex category."}
               </div>
 
+              {isIndiaRegion(regulatoryRegion) && <div className="ci-auto-info">
+                <strong>Separate ESC 2024 CHA₂DS₂-VA review</strong>
+                <p>Confirm each definition independently. Vascular disease includes documented CAD (including angina or revascularization), symptomatic peripheral disease and complex aortic plaque. Heart failure includes preserved ejection fraction when clinically diagnosed.</p>
+                {INDIA_ESC_VA_FIELDS.map(({key,label})=><YesNoField key={key} label={label} name={key} value={form[key] ?? 'Unknown'} onChange={update}/>)}
+                <ScoreCard title="CHA₂DS₂-VA (ESC 2024)" score={indiaEscVa?.score} status={indiaEscVa?.status} pending={!indiaEscVa?.complete} description={indiaEscVa?.reason || 'Review only; confirm treatment eligibility separately.'}/>
+                <a href="https://doi.org/10.1093/eurheartj/ehae176" target="_blank" rel="noreferrer">ESC 2024 Table 10 definitions</a>
+              </div>}
               <ScoreCard
-                title="CHA₂DS₂-VASc"
-                score={cha2ds2vasc.score}
+                title={isEuropeanRegion ? "CHA₂DS₂-VA" : "CHA₂DS₂-VASc"}
+                score={isEuropeanRegion ? cha2ds2vasc.nonSexScore : cha2ds2vasc.score}
                 status={cha2ds2vasc.status}
                 pending={!cha2ds2vasc.complete}
                 description={
                   !cha2ds2vasc.complete
-                    ? 'Complete all stroke risk factors.'
+                    ? (cha2ds2vasc.reason || 'Complete all five stroke risk factors and confirm a valid adult age and, where applicable, sex category in Patient Details.')
                     : cha2ds2vasc.status === 'Recommended'
                       ? 'Anticoagulation is generally recommended based on this score.'
                       : cha2ds2vasc.status === 'Consider'
@@ -1390,7 +1697,7 @@ function ClinicalInfo({
                 pending={!hasbled.complete}
                 description={
                   !hasbled.complete
-                    ? 'Answer Yes or No for every applicable factor. Unknown answers keep the score incomplete.'
+                    ? (hasbled.reason || 'Answer Yes or No for every applicable factor. Unknown answers keep the score incomplete.')
                     : hasbled.score >= 3
                       ? 'High bleeding risk (≥3). Identify and correct modifiable factors; do not use this score alone to withhold anticoagulation.'
                       : hasbled.score >= 1
@@ -1400,6 +1707,7 @@ function ClinicalInfo({
               />
 
               <div className="ci-clinical-note">
+                {isIndiaRegion(regulatoryRegion) && <p>Indian consensus (2015) supports recording stroke and bleeding risk. <a href={INDIA_RISK_EVIDENCE.af} target="_blank" rel="noreferrer">Indian consensus</a> · <a href={INDIA_RISK_EVIDENCE.currentAf} target="_blank" rel="noreferrer">ESC 2024</a>. Scores do not authorize treatment or dose reduction; verify valve status and reassess modifiable factors. <a href="/noacare-evidence-library.html" target="_blank" rel="noreferrer">Clinical evidence library and download links</a>.</p>}
                 HAS-BLED is a risk-identification tool, not an automatic
                 contraindication to anticoagulation or a NOAC dose calculator.
               </div>
@@ -1453,20 +1761,30 @@ function ClinicalInfo({
                   onChange={update}
                 />
 
-                <YesNoField
+                {isIndiaRegion(regulatoryRegion) ? <>
+                  <NumberField label="Baseline Cockcroft–Gault CrCl" name="indiaVteBaselineCrCl" value={form.indiaVteBaselineCrCl} onChange={(name,value)=>setForm(prev=>({...prev,[name]:value,indiaVteBaselineCrClConfirmed:'Unknown'}))} unit="mL/min" min="30" max="250" step="0.01" />
+                  <YesNoField label="Baseline Cockcroft–Gault measurement verified?" name="indiaVteBaselineCrClConfirmed" value={form.indiaVteBaselineCrClConfirmed} onChange={update} help="Use the unrounded baseline Cockcroft–Gault estimate, not laboratory eGFR or a current value unless verified as baseline. CrCl below 30 requires specialist assessment." />
+                </> : <YesNoField
                   label="Renal Dysfunction (GFR &lt;60 mL/min)"
                   name="renalDysfunction"
                   value={form.renalDysfunction}
                   onChange={update}
                   help="Use documented GFR/eGFR &lt;60 mL/min. Do not substitute Cockcroft–Gault CrCl automatically."
-                />
+                />}
 
               </div>
 
               <div className="ci-auto-info">
-                Age ≥60 years contributes 1.5 points automatically. Male SBP ≥140 mmHg contributes 1 point. Documented GFR &lt;60 mL/min contributes 1.5 points. Anaemia: Hb &lt;13 g/dL (male) or &lt;12 g/dL (female).
+                Age ≥60 years contributes 1.5 points automatically. Male SBP ≥140 mmHg contributes 1 point. {isIndiaRegion(regulatoryRegion) ? 'Confirmed baseline Cockcroft–Gault CrCl below 60 mL/min contributes 1.5 points within the supported range.' : 'Documented GFR <60 mL/min contributes 1.5 points.'} Anaemia: Hb &lt;13 g/dL (male) or &lt;12 g/dL (female).
               </div>
 
+              {isIndiaRegion(regulatoryRegion) && <YesNoField
+                label="Stable anticoagulation after day 30 confirmed?"
+                name="indiaVteStableAfter30Days"
+                value={form.indiaVteStableAfter30Days}
+                onChange={update}
+                help="Confirm from treatment history. VTE-BLEED was validated for bleeding during stable therapy, not acute initiation."
+              />}
               <ScoreCard
                 title="VTE-BLEED"
                 score={vteBleed.score}
@@ -1474,7 +1792,7 @@ function ClinicalInfo({
                 pending={!vteBleed.complete}
                 description={
                   !vteBleed.complete
-                    ? 'Complete age, sex, active cancer, male baseline hypertension (when applicable), anaemia, bleeding history and renal dysfunction. Unknown or missing values are not treated as No.'
+                    ? (vteBleed.reason || 'Complete age, sex, active cancer, male baseline hypertension (when applicable), anaemia, bleeding history and renal dysfunction. Unknown or missing values are not treated as No.')
                     : vteBleed.score >= 2
                       ? 'High bleeding risk (score ≥2). Review bleeding risk and modifiable factors.'
                       : 'Low bleeding risk (score <2). Continue clinical monitoring.'
@@ -1482,6 +1800,7 @@ function ClinicalInfo({
               />
 
               <div className="ci-clinical-note">
+                {isIndiaRegion(regulatoryRegion) && <p><a href={INDIA_RISK_EVIDENCE.vteBleed} target="_blank" rel="noreferrer">VTE-BLEED validation study</a> · <a href={INDIA_RISK_EVIDENCE.vte} target="_blank" rel="noreferrer">NAMS VTE report (2024)</a>. A low score does not establish safety for acute treatment.</p>}
                 VTE-BLEED is designed for bleeding risk assessment during
                 anticoagulation for VTE. It is not a recurrence score and
                 does not determine the initial NOAC dose.
@@ -1504,12 +1823,13 @@ function ClinicalInfo({
                 description="sPESI estimates short-term mortality risk in acute PE."
               />
 
+              {isIndiaRegion(regulatoryRegion) && <YesNoField label="Acute PE presentation measurements verified?" name="indiaPePresentationConfirmed" value={form.indiaPePresentationBinding===pePresentationBinding(patientData.age,patientData.sbp,patientData.heartRate,form.oxygenSaturation)?form.indiaPePresentationConfirmed:'Unknown'} onChange={update} help="Confirm age, SBP, pulse and oxygen saturation at the acute PE presentation. Follow-up measurements must not be substituted." />}
               <div className="ci-assessment-grid">
 
                 <YesNoField
                   label="History of Cancer"
-                  name="activeCancer"
-                  value={form.activeCancer}
+                  name={isIndiaRegion(regulatoryRegion) ? "indiaPeCancerHistory" : "activeCancer"}
+                  value={isIndiaRegion(regulatoryRegion) ? form.indiaPeCancerHistory : form.activeCancer}
                   onChange={update}
                 />
 
@@ -1545,7 +1865,7 @@ function ClinicalInfo({
                 pending={!spesi.complete}
                 description={
                   !spesi.complete
-                    ? 'Complete cancer history, cardiopulmonary history and presentation vitals.'
+                    ? (spesi.reason || 'Complete cancer history, cardiopulmonary history and presentation vitals.')
                     : spesi.score === 0
                       ? 'Low-risk sPESI. Outpatient management still requires additional clinical assessment.'
                       : 'Elevated risk. Hospital assessment and further PE risk stratification are needed.'
@@ -1684,6 +2004,7 @@ function ClinicalInfo({
                 title="LVT Imaging & Clinical Assessment"
                 description="Structured assessment of thrombus morphology and cardiac function."
               />
+              {isIndiaRegion(regulatoryRegion) && <div role="note"><strong>Specialist review only — no automated LVT regimen</strong><p>{INDIA_LVT_GUIDANCE.text}</p><ul>{INDIA_LVT_GUIDANCE.references.map(ref => <li key={ref.url}><a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.title}</a></li>)}<li><a href={INDIA_LVT_RESEARCH_98.url} target="_blank" rel="noopener noreferrer">{INDIA_LVT_RESEARCH_98.title}</a> — {INDIA_LVT_RESEARCH_98.limitation}</li></ul></div>}
 
               <div className="ci-form-grid">
 
@@ -1693,6 +2014,7 @@ function ClinicalInfo({
                   value={form.imagingMethod}
                   onChange={update}
                   options={[
+                    ...(isIndiaRegion(regulatoryRegion) ? [{ value: 'Unknown', label: 'Select imaging modality' }] : []),
                     { value: 'Echocardiography', label: 'Echocardiography' },
                     { value: 'Cardiac MRI', label: 'Cardiac MRI' },
                     { value: 'Cardiac CT', label: 'Cardiac CT' }
@@ -1756,10 +2078,8 @@ function ClinicalInfo({
                   name="followUpImaging"
                   value={form.followUpImaging}
                   onChange={(name, value) => {
-                    setForm(prev => ({
-                      ...prev,
-                      followUpImaging: value,
-                      followUpImagingDate: value === 'Yes' ? prev.followUpImagingDate : ''
+                    setForm(prev => isIndiaRegion(regulatoryRegion) ? lvtEdit(prev, name, value) : ({
+                      ...prev, followUpImaging: value, followUpImagingDate: value === 'Yes' ? prev.followUpImagingDate : ''
                     }));
                     setError('');
                   }}
@@ -1777,6 +2097,7 @@ function ClinicalInfo({
 
               </div>
 
+              {isIndiaRegion(regulatoryRegion) && <label><input type="checkbox" checked={form.indiaLvtImagingConfirmed === true} onChange={e => update('indiaLvtImagingConfirmed', e.target.checked)} /> I have checked the imaging report, confirmed LVT and verified the recorded clinical and follow-up fields. This is not treatment approval.</label>}
               <div className="ci-lvt-notice">
 
                 <strong>No validated LVT-specific numerical risk score</strong>
@@ -1797,7 +2118,7 @@ function ClinicalInfo({
               {lvtAssessment.warnings.map((warning, index) => (
 
                 <div className="ci-warning" key={index}>
-                  ⚠ {warning}
+                  ⚠  {warning}
                 </div>
 
               ))}
@@ -1806,83 +2127,12 @@ function ClinicalInfo({
 
           )}
 
-          {/* =========================================
-              COMMON SAFETY SCREEN
-          ========================================= */}
-
-          <section className="ci-card">
-
-            <SectionHeading
-              title="Important Anticoagulation Safety Checks"
-              description="Screen for clinical conditions that may affect NOAC suitability."
-            />
-
-            <div className="ci-assessment-grid">
-
-              <YesNoField
-                label="Mechanical Heart Valve"
-                name="mechanicalValve"
-                value={form.mechanicalValve}
-                onChange={update}
-              />
-
-              <YesNoField
-                label="Moderate-to-Severe Rheumatic Mitral Stenosis"
-                name="rheumaticMitralStenosis"
-                value={form.rheumaticMitralStenosis}
-                onChange={update}
-              />
-
-              <YesNoField
-                label="Active Major Bleeding"
-                name="activeMajorBleeding"
-                value={form.activeMajorBleeding}
-                onChange={update}
-              />
-
-              <YesNoField
-                label="Pregnancy"
-                name="pregnancy"
-                value={form.pregnancy}
-                onChange={update}
-              />
-
-              <YesNoField
-                label="Antiphospholipid Syndrome"
-                name="antiphospholipidSyndrome"
-                value={form.antiphospholipidSyndrome}
-                onChange={update}
-              />
-
-            </div>
-
-            {safetyWarnings.warnings.length > 0 && (
-
-              <div className="ci-warning-list">
-
-                <strong>Clinical warnings ({safetyWarnings.warnings.length})</strong>
-
-                {safetyWarnings.warnings.map((warning, index) => (
-
-                  <div className="ci-warning" key={index}>
-                    <span>⚠</span>
-                    {warning}
-                  </div>
-
-                ))}
-
-              </div>
-
-            )}
-
-          </section>
-
           {/* VALIDATION */}
 
           {error && (
 
             <div className="ci-error" role="alert">
-              ⚠ {error}
+              ⚠  {error}
             </div>
 
           )}
@@ -1949,7 +2199,7 @@ function ClinicalInfo({
               <div>
                 <span>CrCl</span>
                 <strong>
-                  {patientData.crcl || '--'} mL/min
+                  {displayCrCl(patientData.crcl)}
                 </strong>
               </div>
 
@@ -1977,8 +2227,8 @@ function ClinicalInfo({
 
                 <>
                   <div>
-                    <span>CHA₂DS₂-VASc</span>
-                    <strong>{cha2ds2vasc.score ?? '--'}</strong>
+                    <span>{isEuropeanRegion ? "CHA₂DS₂-VA" : "CHA₂DS₂-VASc"}</span>
+                    <strong>{(isEuropeanRegion ? cha2ds2vasc.nonSexScore : cha2ds2vasc.score) ?? '--'}</strong>
                   </div>
 
                   <div>
@@ -2042,7 +2292,7 @@ function ClinicalInfo({
 
               {form.indication === 'NVAF' && (
                 <>
-                  <p><strong>CHA₂DS₂-VASc</strong> – Estimates stroke and systemic embolism risk.</p>
+                  <p><strong>{isEuropeanRegion ? "CHA₂DS₂-VA" : "CHA₂DS₂-VASc"}</strong> – Estimates stroke and systemic embolism risk using the selected regional scoring convention.</p>
                   <p><strong>HAS-BLED</strong> – Identifies bleeding risk factors.</p>
                   <p><strong>AF Type</strong> – Documents the AF pattern.</p>
                 </>
@@ -2122,3 +2372,5 @@ function ClinicalInfo({
 }
 
 export default ClinicalInfo;
+
+

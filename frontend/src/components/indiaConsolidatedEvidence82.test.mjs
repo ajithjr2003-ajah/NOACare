@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {indiaTreatmentEvidence} from './indiaTreatmentEvidence.mjs';
+import {getIndiaProductEvidence} from './indiaProductEvidence.js';
+import {analyzeNoacInteractions} from './medicationInteractionChecker.js';
+const doc=(drug,product,indication='NVAF',region='INDIA')=>indiaTreatmentEvidence({drug,product,indication,region});
+const check=(drug,medicines,regulatoryRegion='INDIA')=>analyzeNoacInteractions({anticoagulant:drug,medications:medicines.map(name=>({name,route:'Oral',routeConfirmed:true})),medicationReconciliationStatus:'COMPLETE',crcl:70,indication:'NVAF',regulatoryRegion});
+const combined=r=>r.alerts.find(a=>a.code==='INDIA_COMBINED_INTERACTION_REVIEW');
+for(const [drug,product,pattern] of [['apixaban','PFIZER_INDIA_PI',/7 days/],['rivaroxaban','RIVAXA',/21/],['dabigatran','DABLEXA',/5–10 days/],['edoxaban','SUPEXA_OD_INDIA_PI',/5 days/]])test(`${product} phase evidence stays documentary`,()=>{for(const i of ['NVAF','DVT','PE']){const r=doc(drug,product,i);assert.equal(r.candidate,null);assert.equal(r.stopDate,null);assert.equal(r.actionable,false);assert.equal(r.referenceOnly,true);assert.equal(r.requiresClinicianApproval,true);if(i!=='NVAF')assert.match(r.text,pattern);}});
+test('region, product and indication mismatch fail closed',()=>{for(const region of ['USA','EU',null])assert.equal(doc('apixaban','PFIZER_INDIA_PI','NVAF',region),null);assert.equal(doc('edoxaban','DABLEXA'),null);assert.equal(doc('apixaban','PFIZER_INDIA_PI','LVT'),null);assert.match(doc('dabigatran','AFOGATRAN','DVT').text,/HOLD/);});
+test('Dablexa distinct documentary evidence',()=>{for(const indication of ['NVAF','DVT','PE']){const r=getIndiaProductEvidence({region:'INDIA',drug:'dabigatran',product:'DABLEXA',indication});assert.equal(r.actionable,false);assert.equal(r.referenceOnly,true);assert.match(r.source,/20 February 2024/);assert.match(r.rows.join(' '),/No patient dose/);}});
+test('combined review preserves evidence and other findings for four drugs',()=>{for(const drug of ['apixaban','rivaroxaban','dabigatran','edoxaban']){const r=check(drug,['aspirin','ketoconazole']);const a=combined(r);assert.ok(a);assert.equal(a.severity,'review');assert.ok(a.evidenceRefs.length);assert.ok(r.alerts.some(x=>x.code!=='INDIA_COMBINED_INTERACTION_REVIEW'));}});
+test('single medicine or other regions do not get combined review',()=>{for(const drug of ['apixaban','rivaroxaban','dabigatran','edoxaban']){assert.equal(combined(check(drug,['ketoconazole'])),undefined);for(const region of ['USA','EU'])assert.equal(combined(check(drug,['aspirin','ketoconazole'],region)),undefined);}});

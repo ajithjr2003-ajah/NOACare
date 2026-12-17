@@ -1,292 +1,39 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import './Dashboard.css';
 import dashboardBackground from './assets/dashboard-bg.png';
-import heroImage from './assets/hero.png';
+import './ui/workbench80.css';
+import { API_BASE_URL } from './config/api';
+import { apiFetch } from './utils/apiClient';
+import ClinicianAuthorization from './components/ClinicianAuthorization';
+import GeneralDdiChecker from './components/GeneralDdiChecker.jsx';
+import BleedingRiskChecker from './components/BleedingRiskChecker.jsx';
+import { GuidelinesPage, ReportsPage, SettingsPage } from './components/WorkspaceReferencePages.jsx';
+import SwitchingReference from './components/SwitchingReference.jsx';
+import PilotAdminPage from './components/PilotAdminPage.jsx';
+import PilotUsabilityPage from './components/PilotUsabilityPage.jsx';
+import { indiaRiskReview } from './components/indiaRiskReview.mjs';
+import { isIndiaRegion } from './components/indiaIndicationScope.mjs';
+import { filterPatientRows } from './ui/pilotUsability95.mjs';
+const PILOT_MODE = import.meta.env.VITE_NOACARE_PILOT_MODE === 'true';
 
-function renderProfileDetails(details) {
-  const labels = {
-    patientId: 'Patient ID',
-    patientCode: 'Patient Code',
-    age: 'Age',
-    sex: 'Sex',
-    height: 'Height',
-    weight: 'Weight',
-    bmi: 'Body Mass Index (BMI)',
-    bmiStatus: 'BMI Category',
-    crcl: 'Creatinine Clearance (CrCl)',
-    cockcroftGaultCrCl: 'Cockcroft–Gault CrCl',
-    creatinine: 'Serum Creatinine',
-    serumCreatinine: 'Serum Creatinine',
-    liverStatus: 'Liver Status',
-    indication: 'Clinical Indication',
-    afType: 'Atrial Fibrillation Type',
-    vteType: 'VTE Type',
-    lvtCause: 'LVT Cause',
-    lvef: 'Left Ventricular Ejection Fraction',
-    diagnosisDate: 'Diagnosis Date',
-    treatmentStatus: 'Treatment Status',
-    heartFailure: 'Heart Failure',
-    hypertension: 'Hypertension',
-    diabetes: 'Diabetes',
-    strokeHistory: 'Stroke History',
-    vascularDisease: 'Vascular Disease',
-    anemia: 'Anemia',
-    bleedingHistory: 'Bleeding History',
-    activeCancer: 'Active Cancer',
-    renalDysfunction: 'Renal Dysfunction',
-    chronicCardiopulmonary: 'Chronic Cardiopulmonary Disease',
-    oxygenSaturation: 'Oxygen Saturation',
-    thrombusLocation: 'Thrombus Location',
-    thrombusMorphology: 'Thrombus Morphology',
-    imagingMethod: 'Imaging Method',
-    previousEmbolism: 'Previous Embolism',
-    followUpImaging: 'Follow-up Imaging',
-    activeMajorBleeding: 'Active Major Bleeding',
-    mechanicalValve: 'Mechanical Heart Valve',
-    rheumaticMitralStenosis: 'Rheumatic Mitral Stenosis',
-    antiphospholipidSyndrome: 'Antiphospholipid Syndrome',
-    hemoglobin: 'Haemoglobin',
-    hematocrit: 'Haematocrit',
-    platelets: 'Platelets',
-    egfr: 'eGFR',
-    ast: 'AST',
-    alt: 'ALT',
-    bilirubin: 'Total Bilirubin',
-    albumin: 'Albumin',
-    inr: 'INR',
-    pt: 'Prothrombin Time',
-    aptt: 'aPTT',
-    systolic: 'Systolic Blood Pressure',
-    systolicBloodPressure: 'Systolic Blood Pressure',
-    diastolic: 'Diastolic Blood Pressure',
-    diastolicBloodPressure: 'Diastolic Blood Pressure',
-    heartRate: 'Heart Rate',
-    respiratoryRate: 'Respiratory Rate',
-    spo2: 'SpO₂',
-    temperature: 'Temperature',
-    cirrhosis: 'Cirrhosis',
-    liverDisease: 'Liver Disease',
-    encephalopathy: 'Encephalopathy',
-    ascites: 'Ascites',
-    childPugh: 'Child–Pugh Assessment',
-    interpretation: 'Laboratory Interpretation',
-    assessments: 'Clinical Risk Assessments',
-    assessmentInputs: 'Assessment Inputs',
-    safetyWarnings: 'Safety Warnings',
-    currentAnticoagulant: 'Current Anticoagulant',
-    currentDose: 'Current Dose',
-    currentFrequency: 'Current Frequency',
-    isSwitching: 'Switching Anticoagulant',
-    newAnticoagulant: 'New Anticoagulant',
-    switchReason: 'Reason for Switching',
-    medications: 'Concomitant Medicines',
-    medicationEntry: 'Medication Entry',
-    interactionReview: 'Drug Interaction Review',
-    medicationReviewCompleted: 'Medication Review Completed',
-    missedDoses: 'Missed Doses',
-    adherence: 'Medication Adherence',
-    lastDoseDate: 'Last Dose Date',
-    lastDoseTime: 'Last Dose Time',
-    score: 'Score',
-    status: 'Status',
-    complete: 'Assessment Completed',
-    completed: 'Completed',
-    total: 'Total Score',
-    message: 'Clinical Message',
-    recommendations: 'Recommendations',
-    alerts: 'Interaction Alerts',
-    alertCount: 'Number of Alerts',
-    reviewStatus: 'Review Status',
-    name: 'Name',
-    value: 'Value',
-    unit: 'Unit',
-    range: 'Reference Range',
-    severity: 'Severity',
-    detail: 'Clinical Interpretation',
-    criteria: 'Scoring Criteria',
-    points: 'Points',
-    components: 'Components',
-    route: 'Route',
-    dose: 'Dose',
-    frequency: 'Frequency',
-    strength: 'Strength',
-    category: 'Category',
-    purpose: 'Purpose',
-    notes: 'Notes',
-    items: 'Assessment Components',
-    totalScore: 'Total Score',
-    clinicalMessage: 'Clinical Message',
-    recommendations: 'Recommendations'
+function WorkspaceIcon({ name }) {
+  const paths = {
+    Home: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z',
+    'New Patient': 'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M3 21v-2a6 6 0 0 1 6-6h3m5 1v8m-4-4h8',
+    'Patient List': 'M4 5h16v14H4zM8 9h8M8 13h8M8 16h5',
+    'NOAC Assessment': 'M8 4h8v3h4v14H4V7h4zM8 12h8m-8 4h8',
+    'Drug Interactions': 'M4 8h16l-4-4m4 12H4l4 4',
+    'Bleeding Risk': 'M12 3c-3 5-7 9-7 12a7 7 0 0 0 14 0c0-3-4-7-7-12z',
+    'Anticoagulant Switching': 'M3 7h18l-5-5M21 17H3l5 5',
+    Guidelines: 'M3 5h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 7v15',
+    Reports: 'M4 3h16v18H4zM8 16v-3m4 3V8m4 8v-5',
+    Settings: 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M18 6l-2 2M8 16l-2 2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
+    'Help & Support': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 9a3 3 0 1 1 4 3v2m0 3h.01',
+    'Super Admin': 'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6',
+    'Account Verification': 'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6',
+    'Safety Tools': 'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM12 8v5m0 3h.01'
   };
-
-  const units = {
-    age: 'years',
-    height: 'cm',
-    weight: 'kg',
-    bmi: 'kg/m²',
-    crcl: 'mL/min',
-    cockcroftGaultCrCl: 'mL/min',
-    creatinine: 'mg/dL',
-    serumCreatinine: 'mg/dL',
-    hemoglobin: 'g/dL',
-    hematocrit: '%',
-    platelets: '/µL',
-    egfr: 'mL/min/1.73 m²',
-    ast: 'U/L',
-    alt: 'U/L',
-    bilirubin: 'mg/dL',
-    albumin: 'g/dL',
-    systolic: 'mmHg',
-    systolicBloodPressure: 'mmHg',
-    diastolic: 'mmHg',
-    diastolicBloodPressure: 'mmHg',
-    heartRate: 'bpm',
-    respiratoryRate: '/min',
-    spo2: '%',
-    temperature: '°C',
-    lvef: '%'
-  };
-
-  const getLabel = (key) => {
-    if (labels[key]) return labels[key];
-
-    return String(key)
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/[_-]/g, ' ')
-      .replace(/\b\w/g, letter => letter.toUpperCase())
-      .trim();
-  };
-
-  // Convert JSON-formatted strings into real objects or arrays.
-  const parseValue = (value) => {
-    if (typeof value !== 'string') return value;
-
-    const trimmed = value.trim();
-
-    if (
-      (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
-      (trimmed.startsWith('[') && trimmed.endsWith(']'))
-    ) {
-      try {
-        return JSON.parse(trimmed);
-      } catch {
-        return value;
-      }
-    }
-
-    return value;
-  };
-
-  const renderValue = (key, originalValue) => {
-    const value = parseValue(originalValue);
-
-    if (
-      value === null ||
-      value === undefined ||
-      value === ''
-    ) {
-      return <span className="profile-not-recorded">Not recorded</span>;
-    }
-
-    if (typeof value === 'boolean') {
-      return <span>{value ? 'Yes' : 'No'}</span>;
-    }
-
-    if (Array.isArray(value)) {
-      if (value.length === 0) {
-        return <span>None recorded</span>;
-      }
-
-      return (
-        <div className="profile-array-list">
-          {value.map((item, index) => (
-            <div className="profile-array-card" key={`${key}-${index}`}>
-              {typeof parseValue(item) === 'object' && item !== null
-                ? renderObject(parseValue(item))
-                : <span>{String(item)}</span>}
-            </div>
-          ))}
-        </div>
-      );
-    }
-
-    if (typeof value === 'object') {
-      return renderObject(value);
-    }
-
-    const displayValue = String(value);
-    const unit = units[key];
-
-    return (
-      <span>
-        {displayValue}
-        {unit && !displayValue.includes(unit) ? ` ${unit}` : ''}
-      </span>
-    );
-  };
-
-  const renderObject = (object) => {
-    if (!object || typeof object !== 'object') {
-      return <span>Not recorded</span>;
-    }
-
-    const entries = Object.entries(object).filter(
-      ([, value]) =>
-        value !== undefined &&
-        value !== null &&
-        value !== ''
-    );
-
-    if (entries.length === 0) {
-      return <span>Not recorded</span>;
-    }
-
-    return (
-      <div className="profile-nested-grid">
-        {entries.map(([key, value]) => (
-          <div className="profile-nested-item" key={key}>
-            <span>{getLabel(key)}</span>
-            <div className="profile-detail-value">
-  {renderValue(key, value)}
-</div>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  const parsedDetails = parseValue(details);
-
-  if (
-    !parsedDetails ||
-    typeof parsedDetails !== 'object'
-  ) {
-    return <p className="profile-empty">No information recorded.</p>;
-  }
-
-  const entries = Object.entries(parsedDetails).filter(
-    ([, value]) =>
-      value !== undefined &&
-      value !== null &&
-      value !== ''
-  );
-
-  if (entries.length === 0) {
-    return <p className="profile-empty">No information recorded.</p>;
-  }
-
-  return (
-    <div className="profile-detail-grid">
-      {entries.map(([key, value]) => (
-        <div className="profile-detail-item" key={key}>
-          <span>{getLabel(key)}</span>
-          <div className="profile-nested-value">
-  {renderValue(key, value)}
-</div>
-        </div>
-      ))}
-    </div>
-  );
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name] || paths.Reports}/></svg>;
 }
 
 function profileHasValue(value) {
@@ -324,26 +71,97 @@ function ProfileSection({ title, children }) {
   );
 }
 
-function Dashboard({ user, onLogout, onStartAssessment }) {
-  const API_URL = 'http://localhost:5000/api';
+function Dashboard({ user, onLogout, onStartAssessment, onResumeAssessment, onCreateNewAssessment }) {
+  const API_URL = API_BASE_URL;
 
   // Dashboard states
   const [activePage, setActivePage] = useState('Home');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia('(max-width: 650px)').matches);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  // Administrator access is determined by the backend allowlist, never by client-side role labels.
+  const [adminAccessAllowed, setAdminAccessAllowed] = useState(false);
+  const [adminVerifiedUserId, setAdminVerifiedUserId] = useState(null);
+  const isAdministrator = Boolean(user?.id && adminVerifiedUserId === user.id && adminAccessAllowed);
+  const [adminAccounts, setAdminAccounts] = useState([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState('');
+  const [adminReason, setAdminReason] = useState('');
+  const [adminDecisionBusy, setAdminDecisionBusy] = useState(null);
+  const [adminNotice, setAdminNotice] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!user?.id) {
+      return () => { cancelled = true; };
+    }
+
+    apiFetch(`${API_URL}/admin/access`, {
+      headers: {}
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return false;
+        return data.isAdministrator === true;
+      })
+      .then((allowed) => {
+        if (!cancelled) {
+          setAdminAccessAllowed(allowed);
+          setAdminVerifiedUserId(user.id);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAdminAccessAllowed(false);
+          setAdminVerifiedUserId(user.id);
+        }
+      });
+
+    return () => { cancelled = true; };
+  }, [user?.id, API_URL]);
+
+  const loadPendingAccounts = useCallback(async () => {
+    // Yield before changing state so callers from effects do not trigger
+    // synchronous state updates during the effect's execution.
+    await Promise.resolve();
+    if (!user?.id || !isAdministrator) return;
+    setAdminLoading(true);
+    setAdminError('');
+    try {
+      const response = await apiFetch(`${API_URL}/admin/accounts/pending`, {
+        headers: {}
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to load pending accounts.');
+      setAdminAccounts(Array.isArray(data.accounts) ? data.accounts : []);
+    } catch (error) {
+      setAdminError(error.message || 'Unable to load pending accounts.');
+    } finally {
+      setAdminLoading(false);
+    }
+  }, [API_URL, isAdministrator, user?.id]);
 
   // Patient list states
   const [patients, setPatients] = useState([]);
   const [patientSearch, setPatientSearch] = useState('');
-  const [patientsLoading, setPatientsLoading] = useState(false);
+  const [patientStatus, setPatientStatus] = useState('');
+  const [patientRefresh, setPatientRefresh] = useState(0);
+  const [patientsLoading, setPatientsLoading] = useState(true);
   const [patientsError, setPatientsError] = useState('');
   // NOAC Assessment states
-const [selectedNoacPatient, setSelectedNoacPatient] = useState(null);
-const [noacAssessmentStage, setNoacAssessmentStage] = useState('patient-selection');
+
   // Patient profile states
+  const [exportingSnapshot, setExportingSnapshot] = useState(false);
+  const [snapshotError, setSnapshotError] = useState('');
   const [selectedPatientProfile, setSelectedPatientProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState('');
+  const [correctionSource, setCorrectionSource] = useState(null);
+  const [correctionReason, setCorrectionReason] = useState('');
+  const [correctionDetails, setCorrectionDetails] = useState('');
+  const [correctionSaving, setCorrectionSaving] = useState(false);
+  const [correctionMessage, setCorrectionMessage] = useState('');
+
 
 const [dashboardSummary, setDashboardSummary] = useState({
   draft_assessments: 0,
@@ -351,67 +169,87 @@ const [dashboardSummary, setDashboardSummary] = useState({
   total_assessments: 0
 });
 
-const [refreshKey, setRefreshKey] = useState(0);
-  // Retrieve patients from the authenticated backend
+  // Retrieve owner-scoped records; ignore stale requests after navigation or logout.
   useEffect(() => {
-     if (!['Patient List', 'NOAC Assessment'].includes(activePage)) return;
-
+    if (!['Home', 'Patient List', 'NOAC Assessment'].includes(activePage)) return;
+    let cancelled = false;
     const fetchPatients = async () => {
-      if (!user?.token) {
-        setPatientsError('Authentication token is missing. Please log in again.');
-        return;
-      }
-
+      await Promise.resolve();
+      if (cancelled) return;
+      if (!user?.id) { setPatientsError('Please sign in again.'); return; }
       setPatientsLoading(true);
       setPatientsError('');
-
       try {
-        const response = await fetch(`${API_URL}/patients`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${user.token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-
+        const response = await apiFetch(`${API_URL}/patients`, { method: 'GET', headers: { 'Content-Type': 'application/json' } });
         const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || 'Unable to retrieve patients.');
-        }
-
-      setPatients(Array.isArray(data.patients) ? data.patients : []);
-
-setDashboardSummary({
-  draft_assessments: Number(data.summary?.draft_assessments || 0),
-  completed_assessments: Number(data.summary?.completed_assessments || 0),
-  total_assessments: Number(data.summary?.total_assessments || 0)
-});
+        if (!response.ok) throw new Error(data.message || 'Unable to retrieve patients.');
+        if (cancelled) return;
+        setPatients(Array.isArray(data.patients) ? data.patients : []);
+        setDashboardSummary({
+          draft_assessments: Number(data.summary?.draft_assessments || 0),
+          completed_assessments: Number(data.summary?.completed_assessments || 0),
+          total_assessments: Number(data.summary?.total_assessments || 0)
+        });
       } catch (error) {
-        setPatientsError(error.message || 'Unable to connect to the backend.');
-      } finally {
-        setPatientsLoading(false);
-      }
+        if (!cancelled) { setPatients([]); setDashboardSummary({draft_assessments:0,completed_assessments:0,total_assessments:0}); setPatientsError(error.message || 'Unable to connect to the backend.'); }
+      } finally { if (!cancelled) setPatientsLoading(false); }
     };
+    void fetchPatients();
+    return () => { cancelled = true; };
+  }, [activePage, user?.id, API_URL, patientRefresh]);
+  const filteredPatients = useMemo(() => filterPatientRows(patients, patientSearch, patientStatus), [patients, patientSearch, patientStatus]);
+  useEffect(() => {
+    const main = document.getElementById('nc95-workspace-main');
+    main?.focus({preventScroll:true});
+    main?.scrollTo({top:0,behavior:'auto'});
+  }, [activePage]);
 
-    fetchPatients();
- }, [activePage, user?.token, refreshKey]);
-  // Filter patients based on the search input
-  const filteredPatients = useMemo(() => {
-    const search = patientSearch.trim().toLowerCase();
+const downloadSignedSnapshot = async (endpoint, filename) => {
+  setSnapshotError('');
+  setExportingSnapshot(true);
+  try {
+    const response = await apiFetch(endpoint);
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.message || 'Signed snapshot export failed.');
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    try { anchor.click(); } finally {
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  } catch (error) {
+    setSnapshotError(error.message);
+  } finally {
+    setExportingSnapshot(false);
+  }
+};
 
-    if (!search) return patients;
+const exportAssessmentSnapshot = (assessment) => {
+  const id = encodeURIComponent(String(assessment.id));
+  const version = encodeURIComponent(String(assessment.version));
+  return downloadSignedSnapshot(
+    `${API_BASE_URL}/patients/assessment/${id}/export?version=${version}`,
+    `noacare-assessment-${id}-v${version}.json`
+  );
+};
 
-    return patients.filter(patient =>
-      String(patient.patient_code || '')
-        .toLowerCase()
-        .includes(search)
-    );
-  }, [patients, patientSearch]);
+const exportCorrectionSnapshot = (patient, correction) => {
+  const patientId = encodeURIComponent(String(patient.id));
+  const correctionId = encodeURIComponent(String(correction.id));
+  const version = encodeURIComponent(String(correction.source_assessment_version));
+  return downloadSignedSnapshot(
+    `${API_BASE_URL}/patients/${patientId}/corrections/${correctionId}/export?version=${version}`,
+    `noacare-correction-${correctionId}-source-v${version}.json`
+  );
+};
 
-// Open an individual patient's profile
 const openPatientProfile = async (patientDatabaseId) => {
-  if (!user?.token) {
+  if (!user?.id) {
     setProfileError('Login session missing. Please log in again.');
     return;
   }
@@ -419,15 +257,15 @@ const openPatientProfile = async (patientDatabaseId) => {
   setProfileLoading(true);
   setProfileError('');
   setSelectedPatientProfile(null);
+  setCorrectionSource(null);
   setActivePage('Patient Profile');
 
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_URL}/patients/profile/${patientDatabaseId}`,
       {
         method: 'GET',
         headers: {
-          Authorization: `Bearer ${user.token}`,
           'Content-Type': 'application/json'
         }
       }
@@ -451,6 +289,46 @@ const openPatientProfile = async (patientDatabaseId) => {
   }
 };
 
+  const submitPatientCorrection = async () => {
+    const patientId = selectedPatientProfile?.patient?.id;
+    if (!patientId || !correctionSource || String(patientId) !== correctionSource.patientId || !user?.id) {
+      setCorrectionMessage('Patient, source assessment or login session is missing.');
+      return;
+    }
+    if (!correctionReason.trim() || !correctionDetails.trim()) {
+      setCorrectionMessage('Enter both the reason and correction details.');
+      return;
+    }
+
+    setCorrectionSaving(true);
+    setCorrectionMessage('');
+    try {
+      const response = await apiFetch(`${API_URL}/patients/${patientId}/corrections`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',},
+        body: JSON.stringify({
+          sourceAssessmentId: correctionSource.id,
+          expectedSourceVersion: correctionSource.version,
+          reason: correctionReason,
+          details: correctionDetails
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to record correction.');
+
+      setCorrectionMessage('Correction recorded. The original assessment remains unchanged.');
+      setCorrectionReason('');
+      setCorrectionDetails('');
+      setCorrectionSource(null);
+      await openPatientProfile(patientId);
+    } catch (error) {
+      setCorrectionMessage(error.message || 'Unable to record correction.');
+    } finally {
+      setCorrectionSaving(false);
+    }
+  };
+
   // Dashboard navigation
   const navigation = [
     { name: 'Home', icon: '⌂' },
@@ -462,7 +340,9 @@ const openPatientProfile = async (patientDatabaseId) => {
     { name: 'Anticoagulant Switching', icon: '⇄' },
     { name: 'Guidelines', icon: '▣' },
     { name: 'Reports', icon: '▥' },
-    { name: 'Settings', icon: '⚙' }
+    { name: 'Settings', icon: '⚙' },
+    ...(PILOT_MODE ? [{ name: 'Help & Support', icon: '?' }] : []),
+    ...(isAdministrator ? [{ name: PILOT_MODE ? 'Super Admin' : 'Account Verification', icon: '✓' }] : [])
   ];
 
   const features = [
@@ -521,9 +401,53 @@ const openPatientProfile = async (patientDatabaseId) => {
 
   // Dashboard navigation
   const openPage = (name) => {
+    if (name === 'Super Admin' && !isAdministrator) return;
+    if (['Home', 'Patient List', 'NOAC Assessment'].includes(name) && name !== activePage) setPatientsLoading(true);
     setActivePage(name);
+    setPatientStatus('');
+    setPatientSearch('');
+    if (window.matchMedia('(max-width: 650px)').matches) setSidebarOpen(false);
     setProfileOpen(false);
+    // Load administrator data directly from the navigation interaction, not
+    // from an effect. The backend remains the authority for every request.
+    if (name === 'Account Verification' && isAdministrator) {
+      void loadPendingAccounts();
+    }
   };
+
+  const submitAccountDecision = async (accountId, decision) => {
+    const reason = adminReason.trim();
+    if (reason.length < 10 || reason.length > 1000) {
+      setAdminError('Enter a review reason between 10 and 1000 characters.');
+      return;
+    }
+    if (!user?.id || !isAdministrator) {
+      setAdminError('Administrator authorization is unavailable.');
+      return;
+    }
+
+    setAdminDecisionBusy(accountId);
+    setAdminError('');
+    setAdminNotice('');
+    try {
+      const response = await apiFetch(`${API_URL}/admin/accounts/${accountId}/decision`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',},
+        body: JSON.stringify({ decision, reason })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Account decision failed.');
+      setAdminNotice(data.message || 'Account decision recorded.');
+      setAdminReason('');
+      await loadPendingAccounts();
+    } catch (error) {
+      setAdminError(error.message || 'Account decision failed.');
+    } finally {
+      setAdminDecisionBusy(null);
+    }
+  };
+
 
   // Active navigation state
   const isNavigationActive = (name) => {
@@ -545,6 +469,7 @@ return (
   }}
 >
 
+      <a className="nc95-skip" href="#nc95-workspace-main">Skip to main content</a>
       {/* TOP HEADER */}
       <header className="dashboard-topbar">
 
@@ -554,6 +479,7 @@ return (
   onClick={() => setSidebarOpen(prev => !prev)}
   aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
   aria-expanded={sidebarOpen}
+  aria-controls="nc95-sidebar"
 >
   ☰
 </button>
@@ -568,7 +494,7 @@ return (
 
           <div className="secure-label">
             <span className="secure-dot"></span>
-            Secure Clinical Workspace
+            Clinical decision support
           </div>
 
           <div className="profile-wrapper">
@@ -577,6 +503,8 @@ return (
               className="profile-button"
               onClick={() => setProfileOpen(prev => !prev)}
               aria-expanded={profileOpen}
+              aria-label="Account menu"
+              onKeyDown={e => { if (e.key === 'Escape') setProfileOpen(false); }}
             >
               <span className="profile-avatar">
                 {fullName.charAt(0).toUpperCase()}
@@ -625,6 +553,7 @@ return (
 
         {/* SIDEBAR */}
         <aside
+        id="nc95-sidebar"
         className={`dashboard-sidebar ${
   sidebarOpen ? 'sidebar-expanded' : 'sidebar-hidden'
 }`}
@@ -634,7 +563,7 @@ return (
             WORKSPACE
           </div>
 
-          <nav className="sidebar-navigation">
+          <nav className="sidebar-navigation" aria-label="Workspace navigation">
 
             {navigation.map((item) => (
               <button
@@ -652,6 +581,7 @@ return (
                   }
                 }}
                 title={item.name}
+                aria-label={item.name === 'Bleeding Risk' ? 'Stroke & Bleeding Risk' : item.name}
                 aria-current={
                   isNavigationActive(item.name)
                     ? 'page'
@@ -660,11 +590,11 @@ return (
               >
 
                 <span className="nav-icon">
-                  {item.icon}
+                  <WorkspaceIcon name={item.name} />
                 </span>
 
                 {sidebarOpen && (
-                  <span>{item.name}</span>
+                  <span>{item.name === 'Bleeding Risk' ? 'Stroke & Bleeding Risk' : item.name}</span>
                 )}
 
               </button>
@@ -685,7 +615,7 @@ return (
                 Evidence-based anticoagulation support.
               </p>
 
-              <small>NOACare Version 1.0</small>
+              <small>Clinician review required</small>
 
             </div>
           )}
@@ -693,120 +623,38 @@ return (
         </aside>
 
         {/* MAIN CONTENT */}
-        <main className="dashboard-main">
+        <main className="dashboard-main" id="nc95-workspace-main" tabIndex={-1}>
+          {PILOT_MODE && <aside className="nc-pro-access-notice" role="note"><strong>Restricted access</strong><span>Synthetic cases only. Not authorized for clinical use; do not enter real patient data or act on results.</span></aside>}
 
           {/* HOME PAGE */}
           {activePage === 'Home' && (
             <>
 
-              <section className="welcome-banner">
-
-                <div>
-
-                  <span className="eyebrow">
-                    CLINICAL WORKSPACE
-                  </span>
-
-                  <h1>
-                    Welcome back, {firstName}
-                  </h1>
-
-                  <p>
-                    Your workspace for safer and
-                    evidence-based NOAC therapy management.
-                  </p>
-
-                  <button
-                    className="primary-action"
-                    onClick={startNewAssessment}
-                  >
-                    Start New Assessment
-                    <span>→</span>
-                  </button>
-
+              <section className="nc80-home" aria-label="Clinical workspace">
+                <header className="nc80-home-header">
+                  <div><p className="nc80-kicker">NOACARE · ANTICOAGULATION</p>
+                    <h1>Clinical workspace</h1>
+                    <p>Welcome, {firstName}. Select a clinical workflow to continue.</p></div>
+                  <button type="button" className="nc80-primary" onClick={startNewAssessment}><WorkspaceIcon name="New Patient" /> Start new assessment <span aria-hidden="true">→</span></button>
+                </header>
+                <section className="nc95-summary" aria-label="Your assessment activity" aria-busy={patientsLoading}>
+                  <div className="nc95-summary-heading"><h2>Your assessment activity</h2><button type="button" onClick={() => setPatientRefresh(v=>v+1)} disabled={patientsLoading}>Refresh</button></div>
+                  {patientsError ? <p role="alert">{patientsError}</p> : patientsLoading ? <p role="status">Loading your records…</p> : <div className="nc95-stat-grid">
+                    {[['Patient records',patients.length],['Draft assessments',dashboardSummary.draft_assessments],['Completed assessments',dashboardSummary.completed_assessments]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+                  </div>}
+                  <p>Recorded assessments are not clinical approvals.</p>
+                </section>
+                <div className="nc80-workbench-heading"><h2>Assessment workflows</h2><span>Professional access</span></div>
+                <div className="nc80-module-grid">
+                  {features.map(feature => <button type="button" key={feature.title} className="nc80-module" onClick={() => feature.page === 'New Patient' ? startNewAssessment() : openPage(feature.page)}>
+                    <span className="nc80-module-icon"><WorkspaceIcon name={feature.title}/></span>
+                    <span className="nc80-module-copy"><strong>{feature.title}</strong><small>{feature.description}</small></span><span className="nc80-arrow" aria-hidden="true">→</span>
+                  </button>)}
                 </div>
-
-                <div className="welcome-art">
-                  <img
-                    src={heroImage}
-                    alt="NOACare clinical illustration"
-                  />
+                <div className="nc80-workbench-heading"><h2>Clinical tools &amp; resources</h2></div>
+                <div className="nc80-tool-grid">
+                  {navigation.slice(4).map(item => <button type="button" key={item.name} className="nc80-tool" onClick={() => openPage(item.name)}><WorkspaceIcon name={item.name}/><span>{item.name === 'Bleeding Risk' ? 'Stroke & Bleeding Risk' : item.name}</span><span className="nc80-arrow" aria-hidden="true">→</span></button>)}
                 </div>
-
-              </section>
-
-              <div className="section-heading">
-
-                <div>
-                  <h2>Clinical Workspace</h2>
-                  <p>Select a module to continue.</p>
-                </div>
-
-                <span className="workspace-badge">
-                  PROFESSIONAL ACCESS
-                </span>
-
-              </div>
-
-              <section className="feature-grid">
-
-                {features.map((feature) => (
-                  <button
-                    key={feature.title}
-                    className={`feature-card feature-${feature.color}`}
-                    onClick={() => {
-                      if (feature.page === 'New Patient') {
-                        startNewAssessment();
-                      } else {
-                        openPage(feature.page);
-                      }
-                    }}
-                  >
-
-                    <span className="feature-icon">
-                      {feature.icon}
-                    </span>
-
-                    <strong>{feature.title}</strong>
-
-                    <p>{feature.description}</p>
-
-                    <span className="feature-arrow">
-                      →
-                    </span>
-
-                  </button>
-                ))}
-
-              </section>
-
-              <div className="section-heading secondary-heading">
-
-                <div>
-                  <h2>Clinical Tools</h2>
-                  <p>Additional clinical modules.</p>
-                </div>
-
-              </div>
-
-              <section className="tools-grid">
-
-                {navigation.slice(4).map((item) => (
-                  <button
-                    className="tool-card"
-                    key={item.name}
-                    onClick={() => openPage(item.name)}
-                  >
-
-                    <span>{item.icon}</span>
-
-                    <strong>{item.name}</strong>
-
-                    <span className="tool-arrow">→</span>
-
-                  </button>
-                ))}
-
               </section>
 
               <section className="dashboard-notice">
@@ -820,8 +668,7 @@ return (
                   </strong>
 
                   <p>
-                    NOACare is a research and clinical
-                    decision support application.
+                    NOACare is a clinical decision support application.
                     All recommendations must be reviewed
                     by an authorized healthcare professional.
                     The application does not replace clinical judgment.
@@ -866,19 +713,19 @@ return (
   {/* Total Patients */}
   <div className="patient-summary-card">
     <span>Total Patients</span>
-    <strong>{patients.length}</strong>
+    <strong>{patientsLoading || patientsError ? '—' : patients.length}</strong>
   </div>
 
   {/* Draft Assessments */}
   <div className="patient-summary-card">
     <span>Draft Assessments</span>
-    <strong>{dashboardSummary.draft_assessments}</strong>
+    <strong>{patientsLoading || patientsError ? '—' : dashboardSummary.draft_assessments}</strong>
   </div>
 
   {/* Completed Assessments */}
   <div className="patient-summary-card">
     <span>Completed Assessments</span>
-    <strong>{dashboardSummary.completed_assessments}</strong>
+    <strong>{patientsLoading || patientsError ? '—' : dashboardSummary.completed_assessments}</strong>
   </div>
 
 </div>
@@ -887,12 +734,14 @@ return (
               {/* SEARCH */}
               <div className="patient-list-toolbar">
 
-                <input
-                  type="text"
+                <label>Patient code<input
+                  type="search"
                   placeholder="Search by patient code..."
                   value={patientSearch}
                   onChange={(event) => setPatientSearch(event.target.value)}
-                />
+                /></label>
+                <label>Latest assessment status<select value={patientStatus} onChange={e=>setPatientStatus(e.target.value)}><option value="">All</option><option value="draft">Draft</option><option value="completed">Completed</option><option value="unknown">Unknown / none</option></select></label>
+                <button type="button" onClick={()=>setPatientRefresh(v=>v+1)} disabled={patientsLoading}>Refresh</button>
 
               </div>
 
@@ -901,17 +750,17 @@ return (
 
                 <div className="patient-table-heading">
                   <h2>Registered Patients</h2>
-                  <span>{filteredPatients.length} records</span>
+                  <span role="status">{filteredPatients.length} records</span>
                 </div>
 
                 {patientsLoading && (
-                  <p className="patient-list-message">
+                  <p className="patient-list-message" role="status">
                     Loading patient records...
                   </p>
                 )}
 
                 {patientsError && (
-                  <p className="patient-list-error">
+                  <p className="patient-list-error" role="alert">
                     {patientsError}
                   </p>
                 )}
@@ -1104,6 +953,22 @@ return (
           </div>
         </div>
 
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', margin: '18px 0' }}>
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof onCreateNewAssessment === 'function') {
+                onCreateNewAssessment(selectedPatientProfile.patient);
+              } else {
+                alert('New assessment action is not connected. Please check App.jsx.');
+              }
+            }}
+            style={{ padding: '10px 16px', borderRadius: '8px', border: '1px solid #1769c9', background: '#1769c9', color: '#fff', cursor: 'pointer', fontWeight: 650 }}
+          >
+            + Create New Assessment
+          </button>
+        </div>
+
         <h2 className="profile-section-heading">
           Assessment History
         </h2>
@@ -1112,6 +977,7 @@ return (
           <p>No assessments found for this patient.</p>
         )}
 
+        {snapshotError && <p role="alert">{snapshotError}</p>}
         {selectedPatientProfile.assessments.map((assessment, index) => {
           const savedData = assessment.patient_data || {};
 
@@ -1143,6 +1009,37 @@ return (
               </p>
 
               <p>Current step: {assessment.current_step} of 5</p>
+              {assessment.status === 'completed' && assessment.version != null && (
+                <button type="button" className="dashboard-pill" disabled={exportingSnapshot}
+                  onClick={() => exportAssessmentSnapshot(assessment)}>
+                  Export signed snapshot
+                </button>
+              )}
+              {!PILOT_MODE && assessment.status === 'completed' && assessment.version != null && (
+                <ClinicianAuthorization key={`${assessment.id}:${assessment.version}`}
+                  assessmentId={String(assessment.id)} version={assessment.version} />
+              )}
+
+
+
+              {assessment.status === 'completed' && Number.isInteger(Number(assessment.version)) && Number(assessment.version) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCorrectionSource({
+                      id: assessment.id,
+                      version: Number(assessment.version),
+                      patientId: String(selectedPatientProfile.patient.id)
+                    });
+                    setCorrectionReason('');
+                    setCorrectionDetails('');
+                    setCorrectionMessage('');
+                  }}
+                  style={{ padding: '8px 13px', margin: '4px 0 14px', borderRadius: '7px', border: '1px solid #9a6700', background: '#fffaf0', color: '#805500', cursor: 'pointer', fontWeight: 600 }}
+                >
+                  Record Correction / Amendment
+                </button>
+              )}
 
 
 {/* CONCISE CLINICAL PATIENT PROFILE */}
@@ -1153,12 +1050,14 @@ return (
   const labs = savedData.laboratoryVitals || {};
   const meds = savedData.medicationDetails || {};
 
-  const risk = clinical.assessments || {};
+  const indianRisk = isIndiaRegion(patient.regulatoryRegion);
+  const risk = indianRisk ? {...Object.fromEntries(indiaRiskReview(patient,clinical,labs,meds).map(row=>[row.key,row.result])), hestia:clinical.assessments?.hestia, lvt:clinical.assessments?.lvt} : (clinical.assessments || {});
   const childPugh = labs.childPugh || {};
   const interaction = meds.interactionReview || {};
 
   const riskItems = [
     { label: 'CHA₂DS₂-VASc', data: risk.cha2ds2vasc },
+    { label: 'CHA₂DS₂-VA', data: risk.cha2ds2va },
     { label: 'HAS-BLED', data: risk.hasbled },
     { label: 'VTE-BLEED', data: risk.vteBleed },
     { label: 'HESTIA', data: risk.hestia },
@@ -1201,8 +1100,8 @@ return (
           <ProfileInfoItem label="Weight" value={patient.weight} unit="kg" />
           <ProfileInfoItem label="BMI" value={patient.bmi} unit="kg/m²" />
           <ProfileInfoItem label="BMI Category" value={patient.bmiStatus} />
-          <ProfileInfoItem label="Creatinine Clearance" value={patient.crcl} unit="mL/min" />
-          <ProfileInfoItem label="Serum Creatinine" value={patient.creatinine} unit="mg/dL" />
+          <ProfileInfoItem label="Creatinine Clearance" value={labs.crcl ?? labs.cockcroftGaultCrCl ?? patient.crcl} unit="mL/min" />
+          <ProfileInfoItem label="Serum Creatinine" value={labs.creatinine ?? labs.serumCreatinine ?? patient.creatinine} unit="mg/dL" />
           <ProfileInfoItem label="Liver Status" value={patient.liverStatus} />
         </div>
       </ProfileSection>
@@ -1240,7 +1139,7 @@ return (
                       : 'Not calculated'}
                   </strong>
                   <small>
-                    {complete ? 'Completed' : 'Incomplete'}
+                    {complete ? 'Completed' : (item.data.reason || 'Incomplete')}
                   </small>
                 </div>
               );
@@ -1345,247 +1244,189 @@ return (
             </div>
           );
         })}
+
+        {correctionSource && (
+          <div className="patient-table-container" style={{ marginTop: '20px', padding: '20px' }}>
+            <h3>Record Correction / Amendment</h3>
+            <p>
+              This creates a separate amendment linked to Assessment ID {correctionSource.id}, version {correctionSource.version}.
+              It does not edit or replace the original completed assessment.
+            </p>
+            <label htmlFor="correction-reason" style={{ display: 'block', fontWeight: 600, margin: '12px 0 6px' }}>
+              Reason for correction
+            </label>
+            <input
+              id="correction-reason"
+              value={correctionReason}
+              onChange={event => setCorrectionReason(event.target.value)}
+              maxLength={500}
+              placeholder="e.g. Demographic entry correction"
+              style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '7px' }}
+            />
+            <label htmlFor="correction-details" style={{ display: 'block', fontWeight: 600, margin: '12px 0 6px' }}>
+              Correction details
+            </label>
+            <textarea
+              id="correction-details"
+              value={correctionDetails}
+              onChange={event => setCorrectionDetails(event.target.value)}
+              maxLength={5000}
+              rows={4}
+              placeholder="Describe what was recorded incorrectly and the corrected information. Do not enter unnecessary identifying information."
+              style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '7px', resize: 'vertical' }}
+            />
+            {correctionMessage && <p role="status" style={{ marginTop: '10px' }}>{correctionMessage}</p>}
+            <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
+              <button type="button" disabled={correctionSaving} onClick={submitPatientCorrection}
+                style={{ padding: '9px 14px', border: 0, borderRadius: '7px', background: '#1769c9', color: '#fff', cursor: 'pointer' }}>
+                {correctionSaving ? 'Saving...' : 'Save Correction'}
+              </button>
+              <button type="button" disabled={correctionSaving} onClick={() => setCorrectionSource(null)}
+                style={{ padding: '9px 14px', border: '1px solid #94a3b8', borderRadius: '7px', background: '#fff', cursor: 'pointer' }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {Array.isArray(selectedPatientProfile.corrections) && selectedPatientProfile.corrections.length > 0 && (
+          <section className="patient-table-container" style={{ marginTop: '20px', padding: '20px' }}>
+            <h2>Correction / Amendment History</h2>
+            {selectedPatientProfile.corrections.map(correction => (
+              <article key={correction.id} style={{ borderTop: '1px solid #e2e8f0', padding: '12px 0' }}>
+                <strong>Amendment #{correction.id}</strong>
+                <p>Source Assessment ID: {correction.source_assessment_id}</p>
+                <p>Reason: {correction.reason}</p>
+                <p>Details: {correction.correction_data?.details || 'Not recorded'}</p>
+                <small>Recorded: {new Date(correction.created_at).toLocaleString('en-IN')}</small>
+                {correction.source_assessment_version != null && (
+                  <button type="button" className="dashboard-pill" disabled={exportingSnapshot}
+                    onClick={() => exportCorrectionSnapshot(selectedPatientProfile.patient, correction)}>
+                    Export signed correction
+                  </button>
+                )}
+                {!PILOT_MODE && correction.source_assessment_version != null
+                  ? <ClinicianAuthorization
+                      key={`${correction.id}:${correction.source_assessment_version}`}
+                      patientId={String(selectedPatientProfile.patient.id)}
+                      correctionId={String(correction.id)}
+                      version={correction.source_assessment_version} />
+                  : <p>{PILOT_MODE ? "Clinical authorization is not enabled for this deployment." : "The source version is unavailable for correction authorization."}</p>}
+              </article>
+            ))}
+          </section>
+        )}
       </>
     )}
 
   </section>
 )}
 
-{/* NOAC ASSESSMENT MODULE */}
-{activePage === 'NOAC Assessment' &&
-  noacAssessmentStage === 'patient-selection' && (
+{/* NOAC ASSESSMENT MODULE — uses the existing authenticated assessment workflow */}
+{activePage === 'NOAC Assessment' && (
   <section className="module-page">
-
-    <button
-      type="button"
-      className="back-link"
-      onClick={() => openPage('Home')}
-    >
-      ← BACK
-    </button>
-
+    <button type="button" className="back-link" onClick={() => openPage('Home')}><span aria-hidden="true">←</span><span>BACK</span></button>
     <span className="eyebrow">NOACARE CLINICAL WORKSPACE</span>
-
     <h1>NOAC Assessment</h1>
-
-    <p className="module-description">
-      Select a registered patient to begin clinical anticoagulation assessment.
-    </p>
-
+    <p className="module-description">Resume an existing draft or open a patient profile to create a separate assessment. {PILOT_MODE && 'Synthetic cases only.'}</p>
+    <div className="module-actions"><button type="button" onClick={startNewAssessment}>Start new patient assessment</button></div>
     <div className="patient-table-container">
-      <div className="patient-table-heading">
-        <h2>Select Patient</h2>
-        <span>{patients.length} registered patients</span>
-      </div>
-
-      {patientsLoading && <p>Loading patients...</p>}
-
-      {patientsError && (
-        <p className="patient-list-error">{patientsError}</p>
-      )}
-
-      {!patientsLoading && !patientsError && patients.length === 0 && (
-        <p className="patient-list-message">
-          No registered patients found. Register a patient first.
-        </p>
-      )}
-
-      {!patientsLoading && !patientsError && patients.length > 0 && (
-        <div className="patient-table-scroll">
-          <table className="patient-table">
-            <thead>
-              <tr>
-                <th>Patient Code</th>
-                <th>Age</th>
-                <th>Sex</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {patients.map(patient => (
-                <tr key={patient.id}>
-                  <td><strong>{patient.patient_code}</strong></td>
-                  <td>{patient.patient_data?.age ?? '—'}</td>
-                  <td>{patient.patient_data?.sex ?? '—'}</td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedNoacPatient(patient)}
-                      style={{
-                        padding: '8px 14px',
-                        borderRadius: '7px',
-                        border: '1px solid #244b91',
-                        background: selectedNoacPatient?.id === patient.id
-                          ? '#244b91'
-                          : '#ffffff',
-                        color: selectedNoacPatient?.id === patient.id
-                          ? '#ffffff'
-                          : '#244b91',
-                        cursor: 'pointer',
-                        fontWeight: 600
-                      }}
-                    >
-                      {selectedNoacPatient?.id === patient.id
-                        ? 'Selected'
-                        : 'Select Patient'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <div className="patient-table-heading"><h2>Select Patient</h2><span>{patients.length} registered patients</span></div>
+      <label htmlFor="assessment-patient-search">Search patient code</label>
+      <input id="assessment-patient-search" className="nc94-patient-search" value={patientSearch} onChange={e => setPatientSearch(e.target.value)} placeholder="Enter patient code" />
+      {patientsLoading && <p role="status">Loading patients…</p>}
+      {patientsError && <p className="patient-list-error" role="alert">{patientsError}</p>}
+      {!patientsLoading && !patientsError && filteredPatients.length === 0 && <p className="patient-list-message">{patients.length ? 'No matching patient codes.' : 'No registered patients found. Start a new patient assessment first.'}</p>}
+      {!patientsLoading && !patientsError && filteredPatients.length > 0 && (
+        <div className="patient-table-scroll"><table className="patient-table">
+          <thead><tr><th scope="col">Patient Code</th><th scope="col">Age</th><th scope="col">Sex</th><th scope="col">Action</th></tr></thead>
+          <tbody>{filteredPatients.map(patient => <tr key={patient.id}>
+            <td><strong>{patient.patient_code}</strong></td><td>{patient.patient_data?.age ?? '—'}</td><td>{patient.patient_data?.sex ?? '—'}</td>
+            <td><div className="nc94-assessment-actions">
+              {patient.latest_assessment_status === 'draft' && patient.latest_assessment_id && <button type="button" onClick={() => onResumeAssessment(patient)}>Resume Draft</button>}
+              <button type="button" onClick={() => openPatientProfile(patient.id)}>Open Patient Profile</button>
+            </div></td>
+          </tr>)}</tbody>
+        </table></div>
       )}
     </div>
-
-
-{selectedNoacPatient && (
-  <div
-    className="patient-table-container"
-    style={{ marginTop: '24px', padding: '24px' }}
-  >
-    <h2>Selected Patient</h2>
-
-    <p>
-      <strong>Patient ID:</strong>{' '}
-      {selectedNoacPatient.patient_code}
-    </p>
-
-    <p>
-      <strong>Age:</strong>{' '}
-      {selectedNoacPatient.patient_data?.age ?? 'Not recorded'}
-    </p>
-
-    <p>
-      <strong>Sex:</strong>{' '}
-      {selectedNoacPatient.patient_data?.sex ?? 'Not recorded'}
-    </p>
-
-    <div style={{ marginTop: '20px' }}>
-      <h3>Clinical Indication</h3>
-
-      {selectedNoacPatient.patient_data?.clinicalInfo?.indication ? (
-        <p>
-          <strong>
-            {selectedNoacPatient.patient_data.clinicalInfo.indication}
-          </strong>
-        </p>
-      ) : (
-        <p style={{ color: '#b45309' }}>
-          Clinical indication was not recorded during registration.
-          Manual clinical indication selection will be required.
-        </p>
-      )}
-    </div>
-
-    <p style={{ color: '#244b91', marginTop: '16px' }}>
-      Patient information retrieved from the registered patient record.
-    </p>
-    <button
-  type="button"
-  disabled={!selectedNoacPatient.patient_data?.clinicalInfo?.indication}
-  onClick={() => setNoacAssessmentStage('clinical-assessment')}
-  style={{
-    marginTop: '20px',
-    padding: '12px 24px',
-    border: 'none',
-    borderRadius: '8px',
-    background: '#244b91',
-    color: '#ffffff',
-    fontWeight: 600,
-    cursor: 'pointer',
-    opacity: selectedNoacPatient.patient_data?.clinicalInfo?.indication
-      ? 1
-      : 0.5
-  }}
->
-  Continue to Assessment →
-</button>
-  </div>
-)}
-
-
   </section>
 )}
 
-{/* NOAC CLINICAL ASSESSMENT SCREEN */}
-{activePage === 'NOAC Assessment' &&
-  noacAssessmentStage === 'clinical-assessment' && (
-    <section className="module-page">
-
-      <button
-        type="button"
-        className="back-link"
-        onClick={() => setNoacAssessmentStage('patient-selection')}
-      >
-        ← BACK TO PATIENT SELECTION
-      </button>
-
-      <span className="eyebrow">NOACARE CLINICAL WORKSPACE</span>
-
-      <h1>Clinical Assessment</h1>
-
-      <div className="patient-table-container" style={{ padding: '24px' }}>
-        <h2>Patient Information</h2>
-
-        <p><strong>Patient ID:</strong> {selectedNoacPatient?.patient_code}</p>
-        <p><strong>Age:</strong> {selectedNoacPatient?.patient_data?.age ?? 'Not recorded'}</p>
-        <p><strong>Sex:</strong> {selectedNoacPatient?.patient_data?.sex ?? 'Not recorded'}</p>
-
-        <h2 style={{ marginTop: '24px' }}>Clinical Indication</h2>
-
-        <h3>
-          {selectedNoacPatient?.patient_data?.clinicalInfo?.indication}
-        </h3>
-      </div>
-
-      <div className="patient-table-container" style={{ padding: '24px', marginTop: '20px' }}>
-        <h2>Indication-Specific Assessment</h2>
-
-        {selectedNoacPatient?.patient_data?.clinicalInfo?.indication === 'NVAF' && (
-          <ul>
-            <li>CHA₂DS₂-VASc stroke-risk assessment</li>
-            <li>HAS-BLED bleeding-risk assessment</li>
-            <li>Renal function assessment</li>
-            <li>Hepatic function and NOAC eligibility</li>
-          </ul>
-        )}
-
-        {['DVT', 'PE'].includes(
-          selectedNoacPatient?.patient_data?.clinicalInfo?.indication
-        ) && (
-          <ul>
-            <li>VTE treatment phase and clinical history</li>
-            <li>Indication-specific recurrence and severity assessment</li>
-            <li>Bleeding-risk assessment</li>
-            <li>Renal and hepatic function</li>
-          </ul>
-        )}
-
-        {selectedNoacPatient?.patient_data?.clinicalInfo?.indication === 'LVT' && (
-          <ul>
-            <li>Thrombus location and characteristics</li>
-            <li>Left ventricular ejection fraction</li>
-            <li>Underlying cause and embolic history</li>
-            <li>Bleeding and organ-function assessment</li>
-          </ul>
-        )}
-
-        <p style={{ color: '#b45309', marginTop: '20px' }}>
-          Assessment calculations and clinical recommendations will be
-          implemented in the next development stage.
-        </p>
-      </div>
-
-    </section>
-)}
+          {PILOT_MODE && activePage === 'Super Admin' && isAdministrator && <PilotAdminPage onBack={() => openPage('Home')} />}
+          {/* ADMINISTRATOR ACCOUNT VERIFICATION */}
+          {!PILOT_MODE && activePage === 'Account Verification' && (
+            <section className="module-page">
+              <button type="button" className="back-link" onClick={() => openPage('Home')}>
+                <span aria-hidden="true">←</span><span>BACK</span>
+              </button>
+              <span className="eyebrow">ADMINISTRATOR WORKSPACE</span>
+              <h1>Professional Account Verification</h1>
+              <p className="module-description">
+                Review professional registration details before granting NOACare access.
+                Verify credentials independently using the appropriate professional register.
+              </p>
+              {adminError && <p role="alert" className="error-message">{adminError}</p>}
+              {adminNotice && <p role="status" className="success-message">{adminNotice}</p>}
+              <label htmlFor="admin-review-reason">Review reason (10–1000 characters)</label>
+              <textarea
+                id="admin-review-reason"
+                value={adminReason}
+                onChange={(event) => setAdminReason(event.target.value)}
+                maxLength={1000}
+                rows={3}
+                placeholder="Record the registry checked, reference and verification outcome."
+              />
+              <div className="module-actions">
+                <button type="button" onClick={loadPendingAccounts} disabled={adminLoading}>
+                  {adminLoading ? 'Refreshing…' : 'Refresh pending accounts'}
+                </button>
+              </div>
+              {adminLoading && <p>Loading pending accounts…</p>}
+              {!adminLoading && adminAccounts.length === 0 && (
+                <p>No pending professional accounts were returned.</p>
+              )}
+              <div className="patient-table-container">
+                {adminAccounts.map((account) => (
+                  <article className="patient-table-row" key={account.id}>
+                    <h3>{account.full_name} — {account.professional_role}</h3>
+                    <p>{account.professional_email} · {account.country}</p>
+                    <p>Institution: {account.hospital_or_organization || 'Not provided'}</p>
+                    <p>Registration number: {account.registration_number || 'Not provided'}</p>
+                    <p>Submitted: {account.created_at ? new Date(account.created_at).toLocaleString() : 'Not available'}</p>
+                    <p><strong>Status: {account.account_status}</strong></p>
+                    <div className="module-actions">
+                      <button
+                        type="button"
+                        disabled={adminDecisionBusy !== null || adminReason.trim().length < 10}
+                        onClick={() => submitAccountDecision(account.id, 'approve')}
+                      >
+                        {adminDecisionBusy === account.id ? 'Saving…' : 'Approve after verification'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={adminDecisionBusy !== null || adminReason.trim().length < 10}
+                        onClick={() => submitAccountDecision(account.id, 'reject')}
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <p className="module-description">
+                Approval is an administrative access decision, not proof that NOACare is clinically validated.
+                Do not approve an account until its professional credentials have been independently verified.
+              </p>
+            </section>
+          )}
 
           {/* OTHER DASHBOARD MODULES */}
           {activePage !== 'Home' &&
  activePage !== 'Patient List' &&
  activePage !== 'Patient Profile' &&
- activePage !== 'NOAC Assessment' && (
+ activePage !== 'NOAC Assessment' &&
+ activePage !== 'Account Verification' && activePage !== 'Super Admin' && (
             <section className="module-page">
 
              <button
@@ -1601,32 +1442,13 @@ return (
                 NOACARE CLINICAL MODULE
               </span>
 
-              <h1>{activePage}</h1>
+              <h1>{activePage === 'Bleeding Risk' ? 'Stroke & Bleeding Risk' : activePage}</h1>
 
               <p className="module-description">
-                Clinical workspace for {activePage.toLowerCase()}.
+                {activePage === 'Bleeding Risk' ? 'Standalone AF stroke and bleeding risk and VTE bleeding risk calculators.' : `Clinical workspace for ${activePage.toLowerCase()}.`}
               </p>
 
-              <div className="module-placeholder">
-
-                <div className="module-placeholder-icon">
-                  ⚕
-                </div>
-
-                <h2>{activePage}</h2>
-
-                <p>
-                  This module is under development.
-                  Its clinical functions, validation logic
-                  and database integration will be implemented
-                  in the next development stage.
-                </p>
-
-                <span className="development-status">
-                  UNDER DEVELOPMENT
-                </span>
-
-              </div>
+              {activePage === 'Drug Interactions' ? <GeneralDdiChecker /> : activePage === 'Bleeding Risk' ? <BleedingRiskChecker /> : activePage === 'Anticoagulant Switching' ? <SwitchingReference /> : activePage === 'Guidelines' ? <GuidelinesPage /> : activePage === 'Reports' ? <ReportsPage key={user?.id} userId={user?.id} onOpenProfile={openPatientProfile} /> : activePage === 'Help & Support' && PILOT_MODE ? <PilotUsabilityPage /> : activePage === 'Settings' ? <SettingsPage user={user} onLogout={onLogout} /> : null}
 
             </section>
           )}
@@ -1639,7 +1461,7 @@ return (
             </span>
 
             <span>
-              Research Version 1.0
+              {PILOT_MODE ? 'Restricted access · Clinical use not authorized' : 'Clinical Decision Support'}
             </span>
 
           </footer>

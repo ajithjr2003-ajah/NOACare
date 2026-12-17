@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const read = f => fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+test('professional navigation routes help consistently',()=>{const t=read('src/Dashboard.jsx');assert.equal((t.match(/Help & Support/g)||[]).length,3);assert.match(t,/activePage === 'Help & Support' && PILOT_MODE/);assert.doesNotMatch(t,/Pilot Help & Feedback|Synthetic pilot|Research Version/);});
+test('access registration presents organization wording while keeping gates',()=>{const t=read('src/App.jsx');assert.match(t,/Organization access code/);assert.match(t,/pilotInfo\?\.registrationOpen/);assert.match(t,/pilotCode: register\.pilotCode/);assert.match(t,/Not authorized for clinical use/);assert.doesNotMatch(t,/Pilot access code|synthetic hospital pilot/);});
+test('support and administration retain restricted mode and secure endpoints',()=>{const h=read('src/components/PilotUsabilityPage.jsx'),a=read('src/components/PilotAdminPage.jsx');assert.match(h,/\/pilot\/feedback/);assert.match(h,/syntheticConfirmed/);assert.match(a,/\/admin\/pilot\/accounts/);assert.match(a,/clinical authorization and database application remain locked/);assert.doesNotMatch(h+a,/pilot coordinator|PILOT MANAGEMENT|study coordinator/);});
+test('accessible product styles wired without changes to clinical rules',()=>{assert.match(read('src/main.jsx'),/professional105.css/);const css=read('src/ui/professional105.css');assert.match(css,/prefers-reduced-motion/);assert.match(css,/focus-visible/);assert.match(read('src/Dashboard.jsx'),/Not authorized for clinical use/);});
+test('feedback routing and clinical holds unchanged',()=>{const b=read('../backend/security/pilotFeedback97.cjs'),r=read('../backend/routes/patients.js');assert.match(b,/noacareissue@gmail.com/);assert.match(b,/NOACARE_PILOT_MODE/);assert.match(r,/PILOT_CLINICAL_AUTHORIZATION_LOCKED/);assert.match(b,/NOACare product feedback/);});

@@ -1,3 +1,5 @@
+import { assessVascularPlan } from './xareltoVascularPlan.js';
+import { assessMedicalProphylaxis, MEDICAL_PROPHYLAXIS } from './xareltoMedicalProphylaxis.js';
 /**
  * NOACare - Rivaroxaban clinical reference rules
  *
@@ -17,25 +19,29 @@
  * Re-check the latest locally marketed product information before clinical deployment.
  */
 
-export const RIVAROXABAN_RULE_VERSION = '1.1.2-review';
+export const RIVAROXABAN_RULE_VERSION = '1.2.1-review';
 
 export const RIVAROXABAN_SOURCES = {
   INDIA: {
-    title: 'Rivaxa (rivaroxaban) Indian Product Information',
-    version: 'Version 5.0, 30 May 2024',
+    title: 'RIVAXA (rivaroxaban) India Product Information, Version 5.0',
+    version: '30-May-2024; hosted by Abbott SmartPack; product owner/marketing authorisation evidence must be independently confirmed',
     sections: ['4.1', '4.2', '4.3', '4.4', '4.5'],
-    note: 'Brand-specific Indian product information supplied for this project.'
+    documentUrl: 'https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf',
+    verificationStatus: 'INDIA_BRAND_PI_LOCATED_REGULATORY_STATUS_PENDING',
+    note: 'A 15-page Indian Rivaxa product-information document, Version 5.0 dated 30-May-2024, was located and reviewed. It supports the encoded adult NVAF, DVT/PE and elective hip/knee VTE-prophylaxis label-reference pathways. The user-uploaded file named xarelto latest india.pdf is not this document: it is an FDA US label, Reference ID 4299056. The Rivaxa PI is hosted by Abbott SmartPack; confirm the exact marketed brand, current Indian marketing authorisation and latest manufacturer-approved PI before enabling patient-specific recommendations. Keep manual clinician review.'
   },
   USA: {
     title: 'FDA Xarelto (rivaroxaban) Prescribing Information',
-    version: 'Revised March 2026',
-    sections: ['1', '2.1', '2.3', '4', '5.4', '5.5', '5.6', '7'],
+    version: 'DailyMed record updated 10-Sep-2026; major label changes 03/2026; re-verify current sections before release',
+    sections: ['1', '2.1', '2.3', '4', '5.4', '5.5', '5.9', '7'],
+    documentUrl: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610',
     note: 'US FDA prescribing information; do not apply US-only indications to other regions.'
   },
   EU: {
     title: 'EMA Xarelto Product Information / Summary of Product Characteristics',
-    version: 'EMA product information accessed for this rule set in November 2026',
+    version: 'EMA Xarelto Product Information last updated 22-Sep-2026; section-level re-verification required',
     sections: ['4.1', '4.2', '4.3', '4.4', '4.5'],
+    documentUrl: 'https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf',
     note: 'EU product information; paediatric dosing is formulation/weight dependent and is not implemented here.'
   }
 };
@@ -44,6 +50,7 @@ const source = (region, section, detail = '') => ({
   region,
   document: RIVAROXABAN_SOURCES[region].title,
   version: RIVAROXABAN_SOURCES[region].version,
+  url: RIVAROXABAN_SOURCES[region].documentUrl,
   section,
   detail
 });
@@ -127,7 +134,7 @@ export const rivaroxabanRules = {
   },
 
   EU: {
-    approvedAdultIndications: ['NVAF', 'DVT', 'PE'],
+    approvedAdultIndications: ['NVAF', 'DVT', 'PE', 'ORTHOPAEDIC_VTE_PROPHYLAXIS', 'CAD', 'PAD', 'ACS'],
     doses: {
       NVAF: {
         standard: { dose: '20 mg once daily', condition: 'Adult NVAF.' },
@@ -175,6 +182,7 @@ const normalizeRegion = (region) => {
 const normalizeIndication = (indication) => {
   const value = String(indication ?? '').trim().toUpperCase().replace(/[\s-]+/g, '_');
   if (['NVAF', 'NON_VALVULAR_AF', 'NONVALVULAR_AF', 'ATRIAL_FIBRILLATION', 'AF'].includes(value)) return 'NVAF';
+  if (value === 'ORTHO_VTEP') return 'ORTHOPAEDIC_VTE_PROPHYLAXIS';
   if (['DVT', 'PE', 'DVT_PE', 'VTE'].includes(value)) return 'DVT_PE';
   if (['LVT', 'LV_THROMBUS', 'LEFT_VENTRICULAR_THROMBUS'].includes(value)) return 'LVT';
   return value || null;
@@ -199,8 +207,78 @@ const normalizeIndication = (indication) => {
  * @param {string[]} [input.concomitantMedications]
  * @returns {{region: string|null, indication: string|null, status: string, flags: Array}}
  */
+
+const normalizeClinicalBoolean = (value) => {
+  if (!['boolean', 'number', 'string'].includes(typeof value)) return null;
+  if (value === true || ["yes", "true", "1"].includes(String(value ?? "").trim().toLowerCase())) return true;
+  if (value === false || ["no", "false", "0"].includes(String(value ?? "").trim().toLowerCase())) return false;
+  return null;
+};
+
+
+function selectRivaroxabanDose({ region, indication, crcl, treatmentPhase, renalContinuationConfirmed, renalStandardConfirmed, usVteSevereRenalConfirmed, regionalSevereContinuation, regionalSevereInitialOrStandardExtended, extendedHighRiskConfirmed }) {
+  const profile = rivaroxabanRules[region];
+  if (!profile || !profile.doses) return null;
+
+  if (indication === 'NVAF') {
+    if (region === 'INDIA') {
+      if (crcl >= 50) return { dose: '20 mg', frequency: 'Once daily', instruction: 'Take with food; follow the selected Indian product information.' };
+      if (crcl >= 30 && crcl < 50) return { dose: '15 mg', frequency: 'Once daily', instruction: 'Take with food; follow the selected Indian product information.' };
+      return null; // Indian NVAF CrCl 15-29 is not sufficiently specified in the configured source.
+    }
+    if (region === 'USA') {
+      if (crcl > 50) return { dose: '20 mg', frequency: 'Once daily with the evening meal', instruction: 'Take with the evening meal.' };
+      if (crcl >= 15) return { dose: '15 mg', frequency: 'Once daily with the evening meal', instruction: 'Take with the evening meal.' };
+      return null;
+    }
+    if (region === 'EU') {
+      if (crcl >= 50) return { dose: '20 mg', frequency: 'Once daily', instruction: 'Take with food.' };
+      if (crcl >= 15) return { dose: '15 mg', frequency: 'Once daily', instruction: 'Take with food.' };
+      return null;
+    }
+  }
+
+  if (indication === 'DVT_PE') {
+    if (treatmentPhase === 'INITIAL') {
+      return { dose: '15 mg', frequency: 'Twice daily for 21 days', instruction: 'Take with food. Confirm this is the initial treatment phase and document the treatment start date.' };
+    }
+    if (treatmentPhase === 'CONTINUATION') {
+      if (crcl < 30 && !usVteSevereRenalConfirmed && !regionalSevereContinuation) return null;
+      if (['EU', 'INDIA'].includes(region) && crcl < 50) {
+        if (renalContinuationConfirmed === renalStandardConfirmed) return null;
+        if (renalStandardConfirmed) return {
+          dose: '20 mg', frequency: 'Once daily', ruleId: `RIVAROXABAN_${region}_VTE_CONTINUATION_${regionalSevereContinuation ? 'SEVERE' : 'MODERATE'}_RENAL_STANDARD`,
+          instruction: 'Take with food. The prescriber confirmed that bleeding risk does not outweigh recurrence risk and selected the standard continuation regimen.'
+        };
+        return {
+          dose: '15 mg', frequency: 'Once daily',
+          instruction: 'Take with food. The prescriber-confirmed reduction is based on PK modelling and was not studied in this clinical setting.',
+          ...(regionalSevereContinuation ? { ruleId: `RIVAROXABAN_${region}_VTE_CONTINUATION_SEVERE_RENAL_PK_REDUCTION` } : {}),
+          pkBasedRenalContinuation: true
+        };
+      }
+      return { dose: '20 mg', frequency: 'Once daily', instruction: 'Take with food. This is the continuation phase after the initial 21 days.' };
+    }
+    if (treatmentPhase === 'EXTENDED') {
+      if (extendedHighRiskConfirmed) {
+        return {
+          dose: '20 mg', frequency: 'Once daily', extendedHighRisk: true,
+          ...(crcl < 50 ? { ruleId: `RIVAROXABAN_${region}_VTE_EXTENDED_HIGH_RISK_MODERATE_RENAL_STANDARD` } : {}),
+          instruction: crcl < 50
+            ? 'Take with food. The prescriber verified moderate renal impairment and confirmed that bleeding risk does not outweigh recurrence risk before selecting 20 mg for extended prevention.'
+            : 'Take with food. Extended prevention follows at least six months of treatment. Reassess treatment duration and bleeding risk with the prescriber.'
+        };
+      }
+      if (crcl < 30 && !usVteSevereRenalConfirmed && !regionalSevereInitialOrStandardExtended) return null;
+      return { dose: '10 mg', frequency: 'Once daily', instruction: 'May be taken with or without food. Only consider after at least 6 months of standard anticoagulant treatment.' };
+    }
+  }
+  return null;
+}
+
 export function evaluateRivaroxabanRules(input = {}) {
   const region = normalizeRegion(input.region);
+  const recordedIndication = String(input.indication ?? '').trim().toUpperCase();
   const indication = normalizeIndication(input.indication);
   const flags = [];
   const add = (severity, code, message, evidence = null) => flags.push({ severity, code, message, evidence });
@@ -210,7 +288,7 @@ export function evaluateRivaroxabanRules(input = {}) {
   // bleeding or interaction rule can be interpreted for a child or unknown age.
   const ageRaw = input.age;
   const ageText = ageRaw === null || ageRaw === undefined ? '' : String(ageRaw).trim();
-  const age = ageText === '' ? null : Number(ageText);
+  const age = ageText === '' ? null : ['number', 'string'].includes(typeof ageRaw) ? Number(ageText) : NaN;
   const ageIsValid = age !== null && Number.isFinite(age) && Number.isInteger(age) && age >= 0 && age <= 120;
 
   if (age === null) {
@@ -244,7 +322,7 @@ export function evaluateRivaroxabanRules(input = {}) {
     add('REVIEW', 'INDICATION_REQUIRED', 'Indication is missing. Do not infer the indication.');
   }
   const knownIndications = ['NVAF', 'DVT', 'PE', 'DVT_PE', 'EXTENDED_VTE',
-    'ORTHOPAEDIC_VTE_PROPHYLAXIS', 'ACUTELY_ILL_VTE_PROPHYLAXIS', 'CAD', 'PAD'];
+    'ORTHOPAEDIC_VTE_PROPHYLAXIS', 'ACUTELY_ILL_VTE_PROPHYLAXIS', 'CAD', 'PAD', 'ACS'];
   if (indication && !knownIndications.includes(indication)) {
     add('REVIEW', 'UNSUPPORTED_INDICATION',
       `Indication "${indication}" is not supported by this ruleset. No indication-specific assessment should be inferred.`);
@@ -255,6 +333,12 @@ export function evaluateRivaroxabanRules(input = {}) {
   }
 
   const regionalRules = region ? rivaroxabanRules[region] : null;
+  if (region === 'INDIA' && (input.indiaProduct?.profile !== 'RIVAXA' ||
+      input.indiaProduct.currentLabelAndAuthorizationConfirmed !== true)) {
+    add('REVIEW', 'INDIA_RIVAROXABAN_BRAND_PI_FOUND_REGULATORY_CONFIRMATION_PENDING',
+      'RIVAXA India Product Information Version 5.0 dated 30-May-2024 was located (sections 4.1-4.5). The separately uploaded file named xarelto latest india.pdf is an FDA US label, not an Indian PI. Confirm the exact Indian marketed product, current marketing authorisation and latest approved PI before any patient-specific use. This module remains a label-reference screen and does not issue an autonomous dose.',
+      source('INDIA', '4.1-4.5'));
+  }
   if (regionalRules && indication && indication !== 'LVT') {
     const supported = regionalRules.approvedAdultIndications.includes(indication) ||
       (indication === 'DVT_PE' && regionalRules.approvedAdultIndications.includes('DVT'));
@@ -263,19 +347,51 @@ export function evaluateRivaroxabanRules(input = {}) {
     }
   }
 
-  if (input.crcl === null || input.crcl === undefined || input.crcl === '') {
+  const missingCrcl = input.crcl == null || (typeof input.crcl === 'string' && input.crcl.trim() === '');
+  const crclValue = ['number', 'string'].includes(typeof input.crcl) && !missingCrcl ? Number(input.crcl) : NaN;
+  const nvafSevereRenalConfirmed = ['USA', 'EU'].includes(region) && indication === 'NVAF' &&
+    crclValue >= 15 && crclValue < 30 && input.nvafSevereRenalConfirmed === true;
+  const usVteSevereRenalConfirmed = region === 'USA' && indication === 'DVT_PE' &&
+    crclValue >= 15 && crclValue < 30 && input.usVteSevereRenalConfirmed === true;
+  const regionalSevereContinuation = ['EU', 'INDIA'].includes(region) && indication === 'DVT_PE' &&
+    crclValue >= 15 && crclValue < 30 &&
+    ['TREATMENT', 'CONTINUATION'].includes(String(input.treatmentPhase).trim().toUpperCase()) &&
+    Number.isSafeInteger(Number(input.treatmentDay)) && Number(input.treatmentDay) >= 22 &&
+    input.regionalSevereContinuationConfirmed === true;
+  const requestedVtePhase = String(input.treatmentPhase ?? '').trim().toUpperCase();
+  const verifiedTreatmentDay = ['number', 'string'].includes(typeof input.treatmentDay) ? Number(input.treatmentDay) : NaN;
+  const regionalSevereInitialOrStandardExtended = ['EU', 'INDIA'].includes(region) && indication === 'DVT_PE' &&
+    crclValue >= 15 && crclValue < 30 && input.regionalSevereInitialOrStandardExtended === true &&
+    ((['TREATMENT', 'INITIAL', ''].includes(requestedVtePhase) && Number.isSafeInteger(verifiedTreatmentDay) &&
+      verifiedTreatmentDay >= 1 && verifiedTreatmentDay <= 21) ||
+    (requestedVtePhase === 'EXTENDED' && input.extendedVteRecurrenceRisk === 'NOT_HIGH'));
+  const usVascularOrOrthoSevereRenalConfirmed = region === 'USA' &&
+    ['CAD', 'PAD', 'ORTHOPAEDIC_VTE_PROPHYLAXIS'].includes(indication) &&
+    crclValue >= 15 && crclValue < 30 && input.usVascularOrOrthoSevereRenalConfirmed === true;
+  const regionalOrthoSevereRenalConfirmed = ['EU', 'INDIA'].includes(region) &&
+    indication === 'ORTHOPAEDIC_VTE_PROPHYLAXIS' && crclValue >= 15 && crclValue < 30 &&
+    input.regionalOrthoSevereRenalConfirmed === true;
+  const vascularDose = assessVascularPlan({ region, indication, crcl: crclValue,
+    usSevereRenalConfirmed: usVascularOrOrthoSevereRenalConfirmed,
+    plan: input.vascularPlan, aspirinDose: input.vascularAspirinDose, acsClopidogrel: input.acsClopidogrel });
+  if (vascularDose?.reason) add('REVIEW', 'VASCULAR_PLAN_UNVERIFIED', vascularDose.reason,
+    source(region, region === 'USA' ? '1.7–1.8, 2.1, 7.4' : '4.1–4.5'));
+  const medicalDose = region === 'USA' && indication === MEDICAL_PROPHYLAXIS
+    ? assessMedicalProphylaxis({ plan: input.medicalProphylaxis, crcl: crclValue, medications: input.concomitantMedications })
+    : null;
+  if (medicalDose?.reason) add('REVIEW', 'MEDICAL_PROPHYLAXIS_UNVERIFIED', medicalDose.reason, source('USA', '1.6, 2.1, 5.2, 5.4'));
+  if (missingCrcl) {
     add('REVIEW', 'CRCL_MISSING', 'Cockcroft-Gault CrCl is missing. Renal dosing cannot be assessed.');
-  } else if (!Number.isFinite(Number(input.crcl)) || Number(input.crcl) <= 0) {
+  } else if (!Number.isFinite(crclValue) || crclValue <= 0) {
     add('BLOCK', 'CRCL_INVALID', 'CrCl must be a finite value greater than zero. Check serum creatinine, age, weight and units.');
   } else {
-    const crclValue = Number(input.crcl);
     if (region === 'USA' && indication === 'NVAF' && crclValue <= 50 && crclValue >= 15) {
-      add('REVIEW', 'US_NVAF_RENAL_DOSE_CRITERION', 'US NVAF label renal-dose criterion met: CrCl <=50 mL/min. The labelled rivaroxaban dose is 15 mg once daily with the evening meal. Verify Cockcroft-Gault CrCl, indication and current US prescribing information; this flag is decision support, not an automatic prescription.', source('USA', '2.1'));
+      add(crclValue >= 30 || nvafSevereRenalConfirmed ? 'INFO' : 'REVIEW', 'US_NVAF_RENAL_DOSE_CRITERION', 'US NVAF label renal-dose criterion met: CrCl <=50 mL/min. The labelled rivaroxaban dose is 15 mg once daily with the evening meal. Verify Cockcroft-Gault CrCl, indication and current US prescribing information; this flag is decision support, not an automatic prescription.', source('USA', '2.1'));
     }
     if (region && crclValue < 15) {
       add('BLOCK', 'CRCL_BELOW_15', 'CrCl is below 15 mL/min; rivaroxaban use is not recommended/should be avoided under the selected regional label.', regionalRules?.renal?.source ?? null);
     } else if (region && crclValue < 30) {
-      add('REVIEW', 'SEVERE_RENAL_IMPAIRMENT', 'CrCl is 15 to <30 mL/min. Apply the selected region and indication-specific label carefully; enhanced bleeding-risk review is required.', regionalRules?.renal?.source ?? null);
+      add(nvafSevereRenalConfirmed || usVteSevereRenalConfirmed || regionalSevereContinuation || regionalSevereInitialOrStandardExtended || usVascularOrOrthoSevereRenalConfirmed || regionalOrthoSevereRenalConfirmed || medicalDose?.dose ? 'INFO' : 'REVIEW', 'SEVERE_RENAL_IMPAIRMENT', 'CrCl is 15 to <30 mL/min. Apply the selected region and indication-specific label carefully; enhanced bleeding-risk review is required.', regionalRules?.renal?.source ?? null);
     }
   }
 
@@ -284,23 +400,32 @@ export function evaluateRivaroxabanRules(input = {}) {
   const knownHepaticDisease = liverDiseaseStatus === 'yes' || cirrhosisStatus === 'yes';
   const hepaticHistoryConfirmedAbsent = liverDiseaseStatus === 'no' && cirrhosisStatus === 'no';
 
-  if (!input.childPugh && knownHepaticDisease) {
-    add('REVIEW', 'CHILD_PUGH_REQUIRED', 'Significant chronic liver disease or cirrhosis is reported, but Child-Pugh class is not recorded. Complete hepatic assessment and review the regional product information.');
-  } else if (!input.childPugh && !hepaticHistoryConfirmedAbsent) {
-    add('REVIEW', 'HEPATIC_HISTORY_NOT_ASSESSED', 'Liver disease/cirrhosis history is unknown or incomplete. Clarify hepatic history; do not infer normal hepatic function.');
-  } else if (!input.childPugh && hepaticHistoryConfirmedAbsent) {
-    add('INFO', 'NO_KNOWN_CHRONIC_LIVER_DISEASE_REPORTED', 'No significant chronic liver disease or cirrhosis is reported. A Child-Pugh score is not required solely for this screen; reassess if clinical findings suggest hepatic impairment.');
-  } else if (['B', 'C'].includes(String(input.childPugh).toUpperCase())) {
+  const childPugh = typeof input.childPugh === 'string' ? input.childPugh.trim().toUpperCase() : '';
+  const invalidChildPugh = input.childPugh != null &&
+    (typeof input.childPugh !== 'string' || (childPugh !== '' && !['A', 'B', 'C'].includes(childPugh)));
+  if (['B', 'C'].includes(childPugh)) {
     add('BLOCK', 'CHILD_PUGH_B_OR_C', 'Child-Pugh B/C requires avoidance or is contraindicated under the regional product information encoded here. Confirm hepatic disease/coagulopathy and local label.', regionalRules?.hepatic?.source ?? null);
+  } else if (invalidChildPugh || (!childPugh && knownHepaticDisease)) {
+    add('REVIEW', 'CHILD_PUGH_REQUIRED', 'The Child-Pugh class is incomplete, invalid, or missing in a patient with reported hepatic disease or cirrhosis. Confirm class A, B or C before assessing a routine dose.', regionalRules?.hepatic?.source ?? null);
+  } else if (!childPugh && !hepaticHistoryConfirmedAbsent) {
+    add('REVIEW', 'HEPATIC_HISTORY_NOT_ASSESSED', 'Liver disease/cirrhosis history is unknown or incomplete. Clarify hepatic history; do not infer normal hepatic function.');
+  } else if (!childPugh && hepaticHistoryConfirmedAbsent) {
+    add('INFO', 'NO_KNOWN_CHRONIC_LIVER_DISEASE_REPORTED', 'No significant chronic liver disease or cirrhosis is reported. A Child-Pugh score is not required solely for this screen; reassess if clinical findings suggest hepatic impairment.');
   }
 
-  if (input.hepaticCoagulopathy === true) {
+  const hepaticCoagulopathy = normalizeClinicalBoolean(input.hepaticCoagulopathy);
+  if (hepaticCoagulopathy === true) {
     add('BLOCK', 'HEPATIC_COAGULOPATHY', 'Hepatic disease associated with coagulopathy and clinically relevant bleeding risk is a contraindication/avoid-use condition in the regional information encoded here.', regionalRules?.hepatic?.source ?? null);
+  } else if (input.hepaticCoagulopathy != null && hepaticCoagulopathy === null) {
+    add('REVIEW', 'HEPATIC_COAGULOPATHY_UNVERIFIED', 'Verify the recorded hepatic coagulopathy finding before assessing a dose.', regionalRules?.hepatic?.source ?? null);
   }
-  if (input.activeBleeding === true) {
+  const activeBleeding = normalizeClinicalBoolean(input.activeBleeding);
+  if (activeBleeding === true) {
     add('BLOCK', 'ACTIVE_BLEEDING', 'Active clinically significant/pathological bleeding is a contraindication under the product information.');
+  } else if (activeBleeding === null) {
+    add('REVIEW', 'BLEEDING_STATUS_MISSING', 'Active pathological bleeding status is missing or unknown. Confirm an explicit Yes or No before completing assessment; no automated recommendation is permitted.');
   }
-  if (input.pregnant === true || input.breastfeeding === true) {
+  if (normalizeClinicalBoolean(input.pregnant) === true || normalizeClinicalBoolean(input.breastfeeding) === true) {
     const pregnancySeverity = region === 'USA' ? 'REVIEW' : 'BLOCK';
     const pregnancyMessage = region === 'USA'
       ? 'Pregnancy or breastfeeding is present. The US label warns about pregnancy-related hemorrhage and requires individualized benefit-risk review; do not use this tool to recommend treatment.'
@@ -308,8 +433,20 @@ export function evaluateRivaroxabanRules(input = {}) {
     add(pregnancySeverity, 'PREGNANCY_OR_BREASTFEEDING', pregnancyMessage, region ? source(region, region === 'INDIA' ? '4.3' : region === 'USA' ? '5.7, 8.1' : '4.3') : null);
   }
 
+  // Normalize strings and medication objects consistently. String(object)
+  // produces "[object Object]" and can silently bypass interaction screening.
   const meds = Array.isArray(input.concomitantMedications)
-    ? input.concomitantMedications.map((m) => String(m).toLowerCase())
+    ? input.concomitantMedications.map((medicine) => {
+        if (typeof medicine === 'string') return medicine.trim().toLowerCase();
+        if (!medicine || typeof medicine !== 'object') return '';
+        return String(
+          medicine.genericName ||
+          medicine.ingredient ||
+          medicine.name ||
+          medicine.displayName ||
+          ''
+        ).trim().toLowerCase();
+      }).filter(Boolean)
     : [];
   const strongDualInhibitors = ['ketoconazole', 'itraconazole', 'voriconazole', 'posaconazole', 'ritonavir'];
   const strongInducers = ['rifampicin', 'rifampin', 'phenytoin', 'carbamazepine', 'phenobarbital', 'phenobarbitone', "st john's wort", 'hypericum'];
@@ -331,8 +468,76 @@ export function evaluateRivaroxabanRules(input = {}) {
     add('INFO', 'NO_CONFIGURED_FLAG', 'No configured rule flag was triggered. This does NOT establish that rivaroxaban is safe or appropriate; complete clinical review is still required.');
   }
 
+  if (indication === 'DVT_PE' && recordedIndication !== 'DVT') {
+    const unstablePE = normalizeClinicalBoolean(input.hemodynamicallyUnstablePE);
+    if (unstablePE !== false) {
+      add('REVIEW', 'PE_STABILITY_REVIEW', unstablePE
+        ? 'Acute initiation is not recommended as an alternative to unfractionated heparin in haemodynamically unstable PE or when thrombolysis or embolectomy may be required.'
+        : 'Document haemodynamic stability and whether thrombolysis or embolectomy is required before routine PE dose assessment.',
+      region ? source(region, region === 'USA' ? '5.9' : '4.4') : null);
+    }
+  }
+
+  const extendedRenalScope = crclValue >= 50 ||
+    (crclValue >= 30 && crclValue < 50 && input.extendedModerateRiskBalanced === true);
+  const extendedHighRiskConfirmed = ['EU', 'INDIA'].includes(region) &&
+    input.extendedVteRecurrenceRisk === 'HIGH' && input.extendedHighRiskSelected === true && extendedRenalScope;
+  let treatmentPhase = String(input.treatmentPhase ?? '').trim().toUpperCase();
+  if (indication === 'DVT_PE') {
+    if (treatmentPhase === 'EXTENDED') {
+      const months = Number(input.completedTreatmentMonths);
+      if (!['number', 'string'].includes(typeof input.completedTreatmentMonths) || !Number.isFinite(months) || months < 6) {
+        add('REVIEW', 'EXTENDED_VTE_TREATMENT_INCOMPLETE', 'Confirm at least six months of completed standard anticoagulant treatment before selecting the recurrence-prevention regimen.');
+      }
+      if (['EU', 'INDIA'].includes(region) && input.extendedVteRecurrenceRisk !== 'NOT_HIGH' && !extendedHighRiskConfirmed) {
+        add('REVIEW', `${region}_EXTENDED_VTE_RECURRENCE_RISK_REVIEW`, 'Document clinician assessment of recurrence risk. The high-risk 20 mg option requires explicit prescriber selection and a supported renal pathway.', source(region, '4.2'));
+      }
+    } else {
+      const day = Number(input.treatmentDay);
+      if (!['number', 'string'].includes(typeof input.treatmentDay) || !Number.isSafeInteger(day) || day < 1) {
+        add('REVIEW', 'VTE_TREATMENT_DAY_REQUIRED', 'Enter a confirmed whole-number treatment day from the start of the rivaroxaban regimen.');
+      } else {
+        const derivedPhase = day <= 21 ? 'INITIAL' : 'CONTINUATION';
+        if (treatmentPhase && treatmentPhase !== 'TREATMENT' && treatmentPhase !== derivedPhase) {
+          add('REVIEW', 'VTE_TREATMENT_PHASE_CONFLICT', 'The treatment day conflicts with the selected rivaroxaban phase. Confirm the regimen timeline.');
+        }
+        treatmentPhase = derivedPhase;
+      }
+    }
+  }
+
+  let orthopaedicDose = null;
+  if (indication === 'ORTHOPAEDIC_VTE_PROPHYLAXIS') {
+    const plan = input.orthopaedicPlan;
+    const recordedHours = plan?.hoursAfterSurgery;
+    const hours = ['number', 'string'].includes(typeof recordedHours) ? Number(recordedHours) : NaN;
+    const hip = plan?.procedure === 'HIP';
+    if ((!hip && plan?.procedure !== 'KNEE') || !Number.isFinite(hours) || hours < 6 || hours > 10 ||
+        plan?.haemostasisConfirmed !== true || plan?.neuraxialSafetyVerified !== true ||
+        plan?.initialDoseConfirmed !== true || (crclValue < 30 && !usVascularOrOrthoSevereRenalConfirmed && !regionalOrthoSevereRenalConfirmed)) {
+      add('REVIEW', 'ORTHO_FIRST_DOSE_UNVERIFIED', 'Verify elective replacement, haemostasis, neuraxial safety, initial dose at 6–10 hours and the supported renal pathway.');
+    } else {
+      const duration = region === 'USA' ? (hip ? '35 days' : '12 days') : (hip ? '5 weeks' : '2 weeks');
+      orthopaedicDose = { dose: '10 mg', frequency: 'Once daily', ruleId: `RIVAROXABAN_${region}_ORTHO_${plan.procedure}${(usVascularOrOrthoSevereRenalConfirmed || regionalOrthoSevereRenalConfirmed) ? '_SEVERE_RENAL' : ''}`,
+        instruction: `Take orally with or without food. First dose at 6–10 hours after surgery once haemostasis is established. Label duration: ${duration}. Confirm the course with the treating clinician.` };
+    }
+  }
   const hasBlock = flags.some((f) => f.severity === 'BLOCK');
   const hasReview = flags.some((f) => f.severity === 'REVIEW');
+  const doseSelection = (!hasBlock && !hasReview)
+    ? vascularDose ?? medicalDose ?? orthopaedicDose ?? selectRivaroxabanDose({
+        region, indication, crcl: crclValue, treatmentPhase,
+        renalContinuationConfirmed: input.renalContinuationConfirmed === true,
+        renalStandardConfirmed: input.renalStandardConfirmed === true, usVteSevereRenalConfirmed, regionalSevereContinuation, regionalSevereInitialOrStandardExtended, extendedHighRiskConfirmed
+      })
+    : null;
+  const doseGenerated = Boolean(doseSelection);
+  if (!doseGenerated && !hasBlock && !hasReview) {
+    add('REVIEW', 'DOSE_PATHWAY_NOT_RESOLVED', indication === 'DVT_PE'
+      ? 'A confirmed DVT/PE treatment phase (INITIAL, CONTINUATION or EXTENDED) and supported renal pathway are required. No dose candidate was generated.'
+      : 'No dose candidate is configured for this region, indication and renal-function combination. Manual clinician review is required.');
+  }
+  const finalHasReview = flags.some((f) => f.severity === 'REVIEW');
   return {
     drug: 'rivaroxaban',
     ruleVersion: RIVAROXABAN_RULE_VERSION,
@@ -340,7 +545,32 @@ export function evaluateRivaroxabanRules(input = {}) {
     adultAssessmentAllowed: true,
     region,
     indication,
-    status: hasBlock ? 'BLOCK_AND_CLINICIAN_REVIEW' : hasReview ? 'MANUAL_REVIEW_REQUIRED' : 'NO_CONFIGURED_FLAG_CLINICAL_REVIEW_STILL_REQUIRED',
+    status: hasBlock ? 'BLOCK_AND_CLINICIAN_REVIEW' : finalHasReview ? 'MANUAL_REVIEW_REQUIRED' : doseGenerated ? 'DOSE_SUGGESTION_AVAILABLE' : 'MANUAL_REVIEW_REQUIRED',
+    dose: doseSelection?.dose ?? null,
+    frequency: doseSelection?.frequency ?? null,
+    doseGenerated,
+    instructions: doseSelection ? [doseSelection.instruction, ...(nvafSevereRenalConfirmed ? [
+      region === 'USA'
+        ? 'The US label relies on pharmacokinetic extrapolation for NVAF below CrCl 30 mL/min. Verify the documented renal and bleeding surveillance plan with the prescriber.'
+        : 'The EMA label advises caution because clinical data at CrCl 15 to below 30 mL/min are limited. Verify the documented renal and bleeding surveillance plan with the prescriber.'
+    ] : []), ...(regionalOrthoSevereRenalConfirmed ? [
+      'The applicable regional label advises caution in severe renal impairment because of increased exposure. Confirm the recorded renal and bleeding surveillance plan with the prescriber.'
+    ] : []), ...(usVascularOrOrthoSevereRenalConfirmed ? [
+      'The U.S. label has limited clinical data in this renal band. Verify the recorded renal and bleeding surveillance plan with the prescriber and evaluate signs of blood loss promptly.'
+    ] : []), ...(usVteSevereRenalConfirmed || regionalSevereContinuation || regionalSevereInitialOrStandardExtended
+      ? ['Clinical data at CrCl 15 to below 30 are limited. Observe closely and promptly evaluate signs or symptoms of blood loss. Reassess renal function and urgently review acute renal failure.'] : [])] : [],
+    doseSource: doseGenerated ? source(region, nvafSevereRenalConfirmed ? (region === 'USA' ? '2.1, 5.4, 8.6' : '4.2, 4.4')
+      : regionalOrthoSevereRenalConfirmed ? '4.2, 4.4'
+      : usVascularOrOrthoSevereRenalConfirmed ? '2.1, 5.4, 8.6'
+      : medicalDose?.dose ? '1.6, 2.1, 5.2, 5.4' : region === 'USA' ? '2.1' : '4.2') : null,
+    doseRuleId: doseSelection?.ruleId ?? (doseSelection?.extendedHighRisk ? `RIVAROXABAN_${region}_VTE_EXTENDED_HIGH_RISK`
+      : doseSelection?.pkBasedRenalContinuation ? `RIVAROXABAN_${region}_VTE_CONTINUATION_PK_REDUCTION`
+      : doseGenerated && nvafSevereRenalConfirmed ? `RIVAROXABAN_${region}_NVAF_SEVERE_RENAL`
+      : doseGenerated && indication === 'DVT_PE' ? `RIVAROXABAN_${region}_VTE_${treatmentPhase}${(usVteSevereRenalConfirmed || regionalSevereInitialOrStandardExtended) ? '_SEVERE_RENAL' : ''}`
+      : doseGenerated && region === 'USA' && indication === 'NVAF' && crclValue <= 50 ? 'RIVAROXABAN_USA_NVAF_MODERATE_RENAL'
+      : doseGenerated && region === 'INDIA' && indication === 'NVAF'
+        ? (crclValue < 50 ? 'RIVAROXABAN_INDIA_NVAF_MODERATE_RENAL' : 'RIVAROXABAN_INDIA_NVAF_STANDARD') : null),
+    treatmentPhase: doseGenerated && vascularDose ? vascularDose.treatmentPhase : doseGenerated && medicalDose ? medicalDose.treatmentPhase : doseGenerated && orthopaedicDose ? 'Initial postoperative prophylaxis' : indication === 'DVT_PE' ? treatmentPhase || null : null,
     flags,
     sourceSet: region ? RIVAROXABAN_SOURCES[region] : null,
     disclaimer: 'Decision-support reference only. Not a prescription or a substitute for clinician judgement. A missing alert is not proof of safety. Verify the latest local product information before use.'

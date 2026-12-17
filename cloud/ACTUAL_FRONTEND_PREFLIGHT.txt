@@ -1,0 +1,5 @@
+FRONTEND SOURCE IMPORT PREFLIGHT: PASS (141 reachable files; literal relative imports only)
+
+Negative control (incorrect filename capitalization): correctly rejected.
+MISSING OR INCORRECTLY CASED FRONTEND PATHS:
+src/App.jsx: ./components/PasswordRecovery.jsx

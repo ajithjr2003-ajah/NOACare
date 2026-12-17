@@ -1,6 +1,6 @@
 .review-page {
   width: 100%;
-  max-width: 1500px;
+  max-width: 1720px;
   margin: 0 auto;
   padding: 28px 32px 36px;
   color: #14213d;
@@ -175,7 +175,7 @@
 
 .review-main-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 285px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   align-items: start;
   gap: 17px;
 }
@@ -673,4 +673,331 @@
 @media print {
   .review-interaction-panel,
   .review-interaction-alert { break-inside: avoid; }
+}
+
+
+/* Step 5 drug-specific clinical-rule summary */
+.review-rule-panel {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #e2e7f1;
+  border-radius: 11px;
+  background: #fff;
+}
+.review-rule-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+.review-rule-heading h3 {
+  margin: 0 0 5px;
+  color: #172747;
+  font-size: 16px;
+}
+.review-rule-heading p:not(.review-eyebrow) {
+  margin: 0;
+  color: #78849d;
+  font-size: 11px;
+}
+.review-rule-status {
+  flex: 0 0 auto;
+  max-width: 48%;
+  padding: 7px 10px;
+  border: 1px solid #e5e9f2;
+  border-radius: 7px;
+  color: #59677f;
+  background: #f7f8fc;
+  font-size: 10px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.review-rule-status.high {
+  color: #a33232;
+  border-color: #efc6c4;
+  background: #fff2f1;
+}
+.review-rule-status.review {
+  color: #8a5a13;
+  border-color: #ead9a9;
+  background: #fff8e9;
+}
+.review-rule-status.info {
+  color: #356b4c;
+  border-color: #cfe5d6;
+  background: #f0f8f2;
+}
+.review-rule-status.unknown {
+  color: #69758b;
+}
+.review-status-explanation,
+.review-missing-sections {
+  margin: 0 0 12px;
+  color: #7b879e;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.review-missing-sections {
+  margin: 12px 0 0;
+  padding: 9px 10px;
+  border-radius: 7px;
+  background: #fff8e9;
+  color: #8a5a13;
+}
+@media (max-width: 700px) {
+  .review-rule-heading {
+    flex-direction: column;
+  }
+  .review-rule-status {
+    max-width: 100%;
+  }
+}
+@media print {
+  .review-rule-panel {
+    break-inside: avoid;
+  }
+}
+
+
+/* NOACare candidate-drug clarity and report polish */
+.review-candidate-note {
+  color: #536b91;
+  font-weight: 600;
+}
+.review-candidate-card {
+  border-color: #cbd8ee;
+  background: #f9fbff;
+}
+.review-summary-card small {
+  display: block;
+  margin-top: 7px;
+  color: #77859a;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.review-candidate-missing {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid #ead6a9;
+  border-left: 3px solid #c28d34;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #765b2c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.review-candidate-missing strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #694b1d;
+}
+.review-summary-grid {
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+.review-page {
+  background: #f7f8fb;
+}
+.review-summary-card,
+.review-section,
+.review-status-card,
+.review-interaction-panel,
+.review-rule-panel,
+.review-confirmation {
+  box-shadow: 0 4px 16px rgba(20, 38, 67, .035);
+}
+.review-actions button:focus-visible,
+.review-section summary:focus-visible {
+  outline: 3px solid rgba(65, 105, 225, .28);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .review-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
+/* Phase 5: clearer clinical outcome and responsive report layout */
+.review-clinical-outcome {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 19px;
+  margin: 0 0 17px;
+  border: 1px solid #dfe5ef;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.review-outcome-indicator {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  font-size: 19px;
+  font-weight: 800;
+}
+.review-outcome-copy { min-width: 0; flex: 1; }
+.review-outcome-copy .review-eyebrow { margin-bottom: 4px; }
+.review-outcome-copy h2 {
+  margin: 0;
+  color: #172747;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.review-outcome-copy p {
+  margin: 4px 0 0;
+  color: #65738d;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.review-outcome-code {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #f0f2f6;
+  color: #58657a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .4px;
+}
+.outcome-block { border-color: #e8b9b6; background: #fff8f7; }
+.outcome-block .review-outcome-indicator { background: #fce5e3; color: #ad3029; }
+.outcome-block .review-outcome-code { background: #fce5e3; color: #ad3029; }
+.outcome-review { border-color: #ead6a8; background: #fffcf5; }
+.outcome-review .review-outcome-indicator { background: #fff0cc; color: #94630d; }
+.outcome-review .review-outcome-code { background: #fff0cc; color: #94630d; }
+.outcome-info .review-outcome-indicator { background: #e9f4ed; color: #34754f; }
+.outcome-not_assessed { border-color: #e4d9bd; background: #fffdf8; }
+.outcome-not_assessed .review-outcome-indicator { background: #f5eddb; color: #8a682c; }
+.outcome-not_assessed .review-outcome-code { background: #f5eddb; color: #8a682c; }
+
+@media (min-width: 1500px) {
+  .review-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .review-page { padding: 22px 18px 30px; }
+  .review-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .review-clinical-outcome { align-items: flex-start; flex-wrap: wrap; padding: 14px; }
+  .review-outcome-copy { flex-basis: calc(100% - 55px); }
+  .review-outcome-code { margin-left: 53px; }
+  .review-patient-banner { align-items: flex-start; flex-direction: column; }
+  .review-summary-grid { grid-template-columns: 1fr; }
+  .review-header { flex-direction: column; }
+  .review-progress { overflow-x: auto; justify-content: flex-start; }
+  .review-progress-item { flex: 0 0 auto; }
+}
+
+
+/* Phase 9J — unified, non-actionable dose-candidate review */
+.review-dose-candidate-panel {
+  margin-top: 18px;
+  padding: 22px;
+  border: 1px solid var(--review-border, #d8dee8);
+  border-radius: 16px;
+  background: var(--review-panel-bg, #fff);
+}
+.review-dose-candidate-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.review-dose-candidate-heading h3 {
+  margin: 4px 0 6px;
+  font-size: 1.15rem;
+}
+.review-dose-candidate-heading p {
+  margin: 0;
+  color: var(--review-muted, #64748b);
+  line-height: 1.5;
+}
+.review-dose-candidate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.review-dose-candidate-value {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--review-border, #d8dee8);
+  border-radius: 10px;
+  background: var(--review-card-bg, #f8fafc);
+}
+.review-dose-candidate-value span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--review-muted, #64748b);
+  font-size: .78rem;
+}
+.review-dose-candidate-value strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+.review-dose-candidate-note,
+.review-dose-evidence,
+.review-dose-candidate-unavailable,
+.review-dose-candidate-disclaimer {
+  margin-top: 14px;
+  line-height: 1.55;
+}
+.review-dose-candidate-note ul {
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+.review-dose-evidence {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--review-card-bg, #f8fafc);
+}
+.review-dose-evidence p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.review-dose-candidate-unavailable {
+  padding: 15px;
+  border: 1px solid var(--review-border, #d8dee8);
+  border-radius: 10px;
+}
+.review-dose-candidate-unavailable p {
+  margin: 6px 0 0;
+}
+.review-dose-candidate-flags {
+  margin-top: 18px;
+}
+.review-dose-candidate-flags h4 {
+  margin: 0 0 10px;
+}
+.review-dose-candidate-flags article {
+  padding: 12px 0;
+  border-top: 1px solid var(--review-border, #d8dee8);
+}
+.review-dose-candidate-flags article strong {
+  margin-right: 10px;
+}
+.review-dose-candidate-flags article span {
+  color: var(--review-muted, #64748b);
+  font-size: .78rem;
+  text-transform: uppercase;
+}
+.review-dose-candidate-flags article p {
+  margin: 5px 0 0;
+  line-height: 1.5;
+}
+.review-dose-candidate-disclaimer {
+  padding-top: 12px;
+  border-top: 1px solid var(--review-border, #d8dee8);
+  color: var(--review-muted, #64748b);
+  font-size: .86rem;
+}
+@media (max-width: 760px) {
+  .review-dose-candidate-panel { padding: 16px; }
+  .review-dose-candidate-heading { flex-direction: column; }
+  .review-dose-candidate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .review-dose-candidate-grid { grid-template-columns: 1fr; }
 }

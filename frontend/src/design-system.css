@@ -1252,3 +1252,114 @@ body {
     transition-duration: .01ms !important;
   }
 }
+
+/* =========================================================
+   Assessment workflow final normalization
+   The shared AssessmentFrame is the sole step navigator.
+   ========================================================= */
+.nc-assessment-content .step-progress,
+.nc-assessment-content .ci-progress,
+.nc-assessment-content .lv-progress,
+.nc-assessment-content .md-progress,
+.nc-assessment-content .review-progress {
+  display: none !important;
+}
+
+.nc-assessment-content .lv-step-chip,
+.nc-assessment-content .md-step-badge,
+.nc-assessment-content .review-step {
+  display: none !important;
+}
+
+.nc-region-panel {
+  width: min(calc(100% - 40px), 1320px);
+  margin: 14px auto 0;
+  padding: 11px 15px;
+  border: 1px solid var(--nc-border);
+  border-radius: 10px;
+  background: var(--nc-surface);
+  box-shadow: 0 1px 4px rgba(10, 50, 133, .035);
+}
+
+.nc-region-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+
+.nc-region-heading label {
+  color: var(--nc-text);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.nc-region-panel select {
+  width: 100%;
+  max-width: 390px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 8px;
+  background: var(--nc-surface);
+  color: var(--nc-text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.nc-region-panel p {
+  margin: 6px 0 0;
+  color: var(--nc-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.nc-workflow {
+  max-width: 1440px;
+  margin: 16px auto 0;
+}
+
+.nc-workflow-marker {
+  width: 31px;
+  height: 31px;
+  font-size: 11px;
+}
+
+.nc-workflow-copy strong {
+  font-size: 11px;
+}
+
+.nc-workflow-copy small {
+  font-size: 9px;
+}
+
+.nc-assessment-content .patient-heading,
+.nc-assessment-content .ci-page-header,
+.nc-assessment-content .lv-header,
+.nc-assessment-content .md-header,
+.nc-assessment-content .review-header {
+  margin-bottom: 16px;
+}
+
+.nc-assessment-content .patient-card,
+.nc-assessment-content .ci-card,
+.nc-assessment-content .lv-card,
+.nc-assessment-content .md-card,
+.nc-assessment-content .review-section {
+  border-radius: 11px;
+}
+
+@media (max-width: 700px) {
+  .nc-region-panel {
+    width: calc(100% - 20px);
+    padding: 10px;
+    margin-top: 10px;
+  }
+  .nc-region-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+

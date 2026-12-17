@@ -1,0 +1,194 @@
+
+/* =========================================================
+   NOACare — Unified Five-Step Assessment Presentation Layer
+   Intentionally presentation-only. Do not add clinical logic here.
+   ========================================================= */
+.nc-assessment-content{--ui-page:#f5f7fb;--ui-card:#fff;--ui-ink:#20344d;--ui-muted:#718096;--ui-line:#e1e7ef;--ui-blue:#315fbd;--ui-green:#27845e;--ui-radius:11px;--ui-shadow:0 1px 5px rgba(20,42,70,.035);font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ui-ink)}
+.nc-assessment-content *{box-sizing:border-box}
+.nc-assessment-content .step-progress,
+.nc-assessment-content .ci-progress,
+.nc-assessment-content .lv-progress,
+.nc-assessment-content .md-progress,
+.nc-assessment-content .review-progress{display:none!important}
+
+/* Consistent page widths and headings */
+.nc-assessment-content .patient-workspace,
+.nc-assessment-content .clinical-workspace,
+.nc-assessment-content .lv-page,
+.nc-assessment-content .md-page,
+.nc-assessment-content .review-page{width:100%;max-width:none;min-height:0;margin:0 auto;padding:20px clamp(14px,2.5vw,34px) 28px;background:transparent;color:var(--ui-ink);font-family:Inter,"Segoe UI",Arial,sans-serif}
+.nc-assessment-content .patient-heading,
+.nc-assessment-content .ci-page-header,
+.nc-assessment-content .lv-header,
+.nc-assessment-content .md-header,
+.nc-assessment-content .review-header{max-width:1440px;margin:0 auto 15px;gap:14px}
+.nc-assessment-content .patient-heading h1,
+.nc-assessment-content .ci-page-header h1,
+.nc-assessment-content .lv-header h1,
+.nc-assessment-content .md-header h1,
+.nc-assessment-content .review-header h1{font-size:clamp(20px,2vw,25px);line-height:1.2;letter-spacing:-.35px;color:#183454;font-weight:750}
+.nc-assessment-content .patient-eyebrow,
+.nc-assessment-content .ci-eyebrow,
+.nc-assessment-content .lv-eyebrow,
+.nc-assessment-content .md-eyebrow,
+.nc-assessment-content .review-eyebrow{color:#55749c;letter-spacing:.09em;font-size:9px}
+.nc-assessment-content .lv-step-chip,
+.nc-assessment-content .md-step-badge,
+.nc-assessment-content .review-step{border:1px solid #dce5ef;border-radius:7px;background:#fff;color:#536b88;padding:7px 10px;font-size:9px;font-weight:800}
+
+/* Unified card treatment */
+.nc-assessment-content .patient-card,
+.nc-assessment-content .ci-card,
+.nc-assessment-content .lv-card,
+.nc-assessment-content .md-card,
+.nc-assessment-content .review-section,
+.nc-assessment-content .review-interaction-panel,
+.nc-assessment-content .review-rule-panel,
+.nc-assessment-content .lv-side-card,
+.nc-assessment-content .ci-sidebar>section,
+.nc-assessment-content .patient-side-column>section{background:#fff;border:1px solid var(--ui-line);border-radius:var(--ui-radius);box-shadow:var(--ui-shadow)}
+.nc-assessment-content .patient-card,
+.nc-assessment-content .ci-card,
+.nc-assessment-content .lv-card,
+.nc-assessment-content .md-card{margin-bottom:13px}
+.nc-assessment-content .patient-card-heading,
+.nc-assessment-content .ci-section-heading,
+.nc-assessment-content .lv-card-heading,
+.nc-assessment-content .md-section-heading{border-bottom:1px solid #edf1f5}
+.nc-assessment-content .patient-card-heading h2,
+.nc-assessment-content .ci-section-heading h2,
+.nc-assessment-content .lv-card-heading h2,
+.nc-assessment-content .md-section-heading h2{color:#203c5d;font-size:13px;font-weight:750}
+.nc-assessment-content .patient-card-content,
+.nc-assessment-content .ci-card,
+.nc-assessment-content .lv-card,
+.nc-assessment-content .md-card,
+.nc-assessment-content .review-section-content{padding:14px}
+
+/* Consistent form controls */
+.nc-assessment-content input:not([type=checkbox]):not([type=radio]),
+.nc-assessment-content select,
+.nc-assessment-content textarea{font-family:inherit;font-size:12px;color:#26384d;border:1px solid #cbd5e1;border-radius:7px;background:#fff;min-height:36px;box-shadow:none;transition:border-color .15s,box-shadow .15s}
+.nc-assessment-content input:focus,
+.nc-assessment-content select:focus,
+.nc-assessment-content textarea:focus{outline:none;border-color:#6b91d5;box-shadow:0 0 0 3px rgba(49,95,189,.10)}
+.nc-assessment-content label,
+.nc-assessment-content .patient-field>span,
+.nc-assessment-content .ci-field>span,
+.nc-assessment-content .lv-field>span,
+.nc-assessment-content .md-field>span{color:#40536b;font-size:10px;font-weight:650}
+.nc-assessment-content small,
+.nc-assessment-content .patient-help,
+.nc-assessment-content .ci-help,
+.nc-assessment-content .lv-helper,
+.nc-assessment-content .md-helper-text{line-height:1.45}
+
+/* Consistent responsive columns */
+.nc-assessment-content .patient-layout,
+.nc-assessment-content .ci-layout,
+.nc-assessment-content .lv-layout,
+.nc-assessment-content .review-main-grid{max-width:1440px;margin:0 auto;gap:16px}
+.nc-assessment-content .patient-form-column,
+.nc-assessment-content .ci-main,
+.nc-assessment-content .lv-main,
+.nc-assessment-content .review-sections{min-width:0}
+.nc-assessment-content .patient-side-column,
+.nc-assessment-content .ci-sidebar,
+.nc-assessment-content .lv-sidebar,
+.nc-assessment-content .review-sidebar{min-width:0}
+.nc-assessment-content .patient-layout{grid-template-columns:minmax(0,1.8fr) minmax(245px,.9fr)}
+.nc-assessment-content .ci-layout{grid-template-columns:minmax(0,1.8fr) minmax(245px,.85fr)}
+.nc-assessment-content .lv-layout{grid-template-columns:minmax(0,1.8fr) minmax(245px,.85fr)}
+.nc-assessment-content .review-main-grid{grid-template-columns:minmax(0,1.8fr) minmax(245px,.85fr)}
+.nc-assessment-content .md-container{max-width:1200px}
+
+/* Diagnosis cards and risk scores */
+.nc-assessment-content .ci-indication-grid{gap:9px}
+.nc-assessment-content .ci-score-card,
+.nc-assessment-content .ci-score-summary{border-radius:9px;border-color:#dfe7f0}
+.nc-assessment-content .ci-score-number{color:#244f91}
+.nc-assessment-content .ci-warning,
+.nc-assessment-content .ci-clinical-reminder,
+.nc-assessment-content .ci-lvt-notice{border-radius:8px}
+
+/* Lab result readability */
+.nc-assessment-content .lv-child-pugh-panel,
+.nc-assessment-content .lv-info-note,
+.nc-assessment-content .lv-warning-note{border-radius:8px}
+.nc-assessment-content .lv-result-item{border:1px solid #e5eaf1;border-radius:8px;background:#fff;padding:11px}
+.nc-assessment-content .lv-status{font-size:9px;font-weight:750}
+
+/* Medication review */
+.nc-assessment-content .md-screening-summary,
+.nc-assessment-content .md-assessment-status,
+.nc-assessment-content .md-candidate-callout,
+.nc-assessment-content .md-info-note,
+.nc-assessment-content .md-disclaimer{border-radius:8px}
+.nc-assessment-content .md-medication-entry,
+.nc-assessment-content .md-medication-item{border-radius:8px}
+
+/* Review/report */
+.nc-assessment-content .review-patient-banner,
+.nc-assessment-content .review-summary-card{border:1px solid #e1e7ef;border-radius:9px;box-shadow:none}
+.nc-assessment-content .review-summary-grid{gap:9px}
+.nc-assessment-content .review-section>summary{min-height:46px}
+.nc-assessment-content .review-section-title{font-size:12px;font-weight:750}
+.nc-assessment-content .review-detail span{color:#718096}
+.nc-assessment-content .review-detail strong{color:#26384d;overflow-wrap:anywhere}
+.nc-assessment-content .review-interaction-alert,
+.nc-assessment-content .review-candidate-missing{border-radius:8px}
+
+/* Buttons share one visual language without changing handlers */
+.nc-assessment-content .patient-back-button,
+.nc-assessment-content .ci-back-button,
+.nc-assessment-content .lv-back-button,
+.nc-assessment-content .md-back-button,
+.nc-assessment-content .review-back-button{border:1px solid #d5deea;background:#fff;color:#435873;border-radius:7px}
+.nc-assessment-content .patient-next-button,
+.nc-assessment-content .ci-next-button,
+.nc-assessment-content .lv-next-button,
+.nc-assessment-content .md-continue-button,
+.nc-assessment-content .review-finish-button{background:#315fbd;color:#fff;border:1px solid #315fbd;border-radius:7px;font-weight:700}
+.nc-assessment-content button{font-family:inherit}
+.nc-assessment-content .patient-actions,
+.nc-assessment-content .ci-actions,
+.nc-assessment-content .lv-bottom-bar,
+.nc-assessment-content .md-footer,
+.nc-assessment-content .review-actions{max-width:1440px}
+
+/* Mobile/tablet */
+@media(max-width:1000px){
+ .nc-assessment-content .patient-layout,
+ .nc-assessment-content .ci-layout,
+ .nc-assessment-content .lv-layout,
+ .nc-assessment-content .review-main-grid{grid-template-columns:minmax(0,1fr)}
+ .nc-assessment-content .patient-side-column,
+ .nc-assessment-content .ci-sidebar,
+ .nc-assessment-content .lv-sidebar,
+ .nc-assessment-content .review-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@media(max-width:680px){
+ .nc-assessment-content .patient-workspace,
+ .nc-assessment-content .clinical-workspace,
+ .nc-assessment-content .lv-page,
+ .nc-assessment-content .md-page,
+ .nc-assessment-content .review-page{padding:14px 10px 22px}
+ .nc-assessment-content .patient-heading,
+ .nc-assessment-content .ci-page-header,
+ .nc-assessment-content .lv-header,
+ .nc-assessment-content .md-header,
+ .nc-assessment-content .review-header{align-items:flex-start;flex-direction:column}
+ .nc-assessment-content .patient-side-column,
+ .nc-assessment-content .ci-sidebar,
+ .nc-assessment-content .lv-sidebar,
+ .nc-assessment-content .review-sidebar{grid-template-columns:minmax(0,1fr)}
+ .nc-assessment-content .patient-grid,
+ .nc-assessment-content .ci-form-grid,
+ .nc-assessment-content .lv-fields-grid,
+ .nc-assessment-content .md-grid{grid-template-columns:minmax(0,1fr)!important}
+ .nc-assessment-content .lv-bottom-bar,
+ .nc-assessment-content .md-footer,
+ .nc-assessment-content .review-actions{position:sticky;bottom:0;z-index:5;background:rgba(255,255,255,.96);padding:9px;border-top:1px solid #e1e7ef;backdrop-filter:blur(8px)}
+ .nc-assessment-content .review-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.nc-assessment-content *{scroll-behavior:auto!important;transition:none!important}}
