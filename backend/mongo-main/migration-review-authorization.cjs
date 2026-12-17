@@ -47,6 +47,6 @@ if(require.main===module){
   const fs=require('node:fs'),mode=process.argv[2],path=process.argv[3];
   if(!path||process.argv.length!==4||!['requests','verify'].includes(mode))fail('USAGE_REQUESTS_OR_VERIFY_JSON');
   const input=JSON.parse(fs.readFileSync(path,'utf8'));
-  console.log(JSON.stringify(mode==='requests'?buildRequests(input):verifyReviewPackage(input),null,2));
+  console.log(JSON.stringify(mode==='requests'?buildRequests(input):verifyReviewPackage({...input,now:Date.now()}),null,2));
  }catch{console.error('REVIEW_PACKAGE_REJECTED; inspect inputs locally');process.exitCode=1}
 }
