@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeNoacInteractions} from './medicationInteractionChecker.js';
+const run=(name,{profile='DABLEXA',drug='dabigatran',region='INDIA',route='Oral',confirmed=true,crcl=40,indication='NVAF'}={})=>analyzeNoacInteractions({anticoagulant:drug,regulatoryRegion:region,crcl,indication,medicationReconciliationStatus:'COMPLETE',medications:[{name,route,routeConfirmed:confirmed}],indiaProduct:{profile,currentLabelAndAuthorizationConfirmed:true}});
+const alert=(r,code)=>r.alerts.find(a=>a.code==='INDIA92_DABLEXA_'+code);
+for(const name of ['ketoconazole','cyclosporine','itraconazole','dronedarone'])test('Dablexa conflicting PI: '+name,()=>{
+ const r=run(name);assert.equal(alert(r,'CONTRAINDICATION_CONFLICT').severity,'high');assert.equal(alert(r,'CONTRAINDICATION_CONFLICT').labelDisposition,undefined);assert.equal(r.screeningCompleted,false);assert.match(alert(r,'CONTRAINDICATION_CONFLICT').evidence.url,/Dablexa_PI/);
+});
+for(const name of ['verapamil','amiodarone','quinidine','clarithromycin','ticagrelor'])test('Dablexa renal band: '+name,()=>{
+ assert.equal(alert(run(name,{indication:'DVT',crcl:49.999}),'PGP_RENAL_REVIEW').severity,'high');assert.equal(alert(run(name,{indication:'DVT',crcl:50}),'PGP_RENAL_REVIEW').severity,'review');assert.equal(alert(run(name,{crcl:30}),'PGP_RENAL_REVIEW').severity,'high');assert.equal(alert(run(name,{crcl:30.01}),'PGP_RENAL_REVIEW').severity,'review');assert.equal(run(name,{crcl:70}).screeningCompleted,false);
+});
+test('Dablexa non-oral or uncertain exposure is not asserted as systemic',()=>{for(const v of [{route:'Topical'},{confirmed:false},{route:'Other'},{route:['Oral']}])assert.equal(alert(run('ketoconazole',v),'CONTRAINDICATION_CONFLICT').severity,'review');});
+test('Dablexa rifampicin alias and anticoagulant overlap',()=>{assert.equal(alert(run('rifampicin'),'INDUCER').severity,'high');assert.equal(alert(run('enoxaparin',{route:'Subcutaneous'}),'OVERLAP').severity,'high');assert.equal(alert(run('enoxaparin'),'OVERLAP').severity,'review');});
+test('Dablexa evidence cannot leak to other products or regions',()=>{for(const v of [{profile:'PRADAXA'},{profile:'AFOGATRAN'},{drug:'apixaban'},{region:'EU'},{region:'USA'}])assert.ok(!run('ketoconazole',v).alerts.some(a=>a.code.startsWith('INDIA92_DABLEXA_')));assert.ok(!run('ketoconazole-like').alerts.some(a=>a.code.startsWith('INDIA92_DABLEXA_')));});
+test('Recognized injectable route contradictions and malformed route hold',()=>{assert.ok(run('unfractionated heparin').coverageIssues.includes('INDIA_EXPOSURE_ROUTE_CONFLICT'));assert.ok(run('aspirin',{route:'Other'}).coverageIssues.includes('INDIA_EXPOSURE_ROUTE_UNVERIFIED'));});
+test('St Johns wort canonical alias receives the configured inducer evidence',()=>{const r=run("St John's wort",{drug:'apixaban',profile:'PFIZER_INDIA_PI'});assert.ok(r.alerts.some(a=>a.code==='INDIA91_INDUCER'));assert.equal(r.screeningCompleted,false);});
+for(const [name,code] of [['aspirin','ANTIPLATELET_BLEEDING_RISK'],['naproxen','NSAID_BLEEDING_RISK'],['sertraline','SSRI_SNRI_BLEEDING_RISK']])test('AF cohort evidence on '+name,()=>{for(const drug of ['apixaban','rivaroxaban','dabigatran','edoxaban']){const r=run(name,{drug});assert.ok(r.alerts.find(a=>a.code===code).evidenceRefs.some(e=>e.sourceId==='IN92-PD-DDI-37930588'));}assert.ok(!run(name,{indication:'PE'}).alerts.find(a=>a.code===code).evidenceRefs.some(e=>e.sourceId==='IN92-PD-DDI-37930588'));});

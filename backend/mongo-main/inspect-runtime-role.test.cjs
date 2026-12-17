@@ -1,0 +1,4 @@
+'use strict';
+const t=require('node:test'),a=require('node:assert/strict');const {inspectRuntimeRole}=require('./inspect-runtime-role.cjs');const {runtimePermissions}=require('./main-initialization-plan.cjs');
+t('role checker reads only connectionStatus and leaves release held',async()=>{const calls=[];const r=await inspectRuntimeRole({databaseName:'NOACare',async command(q){calls.push(q);return {ok:1,authInfo:{authenticatedUsers:[{user:'NOACare',db:'admin'}],authenticatedUserPrivileges:runtimePermissions()}};}});a.deepEqual(calls,[{connectionStatus:1,showPrivileges:true}]);a.equal(r.proposalMatches,true);a.equal(r.writeOperations,0);a.equal(r.runtimeAuthorized,false);});
+t('wrong target rejected before any command',async()=>{let calls=0;await a.rejects(inspectRuntimeRole({databaseName:'other',async command(){calls++;}}));a.equal(calls,0);});

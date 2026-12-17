@@ -1,3 +1,4 @@
+import { assessEliquisCardioversion } from './eliquisCardioversion.js';
 /**
  * NOACare — Apixaban clinical decision rules
  *
@@ -6,23 +7,29 @@
  *                 dated 30-Oct-2023 (Pty Ltd document; not proof of Indian approval).
  *   APIGY_PI     = user-supplied APIGY prescribing information (jurisdiction/current
  *                 Indian marketing authorisation must be independently confirmed).
+ *   PFIZER_INDIA_PI = Pfizer India Eliquis PI, revision April 2025;
+ *   FDA_US_PI = US FDA Eliquis PI, revised 06/2026, Reference ID 5822317;
+ *   EMA_EU_PI = EMA Eliquis SmPC, revision 10-Apr-2026 (revision 40).
  *
  * This is an educational/research CDS prototype, not an autonomous prescriber.
  * It does not replace the current locally approved PI, institutional protocol,
  * prescriber assessment, or pharmacist verification.
  */
 
-export const APIXABAN_RULE_VERSION = "1.0.1-review";
+export const APIXABAN_RULE_VERSION = "1.4.0-review";
 
 export const APixabanRules = Object.freeze({
   drug: "Apixaban",
   genericName: "apixaban",
   route: "Oral",
   frequency: "Twice daily",
-  supportedProfiles: ["DR_REDDY_PI", "APIGY_PI"],
+  supportedProfiles: ["DR_REDDY_PI", "APIGY_PI", "PFIZER_INDIA_PI", "FDA_US_PI", "EMA_EU_PI"],
   sources: {
     DR_REDDY_PI: "Dr. Reddy's APIXABAN 2.5/5 DRL Approved Professional Information, dated 30-Oct-2023",
-    APIGY_PI: "APIGY Apixaban Tablets Prescribing Information supplied by the user; jurisdiction/version to be confirmed"
+    APIGY_PI: "APIGY Apixaban Tablets Prescribing Information supplied by the user; jurisdiction/version to be confirmed",
+    PFIZER_INDIA_PI: "Pfizer Limited India, Eliquis (apixaban) Tablets Prescribing Information, LPDELI042025 (April 2025), sections 4.1-4.6; Indian import permissions in section 11; manufacturer-directed source confirmed 16 December 2026",
+    FDA_US_PI: "US FDA Eliquis Prescribing Information, revised 06/2026, Reference ID 5822317; adult dosing sections 2.1, 2.5-2.6; renal/hepatic sections 8.6-8.7",
+    EMA_EU_PI: "EMA Eliquis EPAR Product Information, English SmPC, revision 10-Apr-2026, revision 40; adult posology and safety sections 4.2-4.5"
   },
   scope: {
     supported: ["NVAF", "DVT", "PE", "EXTENDED_VTE"],
@@ -31,11 +38,30 @@ export const APixabanRules = Object.freeze({
   }
 });
 
+const VTE_DOSE_SOURCES = {
+  FDA_US_PI: {
+    section: "2.1",
+    version: "June 2026, FDA Reference ID 5822317",
+    url: "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/202155s042lbl.pdf#page=5"
+  },
+  EMA_EU_PI: {
+    section: "4.2",
+    version: "10 April 2026, EMA revision 40",
+    url: "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=37"
+  },
+  PFIZER_INDIA_PI: {
+    section: "4.2",
+    version: "April 2025, LPDELI042025",
+    documentSha256: "a61d98694cf55c1f74e50f4dfc77b1352e922f04cf0fb9733aa1bfb173fda8c0",
+    url: "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
+  }
+};
+
 const SUPPORTED_PROFILES = APixabanRules.supportedProfiles;
 const VALID_CHILD_PUGH = ["A", "B", "C"];
 
 const toNumber = (value) => {
-  if (value === null || value === undefined || value === "") return null;
+  if (!["number", "string"].includes(typeof value) || (typeof value === "string" && value.trim() === "")) return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 };
@@ -43,6 +69,7 @@ const toNumber = (value) => {
 const norm = (value) => String(value ?? "").trim().toLowerCase();
 
 export function normalizeClinicalBoolean(value) {
+  if (!["boolean", "number", "string"].includes(typeof value)) return null;
   if (value === true || ["yes", "true", "1"].includes(norm(value))) return true;
   if (value === false || ["no", "false", "0"].includes(norm(value))) return false;
   return null;
@@ -68,7 +95,8 @@ const makeResult = (patient, labelProfile) => ({
   sourceProfile: labelProfile ?? null,
   source: APixabanRules.sources[labelProfile] ?? null,
   requiresPrescriberReview: true,
-  doseGenerated: false
+  doseGenerated: false,
+  ruleVersion: APIXABAN_RULE_VERSION
 });
 
 const warn = (r, msg) => uniquePush(r.warnings, msg);
@@ -192,7 +220,13 @@ function setDose(result, dose, frequency = "Twice daily") {
 }
 
 function finalize(result) {
-  result.requiresPrescriberReview = result.status !== "DOSE_SUGGESTION_AVAILABLE" || result.warnings.length > 0;
+  // NOACare is clinician-facing decision support, never an autonomous prescriber.
+  // Even an otherwise clear reference result must retain mandatory prescriber review.
+  result.requiresPrescriberReview = true;
+  if (result.sourceProfile === "PFIZER_INDIA_PI" && !result.doseGenerated) {
+    result.dose = null;
+    result.frequency = null;
+  }
   return result;
 }
 
@@ -205,7 +239,7 @@ function finalize(result) {
  *  patient.activePathologicalBleeding, severeHypersensitivity,
  *    hepaticCoagulopathyWithBleedingRisk, mechanicalHeartValve,
  *    triplePositiveAPS: explicit true/false values
- *  options.labelProfile: DR_REDDY_PI | APIGY_PI
+ *  options.labelProfile: DR_REDDY_PI | APIGY_PI | PFIZER_INDIA_PI
  *
  * DVT/PE: patient.treatmentDay integer (1-based from start of apixaban regimen).
  * EXTENDED_VTE: patient.completedTreatmentMonths >= 6.
@@ -219,15 +253,42 @@ export function evaluateApixaban(patient = {}, options = {}) {
     return finalize(result);
   }
 
-  const indication = String(patient.indication ?? "").trim().toUpperCase();
+  // Enforce jurisdiction inside the evaluator, not only in the UI adapter.
+  const rawRegion = norm(options.region);
+  const region = ["usa", "us", "united states"].includes(rawRegion) ? "USA"
+    : ["india", "in"].includes(rawRegion) ? "INDIA"
+    : ["eu", "eea", "europe", "european union"].includes(rawRegion) ? "EU" : "";
+  const researchOnlyProfiles = ["DR_REDDY_PI", "APIGY_PI"];
+  const requiredRegionByProfile = {
+    PFIZER_INDIA_PI: "INDIA",
+    FDA_US_PI: "USA",
+    EMA_EU_PI: "EU"
+  };
+
+  if (researchOnlyProfiles.includes(profile)) {
+    info(result, `Research reference retained for attribution only: ${APixabanRules.sources[profile]}.`);
+    warn(result, `${profile} is research-only in this build. Product identity, jurisdiction and current authorisation have not been independently verified; no dose can be generated from this profile.`);
+    return finalize(result);
+  }
+
+  const requiredRegion = requiredRegionByProfile[profile];
+  if (!requiredRegion || region !== requiredRegion) {
+    warn(result, `Regional profile mismatch or missing region: ${profile} requires region ${requiredRegion ?? "a verified supported region"}; received ${region || "none"}. No dose generated.`);
+    return finalize(result);
+  }
+
+  const recordedIndication = String(patient.indication ?? "").trim().toUpperCase();
+  const requestedPhase = String(patient.treatmentPhase ?? "").trim().toUpperCase();
+  const isActiveVte = ["DVT", "PE"].includes(recordedIndication);
+  const indication = isActiveVte && requestedPhase === "EXTENDED" ? "EXTENDED_VTE" : recordedIndication;
   result.indication = indication || null;
 
   if (indication === "LVT") {
     warn(result, "LVT is not an approved apixaban indication in either supplied reference. No dose is generated; specialist-directed treatment and documented evidence review are required.");
     return finalize(result);
   }
-  if (!["NVAF", "DVT", "PE", "EXTENDED_VTE"].includes(indication)) {
-    warn(result, "Unsupported indication. Select NVAF, DVT, PE or EXTENDED_VTE. Orthopaedic postoperative VTE prophylaxis is not enabled in this patient-assessment pathway.");
+  if (!["NVAF", "DVT", "PE", "EXTENDED_VTE", "ORTHO_VTEP"].includes(indication)) {
+    warn(result, "Unsupported indication. Select a supported adult indication.");
     return finalize(result);
   }
   if (["DVT", "PE", "EXTENDED_VTE"].includes(indication) && profile === "DR_REDDY_PI") {
@@ -242,6 +303,34 @@ export function evaluateApixaban(patient = {}, options = {}) {
   if (weight === null || weight <= 0) warn(result, "Valid body weight in kg is required.");
   if (crcl === null || crcl <= 0) warn(result, "Valid Cockcroft–Gault creatinine clearance (CrCl) in mL/min is required.");
   if (result.warnings.length) return finalize(result);
+
+  // Indian profile: reject ambiguous numeric text and invalid clinical measurements
+  // before the existing dose-reduction thresholds can be evaluated.
+  if (profile === "PFIZER_INDIA_PI") {
+    const positiveDecimal = value => (typeof value === "number" ||
+      (typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value.trim()))) &&
+      Number.isFinite(Number(value)) && Number(value) > 0;
+    const validInputs = Number.isInteger(age) && positiveDecimal(patient.age) &&
+      positiveDecimal(patient.weightKg) && positiveDecimal(patient.crcl) &&
+      (indication !== "NVAF" || positiveDecimal(patient.serumCreatinineMgDl));
+    if (!validInputs) {
+      warn(result, "Indian apixaban review: verify adult age in completed years, positive weight and CrCl, and positive serum creatinine in mg/dL for NVAF. Use unambiguous decimal values; no dose generated.");
+      return finalize(result);
+    }
+  }
+
+  // LPDELI042025 section 4.3, p.6: a documented significant major-bleeding
+  // lesion is contraindicated. An explicitly unresolved finding cannot be cleared.
+  if (profile === "PFIZER_INDIA_PI" && Object.hasOwn(patient, "majorBleedingLesion")) {
+    const lesion = normalizeClinicalBoolean(patient.majorBleedingLesion);
+    if (lesion !== false) {
+      if (lesion === true) result.status = "CONTRAINDICATED";
+      warn(result, lesion === true
+        ? "Pfizer India Eliquis PI section 4.3 (p.6): a lesion or condition considered a significant major-bleeding risk is contraindicated. No dose generated."
+        : "Resolve the reported major-bleeding lesion assessment before dose generation.");
+      return finalize(result);
+    }
+  }
 
   const safety = validateRequiredSafety(patient, result);
   if (!safety.complete) return finalize(result);
@@ -272,34 +361,144 @@ export function evaluateApixaban(patient = {}, options = {}) {
 
   const pregnancy = normalizeClinicalBoolean(patient.pregnancy);
   const breastfeeding = normalizeClinicalBoolean(patient.breastfeeding);
+  if (pregnancy === null) {
+    warn(result, "Pregnancy status is missing or unknown. Confirm an explicit Yes or No where pregnancy assessment applies; no dose generated.");
+    return finalize(result);
+  }
+  if (breastfeeding === null) {
+    warn(result, "Breastfeeding status is missing or unknown. Confirm an explicit Yes or No where breastfeeding assessment applies; no dose generated.");
+    return finalize(result);
+  }
   if (pregnancy === true) {
-    warn(result, "Apixaban is not recommended during pregnancy in the Dr. Reddy's PI; urgent specialist review and an appropriate anticoagulation plan are required.");
+    const pregnancyNote = profile === "FDA_US_PI"
+      ? "US FDA Eliquis PI: use during pregnancy is not recommended; assess maternal/fetal bleeding risk and obtain specialist review."
+      : profile === "EMA_EU_PI"
+        ? "EMA Eliquis SmPC: as a precaution, it is preferable to avoid apixaban during pregnancy; specialist review is required."
+        : "The selected product information does not support routine apixaban use during pregnancy; specialist review is required.";
+    warn(result, pregnancyNote);
     return finalize(result);
   }
   if (breastfeeding === true) {
-    warn(result, "Apixaban is not recommended during breastfeeding in the Dr. Reddy's PI; specialist review is required.");
+    const lactationNote = profile === "FDA_US_PI"
+      ? "US FDA Eliquis PI: advise not to breastfeed during apixaban treatment."
+      : profile === "EMA_EU_PI"
+        ? "EMA Eliquis SmPC: a decision must be made whether to discontinue breastfeeding or discontinue/withhold apixaban, taking account of the benefit of breastfeeding and therapy."
+        : "The selected product information does not support routine apixaban use during breastfeeding; specialist review is required.";
+    warn(result, lactationNote);
     return finalize(result);
   }
 
-  const childPugh = String(patient.childPughClass ?? "").trim().toUpperCase();
+  const rawChildPugh = patient.childPughClass;
+  const childPugh = typeof rawChildPugh === "string" ? rawChildPugh.trim().toUpperCase() : "";
+  const liverDisease = normalizeClinicalBoolean(patient.liverDisease);
+  const cirrhosis = normalizeClinicalBoolean(patient.cirrhosis);
+  const liverStatus = norm(patient.liverStatus);
+  const reportedHepaticClass = { "mild impairment": "A", "moderate impairment": "B", "severe impairment": "C" }[liverStatus];
+  const invalidChildPugh = rawChildPugh != null &&
+    (typeof rawChildPugh !== "string" || (childPugh !== "" && !VALID_CHILD_PUGH.includes(childPugh)));
+
   if (!VALID_CHILD_PUGH.includes(childPugh)) {
-    warn(result, "Document Child–Pugh class A, B or C before completing the hepatic safety assessment.");
+    if (liverStatus === "severe impairment") {
+      warn(result, "Severe hepatic impairment is reported and Child–Pugh class is not documented. Apixaban is not recommended in severe hepatic impairment; obtain specialist review.");
+      return finalize(result);
+    }
+    if (liverDisease === true || cirrhosis === true || reportedHepaticClass || invalidChildPugh) {
+      warn(result, "Chronic liver disease, cirrhosis, or hepatic impairment is reported, but Child–Pugh class A, B or C is missing or incomplete. Document Child–Pugh class A, B or C before completing the hepatic safety assessment.");
+      return finalize(result);
+    }
+    if (liverDisease === false && cirrhosis === false && liverStatus !== "unknown") {
+      info(result, "No known chronic liver disease or cirrhosis is reported. A Child–Pugh score is not required solely for this screen; reassess if clinical findings or abnormal liver tests suggest hepatic impairment.");
+    } else {
+      warn(result, "Hepatic disease/cirrhosis history is missing or unknown and no Child–Pugh class is documented. Clarify hepatic history or document Child–Pugh class A, B or C; do not infer normal hepatic function.");
+      return finalize(result);
+    }
+  } else if (reportedHepaticClass && childPugh !== reportedHepaticClass) {
+    warn(result, "Recorded hepatic severity conflicts with the documented Child–Pugh class. Verify both findings and obtain specialist review before selecting a regimen.");
     return finalize(result);
   }
   if (childPugh === "C") {
     warn(result, "Severe hepatic impairment (Child–Pugh C): apixaban is not recommended. No dose generated.");
     return finalize(result);
   }
-  if (childPugh === "B" && profile === "APIGY_PI") {
-    warn(result, "APIGY information states that a dosing recommendation cannot be provided in moderate hepatic impairment (Child–Pugh B). No dose generated.");
+  if (childPugh === "B" && ["APIGY_PI", "FDA_US_PI"].includes(profile)) {
+    warn(result, profile === "FDA_US_PI"
+      ? "US FDA Eliquis PI: in Child–Pugh B, intrinsic coagulation abnormalities may be present and clinical experience is limited; dosing recommendations cannot be provided. No dose generated."
+      : "APIGY information states that a dosing recommendation cannot be provided in moderate hepatic impairment (Child–Pugh B). No dose generated.");
     return finalize(result);
   }
-  if (childPugh === "A" || childPugh === "B") {
-    info(result, `Child–Pugh ${childPugh}: use hepatic impairment guidance from the selected product information; Dr. Reddy's PI advises caution in class A/B and no routine dose adjustment.`);
+  if (childPugh === "B" && profile === "EMA_EU_PI") {
+    info(result, "EMA Eliquis SmPC: use with caution in Child–Pugh B; no dose adjustment is required in mild or moderate hepatic impairment, provided there is no hepatic coagulopathy with clinically relevant bleeding risk.");
+  }
+  if (childPugh === "B" && profile === "PFIZER_INDIA_PI") {
+    info(result, "Pfizer India Eliquis PI: use with caution in Child–Pugh B; no dose adjustment is required in mild or moderate hepatic impairment. Confirm absence of hepatic coagulopathy and clinically relevant bleeding risk.");
+  }
+  if ((childPugh === "A" || childPugh === "B") && profile === "DR_REDDY_PI") {
+    info(result, `Child–Pugh ${childPugh}: Dr. Reddy's PI advises caution in class A/B and no routine dose adjustment; verify the patient's hepatic status and the full product information.`);
+  } else if (childPugh === "A" && profile === "APIGY_PI") {
+    info(result, "Child–Pugh A: hepatic status assessed against the selected APIGY document. No dose adjustment is inferred by this module; verify the complete current product information.");
+  } else if (childPugh === "A" && profile === "PFIZER_INDIA_PI") {
+    info(result, "Pfizer India Eliquis PI: use with caution in Child–Pugh A; no dose adjustment is required in mild hepatic impairment.");
+  } else if (childPugh === "A" && profile === "FDA_US_PI") {
+    info(result, "US FDA Eliquis PI: no dose adjustment is required in mild hepatic impairment (Child–Pugh A).");
+  } else if (childPugh === "A" && profile === "EMA_EU_PI") {
+    info(result, "EMA Eliquis SmPC: use with caution in Child–Pugh A; no dose adjustment is required in mild hepatic impairment.");
+  }
+
+  if (["EMA_EU_PI", "PFIZER_INDIA_PI"].includes(profile)) {
+    const localLabel = profile === "EMA_EU_PI" ? "EMA Eliquis SmPC" : "Pfizer India Eliquis PI";
+    const initiating = ["newly diagnosed", "switching anticoagulant"].includes(norm(patient.treatmentStatus));
+    const hepaticLabs = [
+      ["ALT", patient.alt, patient.altUpperLimitNormal, 2, false],
+      ["AST", patient.ast, patient.astUpperLimitNormal, 2, false],
+      ["Total bilirubin", patient.bilirubin, patient.bilirubinUpperLimitNormal, 1.5, true]
+    ];
+    const supplied = value => value != null && (typeof value !== "string" || value.trim() !== "");
+    for (const [name, resultValue, upperLimit, threshold, inclusive] of hepaticLabs) {
+      if (!initiating && !supplied(resultValue) && !supplied(upperLimit)) continue;
+      const value = toNumber(resultValue);
+      const maximum = toNumber(upperLimit);
+      if (value === null || value < 0 || maximum === null || maximum <= 0) {
+        warn(result, `${localLabel} hepatic review: verify ${name} and its laboratory-specific upper limit of normal in matching units before relying on dose assessment.`);
+        continue;
+      }
+      const ratio = value / maximum;
+      const boundaryMatch = Math.abs(ratio - threshold) <= threshold * Number.EPSILON;
+      const elevated = inclusive ? ratio >= threshold || boundaryMatch : ratio > threshold && !boundaryMatch;
+      if (elevated) {
+        warn(result, `${localLabel} hepatic review: ${name} ${inclusive ? "≥" : ">"}${threshold}× the laboratory upper limit of normal was a clinical trial exclusion. The label advises caution; an individualized prescriber review is required.`);
+      }
+    }
+    if (result.warnings.length) return finalize(result);
   }
 
   if (patient.medications === undefined || !Array.isArray(patient.medications)) {
-    warn(result, "Medication reconciliation is missing or invalid. Supply medications as an array; an empty array means reconciliation was completed and no medicines were reported.");
+    warn(result, "Medication reconciliation is missing or invalid. Supply medications as an array and document its reconciliation status.");
+    return finalize(result);
+  }
+  const reconciliationStatus = String(patient.medicationReconciliationStatus ?? "").trim().toUpperCase();
+  const unresolvedMedicationCount = patient.unresolvedMedicationCount === undefined ? 0 : toNumber(patient.unresolvedMedicationCount);
+  if (reconciliationStatus === "NOT_PERFORMED" || reconciliationStatus === "") {
+    warn(result, "Medication reconciliation was not performed or its status is missing. Complete reconciliation before dose assessment.");
+    return finalize(result);
+  }
+  if (reconciliationStatus === "INCOMPLETE") {
+    warn(result, "Medication reconciliation is incomplete. Resolve the medication list before dose assessment.");
+    return finalize(result);
+  }
+  if (patient.medications.length === 0 && reconciliationStatus !== "EMPTY_CONFIRMED") {
+    warn(result, "Empty medication list cannot be marked complete. Confirm EMPTY_CONFIRMED only after reconciliation verifies that no medicines are reported.");
+    return finalize(result);
+  }
+  if (patient.medications.length > 0 && reconciliationStatus === "EMPTY_CONFIRMED") {
+    warn(result, "EMPTY_CONFIRMED conflicts with a populated medication list. Correct the reconciliation status before dose assessment.");
+    return finalize(result);
+  }
+  if (patient.medications.length > 0 && reconciliationStatus !== "COMPLETE") {
+    warn(result, "A populated medication list requires COMPLETE medication reconciliation before dose assessment.");
+    return finalize(result);
+  }
+  if (!Number.isInteger(unresolvedMedicationCount) || unresolvedMedicationCount < 0 || unresolvedMedicationCount > 0) {
+    warn(result, "Unresolved medication entries remain. Resolve all unmatched medicines before dose assessment.");
     return finalize(result);
   }
   result.interactions = getApixabanInteractions(patient.medications);
@@ -314,13 +513,47 @@ export function evaluateApixaban(patient = {}, options = {}) {
     return finalize(result);
   }
 
-  // Renal limits: both supplied PI documents do not recommend use below CrCl 15 mL/min.
-  if (crcl < 15) {
-    warn(result, "CrCl <15 mL/min: apixaban is not recommended in the Dr. Reddy's PI; no automatic dose is generated.");
+  if (profile === "PFIZER_INDIA_PI" && ix.strongDualInhibitors.length) {
+    warn(result, `Pfizer India Eliquis PI section 4.5 (p.9): concomitant systemic strong CYP3A4/P-gp inhibitors (${ix.strongDualInhibitors.join(", ")}) are not recommended. Confirm systemic exposure; no dose generated.`);
     return finalize(result);
   }
 
-  if (indication === "PE") {
+  // India PI section 4.5 (p.9) distinguishes treatment from prevention.
+  // Retain the conservative review requirement rather than inventing adjustments.
+  if (profile === "PFIZER_INDIA_PI" && ix.strongDualInducers.length) {
+    const names = ix.strongDualInducers.join(", ");
+    warn(result, ["DVT", "PE"].includes(indication)
+      ? `Pfizer India Eliquis PI section 4.5 (p.9): acute DVT/PE treatment with systemic strong CYP3A4/P-gp inducers (${names}) is not recommended; efficacy may be compromised. No dose generated.`
+      : `Pfizer India Eliquis PI section 4.5 (p.9): prevention indications require caution with systemic strong CYP3A4/P-gp inducers (${names}); no label dose adjustment is specified. Verify route and clinical suitability before generating a candidate.`);
+    return finalize(result);
+  }
+
+  // No adult automatic pathway is enabled below CrCl 15 mL/min or on dialysis.
+  if (crcl < 15) {
+    warn(result, profile === "FDA_US_PI"
+      ? "US FDA Eliquis PI: patients with CrCl <15 mL/min were not enrolled in clinical efficacy/safety studies. No automatic dose is generated; specialist review is required."
+      : "Selected product information does not support a routine adult pathway below CrCl 15 mL/min. No automatic dose is generated; specialist review is required.");
+    return finalize(result);
+  }
+
+  const severeRenal = crcl < 30; // The below-15 hold above remains unconditional.
+  const needsRenalConfirmation = severeRenal && (
+    (indication === "ORTHO_VTEP" && ["FDA_US_PI", "EMA_EU_PI", "PFIZER_INDIA_PI"].includes(profile)) ||
+    (["DVT", "PE", "EXTENDED_VTE"].includes(indication) && ["EMA_EU_PI", "PFIZER_INDIA_PI"].includes(profile)) ||
+    (indication === "NVAF" && profile === "PFIZER_INDIA_PI")
+  );
+  if (needsRenalConfirmation && patient.severeRenalReviewConfirmed !== true) {
+    warn(result, "At CrCl 15 to below 30 mL/min, verify the exact regional product, stable renal status without dialysis, and bleeding-risk review with the prescriber.");
+    return finalize(result);
+  }
+  const renalSuffix = needsRenalConfirmation ? "_SEVERE_RENAL" : "";
+  if (needsRenalConfirmation) {
+    instruction(result, profile === "EMA_EU_PI"
+      ? "The EMA label advises caution for VTE prevention or treatment in severe renal impairment. Confirm the documented bleeding surveillance plan."
+      : "Reassess renal function and monitor bleeding under the documented prescriber plan; verify the applicable product label.");
+  }
+
+  if (recordedIndication === "PE") {
     const unstablePE = normalizeClinicalBoolean(patient.hemodynamicallyUnstablePE);
     if (unstablePE === null) {
       warn(result, "Confirm whether PE is haemodynamically unstable or requires thrombolysis/embolectomy.");
@@ -332,6 +565,23 @@ export function evaluateApixaban(patient = {}, options = {}) {
     }
   }
 
+  if (indication === "ORTHO_VTEP") {
+    const plan = patient.orthopaedicPlan;
+    const hours = toNumber(plan?.hoursAfterSurgery);
+    const hip = plan?.procedure === "HIP";
+    if ((!hip && plan?.procedure !== "KNEE") || hours === null || hours < 12 || hours > 24 ||
+        plan?.haemostasisConfirmed !== true || plan?.neuraxialSafetyVerified !== true ||
+        plan?.initialDoseConfirmed !== true || (severeRenal && !needsRenalConfirmation)) {
+      warn(result, "Postoperative first-dose review requires confirmed elective hip or knee replacement, haemostasis and neuraxial safety, a 12–24 hour interval and the applicable confirmed renal pathway.");
+      return finalize(result);
+    }
+    const duration = region === "USA" ? (hip ? "35 days" : "12 days") : (hip ? "32–38 days" : "10–14 days");
+    setDose(result, "2.5 mg");
+    result.treatmentPhase = "Initial postoperative prophylaxis";
+    result.doseRuleId = `APIXABAN_${region}_ORTHO_${plan.procedure}${renalSuffix}`;
+    instruction(result, `Oral 2.5 mg twice daily, with the first dose at 12–24 hours after surgery and label duration of ${duration}. Confirm the proposed course with the treating clinician.`);
+  }
+
   // Generate indication-specific regimen.
   if (indication === "NVAF") {
     const reduction = getNVAFReductionCriteria(patient);
@@ -340,16 +590,21 @@ export function evaluateApixaban(patient = {}, options = {}) {
       warn(result, `NVAF dose-reduction assessment incomplete. Missing: ${reduction.missing.join(", ")}.`);
       return finalize(result);
     }
-    if (crcl < 30) {
-  warn(
-    result,
-    "CrCl 15–29 mL/min: severe renal impairment requires individual prescriber review against the selected product information. No automatic NVAF dose is generated by this module."
-  );
-  return finalize(result);
-} else if (reduction.meetsTwoCriteria) {
+    if (profile === "EMA_EU_PI" && crcl >= 15 && crcl < 30) {
       setDose(result, "2.5 mg");
-      instruction(result, "NVAF: at least TWO of the THREE criteria are present (age ≥80 years, weight ≤60 kg, serum creatinine ≥1.5 mg/dL). The APIGY document's broader one-or-more wording is flagged as a source discrepancy and is not used by this rule engine.");
+      instruction(result, "EMA EU NVAF: CrCl 15–29 mL/min (severe renal impairment) — 2.5 mg orally twice daily, per SmPC section 4.2. Prescriber review remains mandatory.");
+    } else if (profile !== "FDA_US_PI" && severeRenal && !needsRenalConfirmation) {
+      warn(result, "CrCl 15–29 mL/min: severe renal impairment requires individual prescriber review against the selected product information. No automatic NVAF dose is generated by this module.");
+      return finalize(result);
+    } else if (reduction.meetsTwoCriteria) {
+      if (profile === "PFIZER_INDIA_PI") result.doseRuleId = `APIXABAN_INDIA_NVAF_REDUCED${renalSuffix}`;
+      setDose(result, "2.5 mg");
+      instruction(result, "NVAF: at least TWO of the THREE criteria are present (age ≥80 years, weight ≤60 kg, serum creatinine ≥1.5 mg/dL), consistent with the selected product information profile.");
+      if (profile === "APIGY_PI") {
+        info(result, "Source discrepancy: the supplied APIGY PI has broader one-or-more wording. This engine retains the two-of-three criterion and requires verification against the exact current locally approved product information.");
+      }
     } else {
+      if (profile === "PFIZER_INDIA_PI") result.doseRuleId = `APIXABAN_INDIA_NVAF_STANDARD${renalSuffix}`;
       setDose(result, "5 mg");
       instruction(result, "NVAF standard dose: 5 mg orally twice daily when fewer than two of the three dose-reduction criteria are present.");
       if (profile === "APIGY_PI") info(result, "Source discrepancy: the supplied APIGY PI states one-or-more risk factors, but the Dr. Reddy's PI and established apixaban NVAF rule use two of three age/weight/serum-creatinine criteria. This engine does not implement the APIGY one-or-more wording pending verification against the current locally approved PI.");
@@ -357,14 +612,18 @@ export function evaluateApixaban(patient = {}, options = {}) {
   }
 
   if (indication === "DVT" || indication === "PE") {
-    if (crcl < 30) {
-      warn(result, "CrCl 15–29 mL/min: the Dr. Reddy's PI advises caution for VTE treatment. Specialist review is required before using the regimen generated below.");
-    }
     const day = toNumber(patient.treatmentDay);
-    if (day === null || !Number.isInteger(day) || day < 1) {
+    if (!["number", "string"].includes(typeof patient.treatmentDay) || !Number.isSafeInteger(day) || day < 1) {
       warn(result, "Enter treatmentDay as an integer (day 1 onward), counted from the start of the apixaban acute-treatment regimen.");
       return finalize(result);
     }
+    const phase = day <= 7 ? "INITIAL" : "CONTINUATION";
+    if (requestedPhase && requestedPhase !== "TREATMENT" && requestedPhase !== phase) {
+      warn(result, "The recorded treatment phase conflicts with the apixaban treatment day. Confirm the regimen timeline before dose assessment.");
+      return finalize(result);
+    }
+    result.treatmentPhase = phase;
+    result.doseRuleId = `APIXABAN_${region}_VTE_${phase}${renalSuffix}`;
     if (day <= 7) {
       setDose(result, "10 mg");
       instruction(result, "Acute DVT/PE: 10 mg orally twice daily for the first 7 days.");
@@ -377,59 +636,106 @@ export function evaluateApixaban(patient = {}, options = {}) {
 
   if (indication === "EXTENDED_VTE") {
     const months = toNumber(patient.completedTreatmentMonths);
-    if (months === null || months < 6) {
+    if (!["number", "string"].includes(typeof patient.completedTreatmentMonths) || months === null || months < 6) {
       warn(result, "Extended recurrence prevention requires at least 6 completed months of initial DVT/PE anticoagulant treatment. No extended-phase dose generated.");
       return finalize(result);
     }
-    if (crcl < 30) warn(result, "CrCl 15–29 mL/min: use apixaban with caution for recurrent DVT/PE prevention; specialist review is required.");
+    if (severeRenal && profile !== "FDA_US_PI" && !needsRenalConfirmation) {
+      warn(result, "The selected profile does not support this renal pathway without specialist review.");
+      return finalize(result);
+    }
+    result.treatmentPhase = "EXTENDED";
+    result.doseRuleId = `APIXABAN_${region}_VTE_EXTENDED${renalSuffix}`;
     setDose(result, "2.5 mg");
     instruction(result, "Extended prevention of recurrent DVT/PE: 2.5 mg orally twice daily after at least 6 months of initial treatment.");
   }
 
-  // Profile-specific strong dual inhibitor handling.
+  if (result.doseRuleId) {
+    result.doseSource = { ...VTE_DOSE_SOURCES[profile],
+      ...(indication === "ORTHO_VTEP" ? {
+        section: region === "USA" ? "2.1" : "4.2",
+        url: region === "USA" ? "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/202155s042lbl.pdf#page=4"
+          : region === "EU" ? "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=2"
+          : "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=2"
+      } : {}),
+      ...(needsRenalConfirmation ? {
+        section: region === "USA" ? "2.1, 8.6" : region === "EU" ? "4.2, 4.4" : "4.2",
+        url: region === "USA" ? "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/202155s042lbl.pdf#page=23"
+          : region === "EU" ? "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=4"
+          : "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=4"
+      } : {}),
+      document: APixabanRules.sources[profile] };
+  }
+
+  // Regional strong dual P-gp/CYP3A4 interaction rules are not interchangeable.
   if (ix.strongDualInhibitors.length) {
     const names = ix.strongDualInhibitors.join(", ");
-    if (profile === "DR_REDDY_PI") {
+    const initialVte = ["DVT", "PE"].includes(indication) && result.treatmentPhase === "INITIAL" && result.dose === "10 mg";
+    const continuationVte = ["DVT", "PE"].includes(indication) && result.treatmentPhase === "CONTINUATION" &&
+      result.dose === "5 mg" && options.usApixabanContinuationFiveConfirmed === true;
+    if (profile === "FDA_US_PI" && ((indication === "NVAF" && result.dose === "5 mg") || initialVte || continuationVte) &&
+        options.usApixabanAdjustmentConfirmed === true &&
+        ix.strongDualInhibitors.length === 1 &&
+        ["ketoconazole", "itraconazole", "ritonavir"].includes(norm(ix.strongDualInhibitors[0]))) {
+      const usual = result.dose;
+      setDose(result, initialVte ? "5 mg" : "2.5 mg");
+      result.doseRuleId = initialVte ? "APIXABAN_USA_VTE_INITIAL_CONFIRMED_DUAL_INHIBITOR"
+        : continuationVte ? "APIXABAN_USA_VTE_CONTINUATION_CONFIRMED_DUAL_INHIBITOR"
+        : "APIXABAN_USA_NVAF_CONFIRMED_DUAL_INHIBITOR";
+      if (initialVte) {
+        result.instructions = result.instructions.filter(value => !value.startsWith("Acute DVT/PE: 10 mg"));
+        instruction(result, "This candidate applies to the documented initial treatment phase only. Reassess the regimen when the phase or inhibitor changes.");
+      }
+      if (continuationVte) {
+        result.instructions = result.instructions.filter(value => !value.startsWith("Acute DVT/PE: 5 mg"));
+        instruction(result, "This candidate applies to the verified VTE continuation phase with the current inhibitor. Reassess when the inhibitor or treatment phase changes.");
+      }
+      result.doseSource = {
+        document: APixabanRules.sources.FDA_US_PI, section: "2.6 and 7.1",
+        version: "June 2026, FDA Reference ID 5822317",
+        url: "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+      };
+      instruction(result, `This candidate reflects the 50% reduction from the confirmed unadjusted ${usual} twice-daily regimen. Confirm bleeding monitoring and reassess when the inhibitor changes.`);
+    } else if (profile === "FDA_US_PI") {
       result.dose = null;
       result.doseGenerated = false;
-      warn(result, `Dr. Reddy's PI: concomitant systemic strong dual P-gp/CYP3A4 inhibitors (${names}) are not recommended. No dose generated.`);
+      warn(result, `US FDA Eliquis PI: combined strong P-gp/CYP3A4 inhibitors (${names}) require a 50% dose reduction when the usual dose is 5 mg or 10 mg twice daily; avoid coadministration when the patient is already receiving 2.5 mg twice daily. NOACare does not automatically calculate this interaction adjustment; no dose is displayed and prescriber/pharmacist review is required.`);
       return finalize(result);
-    }
-    if (profile === "APIGY_PI") {
-      if (result.dose === "2.5 mg") {
-        result.dose = null;
-        result.doseGenerated = false;
-        warn(result, `APIGY PI: avoid a strong dual P-gp/CYP3A4 inhibitor (${names}) when the patient is already receiving 2.5 mg twice daily. No dose generated.`);
-        return finalize(result);
-      }
-      if (result.dose === "5 mg") {
-        result.dose = "2.5 mg";
-        instruction(result, `APIGY PI interaction adjustment: reduce 5 mg twice-daily dose by 50% because of ${names}; prescriber verification is required.`);
-      } else if (result.dose === "10 mg") {
-        result.dose = "5 mg";
-        instruction(result, `APIGY PI interaction adjustment: reduce 10 mg twice-daily dose by 50% because of ${names}; prescriber verification is required.`);
-      }
-      warn(result, "Strong dual inhibitor interaction requires prescriber/pharmacist verification before any dose is used.");
+    } else if (profile === "EMA_EU_PI") {
+      result.dose = null;
+      result.doseGenerated = false;
+      warn(result, `EMA EU SmPC: concomitant systemic treatment with strong inhibitors of both CYP3A4 and P-gp (${names}) is not recommended. No dose generated.`);
+      return finalize(result);
+    } else if (profile === "DR_REDDY_PI" || profile === "PFIZER_INDIA_PI") {
+      result.dose = null;
+      result.doseGenerated = false;
+      const sourceName = profile === "PFIZER_INDIA_PI" ? "Pfizer India Eliquis PI" : "Dr. Reddy's supplied PI";
+      warn(result, `${sourceName}: strong dual P-gp/CYP3A4 inhibitor (${names}) requires product-specific review; no dose generated.`);
+      return finalize(result);
+    } else {
+      warn(result, `Strong dual P-gp/CYP3A4 inhibitor detected (${names}); verify the selected product information. No automatic interaction adjustment is generated.`);
+      return finalize(result);
     }
   }
 
-  // Strong dual inducers: different recommendations in the two supplied PIs.
   if (ix.strongDualInducers.length) {
     const names = ix.strongDualInducers.join(", ");
-    if (profile === "APIGY_PI") {
+    if (profile === "FDA_US_PI") {
       result.dose = null;
       result.doseGenerated = false;
-      warn(result, `APIGY PI: avoid concomitant strong dual P-gp/CYP3A4 inducers (${names}) because apixaban exposure may fall. No dose generated.`);
+      warn(result, `US FDA Eliquis PI: avoid concomitant use with combined strong P-gp/CYP3A4 inducers (${names}) because apixaban exposure is reduced. No dose generated.`);
       return finalize(result);
     }
-    if (profile === "DR_REDDY_PI") {
+    if (profile === "EMA_EU_PI") {
       if (indication === "DVT" || indication === "PE") {
         result.dose = null;
         result.doseGenerated = false;
-        warn(result, `Dr. Reddy's PI: do not use apixaban for DVT/PE treatment with strong dual P-gp/CYP3A4 inducers (${names}); efficacy may be compromised. No dose generated.`);
+        warn(result, `EMA EU SmPC: apixaban is not recommended for DVT/PE treatment with systemic strong CYP3A4/P-gp inducers (${names}) because efficacy may be compromised. No dose generated.`);
         return finalize(result);
       }
-      warn(result, `Dr. Reddy's PI: use caution with strong dual P-gp/CYP3A4 inducer (${names}) for this indication; specialist review is required.`);
+      warn(result, `EMA EU SmPC: use with caution for this prevention indication with strong CYP3A4/P-gp inducer (${names}); exposure and efficacy may be reduced. Prescriber review required.`);
+    } else {
+      warn(result, `Strong dual P-gp/CYP3A4 inducer detected (${names}); apply only the selected local product information and obtain prescriber review.`);
     }
   }
 
@@ -453,8 +759,31 @@ export function evaluateApixaban(patient = {}, options = {}) {
     }
   }
 
+  if (indication === "NVAF" && patient.cardioversion?.cardioversionRequested === "Yes") {
+    const plan = patient.cardioversion;
+    const supported = ["EMA_EU_PI", "PFIZER_INDIA_PI"].includes(profile);
+    const advice = supported && assessEliquisCardioversion(plan, result.dose);
+    if (!advice || result.warnings.length) {
+      warn(result, "Cardioversion assessment held. Verify regional product, history, imaging without thrombus, dose timing, safety and post-procedure plan.");
+      result.dose = null;
+      result.doseGenerated = false;
+      return finalize(result);
+    }
+    result.doseRuleId = `APIXABAN_${region}_NVAF_CARDIOVERSION_START`;
+    result.treatmentPhase = "Cardioversion plan; displayed dose is maintenance";
+    result.doseSource = { ...VTE_DOSE_SOURCES[profile], section: "4.2 (cardioversion)",
+      url: region === "EU" ? "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=5"
+        : "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=5" };
+    instruction(result, advice);
+    instruction(result, "Follow the documented post-procedure anticoagulation plan and reassess long-term stroke risk. Do not stop anticoagulation based solely on successful rhythm restoration.");
+  }
+
   info(result, `Reference used: ${APixabanRules.sources[profile]}.`);
-  info(result, "Verify the currently applicable Indian-approved product information and institutional protocol before clinical use; the supplied documents do not by themselves establish Indian regulatory approval.");
+  if (["DR_REDDY_PI", "APIGY_PI", "PFIZER_INDIA_PI"].includes(profile)) {
+    info(result, "Verify the currently applicable Indian-approved product information and institutional protocol before clinical use; the supplied documents do not by themselves establish Indian regulatory approval.");
+  } else {
+    info(result, `Regional reference profile selected: ${profile}. Verify the exact marketed presentation and current local product information before clinical use.`);
+  }
   info(result, "Apixaban has no routine INR-based dose monitoring. PT/INR/aPTT should not be used to quantify its anticoagulant effect; a calibrated apixaban anti-factor Xa assay may be considered in selected exceptional situations where available and clinically appropriate.");
   info(result, "HAS-BLED is not an apixaban dose-calculation tool and must not be used to select 2.5 mg versus 5 mg.");
 

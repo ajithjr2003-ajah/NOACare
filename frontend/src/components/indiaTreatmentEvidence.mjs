@@ -1,0 +1,13 @@
+// Documentary only: does not generate a patient regimen or authorize a product.
+const entries=Object.freeze({
+ PFIZER_INDIA_PI:['apixaban','LPDELI042025, 4.2 pp. 2–3','https://labeling.pfizer.com/ShowLabeling.aspx?id=14028','Long-term therapy; periodically reassess indication and bleeding risk.','Initial phase 7 days; continuation follows; extended prevention after 6 completed months. Transient provoking factors may support at least 3 months; individualize overall duration.'],
+ RIVAXA:['rivaroxaban','v5.0, 30 May 2024, 4.2 p. 2','https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=2','Reassess persistence of stroke and systemic embolism risk.','Initial phase days 1–21, continuation from day 22; extended prevention after at least 6 months. Major transient risk factors may support at least 3 months; individualize total duration.'],
+ DABLEXA:['dabigatran','v4.0, 20 February 2024, 4.2 p. 2','https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf#page=2','Renal and P-gp provisions differ from AFOGATRAN; verify exact current product and permission.','Document describes 5–10 days of initial parenteral treatment and separate recurrence prevention after previous treatment. Current product authorization remains unverified.'],
+ AFOGATRAN:['dabigatran','February 2026, 4.1–4.2 p. 2','https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf#page=2','Adult AF is stated; verify controlled label and current authorization.','HOLD: indication section identifies AF, while dosing table discusses VTE. Obtain authorized indication scope before selecting treatment.'],
+ SUPEXA_OD_INDIA_PI:['edoxaban','Public manufacturer PI, 4.2; controlled revision unresolved','https://zuventus.com/products/supexa-od-30-tablets','Long-term therapy described; reconcile elderly and interaction provisions.','Public PI describes at least 5 days of initial parenteral treatment, individualized duration and at least 3 months for transient risk factors. Conflicts and product-specific authorization remain unresolved.']
+});
+export function indiaTreatmentEvidence({region,drug,product,indication}={}){
+ if(typeof region!=='string'||!['INDIA','IN'].includes(region.trim().toUpperCase())||typeof drug!=='string'||typeof product!=='string'||!Object.hasOwn(entries,product)||!['NVAF','DVT','PE'].includes(indication))return null;
+ const e=entries[product];if(e[0]!==drug.trim().toLowerCase())return null;
+ return {product,indication,revision:e[1],url:e[2],text:e[indication==='NVAF'?3:4],referenceOnly:true,actionable:false,requiresClinicianApproval:true,candidate:null,stopDate:null};
+}

@@ -1,0 +1,345 @@
+{
+  "reportType": "OFFLINE_EVIDENCE_PROVENANCE_INVENTORY_NOT_CLINICAL_VALIDATION",
+  "scope": "4 anticoagulants x 3 prescribing regions",
+  "sourceDatasetSha256": {
+    "evidenceRegistry": "7257dc43caa86ca09ff1c5ea29281ca45283ce83c452803e4691b7c737ceda75",
+    "clinicalCoverageMatrix": "9882a572919ce942a5e7f6428b96d6630990bcef8421f36d178d76601a921e8d",
+    "ruleTraceability": "374e47a906d6c9684d3a8704ea6cc5956889c6f1cd922dd7a1735351d67004cd"
+  },
+  "summary": {
+    "drugRegionProfiles": 12,
+    "independentlyValidatedProfiles": 0,
+    "profilesPendingExpertReview": 12,
+    "registryEntries": 6,
+    "registryEntriesNotMatchingJurisdiction": 3,
+    "directlyScopedTraceabilityRows": 9,
+    "referencePdfFiles": 13,
+    "clinicalRelease": "NOT_AUTHORIZED",
+    "databaseE2E": "NOT_EXECUTED_BY_THIS_AUDIT"
+  },
+  "fileInventory": [
+    {
+      "filename": "EU_ESC_AF_Guideline_2024.pdf",
+      "sha256": "ccaa5b08be09ed53f61588354bddcb58ea5d07794d686fde5594215f91b03a60"
+    },
+    {
+      "filename": "EU_Eliquis_SmPC.pdf",
+      "sha256": "2c0830820630062f4840bfa3480c75f2e906f4d88046edf420c3e31195b50b2d"
+    },
+    {
+      "filename": "EU_Lixiana_SmPC.pdf",
+      "sha256": "5fd1fde6f72bf5d3892ddc2d35b116dd396f6657ffdfad7faca24bdcd927d334"
+    },
+    {
+      "filename": "EU_Pradaxa_Product_Information.pdf",
+      "sha256": "97eb500b7cc10df21603b78297141a9468702d97ae28ea7540713595858adc14"
+    },
+    {
+      "filename": "EU_Xarelto_SmPC.pdf",
+      "sha256": "296cd19bd9d543e8a553e31f26d947abea5c7cc81862818289ca4c4ece9a3aa9"
+    },
+    {
+      "filename": "India_Eliquis_Pfizer_April_2025.pdf",
+      "sha256": "a61d98694cf55c1f74e50f4dfc77b1352e922f04cf0fb9733aa1bfb173fda8c0"
+    },
+    {
+      "filename": "India_Named_Pradaxa_File_is_US_FDA_Label.pdf",
+      "sha256": "7dea7084c8400361c897bfc02f001ccb72812e3032748daa7cd4fd7b492e8896"
+    },
+    {
+      "filename": "India_Named_Xarelto_File_is_US_FDA_Label.pdf",
+      "sha256": "358e8a487838e59de7869149ab4571b160375a5457fbd4ddd56b18cb067440b5"
+    },
+    {
+      "filename": "India_Pradaxa_PI_Revision_03-Jan-2020.pdf",
+      "sha256": "ee0131b0a3b72adf29b58d33841e69a427abeeb43b073ff1143c0491d27ee671"
+    },
+    {
+      "filename": "USA_Eliquis_FDA_Label.pdf",
+      "sha256": "3f25aa9b45a14d3d84cf083f24a064d35e40c9658cefd760e5f0675e02a5d66f"
+    },
+    {
+      "filename": "USA_Pradaxa_FDA_Label.pdf",
+      "sha256": "d5043e4a405ed3ecbac3cc2aeaeb22f15a13699b8eee1bfe6dcfac6e9dc70144"
+    },
+    {
+      "filename": "USA_Savaysa_FDA_Label.pdf",
+      "sha256": "7c691b6b161a2daa944adc57e5cd3d00efd92cec6cbf2b8511bc73857423c890"
+    },
+    {
+      "filename": "USA_Xarelto_FDA_Label.pdf",
+      "sha256": "76423b2dcdd1f288d49e94d6bb1c047f4733e7b7b4c38898670eed298981dba5"
+    }
+  ],
+  "matrix": [
+    {
+      "region": "USA",
+      "drug": "apixaban",
+      "namedEvidence": "FDA Eliquis",
+      "executableScopeClaim": "Adult NVAF and scoped DVT/PE initial continuation and recurrence prevention; initial elective hip or knee replacement prophylaxis in verified scope",
+      "ddiHandlingClaim": "Named, single confirmed oral ketoconazole, itraconazole or ritonavir in eligible NVAF: 5 mg BID to 2.5 mg BID after explicit usual-regimen verification. Existing 2.5 mg BID avoid. Other configurations held. Verified 10 mg twice-daily initial VTE regimen may reduce to 5 mg twice daily with one named inhibitor and explicit prescriber confirmation. Scoped continuation VTE 5 mg → 2.5 mg twice daily with verified oral strong dual inhibitor. One verified label inhibitor may coexist with explicitly screened oral atenolol or famotidine. Additional unresolved modifiers hold.",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Apixaban; LMWH to Apixaban; Apixaban to Warfarin; Apixaban to UFH; Apixaban to LMWH; Apixaban to Dabigatran; Apixaban to Rivaroxaban; Apixaban to Edoxaban; Dabigatran to Apixaban; Rivaroxaban to Apixaban; Edoxaban to Apixaban; Adult NVAF submitted-plan review enabled for Warfarin to Apixaban, Apixaban to Dabigatran, Apixaban to Rivaroxaban, Apixaban to Edoxaban, Dabigatran to Apixaban, Rivaroxaban to Apixaban, Edoxaban to Apixaban; active adult VTE submitted-plan assessment: Warfarin to Apixaban, LMWH to Apixaban; Adult NVAF submitted plan also tested from LMWH",
+      "unresolvedOrHeld": "Severe renal and special populations; other inhibitors, polypharmacy and unconfirmed exposure; other transitions.",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [],
+      "directlyScopedRuleIdentifiers": [
+        "US_WARFARIN_TO_APIXABAN_INR_{MET|NOT_MET}"
+      ],
+      "needsExpertReview": true
+    },
+    {
+      "region": "USA",
+      "drug": "rivaroxaban",
+      "namedEvidence": "FDA Xarelto",
+      "executableScopeClaim": "Adult NVAF and scoped DVT/PE initial continuation and recurrence prevention; NVAF CrCl 30–50 reduction; initial elective hip or knee replacement prophylaxis in verified scope; label renal VTE candidates at 15 to below 30 mL/min under explicit prescriber surveillance attestation",
+      "ddiHandlingClaim": "Curated regional interaction and CrCl-dependent review",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Rivaroxaban; UFH to Rivaroxaban; LMWH to Rivaroxaban; Apixaban to Rivaroxaban; Dabigatran to Rivaroxaban; Rivaroxaban to Warfarin; Rivaroxaban to UFH; Rivaroxaban to LMWH; Rivaroxaban to Apixaban; Rivaroxaban to Dabigatran; Rivaroxaban to Edoxaban; Edoxaban to Rivaroxaban; Adult NVAF submitted-plan review enabled for Warfarin to Rivaroxaban, Apixaban to Rivaroxaban, Rivaroxaban to Apixaban, Rivaroxaban to Dabigatran, Rivaroxaban to Edoxaban, Edoxaban to Rivaroxaban; active adult VTE submitted-plan assessment: Warfarin to Rivaroxaban, UFH to Rivaroxaban, LMWH to Rivaroxaban; Adult NVAF submitted plan also tested from LMWH, UFH",
+      "unresolvedOrHeld": "Lower renal-function candidates held where configured; other product indications and operational transitions",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [],
+      "directlyScopedRuleIdentifiers": [
+        "US_WARFARIN_TO_RIVAROXABAN_INR_{MET|NOT_MET}"
+      ],
+      "needsExpertReview": true
+    },
+    {
+      "region": "USA",
+      "drug": "dabigatran",
+      "namedEvidence": "FDA Pradaxa capsules",
+      "executableScopeClaim": "Adult NVAF and scoped DVT/PE treatment and recurrence prevention; verified P-gp scope: Eligible NVAF, CrCl >30 through 50 mL/min; verified single oral exposure. Exactly 30 held due to adjacent safety wording.; elective hip replacement prophylaxis in verified phases",
+      "ddiHandlingClaim": "Curated indication/renal P-gp flags; unresolved interaction suppresses candidate; 75 mg twice daily with dronedarone or systemic ketoconazole in verified scope",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Dabigatran; UFH to Dabigatran; LMWH to Dabigatran; Apixaban to Dabigatran; Dabigatran to Warfarin; Dabigatran to UFH; Dabigatran to LMWH; Dabigatran to Apixaban; Dabigatran to Rivaroxaban; Dabigatran to Edoxaban; Rivaroxaban to Dabigatran; Edoxaban to Dabigatran; Adult NVAF submitted-plan review enabled for Warfarin to Dabigatran, Apixaban to Dabigatran, Dabigatran to Apixaban, Dabigatran to Edoxaban, Rivaroxaban to Dabigatran, Edoxaban to Dabigatran",
+      "unresolvedOrHeld": "Interaction-dependent adjustments under manual review; renal-dependent reverse and parenteral transitions; postoperative co-medications and unsupported procedures held pending separate assessment",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [],
+      "directlyScopedRuleIdentifiers": [
+        "US_WARFARIN_TO_DABIGATRAN_INR_{MET|NOT_MET}"
+      ],
+      "needsExpertReview": true
+    },
+    {
+      "region": "USA",
+      "drug": "edoxaban",
+      "namedEvidence": "FDA Savaysa",
+      "executableScopeClaim": "Adult NVAF and scoped DVT/PE after label lead-in; verified P-gp scope: Eligible DVT/PE after 5–10 days parenteral therapy; confirmed single oral agent.",
+      "ddiHandlingClaim": "Curated indication-dependent P-gp and bleeding review; unresolved interaction suppresses candidate; 30 mg once daily with verapamil or quinidine in verified scope",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Edoxaban; UFH to Edoxaban; LMWH to Edoxaban; Apixaban to Edoxaban; Dabigatran to Edoxaban; Rivaroxaban to Edoxaban; Edoxaban to Warfarin; Edoxaban to UFH; Edoxaban to LMWH; Edoxaban to Apixaban; Edoxaban to Dabigatran; Edoxaban to Rivaroxaban; Adult NVAF submitted-plan review enabled for Warfarin to Edoxaban, Apixaban to Edoxaban, Dabigatran to Edoxaban, Rivaroxaban to Edoxaban, Edoxaban to Apixaban, Edoxaban to Dabigatran, Edoxaban to Rivaroxaban",
+      "unresolvedOrHeld": "Extended recurrence pathway held; supervised reverse/other transitions and full interaction-dependent adjustments",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [],
+      "directlyScopedRuleIdentifiers": [
+        "USA-EDOXABAN-NVAF-RENAL",
+        "US_WARFARIN_TO_EDOXABAN_INR_{MET|NOT_MET}"
+      ],
+      "needsExpertReview": true
+    },
+    {
+      "region": "EU",
+      "drug": "apixaban",
+      "namedEvidence": "EMA Eliquis",
+      "executableScopeClaim": "Adult NVAF and scoped DVT/PE initial continuation and recurrence prevention; initial elective hip or knee replacement prophylaxis in verified scope",
+      "ddiHandlingClaim": "Curated non-recommended combinations and review gates Informational screening of confirmed oral atenolol/famotidine from the EMA label.",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Apixaban; LMWH to Apixaban; Apixaban to Warfarin; Apixaban to UFH; Apixaban to LMWH; Apixaban to Edoxaban; Edoxaban to Apixaban; Adult NVAF submitted-plan review enabled for Warfarin to Apixaban, Apixaban to Edoxaban, Edoxaban to Apixaban; active adult VTE submitted-plan assessment: Warfarin to Apixaban, LMWH to Apixaban; Adult NVAF submitted plan also tested from LMWH",
+      "unresolvedOrHeld": "Other product indications and operational timing/overlap; individualized hepatic and other special populations",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [],
+      "directlyScopedRuleIdentifiers": [],
+      "needsExpertReview": true
+    },
+    {
+      "region": "EU",
+      "drug": "rivaroxaban",
+      "namedEvidence": "EMA Xarelto",
+      "executableScopeClaim": "Adult NVAF and scoped DVT/PE initial continuation and recurrence prevention; extended standard branch requires verified recurrence-risk status; continuation CrCl 30 to <50 with prescriber-selected PK-based reduction; prescriber-selected 20 mg once daily with food after ≥6 months for assessed high recurrence risk, scoped to CrCl ≥50; initial elective hip or knee replacement prophylaxis in verified scope received a new prescriber-selected 20 mg standard option at 30 to below 50 mL/min",
+      "ddiHandlingClaim": "Curated regional interaction review",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Rivaroxaban; UFH to Rivaroxaban; LMWH to Rivaroxaban; Rivaroxaban to Warfarin; Rivaroxaban to UFH; Rivaroxaban to LMWH; Rivaroxaban to Edoxaban; Edoxaban to Rivaroxaban; Adult NVAF submitted-plan review enabled for Warfarin to Rivaroxaban, Rivaroxaban to Edoxaban, Edoxaban to Rivaroxaban; active adult VTE submitted-plan assessment: Warfarin to Rivaroxaban, UFH to Rivaroxaban, LMWH to Rivaroxaban; Adult NVAF submitted plan also tested from LMWH, UFH",
+      "unresolvedOrHeld": "Unconfirmed risk or high-risk option without selection / with CrCl <50 and individualized renal choices; operational transitions",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [],
+      "directlyScopedRuleIdentifiers": [
+        "EU-XARELTO-VKA-VTE-REFERENCE"
+      ],
+      "needsExpertReview": true
+    },
+    {
+      "region": "EU",
+      "drug": "dabigatran",
+      "namedEvidence": "EMA Pradaxa 110/150 mg hard capsules",
+      "executableScopeClaim": "Scoped adult NVAF and DVT/PE with confirmed Pradaxa strength and review; selected age ≥80 VTE reduction with separate PK/PD review; prescriber-submitted, individualized age 75–79 or CrCl 30–50 adult plan with explicit review and reconciled empty medication list; elective hip replacement prophylaxis in verified phases and elective knee replacement prophylaxis with label age and renal thresholds",
+      "ddiHandlingClaim": "Explicit EMA P-gp contraindication dispositions; unresolved interaction holds candidate; single verified oral verapamil in eligible adult NVAF can support 110 mg twice daily.",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Dabigatran; UFH to Dabigatran; LMWH to Dabigatran; Dabigatran to Warfarin; Dabigatran to UFH; Dabigatran to LMWH; Dabigatran to Edoxaban; Edoxaban to Dabigatran; Adult NVAF submitted-plan review enabled for Warfarin to Dabigatran, Dabigatran to Edoxaban, Edoxaban to Dabigatran",
+      "unresolvedOrHeld": "Below 30 mL/min contraindicated; unverified strength, co-medications in the individualized branch, and unresolved hepatic, bleeding or indication findings hold.; postoperative co-medications and unsupported procedures held pending separate assessment",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [],
+      "directlyScopedRuleIdentifiers": [],
+      "needsExpertReview": true
+    },
+    {
+      "region": "EU",
+      "drug": "edoxaban",
+      "namedEvidence": "EMA Lixiana",
+      "executableScopeClaim": "Adult NVAF and DVT/PE after label lead-in; scoped continued recurrence prevention after prior course and matching current edoxaban records; verified P-gp scope: Eligible NVAF or VTE; confirmed single oral named agent; renal or weight reductions do not stack.",
+      "ddiHandlingClaim": "Regional P-gp screening with unresolved DDI hold; 30 mg once daily with ciclosporin/cyclosporine, dronedarone, erythromycin or ketoconazole in verified scope",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Edoxaban; UFH to Edoxaban; LMWH to Edoxaban; Fondaparinux to Edoxaban; Apixaban to Edoxaban; Dabigatran to Edoxaban; Rivaroxaban to Edoxaban; Edoxaban to Warfarin; Edoxaban to UFH; Edoxaban to LMWH; Edoxaban to Apixaban; Edoxaban to Dabigatran; Edoxaban to Rivaroxaban; Adult NVAF submitted-plan review enabled for Warfarin to Edoxaban, Apixaban to Edoxaban, Dabigatran to Edoxaban, Rivaroxaban to Edoxaban, Edoxaban to Apixaban, Edoxaban to Dabigatran, Edoxaban to Rivaroxaban; adult NVAF submitted UFH and LMWH to Lixiana plans",
+      "unresolvedOrHeld": "Individualized P-gp adjusted candidate review; operational timing/overlap and monitoring not released",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [
+        {
+          "drug": "edoxaban",
+          "region": "EU",
+          "id": "EDOXABAN-EU-LIXIANA",
+          "document": "EU_Lixiana_SmPC.pdf",
+          "verificationStatus": "SOURCE_IDENTIFIED_REQUIRES_SECTION_LEVEL_REVIEW",
+          "sourceFilePresent": true,
+          "eligibleForRegionSourceInventory": true,
+          "independentClinicalValidation": "NOT_ATTESTED"
+        }
+      ],
+      "directlyScopedRuleIdentifiers": [
+        "EU_EDOXABAN_REFERENCE_ONLY"
+      ],
+      "needsExpertReview": true
+    },
+    {
+      "region": "INDIA",
+      "drug": "apixaban",
+      "namedEvidence": "Pfizer India Eliquis and documented local products",
+      "executableScopeClaim": "Scoped adult NVAF and VTE phases with exact Pfizer India Eliquis and authorization confirmed; CrCl ≥30; initial elective hip or knee replacement prophylaxis in verified scope",
+      "ddiHandlingClaim": "Verified oral atenolol/famotidine can clear product-specific screening; systemic dual inhibition blocks routine assessment; uncovered medicines hold",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Apixaban; LMWH to Apixaban; Apixaban to Warfarin; Apixaban to UFH; Apixaban to LMWH; Adult NVAF submitted-plan review enabled for Warfarin to Apixaban; active adult VTE submitted-plan assessment: Warfarin to Apixaban, LMWH to Apixaban; Adult NVAF submitted plan also tested from LMWH",
+      "unresolvedOrHeld": "Unverified product and significant renal impairment held; full DDI and other transition schedules remain open",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [
+        {
+          "drug": "apixaban",
+          "region": "INDIA",
+          "id": "APIXABAN-IN-PFIZER-2025",
+          "document": "India_Eliquis_Pfizer_April_2025.pdf",
+          "verificationStatus": "SOURCE_IDENTIFIED_PRODUCT_PI_REVIEWED_CURRENT_STATUS_TO_REVERIFY",
+          "sourceFilePresent": true,
+          "eligibleForRegionSourceInventory": true,
+          "independentClinicalValidation": "NOT_ATTESTED"
+        }
+      ],
+      "directlyScopedRuleIdentifiers": [
+        "INDIA_PFIZER_ELIQUIS_VKA_REFERENCE_ONLY"
+      ],
+      "needsExpertReview": true
+    },
+    {
+      "region": "INDIA",
+      "drug": "rivaroxaban",
+      "namedEvidence": "RIVAXA local product information",
+      "executableScopeClaim": "Scoped adult NVAF and VTE phases with exact Abbott Rivaxa and pack authorization attested; extended non-high recurrence risk; continuation CrCl 30 to <50 only with prescriber-selected PK-based reduction; prescriber-selected 20 mg once daily with food after ≥6 months for assessed high recurrence risk, scoped to CrCl ≥50; initial elective hip or knee replacement prophylaxis in verified scope received a new prescriber-selected 20 mg standard option at 30 to below 50 mL/min for verified Abbott Rivaxa",
+      "ddiHandlingClaim": "Verified oral digoxin/atorvastatin/omeprazole can clear product-specific screening; systemic dual inhibitors block and erythromycin requires renal review",
+      "switchingHandlingClaim": "Partial label criteria: Warfarin to Rivaroxaban; UFH to Rivaroxaban; LMWH to Rivaroxaban; Rivaroxaban to Warfarin; Rivaroxaban to UFH; Rivaroxaban to LMWH; active adult VTE submitted-plan assessment: Warfarin to Rivaroxaban, UFH to Rivaroxaban, LMWH to Rivaroxaban",
+      "unresolvedOrHeld": "Continuation CrCl <30 or moderate renal impairment without special confirmation remains held; high or unknown extended recurrence risk held",
+      "evidenceDisposition": "Executable scoped criteria; clinician review required",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [
+        {
+          "drug": "rivaroxaban",
+          "region": "INDIA",
+          "id": "RIVAROXABAN-IN-FILE-MISMATCH",
+          "document": "India_Named_Xarelto_File_is_US_FDA_Label.pdf",
+          "verificationStatus": "INDIAN_PRODUCT_PI_NOT_PRESENT_IN_CURRENT_UPLOAD",
+          "sourceFilePresent": true,
+          "eligibleForRegionSourceInventory": false,
+          "independentClinicalValidation": "NOT_ATTESTED"
+        }
+      ],
+      "directlyScopedRuleIdentifiers": [],
+      "needsExpertReview": true
+    },
+    {
+      "region": "INDIA",
+      "drug": "dabigatran",
+      "namedEvidence": "Regional Pradaxa product information",
+      "executableScopeClaim": "Patient-specific candidate withheld by regional evidence gate",
+      "ddiHandlingClaim": "Curated screening and exact local product review",
+      "switchingHandlingClaim": "Local product and protocol review",
+      "unresolvedOrHeld": "Exact marketed product mapping and executable dosing/DDI/switching validation",
+      "evidenceDisposition": "Conditional local product evidence",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [
+        {
+          "drug": "dabigatran",
+          "region": "INDIA",
+          "id": "DABIGATRAN-IN-PRADAXA-2020",
+          "document": "India_Pradaxa_PI_Revision_03-Jan-2020.pdf",
+          "verificationStatus": "SOURCE_IDENTIFIED_CURRENT_MARKETING_STATUS_AND_EXACT_PRESENTATION_TO_REVERIFY",
+          "sourceFilePresent": true,
+          "eligibleForRegionSourceInventory": true,
+          "independentClinicalValidation": "NOT_ATTESTED"
+        },
+        {
+          "drug": "dabigatran",
+          "region": "INDIA",
+          "id": "DABIGATRAN-IN-FILE-MISMATCH",
+          "document": "India_Named_Pradaxa_File_is_US_FDA_Label.pdf",
+          "verificationStatus": "US_FDA_LABEL_NOT_INDIAN_PRODUCT_INFORMATION",
+          "sourceFilePresent": true,
+          "eligibleForRegionSourceInventory": false,
+          "independentClinicalValidation": "NOT_ATTESTED"
+        }
+      ],
+      "directlyScopedRuleIdentifiers": [],
+      "needsExpertReview": true
+    },
+    {
+      "region": "INDIA",
+      "drug": "edoxaban",
+      "namedEvidence": "Supexa OD manufacturer product information",
+      "executableScopeClaim": "Patient-specific candidate withheld by regional evidence gate",
+      "ddiHandlingClaim": "Curated screening and exact local product review",
+      "switchingHandlingClaim": "Local product and protocol review",
+      "unresolvedOrHeld": "Exact marketed product mapping and executable dosing/DDI/switching validation",
+      "evidenceDisposition": "Conditional local product evidence",
+      "reportedIndependentClinicalValidation": "Pending",
+      "independentClinicalValidationAttested": false,
+      "sourceRegistry": [
+        {
+          "drug": "edoxaban",
+          "region": "INDIA",
+          "id": "EDOXABAN-IN-GAP",
+          "document": null,
+          "verificationStatus": "EVIDENCE_GAP_MANUAL_REVIEW_ONLY",
+          "sourceFilePresent": false,
+          "eligibleForRegionSourceInventory": false,
+          "independentClinicalValidation": "NOT_ATTESTED"
+        }
+      ],
+      "directlyScopedRuleIdentifiers": [
+        "IN-ZUVENTUS-SUPEXA-STATUS"
+      ],
+      "needsExpertReview": true
+    }
+  ],
+  "limitations": [
+    "SHA256 confirms the archived file bytes, not the accuracy, jurisdiction, currency or authenticity of drug information.",
+    "Recorded source status and coverage statements are unverified project claims; no medical recommendation was adjudicated.",
+    "No PDF sections were interpreted, no clinical dose rules changed and no prescribing was authorized.",
+    "A product label or official guideline must be reviewed independently at the exact revision and rule level.",
+    "The ledger contains only the supplied register and traceability rows; absence does not prove an evidence source does not exist."
+  ]
+}

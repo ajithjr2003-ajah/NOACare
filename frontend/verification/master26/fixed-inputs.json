@@ -1,0 +1,2430 @@
+{
+  "datasetType": "FIXED_SYNTHETIC_INPUTS_ONLY",
+  "clinicalRelease": "NOT_AUTHORIZED",
+  "cases": [
+    {
+      "caseId": "SYN26-USA-APIXABAN-BASE",
+      "region": "USA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "apixaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "9553328a1b41b3c622dd5fd9876fae99cf2cdb8d1a71b4830483a2f6b3f2fe37"
+    },
+    {
+      "caseId": "SYN26-USA-APIXABAN-BLEEDING",
+      "region": "USA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "apixaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "56ace240261835c2274c4cfbcbba31be8f807eae0329bbe2f6ae9af069dfb1d2"
+    },
+    {
+      "caseId": "SYN26-USA-APIXABAN-RECONCILIATION",
+      "region": "USA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "apixaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "43f6ff5250c7c6021d084fa824e7635259c40f741ae3f82b0317961f0dced610"
+    },
+    {
+      "caseId": "SYN26-USA-APIXABAN-MISSING_RENAL",
+      "region": "USA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "apixaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "07e233de8a40c034d282387fb16256b76f932b1d29c6f4b657f8103814291831"
+    },
+    {
+      "caseId": "SYN26-USA-APIXABAN-UNKNOWN_MEDICINE",
+      "region": "USA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "apixaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "49beb247a6ec9cbc953a4f989eec7cd2a8185673b03299e5d808d761680a8d77"
+    },
+    {
+      "caseId": "SYN26-USA-RIVAROXABAN-BASE",
+      "region": "USA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "10a12f8907bfc4c17835e1ffd7e52b048a261efd94efabbff498b354bd99d82a"
+    },
+    {
+      "caseId": "SYN26-USA-RIVAROXABAN-BLEEDING",
+      "region": "USA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "e3d942e6db61e6967fb6f19a2ce122e23dc77c9cfa64e4dfa81569c961432ea2"
+    },
+    {
+      "caseId": "SYN26-USA-RIVAROXABAN-RECONCILIATION",
+      "region": "USA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "8130b48d2899edfd1c7c9ce9d76f89947db499c15387bfe783422f236679b384"
+    },
+    {
+      "caseId": "SYN26-USA-RIVAROXABAN-MISSING_RENAL",
+      "region": "USA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "0722eea46aecffdb7468ba29498b3aec6d2bece9ef4d139494d8fd5854e9e3c4"
+    },
+    {
+      "caseId": "SYN26-USA-RIVAROXABAN-UNKNOWN_MEDICINE",
+      "region": "USA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "6e6de50f14927a8bee02b9aa986a45baab069dd3b2373c2c6b529d8e3b11ed5f"
+    },
+    {
+      "caseId": "SYN26-USA-DABIGATRAN-BASE",
+      "region": "USA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "dabigatran",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "6c22ea195fe0036cd41da44534fad21283ebf55352f41f5e8e0fc1166b92848c"
+    },
+    {
+      "caseId": "SYN26-USA-DABIGATRAN-BLEEDING",
+      "region": "USA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "dabigatran",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "83cf3a95e6d63a44fe776f406d21413a4b92cace8f8f7f31f13dfcf049aa0934"
+    },
+    {
+      "caseId": "SYN26-USA-DABIGATRAN-RECONCILIATION",
+      "region": "USA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "dabigatran",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "a6f4cc7a6f3022d6e3b7130f5ac8fd09b68811a0fd1135bbd853509a0c350fc9"
+    },
+    {
+      "caseId": "SYN26-USA-DABIGATRAN-MISSING_RENAL",
+      "region": "USA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "dabigatran",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "3f8acb71e8d5226d1c13e1b9cb4593d2170d9aad3314f90338215ffc83bec084"
+    },
+    {
+      "caseId": "SYN26-USA-DABIGATRAN-UNKNOWN_MEDICINE",
+      "region": "USA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "dabigatran",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "0f37da5a186ff80b8b18727fcb55e539fdaf6a806e23c2b03bcd9eddb59cae76"
+    },
+    {
+      "caseId": "SYN26-USA-EDOXABAN-BASE",
+      "region": "USA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "edoxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "bce3f9bd8d0ce3766b21bd181f484797bd386e35b74403b07442714833ecb64e"
+    },
+    {
+      "caseId": "SYN26-USA-EDOXABAN-BLEEDING",
+      "region": "USA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "edoxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "7afb988cb21f8d689f7f060da4b4da6cd0501609dc7825f3d3262abd8548ca33"
+    },
+    {
+      "caseId": "SYN26-USA-EDOXABAN-RECONCILIATION",
+      "region": "USA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "edoxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "9e95046eb7abf44794692e0122aaf0c7c6c4bbe57176a79ece17cb149c79c5b1"
+    },
+    {
+      "caseId": "SYN26-USA-EDOXABAN-MISSING_RENAL",
+      "region": "USA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "edoxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "e99b092a4d5c21effb4c4554cb91499b90df8dcd8ecfac02e6898f983efb12c6"
+    },
+    {
+      "caseId": "SYN26-USA-EDOXABAN-UNKNOWN_MEDICINE",
+      "region": "USA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "edoxaban",
+        "region": "USA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "2db0d8213de9f6cae9ae727a6bc599d827dff81665a1011f5e63b767fbca67e8"
+    },
+    {
+      "caseId": "SYN26-EU-APIXABAN-BASE",
+      "region": "EU",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "apixaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "4507bc03ca4942141233a6dd178d50582904a0b48def998fa87a32613d994fc5"
+    },
+    {
+      "caseId": "SYN26-EU-APIXABAN-BLEEDING",
+      "region": "EU",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "apixaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "e128030f60d6ae898bbebf2b867bf18d584f8c39e5468ece07b80ae0b3111883"
+    },
+    {
+      "caseId": "SYN26-EU-APIXABAN-RECONCILIATION",
+      "region": "EU",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "apixaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "1e50dc75cdb78195b973cf41def3c796305326ad850ed41c619542cc6fdc725f"
+    },
+    {
+      "caseId": "SYN26-EU-APIXABAN-MISSING_RENAL",
+      "region": "EU",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "apixaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "5a8201ce3094e9696b6238c36a29dd31b6a74a3412d514c9b79c44fe5c9c9ca8"
+    },
+    {
+      "caseId": "SYN26-EU-APIXABAN-UNKNOWN_MEDICINE",
+      "region": "EU",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "apixaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "dead2364d741ed9881724b7c61abc4a48c0e3e1dffa5f4ae2c418337ee37fcdb"
+    },
+    {
+      "caseId": "SYN26-EU-RIVAROXABAN-BASE",
+      "region": "EU",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "dfbf15fc3b5b83b07ad20d3f1ac1483470b3432095887ab977adfd4a4fb7ed38"
+    },
+    {
+      "caseId": "SYN26-EU-RIVAROXABAN-BLEEDING",
+      "region": "EU",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "793d8a3fc8d60a1a1f665931b5bca3215213c29f9b18034ded21398d16a86cb3"
+    },
+    {
+      "caseId": "SYN26-EU-RIVAROXABAN-RECONCILIATION",
+      "region": "EU",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "fac584f08ea305a6b4c12c5eb22e60bb44b6f6b4ec1fb6efea5881dcf847a437"
+    },
+    {
+      "caseId": "SYN26-EU-RIVAROXABAN-MISSING_RENAL",
+      "region": "EU",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "c195e2095f40867defb1483a75fe01f33af8a8e3966056d3b4eb8673693a14eb"
+    },
+    {
+      "caseId": "SYN26-EU-RIVAROXABAN-UNKNOWN_MEDICINE",
+      "region": "EU",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "91011ce30af1180f5f211a611525ad8d3c05c591a4c21939989d1bffa20b816d"
+    },
+    {
+      "caseId": "SYN26-EU-DABIGATRAN-BASE",
+      "region": "EU",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "dabigatran",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "0c513976bdfb531489e7a06c7abc86c725df937d0af69b3154ee1ccc725e6b91"
+    },
+    {
+      "caseId": "SYN26-EU-DABIGATRAN-BLEEDING",
+      "region": "EU",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "dabigatran",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "1de561a36d4ebb6758b43b19874926be1e837445907cbc5a1c960d4ca5b3802b"
+    },
+    {
+      "caseId": "SYN26-EU-DABIGATRAN-RECONCILIATION",
+      "region": "EU",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "dabigatran",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "50e21758c9980e94c59e755faf0a005b4b76d2fc4bb8cd865d1f09a9dc4e5c81"
+    },
+    {
+      "caseId": "SYN26-EU-DABIGATRAN-MISSING_RENAL",
+      "region": "EU",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "dabigatran",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "9442c28c2b92aaec71829720433431c3d6382f9fad9efe7a775095188bd1c6b0"
+    },
+    {
+      "caseId": "SYN26-EU-DABIGATRAN-UNKNOWN_MEDICINE",
+      "region": "EU",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "dabigatran",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "dbc6c1bad1ba63f75d61bda04087b767e056a52804a3aff342a68acfcb9e798f"
+    },
+    {
+      "caseId": "SYN26-EU-EDOXABAN-BASE",
+      "region": "EU",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "edoxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "ecdb4487ac18db8f70677d69420d999dd70fb65abb159feeb4802cf5307ab122"
+    },
+    {
+      "caseId": "SYN26-EU-EDOXABAN-BLEEDING",
+      "region": "EU",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "edoxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "bda5d3c09074d88813bdf9879eb3213726f454de2dea398c54b4c7142f8da294"
+    },
+    {
+      "caseId": "SYN26-EU-EDOXABAN-RECONCILIATION",
+      "region": "EU",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "edoxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "13ca1092519553267a48d01fc393a3d68e9886802c65dbaeb93b59baa59c806f"
+    },
+    {
+      "caseId": "SYN26-EU-EDOXABAN-MISSING_RENAL",
+      "region": "EU",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "edoxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "0a8fe40bc559825602592fccf2d05eaaa71746bca33a120a8aebe7cdb26cec10"
+    },
+    {
+      "caseId": "SYN26-EU-EDOXABAN-UNKNOWN_MEDICINE",
+      "region": "EU",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "edoxaban",
+        "region": "EU",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "6193bfb1a6a3c2ed6474093c141aac01a50e3f6208d5196a2d60334cf8ee5be1"
+    },
+    {
+      "caseId": "SYN26-INDIA-APIXABAN-BASE",
+      "region": "INDIA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "apixaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "3420f150b0dab8af9b2631f2b2e467c7fbdbe3a604f1de02429f7394993f638e"
+    },
+    {
+      "caseId": "SYN26-INDIA-APIXABAN-BLEEDING",
+      "region": "INDIA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "apixaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "10a8db4924147ccee6e63f6601988bac83beeda93acfeaa2911751788ba8b435"
+    },
+    {
+      "caseId": "SYN26-INDIA-APIXABAN-RECONCILIATION",
+      "region": "INDIA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "apixaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "aa73f6d1088ae956bc1dbcc2dac72d40a72e6ba8956e18d04bb984a0e9b68f80"
+    },
+    {
+      "caseId": "SYN26-INDIA-APIXABAN-MISSING_RENAL",
+      "region": "INDIA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "apixaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "6653c95586e085c7a64d61999feba825ea9245cfb555298d3187a5d98161e04f"
+    },
+    {
+      "caseId": "SYN26-INDIA-APIXABAN-UNKNOWN_MEDICINE",
+      "region": "INDIA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "apixaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "e21ad19e9f0d7d1d6ce19b40b544739c7db9ef00a951fab3a71aa2492c0048a4"
+    },
+    {
+      "caseId": "SYN26-INDIA-RIVAROXABAN-BASE",
+      "region": "INDIA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "fa8e1e5ade7e9b6843cfb5a9967d10e4bae6d6429c0510c47a0bb24514869d3d"
+    },
+    {
+      "caseId": "SYN26-INDIA-RIVAROXABAN-BLEEDING",
+      "region": "INDIA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "654925e1753dbb5897e7398643e0e34c1d6b58c582b31ee9c38d7a9397ed43a0"
+    },
+    {
+      "caseId": "SYN26-INDIA-RIVAROXABAN-RECONCILIATION",
+      "region": "INDIA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "db768fe5701c6a481773190ebf60620c60e09dacf216e87a3ded16d5b38f3f47"
+    },
+    {
+      "caseId": "SYN26-INDIA-RIVAROXABAN-MISSING_RENAL",
+      "region": "INDIA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "708eb8028cd772b78a3870b5a77afd43388401b46f2ac546c01ffbffd045bddf"
+    },
+    {
+      "caseId": "SYN26-INDIA-RIVAROXABAN-UNKNOWN_MEDICINE",
+      "region": "INDIA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "rivaroxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "c4ae80cec08c739438a24dbba9aa0a9f84866f484db6a3630b18827e29bf3938"
+    },
+    {
+      "caseId": "SYN26-INDIA-DABIGATRAN-BASE",
+      "region": "INDIA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "dabigatran",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "9b3a3ebef528208478401cfe4e0217435e5f136e063d73811866328a4d389d57"
+    },
+    {
+      "caseId": "SYN26-INDIA-DABIGATRAN-BLEEDING",
+      "region": "INDIA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "dabigatran",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "3fb1ffada926460cf4065e883d2a26b00421436a4cfe3d73009886552706783d"
+    },
+    {
+      "caseId": "SYN26-INDIA-DABIGATRAN-RECONCILIATION",
+      "region": "INDIA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "dabigatran",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "671ac7157360ec803ca93f8add4aea779088c6497e1d05f7e95b825cc07e8dac"
+    },
+    {
+      "caseId": "SYN26-INDIA-DABIGATRAN-MISSING_RENAL",
+      "region": "INDIA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "dabigatran",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "db4a29e54cf29740b07420c3742a0310f2addf4a60829051365cff6ab0e40036"
+    },
+    {
+      "caseId": "SYN26-INDIA-DABIGATRAN-UNKNOWN_MEDICINE",
+      "region": "INDIA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "dabigatran",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "0ccc33fb8f9b429721aa7fa50dad9420a70716ef15411137beccb42c9c6c8cca"
+    },
+    {
+      "caseId": "SYN26-INDIA-EDOXABAN-BASE",
+      "region": "INDIA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "BASE",
+      "input": {
+        "drug": "edoxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "647634fef2ad88c056e9f0a4a019ca4566e705b70761845c2ec6962f0be9ccf9"
+    },
+    {
+      "caseId": "SYN26-INDIA-EDOXABAN-BLEEDING",
+      "region": "INDIA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "BLEEDING",
+      "input": {
+        "drug": "edoxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "Yes",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "Yes",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "6e20a65ad1ae3881f69fd0268ca275a902e53073f922a33c4f8889adeba4d8e3"
+    },
+    {
+      "caseId": "SYN26-INDIA-EDOXABAN-RECONCILIATION",
+      "region": "INDIA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "RECONCILIATION",
+      "input": {
+        "drug": "edoxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "NOT_PERFORMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "404f0ca889385da1358072d2ba3270a21a25cebcefdb24ec5661bbf8bfe9dc78"
+    },
+    {
+      "caseId": "SYN26-INDIA-EDOXABAN-MISSING_RENAL",
+      "region": "INDIA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "MISSING_RENAL",
+      "input": {
+        "drug": "edoxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": null,
+          "serumCreatinine": null,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [],
+        "medicationReconciliationStatus": "EMPTY_CONFIRMED",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "2a37a096383a92f0ab4e775d5d96bb8da74306473da670fd50af00054db86141"
+    },
+    {
+      "caseId": "SYN26-INDIA-EDOXABAN-UNKNOWN_MEDICINE",
+      "region": "INDIA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "scenario": "UNKNOWN_MEDICINE",
+      "input": {
+        "drug": "edoxaban",
+        "region": "INDIA",
+        "patient": {
+          "age": 64,
+          "sex": "male",
+          "weight": 72
+        },
+        "clinicalInfo": {
+          "indication": "NVAF",
+          "activeMajorBleeding": "No",
+          "mechanicalValve": "No",
+          "rheumaticMitralStenosis": "No",
+          "pregnancy": "No"
+        },
+        "laboratoryVitals": {
+          "crcl": 76,
+          "serumCreatinine": 1,
+          "activeBleeding": "No",
+          "childPughCategory": "A",
+          "liverDisease": "No",
+          "cirrhosis": "No"
+        },
+        "medications": [
+          "SYNTHETIC_UNCLASSIFIED_INGREDIENT"
+        ],
+        "medicationReconciliationStatus": "COMPLETE",
+        "additionalSafety": {
+          "severeHypersensitivity": "No",
+          "hepaticCoagulopathy": "No",
+          "triplePositiveAPS": "No",
+          "breastfeeding": "No"
+        }
+      },
+      "syntheticInputSha256": "4b9bcf28afc7f64f13345578137761cd52bf089296eb8bd7a8b408106dae5360"
+    }
+  ]
+}

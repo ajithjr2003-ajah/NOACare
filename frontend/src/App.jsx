@@ -1,33 +1,58 @@
+import { indiaOnly, deploymentRegionAllowed, DEPLOYMENT_SCOPE_MESSAGE } from './components/deploymentScope.mjs';
+import { indiaIndicationAllowed, INDIA_SCOPE_MESSAGE } from './components/indiaIndicationScope.mjs';
+import { syncRenalDraft, restoreMeasurement } from './components/renalMeasurement.mjs';
 
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef } from 'react';
+import { API_BASE_URL } from './config/api';
+import { apiFetch, bootstrapCsrf, clearCsrfToken, setCsrfToken } from './utils/apiClient';
+import { recoverAssessmentDraft } from './utils/assessmentDraftRecovery';
+import { assessmentDraftMemory, draftKeyForUser, purgeLegacyAssessmentDrafts } from './utils/volatileAssessmentDraft.mjs';
 import './App.css';
-import Dashboard from './Dashboard';
-import PatientDetails from './components/PatientDetails';
-import ClinicalInfo from './components/ClinicalInfo';
-import LaboratoryVitals from './components/LaboratoryVitals';
-import MedicationDetails from './components/MedicationDetails';
-import AssessmentReviewResult from './components/AssessmentReviewResult';
-import AssessmentFrame from './components/AssessmentFrame';
+import PasswordRecovery from './components/PasswordRecovery.jsx';
+import './ui/pilot94-ui.css';
 import './design-system.css';
+import './NOACare_Assessment_Unified.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// Load large workflow screens only when the user opens them.
+const Dashboard = lazy(() => import('./Dashboard.jsx'));
+const PatientDetails = lazy(() => import('./components/PatientDetails.jsx'));
+const ClinicalInfo = lazy(() => import('./components/ClinicalInfo.jsx'));
+const LaboratoryVitals = lazy(() => import('./components/LaboratoryVitals.jsx'));
+const MedicationDetails = lazy(() => import('./components/MedicationDetails.jsx'));
+const AssessmentReviewResult = lazy(() => import('./components/AssessmentReviewResult.jsx'));
+const AssessmentFrame = lazy(() => import('./components/AssessmentFrame.jsx'));
+
+function ScreenLoading() {
+  return (
+    <main className="access-page" role="status" aria-live="polite">
+      <section className="confirmation-card">
+        <p>Loading NOACare workspace…</p>
+      </section>
+    </main>
+  );
+}
+
+const PILOT_MODE = import.meta.env.VITE_NOACARE_PILOT_MODE === "true";
+
 function App() {
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const savedUser = sessionStorage.getItem('noacare_current_user');
-      return savedUser ? JSON.parse(savedUser) : null;
-    } catch {
-      return null;
-    }
-  });
+  const saving = useRef(false);
+  const [savingStep,setSavingStep] = useState(false);
+  const submitOnce = action => async (...args) => {
+    if (saving.current) return;
+    saving.current = true;
+    setSavingStep(true);
+    try { return await action(...args); }
+    finally { saving.current = false; setSavingStep(false); }
+  };
+  const [currentUser, setCurrentUser] = useState(null);
   const [page, setPage] = useState(() => {
     try {
-      return sessionStorage.getItem('noacare_current_user') ? 'dashboard' :
-        (sessionStorage.getItem('noacare_access_confirmed') === 'true' ? 'login' : 'access');
+      return sessionStorage.getItem('noacare_access_confirmed') === 'true' ? 'login' : 'access';
     } catch {
       return 'access';
     }
   });
+  const [sessionReady, setSessionReady] = useState(false);
 
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
@@ -41,12 +66,65 @@ function App() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  // Restore authentication from the HttpOnly session cookie. No JWT is read
+  // from or written to localStorage/sessionStorage.
+  useEffect(() => {
+    let cancelled = false;
+    const restoreSession = async () => {
+      try {
+        assessmentDraftMemory.clear();
+        if (!purgeLegacyAssessmentDrafts(window)) {
+          window.alert('NOACare could not remove all legacy browser drafts. Clear NOACare site data on this device before using it for assessments.');
+        }
+        try { sessionStorage.removeItem('noacare_current_user'); } catch { /* legacy token cleanup */ }
+        await bootstrapCsrf(API_BASE_URL);
+        const response = await apiFetch(`${API_BASE_URL}/auth/session`);
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.user) {
+          if (!cancelled) {
+            assessmentDraftMemory.activate(data.user);
+            setCurrentUser({
+              ...data.user,
+              professional_role: data.user.professional_role || data.user.profession_role || 'Healthcare Professional'
+            });
+            setPage('dashboard');
+          }
+        } else if (response.status === 401) {
+          if (!cancelled) {
+            setCurrentUser(null);
+            setPage(() => {
+              try { return sessionStorage.getItem('noacare_access_confirmed') === 'true' ? 'login' : 'access'; }
+              catch { return 'access'; }
+            });
+          }
+        } else {
+          throw new Error(data.message || 'Unable to restore your NOACare session.');
+        }
+      } catch (restoreError) {
+        if (!cancelled) {
+          clearCsrfToken();
+          setCurrentUser(null);
+          setError(restoreError.message || 'Unable to connect to NOACare.');
+          setPage(() => {
+            try { return sessionStorage.getItem('noacare_access_confirmed') === 'true' ? 'login' : 'access'; }
+            catch { return 'access'; }
+          });
+        }
+      } finally {
+        if (!cancelled) setSessionReady(true);
+      }
+    };
+    void restoreSession();
+    return () => { cancelled = true; };
+  }, []);
+
 
   // NOACare five-step assessment draft state.
-  // Drafts are separated by signed-in account in this browser.
+  // Unsaved drafts are held only in this page runtime and scoped to the signed-in account.
   const [assessmentStep, setAssessmentStep] = useState(1);
   const [databasePatientId, setDatabasePatientId] = useState(null);
 const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
+  const [assessmentVersion, setAssessmentVersion] = useState(1);
   const [assessmentData, setAssessmentData] = useState({
     patient: null,
     clinicalInfo: null,
@@ -59,6 +137,7 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
   const [selectedRegulatoryRegion, setSelectedRegulatoryRegion] = useState('');
 
   const getSuggestedRegulatoryRegion = (country) => {
+    if (indiaOnly) return 'India';
     const normalizedCountry = String(country || '').trim().toLowerCase();
 
     if (normalizedCountry === 'india') return 'India';
@@ -87,65 +166,67 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
   };
 
   const handleRegulatoryRegionChange = (region) => {
+    if (!deploymentRegionAllowed(region)) return;
     setSelectedRegulatoryRegion(region);
 
     const key = getDraftStorageKey();
     if (!key) return;
 
     try {
-      const existing = JSON.parse(localStorage.getItem(key) || '{}');
-      localStorage.setItem(key, JSON.stringify({
+      const existing = JSON.parse(assessmentDraftMemory.getItem(key) || '{}');
+      assessmentDraftMemory.setItem(key, JSON.stringify({
         ...existing,
         regulatoryRegion: region,
         databasePatientId: databasePatientId,
         databaseAssessmentId: databaseAssessmentId,
         updatedAt: new Date().toISOString()
       }));
-    } catch (storageError) {
-      console.error('NOACare regulatory region could not be saved:', storageError);
+    } catch {
+      console.error('NOACare regulatory region could not be saved');
     }
   };
 
-  const getDraftStorageKey = () => {
-    const userKey =
-      currentUser?.id ||
-      currentUser?.user_id ||
-      currentUser?.username ||
-      currentUser?.email;
-
-    return userKey ? `noacare_assessment_draft_${String(userKey)}` : null;
-  };
+  const getDraftStorageKey = () => draftKeyForUser(currentUser);
 
   const writeDraft = (
     data,
     step = assessmentStep,
     region = selectedRegulatoryRegion,
     patientId = databasePatientId,
-    assessmentId = databaseAssessmentId
+    assessmentId = databaseAssessmentId,
+    version = assessmentVersion
   ) => {
     const key = getDraftStorageKey();
     if (!key) return;
 
     try {
-      localStorage.setItem(key, JSON.stringify({
+      assessmentDraftMemory.setItem(key, JSON.stringify({
         assessmentData: data,
         assessmentStep: step,
         regulatoryRegion: region,
         databasePatientId: patientId,
         databaseAssessmentId: assessmentId,
+        assessmentVersion: version,
         updatedAt: new Date().toISOString()
       }));
-    } catch (storageError) {
-      console.error('NOACare draft could not be saved:', storageError);
+    } catch {
+      console.error('NOACare draft could not be saved');
     }
   };
 
-  const saveAssessmentSection = (section, value) => {
-    setAssessmentData(previous => {
-      const updated = { ...previous, [section]: value };
-      writeDraft(updated);
-      return updated;
-    });
+  const saveAssessmentSection = (section, value, version = assessmentVersion) => {
+    const updated = section === 'patient' ? syncRenalDraft(assessmentData, value, false)
+      : { ...assessmentData, [section]: value };
+    setAssessmentData(updated);
+    writeDraft(updated, assessmentStep, selectedRegulatoryRegion, databasePatientId, databaseAssessmentId, version);
+  };
+
+  // Keep the Step 1 patient SCr in sync with the latest Step 3 laboratory value.
+  // The laboratory section remains the canonical source for the current CrCl.
+  const saveRenalSynchronizedSections = (laboratoryVitals) => {
+    const updated = syncRenalDraft(assessmentData, laboratoryVitals, true);
+    setAssessmentData(updated);
+    writeDraft(updated, assessmentStep, selectedRegulatoryRegion, databasePatientId, databaseAssessmentId, assessmentVersion);
   };
 
   const changeAssessmentStep = (nextStep) => {
@@ -154,8 +235,8 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
     if (!key) return;
 
     try {
-      const existing = JSON.parse(localStorage.getItem(key) || '{}');
-      localStorage.setItem(key, JSON.stringify({
+      const existing = JSON.parse(assessmentDraftMemory.getItem(key) || '{}');
+      assessmentDraftMemory.setItem(key, JSON.stringify({
         ...existing,
         assessmentData: existing.assessmentData || assessmentData,
         assessmentStep: nextStep,
@@ -164,74 +245,129 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
         regulatoryRegion: selectedRegulatoryRegion || existing.regulatoryRegion || '',
         updatedAt: new Date().toISOString()
       }));
-    } catch (storageError) {
-      console.error('NOACare draft step could not be saved:', storageError);
+    } catch {
+      console.error('NOACare draft step could not be saved');
     }
   };
 
-  const startAssessment = () => {
+  const startAssessment = async () => {
     const key = getDraftStorageKey();
     let savedDraft = null;
 
     if (key) {
       try {
-        const raw = localStorage.getItem(key);
+        const raw = assessmentDraftMemory.getItem(key);
         savedDraft = raw ? JSON.parse(raw) : null;
-      } catch (storageError) {
-        console.error('NOACare draft could not be restored:', storageError);
+      } catch {
+        console.error('NOACare draft could not be restored');
       }
     }
 
     const savedData = savedDraft?.assessmentData || {};
     const savedPatient = savedData.patient || {};
-
     const suggestedRegion = getSuggestedRegulatoryRegion(currentUser?.country);
-    const regionForThisAssessment = savedDraft?.regulatoryRegion || suggestedRegion;
-    setSelectedRegulatoryRegion(regionForThisAssessment);
+    const regionForThisAssessment = savedDraft?.regulatoryRegion || savedData.regulatoryRegion || suggestedRegion;
 
-    // Do not treat default values (male / Normal) as a real patient draft.
     const patientHasEnteredData = [
-      'patientId', 'age', 'height', 'weight', 'creatinine',
-      'sbp', 'dbp', 'heartRate'
+      'patientId', 'age', 'height', 'weight', 'creatinine', 'sbp', 'dbp', 'heartRate'
     ].some(field => {
       const value = savedPatient[field];
       return value !== null && value !== undefined && String(value).trim() !== '';
     });
-
     const otherSectionsHaveData = [
-      savedData.clinicalInfo,
-      savedData.laboratoryVitals,
-      savedData.medicationDetails
+      savedData.clinicalInfo, savedData.laboratoryVitals, savedData.medicationDetails
     ].some(section => section && Object.values(section).some(value => {
       if (value === null || value === undefined || value === '') return false;
       if (Array.isArray(value)) return value.length > 0;
       if (typeof value === 'object') return Object.keys(value).length > 0;
       return value !== false;
     }));
-
     const hasSavedInformation = patientHasEnteredData || otherSectionsHaveData;
 
-    if (
-      hasSavedInformation &&
-      window.confirm('An unfinished patient assessment was found. Click OK to resume it, or Cancel to start a new patient assessment.')
-    ) {
-      setAssessmentData(savedDraft.assessmentData);
-      setDatabasePatientId(savedDraft.databasePatientId || null);
-      setDatabaseAssessmentId(savedDraft.databaseAssessmentId || null);
-      const savedStep = Number(savedDraft.assessmentStep);
-      setAssessmentStep(savedStep >= 1 && savedStep <= 5 ? savedStep : 1);
+    if (hasSavedInformation && window.confirm(
+      'An unfinished patient assessment was found. Click OK to resume it, or Cancel to start a new patient assessment.'
+    )) {
+      const savedPatientId = savedDraft?.databasePatientId || null;
+      const savedAssessmentId = savedDraft?.databaseAssessmentId || null;
+
+      // Browser data is not trusted to establish assessment ownership or draft status.
+      // Verify both identifiers against the authenticated server before restoring.
+      if (savedPatientId && savedAssessmentId) {
+        try {
+          if (!currentUser?.id) throw new Error('Login session missing. Please log in again.');
+          const response = await apiFetch(
+            `${API_BASE_URL}/patients/assessment/${savedAssessmentId}`,
+            { headers: {} }
+          );
+          const result = await getResponseData(response);
+          if (!response.ok) throw new Error(result.message || 'Saved assessment could not be verified.');
+          const serverAssessment = result.assessment;
+          if (String(serverAssessment.patient_id) !== String(savedPatientId)) {
+            throw new Error('Saved patient and assessment identifiers do not match. The draft was not restored.');
+          }
+          if (serverAssessment.status !== 'draft') {
+            throw new Error('This assessment is no longer a draft. Open it from the Patient List to review its saved record.');
+          }
+
+          const serverData = serverAssessment.patient_data || {};
+          const { clinicalInfo = null, laboratoryVitals = null, medicationDetails = null,
+            regulatoryRegion: serverRegion = '', ...serverPatient } = serverData;
+          const restoredFromServer = {
+            patient: serverPatient, clinicalInfo, laboratoryVitals, medicationDetails
+          };
+          // Keep the most recent same-assessment browser edits, but only after the
+          // server has confirmed ownership and that the linked assessment is still draft.
+          // The database is authoritative for an identified assessment.
+          // Unsaved memory data is never merged over server-saved clinical data in this path.
+          const restoredData = restoredFromServer;
+          const serverStep = Number(serverAssessment.current_step || 1);
+          const localStep = Number(savedDraft.assessmentStep || serverStep);
+          const safeStep = Math.max(1, Math.min(5, Number.isInteger(serverStep) ? serverStep : 1, Number.isInteger(localStep) ? localStep : 1));
+          const region = indiaOnly ? serverRegion : serverRegion || savedDraft?.regulatoryRegion || regionForThisAssessment;
+          if (!deploymentRegionAllowed(region)) throw new Error(DEPLOYMENT_SCOPE_MESSAGE);
+
+          setAssessmentData(restoredData);
+          setDatabasePatientId(savedPatientId);
+          const restoredVersion = Number(serverAssessment.version);
+          if (!Number.isSafeInteger(restoredVersion) || restoredVersion < 1) {
+            throw new Error('The server did not return a valid assessment version. Please refresh the patient record.');
+          }
+          setDatabaseAssessmentId(savedAssessmentId);
+          setAssessmentVersion(restoredVersion);
+          setAssessmentStep(safeStep);
+          setSelectedRegulatoryRegion(region);
+          writeDraft(restoredData, safeStep, region, savedPatientId, savedAssessmentId, restoredVersion);
+          setPage('assessment');
+          return;
+        } catch (restoreError) {
+          window.alert(`${restoreError.message} Start or resume the assessment from the Patient List.`);
+          return;
+        }
+      }
+
+      // An unidentified legacy local draft must not inherit a new jurisdiction.
+      if (indiaOnly && !deploymentRegionAllowed(savedDraft?.regulatoryRegion || savedData.regulatoryRegion)) {
+        window.alert(DEPLOYMENT_SCOPE_MESSAGE);
+        return;
+      }
+      // A local-only draft is allowed only when it has no database identity yet.
+      setAssessmentData(savedData);
+      setDatabasePatientId(null);
+      setDatabaseAssessmentId(null);
+      setAssessmentVersion(1);
+
+      setAssessmentStep(1);
+      setSelectedRegulatoryRegion(regionForThisAssessment);
     } else {
-      const emptyAssessment = {
-        patient: null,
-        clinicalInfo: null,
-        laboratoryVitals: null,
-        medicationDetails: null
-      };
+      const emptyAssessment = { patient: null, clinicalInfo: null, laboratoryVitals: null, medicationDetails: null };
       setAssessmentData(emptyAssessment);
       setAssessmentStep(1);
       setDatabasePatientId(null);
       setDatabaseAssessmentId(null);
-      writeDraft(emptyAssessment, 1, regionForThisAssessment, null, null);
+      setAssessmentVersion(1);
+      const newRegion = indiaOnly ? suggestedRegion : regionForThisAssessment;
+      setSelectedRegulatoryRegion(newRegion);
+      writeDraft(emptyAssessment, 1, newRegion, null, null);
     }
 
     setPage('assessment');
@@ -244,6 +380,7 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
       clinicalInfo = null,
       laboratoryVitals = null,
       medicationDetails = null,
+      regulatoryRegion: storedRegulatoryRegion = '',
       ...patient
     } = stored;
 
@@ -257,7 +394,7 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
     const restoredPatientId = patientRecord?.id || null;
     const restoredAssessmentId = patientRecord?.latest_assessment_id || null;
     const restoredStep = Number(patientRecord?.latest_assessment_step || 1);
-    const safeStep = restoredStep >= 1 && restoredStep <= 5 ? restoredStep : 1;
+    const safeStep = Number.isInteger(restoredStep) && restoredStep >= 1 && restoredStep <= 5 ? restoredStep : 1;
 
     if (!restoredPatientId || !restoredAssessmentId) {
       window.alert('This patient does not have a recoverable draft assessment. Please check the patient record.');
@@ -268,21 +405,108 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
     let savedDraft = {};
     if (key) {
       try {
-        savedDraft = JSON.parse(localStorage.getItem(key) || '{}');
-      } catch (storageError) {
-        console.error('NOACare draft metadata could not be read:', storageError);
+        savedDraft = JSON.parse(assessmentDraftMemory.getItem(key) || '{}');
+      } catch {
+        console.error('NOACare draft metadata could not be read');
       }
     }
-    const region = savedDraft?.regulatoryRegion || getSuggestedRegulatoryRegion(currentUser?.country);
+    const restoredVersion = Number(patientRecord?.latest_assessment_version);
+    if (!Number.isSafeInteger(restoredVersion) || restoredVersion < 1) {
+      window.alert('The server did not provide a valid assessment version. Refresh the Patient List and try again.');
+      return;
+    }
 
-    setAssessmentData(restoredData);
+    const recovery = recoverAssessmentDraft({
+      serverAssessmentData: restoredData,
+      savedDraft,
+      assessmentId: restoredAssessmentId,
+      serverVersion: restoredVersion,
+      serverStep: safeStep
+    });
+
+    // Prefer the server jurisdiction; use local region only with a matching
+    // assessment ID and exact server version.
+    const region =
+      storedRegulatoryRegion ||
+      recovery.assessmentData?.medicationDetails?.regulatoryRegion ||
+      (recovery.recoveredLocalDraft ? savedDraft?.regulatoryRegion : '') ||
+      '';
+
+    if (indiaOnly && !deploymentRegionAllowed(storedRegulatoryRegion)) {
+      window.alert(DEPLOYMENT_SCOPE_MESSAGE);
+      return;
+    }
+    setAssessmentData(recovery.assessmentData);
     setDatabasePatientId(restoredPatientId);
     setDatabaseAssessmentId(restoredAssessmentId);
-    setAssessmentStep(safeStep);
+    setAssessmentVersion(restoredVersion);
+    setAssessmentStep(Math.min(safeStep, recovery.assessmentStep));
     setSelectedRegulatoryRegion(region);
 
-    writeDraft(restoredData, safeStep, region, restoredPatientId, restoredAssessmentId);
+    writeDraft(
+      recovery.assessmentData,
+      Math.min(safeStep, recovery.assessmentStep),
+      region,
+      restoredPatientId,
+      restoredAssessmentId,
+      restoredVersion
+    );
     setPage('assessment');
+  };
+
+
+  // Create a separate assessment linked to an existing patient.
+  // Completed historical assessments remain unchanged.
+  const createNewAssessmentForPatient = async (patient) => {
+    if (!currentUser?.id || !patient?.id) {
+      window.alert('Patient or login information is missing. Please log in again.');
+      return;
+    }
+
+    try {
+      const response = await apiFetch(`${API_BASE_URL}/patients/${patient.id}/assessments`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',}
+      });
+      const data = await getResponseData(response);
+      if (!response.ok) throw new Error(data.message || 'Unable to create a new assessment.');
+
+      const stored = data.assessment?.patient_data || {};
+      const {
+        clinicalInfo = null,
+        laboratoryVitals = null,
+        medicationDetails = null,
+        ...patientDetails
+      } = stored;
+
+      const restoredData = {
+        patient: patientDetails,
+        clinicalInfo,
+        laboratoryVitals,
+        medicationDetails
+      };
+
+      const newPatientId = data.assessment.patient_id || patient.id;
+      const newAssessmentId = data.assessment.id;
+      const region = indiaOnly ? stored.regulatoryRegion : getSuggestedRegulatoryRegion(currentUser?.country);
+      if (!deploymentRegionAllowed(region)) throw new Error(DEPLOYMENT_SCOPE_MESSAGE);
+
+      setAssessmentData(restoredData);
+      setDatabasePatientId(newPatientId);
+      const newVersion = Number(data.assessment?.version);
+      if (!Number.isSafeInteger(newVersion) || newVersion < 1) {
+        throw new Error('The server did not return a valid assessment version.');
+      }
+      setDatabaseAssessmentId(newAssessmentId);
+      setAssessmentVersion(newVersion);
+      setAssessmentStep(1);
+      setSelectedRegulatoryRegion(region);
+      writeDraft(restoredData, 1, region, newPatientId, newAssessmentId, newVersion);
+      setPage('assessment');
+    } catch (error) {
+      window.alert(error.message || 'Unable to create a new assessment.');
+    }
   };
 
   const goToDashboard = () => {
@@ -305,9 +529,22 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
     professionRole: '',
     hospital: '',
     registrationNumber: '',
+    pilotCode: '',
+    pilotWard: '',
     country: 'India'
   });
 
+  const [pilotInfo, setPilotInfo] = useState(null);
+  useEffect(() => {
+    if (!PILOT_MODE || page !== 'register') return;
+    let cancelled = false;
+    apiFetch(`${API_BASE_URL}/auth/pilot-info`).then(async response => {
+      if (!response.ok) throw new Error('Registration service unavailable');
+      const data = await response.json();
+      if (!cancelled) setPilotInfo(data);
+    }).catch(() => { if (!cancelled) setPilotInfo({ enabled: false }); });
+    return () => { cancelled = true; };
+  }, [page]);
   const canContinue = terms && privacy && professional;
 
   // =====================================
@@ -360,14 +597,16 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/auth/login`, {
+      await bootstrapCsrf(API_BASE_URL);
+      const response = await apiFetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           username: login.username.trim(),
-          password: login.password
+          password: login.password,
+          remember: login.remember === true
         })
       });
 
@@ -381,28 +620,22 @@ const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
         throw new Error('User information was not received.');
       }
 
-      // Check whether backend returned a JWT token
-if (!data.token) {
-  throw new Error('Authentication token was not received.');
-}
+      if (typeof data.csrfToken !== 'string' || !data.csrfToken) {
+        throw new Error('Security token was not received after login.');
+      }
+      setCsrfToken(data.csrfToken);
 
-// Ensure the backend returned an authentication token
-if (!data.token) {
-  throw new Error('Authentication token was not received.');
-}
-
-// Store the JWT token with the logged-in user
+// The session credential remains in the HttpOnly cookie; keep only profile data.
 const user = {
   ...data.user,
-  token: data.token,
   professional_role:
     data.user.professional_role ||
     data.user.profession_role ||
     'Healthcare Professional'
 };
 
+assessmentDraftMemory.activate(user);
 setCurrentUser(user);
-      try { sessionStorage.setItem('noacare_current_user', JSON.stringify(user)); } catch (storageError) { console.error('Session could not be saved:', storageError); }
 
       setSuccess('Login successful!');
 
@@ -440,20 +673,48 @@ setCurrentUser(user);
       return;
     }
 
+    if (PILOT_MODE && (!pilotInfo?.enabled || !pilotInfo?.registrationOpen || !pilotInfo.wards?.includes(register.pilotWard) || !/^[a-f0-9]{48}$/.test(register.pilotCode))) {
+      setError("A valid organization access code and department are required.");
+      return;
+    }
+    if (!PILOT_MODE && !register.registrationNumber.trim()) {
+      setError('Please enter your professional or institutional registration number.');
+      return;
+    }
+
+    if (register.registrationNumber.trim().length > 100) {
+      setError('Registration number must not exceed 100 characters.');
+      return;
+    }
+
     if (register.password.length < 10) {
       setError('Password must contain at least 10 characters.');
       return;
     }
 
-    if (!terms || !privacy || !professional) {
-      setError('Please complete all professional confirmations.');
+    // The three professional confirmations are collected on the
+    // Professional Access Confirmation page. That page stores a single
+    // confirmation marker so the checks remain valid after a page reload.
+    let accessConfirmed = false;
+    try {
+      accessConfirmed =
+        sessionStorage.getItem('noacare_access_confirmed') === 'true';
+    } catch (storageError) {
+      console.error('Unable to read access confirmation:', storageError);
+    }
+
+    if (!accessConfirmed && !(terms && privacy && professional)) {
+      setError(
+        'Please complete the Professional Access Confirmation before creating an account.'
+      );
       return;
     }
 
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/auth/register`, {
+      await bootstrapCsrf(API_BASE_URL);
+      const response = await apiFetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -467,9 +728,13 @@ setCurrentUser(user);
           institution: register.hospital.trim(),
           registrationNumber: register.registrationNumber.trim(),
           country: register.country.trim(),
-          termsAccepted: terms,
-          privacyAccepted: privacy,
-          professionalDeclaration: professional
+          // Access confirmation is a required gate before the login/register
+          // pages. Use the confirmed state rather than transient React state,
+          // which resets when the browser reloads.
+          termsAccepted: true,
+          privacyAccepted: true,
+          professionalDeclaration: true,
+          ...(PILOT_MODE ? {pilotCode: register.pilotCode, pilotWard: register.pilotWard} : {})
         })
       });
 
@@ -480,7 +745,7 @@ setCurrentUser(user);
       }
 
       setSuccess(
-        data.message || 'Account created successfully. Please log in.'
+        data.message || (PILOT_MODE ? 'Account created. Sign in with your restricted workspace access.' : 'Registration received. Your account is pending professional verification. You can log in after approval.')
       );
 
       setLogin({
@@ -498,6 +763,8 @@ setCurrentUser(user);
         professionRole: '',
         hospital: '',
         registrationNumber: '',
+        pilotCode: '',
+        pilotWard: '',
         country: 'India'
       });
 
@@ -518,24 +785,41 @@ setCurrentUser(user);
   // LOGOUT
   // =====================================
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      const response = await apiFetch(`${API_BASE_URL}/auth/logout`, { method: 'POST' });
+      const data = await getResponseData(response);
+      if (!response.ok) throw new Error(data.message || 'Server logout could not be confirmed.');
+    } catch (logoutError) {
+      setError(logoutError.message || 'Unable to safely end the server session. Please retry.');
+      return;
+    }
+
+    assessmentDraftMemory.clear();
+    if (!purgeLegacyAssessmentDrafts(window)) {
+      window.alert('Logout succeeded, but legacy browser draft cleanup could not be confirmed. Clear NOACare site data on this device.');
+    }
+    clearCsrfToken();
+    setAssessmentData({ patient: null, clinicalInfo: null, laboratoryVitals: null, medicationDetails: null });
+    setAssessmentStep(1);
+    setDatabasePatientId(null);
+    setDatabaseAssessmentId(null);
+    setAssessmentVersion(1);
+    setSelectedRegulatoryRegion('');
     setCurrentUser(null);
-    try { sessionStorage.removeItem('noacare_current_user'); } catch (storageError) { console.error('Session could not be cleared:', storageError); }
-
-    setLogin({
-      username: '',
-      password: '',
-      remember: false
-    });
-
+    try { sessionStorage.removeItem('noacare_current_user'); } catch { /* legacy token cleanup */ }
+    setLogin({ username: '', password: '', remember: false });
     setError('');
     setSuccess('');
+    await bootstrapCsrf(API_BASE_URL).catch(() => clearCsrfToken());
     setPage('login');
   };
 
   // =====================================
   // PROFESSIONAL ACCESS CONFIRMATION
   // =====================================
+
+  if (!sessionReady) return <ScreenLoading />;
 
   if (page === 'access') {
     return (
@@ -633,8 +917,7 @@ setCurrentUser(user);
                 />
 
                 <span>
-                  I confirm that I am an eligible healthcare
-                  professional or authorized trainee.
+                  {PILOT_MODE ? "I am authorized to access this workspace. I will use synthetic cases only and will not use results for clinical care." : "I confirm that I am an eligible healthcare professional or authorized trainee."}
                   <small>REQUIRED</small>
                 </span>
               </label>
@@ -691,7 +974,7 @@ setCurrentUser(user);
 
               <p>
                 {modal === 'terms'
-                  ? 'NOACare is a clinical decision support research application. Recommendations must be reviewed by authorized healthcare professionals. The application does not replace clinical judgment or prescribing responsibility.'
+                  ? 'NOACare is a clinical decision support application. This deployment is not authorized for clinical use. Recommendations must be reviewed by authorized healthcare professionals. The application does not replace clinical judgment or prescribing responsibility.'
                   : 'NOACare is designed to protect professional and patient information. Patient information should only be collected and processed with appropriate authorization and safeguards.'}
               </p>
 
@@ -719,6 +1002,10 @@ setCurrentUser(user);
   // LOGIN PAGE
   // =====================================
 
+  if (page === 'recover') {
+    return <PasswordRecovery pilotMode={PILOT_MODE} onBack={() => {setError('');setSuccess('');setPage('login');}} onReset={() => {clearCsrfToken();setError('');setSuccess('Password reset. Sign in with your new password.');setPage('login');}}/>;
+  }
+
   if (page === 'login') {
     return (
       <main className="access-page">
@@ -739,12 +1026,13 @@ setCurrentUser(user);
             </h1>
 
             <p>
-              Evidence Today for Safer Anticoagulation Tomorrow
+              Evidence-informed dosing, interactions, switching and risk assessment.
             </p>
 
+            <div className="nc-pro-capabilities"><span>NOAC assessment</span><span>Drug interactions</span><span>Stroke &amp; bleeding risk</span><span>Anticoagulant switching</span></div>
             <div className="auth-status">
               <span></span>
-              Secure Clinical Decision Support
+              Professional anticoagulation workspace
             </div>
 
           </div>
@@ -780,10 +1068,10 @@ setCurrentUser(user);
               onSubmit={handleLogin}
             >
 
-              <label>Username / Professional Email</label>
+              <label htmlFor="nc95-login-username">Username / Professional Email</label>
 
               <input
-                name="username"
+                id="nc95-login-username" name="username"
                 value={login.username}
                 onChange={updateLogin}
                 placeholder="Enter username or email"
@@ -791,13 +1079,13 @@ setCurrentUser(user);
                 required
               />
 
-              <label>Password</label>
+              <label htmlFor="nc95-login-password">Password</label>
 
               <div className="password-field">
 
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  name="password"
+                  id="nc95-login-password" name="password"
                   value={login.password}
                   onChange={updateLogin}
                   placeholder="Enter your password"
@@ -807,6 +1095,8 @@ setCurrentUser(user);
 
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? 'Hide' : 'Show'}
@@ -823,14 +1113,14 @@ setCurrentUser(user);
                     checked={login.remember}
                     onChange={updateLogin}
                   />
-                  Remember me
+                  Remember me (trusted device, up to 8 hours)
                 </label>
 
                 <button
                   type="button"
                   className="text-link"
                   onClick={() => {
-                    setError('Password recovery is not configured yet.');
+                    setError(''); setSuccess(''); setLogin(prev => ({...prev, password:''})); setPage('recover');
                   }}
                 >
                   Forgot Password?
@@ -863,12 +1153,13 @@ setCurrentUser(user);
               </button>
             </p>
 
+            {PILOT_MODE && <p className="nc-pro-auth-notice" role="note">Restricted access · Synthetic cases only. Not authorized for clinical use.</p>}
             <div className="auth-security">
-              ♧ Your clinical information is protected
+              Authenticated access · session protection
             </div>
 
             <small className="version-text">
-              NOACare v1.0
+              NOACare | Clinical Decision Support
             </small>
 
           </div>
@@ -887,7 +1178,7 @@ setCurrentUser(user);
     return (
       <main className="access-page">
 
-        <section className="register-card">
+        <section className={`register-card${PILOT_MODE ? ' nc94-pilot-registration' : ''}`}>
 
           <div className="register-heading">
 
@@ -899,7 +1190,7 @@ setCurrentUser(user);
             <h2>Create Your NOACare Account</h2>
 
             <p>
-              Register as a healthcare professional.
+              {PILOT_MODE ? "Create an organization-linked account. Registration grants restricted access, not verified clinical privileges." : "Register as a healthcare professional."}
             </p>
 
           </div>
@@ -915,28 +1206,28 @@ setCurrentUser(user);
             onSubmit={handleRegister}
           >
 
-            <label>Full Name</label>
+            <label htmlFor="nc94-reg-fullName">Full Name</label>
             <input
-              name="fullName"
+              id="nc94-reg-fullName" name="fullName"
               value={register.fullName}
               onChange={updateRegister}
               placeholder="Enter full name"
               required
             />
 
-            <label>Professional Email</label>
+            <label htmlFor="nc94-reg-email">Professional Email</label>
             <input
               type="email"
-              name="email"
+              id="nc94-reg-email" name="email"
               value={register.email}
               onChange={updateRegister}
               placeholder="Enter email"
               required
             />
 
-            <label>Username</label>
+            <label htmlFor="nc94-reg-username">Username</label>
             <input
-              name="username"
+              id="nc94-reg-username" name="username"
               value={register.username}
               onChange={updateRegister}
               placeholder="Create username"
@@ -945,9 +1236,21 @@ setCurrentUser(user);
               required
             />
 
-            <label>Professional Role</label>
+            {PILOT_MODE ? <>
+              <div className="nc94-pilot-info" role="status"><strong>{pilotInfo?.enabled ? pilotInfo.hospital : 'Organization enrollment'}</strong><span>{pilotInfo === null ? 'Loading enrollment information…' : pilotInfo.enabled ? (pilotInfo.registrationOpen ? 'Registration open · restricted access' : 'Registration closed') : 'Enrollment information unavailable.'}</span></div>
+              <label htmlFor="pilotWard">Department / ward</label>
+              <select id="pilotWard" name="pilotWard" value={register.pilotWard} onChange={updateRegister} required>
+                <option value="">Select department</option>
+                {(pilotInfo?.wards || []).map(ward => <option key={ward} value={ward}>{ward}</option>)}
+              </select>
+              <label htmlFor="pilotCode">Organization access code</label>
+              <input id="pilotCode" name="pilotCode" type="password" autoComplete="off" value={register.pilotCode} onChange={updateRegister} required minLength={48} maxLength={48}/>
+              <p className="nc94-pilot-safety">Access is restricted to authorized users. Use synthetic cases only; clinical use is not authorized.</p>
+              {pilotInfo?.enabled && !pilotInfo.registrationOpen && <p role="alert">Registration is closed. Contact the Super Admin.</p>}
+            </> : <>
+            <label htmlFor="nc94-reg-professionRole">Professional Role</label>
             <select
-              name="professionRole"
+              id="nc94-reg-professionRole" name="professionRole"
               value={register.professionRole}
               onChange={updateRegister}
               required
@@ -969,25 +1272,27 @@ setCurrentUser(user);
               </option>
             </select>
 
-            <label>Hospital / Institution</label>
+            <label htmlFor="nc94-reg-hospital">Hospital / Institution</label>
             <input
-              name="hospital"
+              id="nc94-reg-hospital" name="hospital"
               value={register.hospital}
               onChange={updateRegister}
               placeholder="Hospital or institution"
             />
 
-            <label>Registration Number</label>
+            <label htmlFor="nc94-reg-registrationNumber">Registration Number</label>
             <input
-              name="registrationNumber"
+              id="nc94-reg-registrationNumber" name="registrationNumber"
               value={register.registrationNumber}
               onChange={updateRegister}
-              placeholder="Professional registration number"
+              placeholder="Professional or trainee registration number"
+              maxLength={100}
+              required
             />
 
-            <label>Country</label>
+            <label htmlFor="nc94-reg-country">Country</label>
             <select
-              name="country"
+              id="nc94-reg-country" name="country"
               value={register.country}
               onChange={updateRegister}
               required
@@ -1001,10 +1306,11 @@ setCurrentUser(user);
               <option value="Other">Other</option>
             </select>
 
-            <label>Password</label>
+            </>}
+            <label htmlFor="nc94-reg-password">Password</label>
             <input
               type="password"
-              name="password"
+              id="nc94-reg-password" name="password"
               value={register.password}
               onChange={updateRegister}
               minLength={10}
@@ -1013,10 +1319,10 @@ setCurrentUser(user);
               required
             />
 
-            <label>Confirm Password</label>
+            <label htmlFor="nc94-reg-confirmPassword">Confirm Password</label>
             <input
               type="password"
-              name="confirmPassword"
+              id="nc94-reg-confirmPassword" name="confirmPassword"
               value={register.confirmPassword}
               onChange={updateRegister}
               minLength={10}
@@ -1027,7 +1333,7 @@ setCurrentUser(user);
             <button
               className="login-button"
               type="submit"
-              disabled={loading}
+              disabled={loading || (PILOT_MODE && (!pilotInfo?.enabled || !pilotInfo?.registrationOpen))}
             >
               {loading ? 'Creating Account...' : 'Create Account →'}
             </button>
@@ -1060,21 +1366,30 @@ setCurrentUser(user);
   // =====================================
 
   if (page === 'assessment') {
+    if (!deploymentRegionAllowed(selectedRegulatoryRegion)) {
+      return <main className="access-page"><section className="confirmation-card" role="alert"><p>{DEPLOYMENT_SCOPE_MESSAGE}</p><button type="button" onClick={goToDashboard}>Return to Patient List</button></section></main>;
+    }
 
 
 if (assessmentStep === 1) {
   return (
-    <AssessmentFrame
+    <Suspense fallback={<ScreenLoading />}>
+    <AssessmentFrame saving={savingStep}
       step={1}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
       registeredCountry={currentUser?.country}
     >
       <PatientDetails
-        initialData={assessmentData.patient || {}}
+        initialData={{
+          ...(assessmentData.patient || {}),
+          ...(assessmentData.laboratoryVitals?.serumCreatinine != null
+            ? restoreMeasurement(assessmentData.laboratoryVitals, 'serumCreatinine', 'creatinine')
+            : {})
+        }}
         onDraftChange={(patient) => saveAssessmentSection('patient', patient)}
         onBack={goToDashboard}
-        onNext={async (patient) => {
+        onNext={submitOnce(async (patient) => {
           if (!selectedRegulatoryRegion) {
             window.alert('Please select the prescribing reference region before continuing.');
             return;
@@ -1082,7 +1397,7 @@ if (assessmentStep === 1) {
           saveAssessmentSection('patient', patient);
 
           try {
-            if (!currentUser?.token) {
+            if (!currentUser?.id) {
               throw new Error('Login session missing. Please log in again.');
             }
 
@@ -1091,18 +1406,18 @@ if (assessmentStep === 1) {
             // no database identifiers exist (new-patient workflow).
             const isExistingPatient = Boolean(databasePatientId && databaseAssessmentId);
             const patientUrl = isExistingPatient
-              ? `${API_URL}/patients/${databasePatientId}/assessment/${databaseAssessmentId}`
-              : `${API_URL}/patients`;
+              ? `${API_BASE_URL}/patients/${databasePatientId}/assessment/${databaseAssessmentId}`
+              : `${API_BASE_URL}/patients`;
 
-            const response = await fetch(patientUrl, {
+            const response = await apiFetch(patientUrl, {
               method: isExistingPatient ? 'PATCH' : 'POST',
               headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${currentUser.token}`
-              },
+                'Content-Type': 'application/json',},
               body: JSON.stringify({
                 patientCode: patient.patientId,
-                patientData: patient
+                patientData: patient,
+                regulatoryRegion: selectedRegulatoryRegion,
+                expectedVersion: assessmentVersion
               })
             });
 
@@ -1119,16 +1434,23 @@ if (assessmentStep === 1) {
               throw new Error('The server did not return the patient and assessment identifiers. Please contact support before continuing.');
             }
 
+            const savedVersion = Number(data.assessment?.version);
+            if (!Number.isSafeInteger(savedVersion) || savedVersion < 1) {
+              throw new Error('The server did not return a valid assessment version. Please refresh the patient record.');
+            }
+
             setDatabasePatientId(savedPatientId);
             setDatabaseAssessmentId(savedAssessmentId);
+            setAssessmentVersion(savedVersion);
 
-            // Keep the same database identifiers when editing an existing patient.
+            // Keep the same database identifiers and version when editing an existing patient.
             writeDraft(
-              { ...assessmentData, patient },
+              syncRenalDraft(assessmentData, patient, false),
               2,
               selectedRegulatoryRegion,
               savedPatientId,
-              savedAssessmentId
+              savedAssessmentId,
+              savedVersion
             );
             setAssessmentData(previous => ({ ...previous, patient }));
             changeAssessmentStep(2);
@@ -1137,36 +1459,39 @@ if (assessmentStep === 1) {
               error.message || 'Unable to save patient to the database.'
             );
           }
-        }}
+        })}
       />
     </AssessmentFrame>
+    </Suspense>
   );
 }
 
 
 if (assessmentStep === 2) {
   return (
-    <AssessmentFrame
+    <Suspense fallback={<ScreenLoading />}>
+    <AssessmentFrame saving={savingStep}
       step={2}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
       registeredCountry={currentUser?.country}
     >
       <ClinicalInfo
+        regulatoryRegion={selectedRegulatoryRegion}
         patientData={assessmentData.patient || {}}
         initialData={assessmentData.clinicalInfo || {}}
         onDraftChange={(clinicalInfo) =>
           saveAssessmentSection('clinicalInfo', clinicalInfo)
         }
         onBack={() => changeAssessmentStep(1)}
-        onNext={async (clinicalInfo) => {
+        onNext={submitOnce(async (clinicalInfo) => {
           if (!selectedRegulatoryRegion) {
             window.alert('Please select the prescribing reference region before continuing.');
             return;
           }
 
           try {
-            if (!currentUser?.token) {
+            if (!currentUser?.id) {
               throw new Error('Login session missing. Please log in again.');
             }
 
@@ -1174,15 +1499,13 @@ if (assessmentStep === 2) {
               throw new Error('Assessment ID is missing. Please restart the assessment.');
             }
 
-            const response = await fetch(
-              `${API_URL}/patients/assessment/${databaseAssessmentId}`,
+            const response = await apiFetch(
+              `${API_BASE_URL}/patients/assessment/${databaseAssessmentId}`,
               {
                 method: 'PATCH',
                 headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${currentUser.token}`
-                },
-                body: JSON.stringify({ clinicalInfo })
+                  'Content-Type': 'application/json',},
+                body: JSON.stringify({ clinicalInfo, regulatoryRegion: selectedRegulatoryRegion, expectedVersion: assessmentVersion })
               }
             );
 
@@ -1194,7 +1517,12 @@ if (assessmentStep === 2) {
               );
             }
 
-            saveAssessmentSection('clinicalInfo', clinicalInfo);
+            const nextVersion = Number(data.assessment?.version);
+            if (!Number.isSafeInteger(nextVersion) || nextVersion <= assessmentVersion) {
+              throw new Error('The server returned an invalid assessment version. Reload the draft before continuing.');
+            }
+            setAssessmentVersion(nextVersion);
+            saveAssessmentSection('clinicalInfo', clinicalInfo, nextVersion);
             changeAssessmentStep(3);
 
           } catch (error) {
@@ -1202,16 +1530,26 @@ if (assessmentStep === 2) {
               error.message || 'Unable to save clinical information.'
             );
           }
-        }}
+        })}
       />
     </AssessmentFrame>
+    </Suspense>
   );
 }
 
 
+// Do not render or complete an out-of-scope restored Indian assessment.
+if ([3, 4, 5].includes(assessmentStep) && !indiaIndicationAllowed(selectedRegulatoryRegion, assessmentData.clinicalInfo?.indication)) {
+  return <main className="access-page"><section className="confirmation-card" role="alert">
+    <h1>Assessment scope review required</h1><p>{INDIA_SCOPE_MESSAGE}</p>
+    <button type="button" onClick={() => changeAssessmentStep(2)}>Return to diagnosis</button>
+  </section></main>;
+}
+
 if (assessmentStep === 3) {
   return (
-    <AssessmentFrame
+    <Suspense fallback={<ScreenLoading />}>
+    <AssessmentFrame saving={savingStep}
       step={3}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
@@ -1221,18 +1559,16 @@ if (assessmentStep === 3) {
         patient={assessmentData.patient || {}}
         clinicalInfo={assessmentData.clinicalInfo || {}}
         initialData={assessmentData.laboratoryVitals || {}}
-        onDraftChange={(laboratoryVitals) =>
-          saveAssessmentSection('laboratoryVitals', laboratoryVitals)
-        }
+        onDraftChange={saveRenalSynchronizedSections}
         onBack={() => changeAssessmentStep(2)}
-        onNext={async (laboratoryVitals) => {
+        onNext={submitOnce(async (laboratoryVitals) => {
           if (!selectedRegulatoryRegion) {
             window.alert('Please select the prescribing reference region before continuing.');
             return;
           }
 
           try {
-            if (!currentUser?.token) {
+            if (!currentUser?.id) {
               throw new Error('Login session missing. Please log in again.');
             }
 
@@ -1240,15 +1576,13 @@ if (assessmentStep === 3) {
               throw new Error('Assessment ID is missing. Please restart the assessment.');
             }
 
-            const response = await fetch(
-              `${API_URL}/patients/assessment/${databaseAssessmentId}/laboratory`,
+            const response = await apiFetch(
+              `${API_BASE_URL}/patients/assessment/${databaseAssessmentId}/laboratory`,
               {
                 method: 'PATCH',
                 headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${currentUser.token}`
-                },
-                body: JSON.stringify({ laboratoryVitals })
+                  'Content-Type': 'application/json',},
+                body: JSON.stringify({ laboratoryVitals, regulatoryRegion: selectedRegulatoryRegion, expectedVersion: assessmentVersion })
               }
             );
 
@@ -1260,7 +1594,14 @@ if (assessmentStep === 3) {
               );
             }
 
-            saveAssessmentSection('laboratoryVitals', laboratoryVitals);
+            const nextVersion = Number(data.assessment?.version);
+            if (!Number.isSafeInteger(nextVersion) || nextVersion <= assessmentVersion) {
+              throw new Error('The server returned an invalid assessment version. Reload the draft before continuing.');
+            }
+            setAssessmentVersion(nextVersion);
+            const updated = syncRenalDraft(assessmentData, laboratoryVitals, true);
+            setAssessmentData(updated);
+            writeDraft(updated, assessmentStep, selectedRegulatoryRegion, databasePatientId, databaseAssessmentId, nextVersion);
             changeAssessmentStep(4);
 
           } catch (error) {
@@ -1268,15 +1609,17 @@ if (assessmentStep === 3) {
               error.message || 'Unable to save laboratory information.'
             );
           }
-        }}
+        })}
       />
     </AssessmentFrame>
+    </Suspense>
   );
 }
 
 if (assessmentStep === 4) {
   return (
-    <AssessmentFrame
+    <Suspense fallback={<ScreenLoading />}>
+    <AssessmentFrame saving={savingStep}
       step={4}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
@@ -1288,15 +1631,23 @@ if (assessmentStep === 4) {
         laboratoryVitals={assessmentData.laboratoryVitals || {}}
         regulatoryRegion={selectedRegulatoryRegion}
         initialData={assessmentData.medicationDetails || {}}
+        onDraftChange={(medicationDetails) =>
+          saveAssessmentSection('medicationDetails', medicationDetails)
+        }
         onBack={() => changeAssessmentStep(3)}
-        onNext={async (medicationDetails) => {
+        onNext={submitOnce(async (medicationDetails) => {
           if (!selectedRegulatoryRegion) {
             window.alert('Please select the prescribing reference region before continuing.');
             return;
           }
 
+          const medicationDetailsWithRegion = {
+            ...medicationDetails,
+            regulatoryRegion: selectedRegulatoryRegion
+          };
+
           try {
-            if (!currentUser?.token) {
+            if (!currentUser?.id) {
               throw new Error('Login session missing. Please log in again.');
             }
 
@@ -1304,15 +1655,13 @@ if (assessmentStep === 4) {
               throw new Error('Assessment ID is missing. Please restart the assessment.');
             }
 
-            const response = await fetch(
-              `${API_URL}/patients/assessment/${databaseAssessmentId}/medications`,
+            const response = await apiFetch(
+              `${API_BASE_URL}/patients/assessment/${databaseAssessmentId}/medications`,
               {
                 method: 'PATCH',
                 headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${currentUser.token}`
-                },
-                body: JSON.stringify({ medicationDetails })
+                  'Content-Type': 'application/json',},
+                body: JSON.stringify({ medicationDetails: medicationDetailsWithRegion, regulatoryRegion: selectedRegulatoryRegion, expectedVersion: assessmentVersion })
               }
             );
 
@@ -1324,7 +1673,12 @@ if (assessmentStep === 4) {
               );
             }
 
-            saveAssessmentSection('medicationDetails', medicationDetails);
+            const nextVersion = Number(data.assessment?.version);
+            if (!Number.isSafeInteger(nextVersion) || nextVersion <= assessmentVersion) {
+              throw new Error('The server returned an invalid assessment version. Reload the draft before continuing.');
+            }
+            setAssessmentVersion(nextVersion);
+            saveAssessmentSection('medicationDetails', medicationDetailsWithRegion, nextVersion);
             changeAssessmentStep(5);
 
           } catch (error) {
@@ -1332,15 +1686,17 @@ if (assessmentStep === 4) {
               error.message || 'Unable to save medication details.'
             );
           }
-        }}
+        })}
       />
     </AssessmentFrame>
+    </Suspense>
   );
 }
 
 if (assessmentStep === 5) {
   return (
-    <AssessmentFrame
+    <Suspense fallback={<ScreenLoading />}>
+    <AssessmentFrame saving={savingStep}
       step={5}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
@@ -1349,9 +1705,9 @@ if (assessmentStep === 5) {
       <AssessmentReviewResult
         assessmentData={{ ...assessmentData, regulatoryRegion: selectedRegulatoryRegion }}
         onBack={() => changeAssessmentStep(4)}
-        onDashboard={async () => {
+        onDashboard={submitOnce(async () => {
           try {
-            if (!currentUser?.token) {
+            if (!currentUser?.id) {
               throw new Error('Login session missing. Please log in again.');
             }
 
@@ -1359,37 +1715,54 @@ if (assessmentStep === 5) {
               throw new Error('Assessment ID is missing.');
             }
 
-            const response = await fetch(
-              `${API_URL}/patients/assessment/${databaseAssessmentId}/complete`,
+            const response = await apiFetch(
+              `${API_BASE_URL}/patients/assessment/${databaseAssessmentId}/complete`,
               {
                 method: 'PATCH',
                 headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${currentUser.token}`
-                }
+                  'Content-Type': 'application/json',},
+                body: JSON.stringify({
+                  expectedVersion: assessmentVersion
+                })
               }
             );
 
             const data = await getResponseData(response);
 
             if (!response.ok) {
+              const details = Array.isArray(data.errors) ? data.errors.filter(item => typeof item === 'string').slice(0, 12).join('\n') : '';
+              throw new Error([data.message || 'Unable to complete assessment.', details].filter(Boolean).join('\n\n'));
+            }
+
+            const nextVersion = Number(data.assessment?.version);
+
+            if (!Number.isSafeInteger(nextVersion) || nextVersion <= assessmentVersion) {
               throw new Error(
-                data.message || 'Unable to complete assessment.'
+                'The completion response did not contain a valid updated assessment version. Refresh and verify the assessment status.'
               );
             }
 
+            setAssessmentVersion(nextVersion);
+
             window.alert('Assessment completed and saved successfully!');
 
-            goToDashboard();
+            // Completion is terminal. Do not re-save this record as a draft.
+            try {
+              const key = getDraftStorageKey();
+              const draft = key && JSON.parse(assessmentDraftMemory.getItem(key) || 'null');
+              if (String(draft?.databaseAssessmentId) === String(databaseAssessmentId)) assessmentDraftMemory.removeItem(key);
+            } catch { window.alert('Saved successfully. In-memory draft cleanup failed. Refresh patient history.'); }
+            setPage('dashboard');
 
           } catch (error) {
             window.alert(
               error.message || 'Unable to complete assessment.'
             );
           }
-        }}
+        })}
       />
     </AssessmentFrame>
+    </Suspense>
   );
 }
 
@@ -1414,12 +1787,15 @@ if (assessmentStep === 5) {
 
   if (page === 'dashboard' && currentUser) {
     return (
+      <Suspense fallback={<ScreenLoading />}>
       <Dashboard
         user={currentUser}
         onLogout={handleLogout}
         onStartAssessment={startAssessment}
         onResumeAssessment={resumeDatabaseAssessment}
+        onCreateNewAssessment={createNewAssessmentForPatient}
       />
+      </Suspense>
     );
   }
 

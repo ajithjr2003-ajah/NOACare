@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {indiaDate,lvtDocumentationIssues,lvtEdit} from './indiaLvtDocumentation.mjs';
+const fixture = {lvtCause:'Post-MI',imagingMethod:'Echocardiography',imagingDate:'2024-02-29',lvef:'35',thrombusLocation:'Apical',thrombusMorphology:'Mobile',previousEmbolism:'No',followUpImaging:'Yes',followUpImagingDate:'2026-12-14',indiaLvtImagingConfirmed:true};
+const today = '2026-12-13';
+test('complete explicit LVT documentation',()=>assert.deepEqual(lvtDocumentationIssues(fixture,today),[]));
+test('invalid calendar dates and future imaging rejected',()=>{for(const imagingDate of ['2026-02-29','2026-11-31','2026-12-14','bad',true,'2026-1-01']) assert.ok(lvtDocumentationIssues({...fixture,imagingDate},today).length);});
+test('invalid LVEF rejected without coercion',()=>{for(const lvef of ['', ' ',true,null,[],{},'0x20',-1,101,Infinity]) assert.ok(lvtDocumentationIssues({...fixture,lvef},today).length);});
+test('unknown and malformed clinical fields held',()=>{for(const key of ['lvtCause','imagingMethod','thrombusLocation','thrombusMorphology','previousEmbolism','followUpImaging']) for(const value of ['Unknown','',null,[],true]) assert.ok(lvtDocumentationIssues({...fixture,[key]:value},today).length);});
+test('follow-up status and date agree',()=>{for(const date of ['2026-12-12','2026-12-32','',null]) assert.ok(lvtDocumentationIssues({...fixture,followUpImagingDate:date},today).length); assert.ok(lvtDocumentationIssues({...fixture,followUpImaging:'No'},today).length); assert.deepEqual(lvtDocumentationIssues({...fixture,followUpImaging:'No',followUpImagingDate:''},today),[]);});
+test('explicit confirmation cannot be inferred',()=>{for(const value of [false,undefined,null,'true',1]) assert.ok(lvtDocumentationIssues({...fixture,indiaLvtImagingConfirmed:value},today).length);});
+test('all relevant edits invalidate confirmation',()=>{for(const field of ['lvtCause','imagingMethod','imagingDate','lvef','thrombusLocation','thrombusMorphology','previousEmbolism','followUpImaging','followUpImagingDate','indication']) assert.equal(lvtEdit(fixture,field,'new').indiaLvtImagingConfirmed,false); assert.equal(lvtEdit(fixture,'followUpImaging','No').followUpImagingDate,'');});
+test('India date boundary uses IST',()=>{assert.equal(indiaDate(new Date('2026-12-12T18:29:59Z')),'2026-12-12'); assert.equal(indiaDate(new Date('2026-12-12T18:30:00Z')),'2026-12-13');});

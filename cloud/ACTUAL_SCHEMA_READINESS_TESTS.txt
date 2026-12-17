@@ -1,0 +1,526 @@
+TAP version 13
+# Subtest: inventory includes original authorization, export and drug endpoints
+ok 1 - inventory includes original authorization, export and drug endpoints
+  ---
+  duration_ms: 6.108102
+  type: 'test'
+  ...
+# Subtest: offline inventory reports exact schema and never authorizes cutover
+ok 2 - offline inventory reports exact schema and never authorizes cutover
+  ---
+  duration_ms: 11.891151
+  type: 'test'
+  ...
+# Subtest: empty inventory plans all missing collections without authorizing apply
+ok 3 - empty inventory plans all missing collections without authorizing apply
+  ---
+  duration_ms: 6.79067
+  type: 'test'
+  ...
+# Subtest: partial DDL can be inventoried without automatic resume or rollback
+ok 4 - partial DDL can be inventoried without automatic resume or rollback
+  ---
+  duration_ms: 4.073851
+  type: 'test'
+  ...
+# Subtest: complete DDL before counters remains held
+ok 5 - complete DDL before counters remains held
+  ---
+  duration_ms: 2.414683
+  type: 'test'
+  ...
+# Subtest: five exact seed rows and complete DDL are recognized but not approved
+ok 6 - five exact seed rows and complete DDL are recognized but not approved
+  ---
+  duration_ms: 3.460596
+  type: 'test'
+  ...
+# Subtest: inventory detects partial seed
+ok 7 - inventory detects partial seed
+  ---
+  duration_ms: 3.734821
+  type: 'test'
+  ...
+# Subtest: inventory detects existing data
+ok 8 - inventory detects existing data
+  ---
+  duration_ms: 10.505075
+  type: 'test'
+  ...
+# Subtest: inventory detects missing count
+ok 9 - inventory detects missing count
+  ---
+  duration_ms: 2.579786
+  type: 'test'
+  ...
+# Subtest: inventory detects unexpected collection
+ok 10 - inventory detects unexpected collection
+  ---
+  duration_ms: 5.166082
+  type: 'test'
+  ...
+# Subtest: inventory detects validator drift
+ok 11 - inventory detects validator drift
+  ---
+  duration_ms: 2.577413
+  type: 'test'
+  ...
+# Subtest: inventory detects weak enforcement
+ok 12 - inventory detects weak enforcement
+  ---
+  duration_ms: 3.093895
+  type: 'test'
+  ...
+# Subtest: inventory detects TTL
+ok 13 - inventory detects TTL
+  ---
+  duration_ms: 2.088863
+  type: 'test'
+  ...
+# Subtest: inventory detects extra index
+ok 14 - inventory detects extra index
+  ---
+  duration_ms: 2.031567
+  type: 'test'
+  ...
+# Subtest: inventory detects count inconsistency
+ok 15 - inventory detects count inconsistency
+  ---
+  duration_ms: 2.436826
+  type: 'test'
+  ...
+# Subtest: inventory detects seeds before DDL
+ok 16 - inventory detects seeds before DDL
+  ---
+  duration_ms: 1.987162
+  type: 'test'
+  ...
+# Subtest: wrong scope or database refuses offline inventory
+ok 17 - wrong scope or database refuses offline inventory
+  ---
+  duration_ms: 2.963222
+  type: 'test'
+  ...
+# Subtest: role checker reads only connectionStatus and leaves release held
+ok 18 - role checker reads only connectionStatus and leaves release held
+  ---
+  duration_ms: 2.376566
+  type: 'test'
+  ...
+# Subtest: wrong target rejected before any command
+ok 19 - wrong target rejected before any command
+  ---
+  duration_ms: 0.484464
+  type: 'test'
+  ...
+# Subtest: plan compiles 11 strict validators and exact indexes; no live apply
+ok 20 - plan compiles 11 strict validators and exact indexes; no live apply
+  ---
+  duration_ms: 5.669275
+  type: 'test'
+  ...
+# Subtest: exact five seed documents and no default account or password
+ok 21 - exact five seed documents and no default account or password
+  ---
+  duration_ms: 0.238963
+  type: 'test'
+  ...
+# Subtest: plan binds existing target and reported proposal digest
+ok 22 - plan binds existing target and reported proposal digest
+  ---
+  duration_ms: 0.181348
+  type: 'test'
+  ...
+# Subtest: plan rejects target
+ok 23 - plan rejects target
+  ---
+  duration_ms: 1.277044
+  type: 'test'
+  ...
+# Subtest: plan rejects validator
+ok 24 - plan rejects validator
+  ---
+  duration_ms: 0.796085
+  type: 'test'
+  ...
+# Subtest: plan rejects counter
+ok 25 - plan rejects counter
+  ---
+  duration_ms: 1.869458
+  type: 'test'
+  ...
+# Subtest: plan rejects role
+ok 26 - plan rejects role
+  ---
+  duration_ms: 1.459944
+  type: 'test'
+  ...
+# Subtest: plan rejects unlock
+ok 27 - plan rejects unlock
+  ---
+  duration_ms: 0.88103
+  type: 'test'
+  ...
+# Subtest: plan rejects drop command
+ok 28 - plan rejects drop command
+  ---
+  duration_ms: 0.897424
+  type: 'test'
+  ...
+# Subtest: reported empty database remains held with broad role
+ok 29 - reported empty database remains held with broad role
+  ---
+  duration_ms: 0.572956
+  type: 'test'
+  ...
+# Subtest: report rejects nonempty
+ok 30 - report rejects nonempty
+  ---
+  duration_ms: 0.355475
+  type: 'test'
+  ...
+# Subtest: report rejects duplicate name
+ok 31 - report rejects duplicate name
+  ---
+  duration_ms: 0.093057
+  type: 'test'
+  ...
+# Subtest: report rejects unexpected
+ok 32 - report rejects unexpected
+  ---
+  duration_ms: 0.085126
+  type: 'test'
+  ...
+# Subtest: report rejects drift
+ok 33 - report rejects drift
+  ---
+  duration_ms: 0.072517
+  type: 'test'
+  ...
+# Subtest: report rejects missing inventory
+ok 34 - report rejects missing inventory
+  ---
+  duration_ms: 0.062191
+  type: 'test'
+  ...
+# Subtest: report refuses foreign target or different schema
+ok 35 - report refuses foreign target or different schema
+  ---
+  duration_ms: 0.10788
+  type: 'test'
+  ...
+# Subtest: all even apparently ready report remains locked
+ok 36 - all even apparently ready report remains locked
+  ---
+  duration_ms: 0.156761
+  type: 'test'
+  ...
+# Subtest: runtime proposal permits append only on five immutable collections
+ok 37 - runtime proposal permits append only on five immutable collections
+  ---
+  duration_ms: 0.485086
+  type: 'test'
+  ...
+# Subtest: exact role matches proposal without authorizing runtime
+ok 38 - exact role matches proposal without authorizing runtime
+  ---
+  duration_ms: 0.560587
+  type: 'test'
+  ...
+# Subtest: role refuses ledger update
+ok 39 - role refuses ledger update
+  ---
+  duration_ms: 0.265041
+  type: 'test'
+  ...
+# Subtest: role refuses wildcard grant
+ok 40 - role refuses wildcard grant
+  ---
+  duration_ms: 0.222458
+  type: 'test'
+  ...
+# Subtest: role refuses cluster action
+ok 41 - role refuses cluster action
+  ---
+  duration_ms: 0.329766
+  type: 'test'
+  ...
+# Subtest: role refuses other database
+ok 42 - role refuses other database
+  ---
+  duration_ms: 0.283419
+  type: 'test'
+  ...
+# Subtest: role refuses missing action
+ok 43 - role refuses missing action
+  ---
+  duration_ms: 0.188327
+  type: 'test'
+  ...
+# Subtest: role refuses schema DDL
+ok 44 - role refuses schema DDL
+  ---
+  duration_ms: 0.190521
+  type: 'test'
+  ...
+# Subtest: role refuses legacy identity read
+ok 45 - role refuses legacy identity read
+  ---
+  duration_ms: 0.248827
+  type: 'test'
+  ...
+# Subtest: wrong identity and malformed privileges refuse verification
+ok 46 - wrong identity and malformed privileges refuse verification
+  ---
+  duration_ms: 0.254175
+  type: 'test'
+  ...
+# Subtest: main URI requires exact verified target and username
+ok 47 - main URI requires exact verified target and username
+  ---
+  duration_ms: 2.170323
+  type: 'test'
+  ...
+# Subtest: main URI rejects host
+ok 48 - main URI rejects host
+  ---
+  duration_ms: 0.409254
+  type: 'test'
+  ...
+# Subtest: main URI rejects database
+ok 49 - main URI rejects database
+  ---
+  duration_ms: 1.912201
+  type: 'test'
+  ...
+# Subtest: main URI rejects synthetic
+ok 50 - main URI rejects synthetic
+  ---
+  duration_ms: 0.167237
+  type: 'test'
+  ...
+# Subtest: main URI rejects username
+ok 51 - main URI rejects username
+  ---
+  duration_ms: 0.220736
+  type: 'test'
+  ...
+# Subtest: main URI rejects tls
+ok 52 - main URI rejects tls
+  ---
+  duration_ms: 0.201407
+  type: 'test'
+  ...
+# Subtest: main URI rejects duplicate
+ok 53 - main URI rejects duplicate
+  ---
+  duration_ms: 0.270609
+  type: 'test'
+  ...
+# Subtest: main URI rejects insecure
+ok 54 - main URI rejects insecure
+  ---
+  duration_ms: 0.236098
+  type: 'test'
+  ...
+# Subtest: main URI rejects direct
+ok 55 - main URI rejects direct
+  ---
+  duration_ms: 0.516853
+  type: 'test'
+  ...
+# Subtest: main URI rejects missing
+ok 56 - main URI rejects missing
+  ---
+  duration_ms: 0.607957
+  type: 'test'
+  ...
+# Subtest: main URI rejects plain
+ok 57 - main URI rejects plain
+  ---
+  duration_ms: 0.20302
+  type: 'test'
+  ...
+# Subtest: empty main database inspects only metadata and reports lock
+ok 58 - empty main database inspects only metadata and reports lock
+  ---
+  duration_ms: 1.156227
+  type: 'test'
+  ...
+# Subtest: reference metadata match never grants production approval
+ok 59 - reference metadata match never grants production approval
+  ---
+  duration_ms: 1.704255
+  type: 'test'
+  ...
+# Subtest: metadata drift detected without patient reads
+ok 60 - metadata drift detected without patient reads
+  ---
+  duration_ms: 0.248827
+  type: 'test'
+  ...
+# Subtest: wrong database refuses before issuing commands
+ok 61 - wrong database refuses before issuing commands
+  ---
+  duration_ms: 0.38619
+  type: 'test'
+  ...
+# Subtest: failed ping stops
+ok 62 - failed ping stops
+  ---
+  duration_ms: 0.11486
+  type: 'test'
+  ...
+# Subtest: wrong topology stops before metadata
+ok 63 - wrong topology stops before metadata
+  ---
+  duration_ms: 0.106037
+  type: 'test'
+  ...
+# Subtest: fixture reconciliation preserves bigint and reports counts only
+ok 64 - fixture reconciliation preserves bigint and reports counts only
+  ---
+  duration_ms: 3.127164
+  type: 'test'
+  ...
+# Subtest: reconciliation detects cross owner
+ok 65 - reconciliation detects cross owner
+  ---
+  duration_ms: 0.413741
+  type: 'test'
+  ...
+# Subtest: reconciliation detects stale amendment
+ok 66 - reconciliation detects stale amendment
+  ---
+  duration_ms: 0.320543
+  type: 'test'
+  ...
+# Subtest: reconciliation detects missing amendment version
+ok 67 - reconciliation detects missing amendment version
+  ---
+  duration_ms: 0.17655
+  type: 'test'
+  ...
+# Subtest: reconciliation detects duplicate normalized identity
+ok 68 - reconciliation detects duplicate normalized identity
+  ---
+  duration_ms: 0.276819
+  type: 'test'
+  ...
+# Subtest: reconciliation detects duplicate draft
+ok 69 - reconciliation detects duplicate draft
+  ---
+  duration_ms: 0.240685
+  type: 'test'
+  ...
+# Subtest: reconciliation detects timestamp precision
+ok 70 - reconciliation detects timestamp precision
+  ---
+  duration_ms: 0.165134
+  type: 'test'
+  ...
+# Subtest: reconciliation detects unknown table
+ok 71 - reconciliation detects unknown table
+  ---
+  duration_ms: 0.158404
+  type: 'test'
+  ...
+# Subtest: reconciliation detects orphan
+ok 72 - reconciliation detects orphan
+  ---
+  duration_ms: 0.216279
+  type: 'test'
+  ...
+# Subtest: reconciliation detects unknown field
+ok 73 - reconciliation detects unknown field
+  ---
+  duration_ms: 0.261456
+  type: 'test'
+  ...
+# Subtest: reconciliation detects duplicate key
+ok 74 - reconciliation detects duplicate key
+  ---
+  duration_ms: 0.352911
+  type: 'test'
+  ...
+# Subtest: nonfictional identity is rejected
+ok 75 - nonfictional identity is rejected
+  ---
+  duration_ms: 0.179765
+  type: 'test'
+  ...
+# Subtest: production input scope is rejected
+ok 76 - production input scope is rejected
+  ---
+  duration_ms: 0.136481
+  type: 'test'
+  ...
+# Subtest: missing table inventory rejected
+ok 77 - missing table inventory rejected
+  ---
+  duration_ms: 0.256488
+  type: 'test'
+  ...
+# Subtest: main release reports all eleven proposed collections without writes
+ok 78 - main release reports all eleven proposed collections without writes
+  ---
+  duration_ms: 3.361225
+  type: 'test'
+  ...
+# Subtest: exact production proposal match still does not grant permission
+ok 79 - exact production proposal match still does not grant permission
+  ---
+  duration_ms: 4.991735
+  type: 'test'
+  ...
+# Subtest: extra collections and indexes block metadata match
+ok 80 - extra collections and indexes block metadata match
+  ---
+  duration_ms: 1.440496
+  type: 'test'
+  ...
+# Subtest: wrong database rejected before command
+ok 81 - wrong database rejected before command
+  ---
+  duration_ms: 0.48144
+  type: 'test'
+  ...
+# Subtest: broad readWrite privileges expose mutable clinical ledgers
+ok 82 - broad readWrite privileges expose mutable clinical ledgers
+  ---
+  duration_ms: 0.133867
+  type: 'test'
+  ...
+# Subtest: ordinary patient update does not imply ledger update privilege
+ok 83 - ordinary patient update does not imply ledger update privilege
+  ---
+  duration_ms: 1.07022
+  type: 'test'
+  ...
+# Subtest: anyResource privilege detected without granting readiness
+ok 84 - anyResource privilege detected without granting readiness
+  ---
+  duration_ms: 0.166065
+  type: 'test'
+  ...
+# Subtest: permission inspection failure is unknown and remains blocked
+ok 85 - permission inspection failure is unknown and remains blocked
+  ---
+  duration_ms: 0.376005
+  type: 'test'
+  ...
+# Subtest: unexpected user or empty privilege list is unverified
+ok 86 - unexpected user or empty privilege list is unverified
+  ---
+  duration_ms: 1.253589
+  type: 'test'
+  ...
+1..86
+# tests 86
+# suites 0
+# pass 86
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 286.891113

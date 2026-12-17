@@ -1,0 +1,12 @@
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
+import {indiaClinicalCoverage} from '../src/components/indiaClinicalCoverage.mjs';
+import {focusedTherapeuticRows} from '../src/components/indiaFocusedScope98.mjs';
+const out=process.argv[2];if(!out)throw Error('Output directory required');fs.mkdirSync(out,{recursive:true});
+const rows=focusedTherapeuticRows(indiaClinicalCoverage('INDIA').rows);assert.equal(rows.length,56);
+const held=rows.filter(r=>r.state==='EVIDENCE_HOLD');assert.equal(held.length,34);assert.equal(rows.filter(r=>r.evidenceReview116).length,34);
+const records=held.map(r=>{const e=r.evidenceReview116;assert.equal(e.id,r.id);assert.equal(e.candidate,null);assert.equal(e.actionable,false);assert.equal(e.controlledPiVerified,false);assert.equal(e.clinicalRelease,'NOT_AUTHORIZED');return {product:r.product,scope:r.scope,state:r.state,...e};});
+const groups=Object.groupBy(records,r=>r.group);assert.equal(Object.keys(groups).length,7);
+const summary={stage:116,scopes:56,heldScopesReviewed:records.length,manufacturerRequestGroups:Object.keys(groups).length,clinicalHoldsCleared:0,clinicalHoldsRemaining:34,newAuthorizedRegimens:0,clinicalRelease:'NOT_AUTHORIZED',databaseApply:'LOCKED'};
+fs.writeFileSync(path.join(out,'Dose116-held-scope-review.json'),JSON.stringify(records,null,2));fs.writeFileSync(path.join(out,'Dose116-summary.json'),JSON.stringify(summary,null,2));
+const requests=Object.entries(groups).map(([group,rs])=>({group,product:rs[0].product,scopeIds:rs.map(r=>r.id),requests:[...new Set(rs.map(r=>r.request))],scopeQuestions:[...new Set(rs.map(r=>r.phaseQuestion))],manufacturerResponse:null,controlledPiSHA256:null,permissionReference:null,independentClinicalReview:'PENDING',clinicalRelease:'NOT_AUTHORIZED'}));
+fs.writeFileSync(path.join(out,'Dose116-manufacturer-review-requests.json'),JSON.stringify(requests,null,2));console.log(JSON.stringify(summary));
