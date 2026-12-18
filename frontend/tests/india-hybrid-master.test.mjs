@@ -25,7 +25,7 @@ test('Feature flag is opt-in and disabled by default in production', () => {
 test('Centralized India hybrid registry preserves 100% traceability and isolates unverified/conflicting rules', () => {
   const summary = getRegistryAuditSummary();
   assert.equal(summary.version, HYBRID_ENGINE_VERSION);
-  assert.equal(HYBRID_ENGINE_VERSION, '2.2.0-india-hybrid-stage5');
+  assert.equal(HYBRID_ENGINE_VERSION, '2.3.0-india-hybrid-stage6');
   assert.equal(summary.totalRules, INDIA_HYBRID_EVIDENCE_RULES.length);
   assert.equal(summary.executableRules, 13);
   assert.equal(summary.referenceOnlyRules, 3);

@@ -7,10 +7,40 @@
  * Also validates backward compatibility of historical assessment payloads.
  */
 
-import { HYBRID_RESULT_SUBTYPES } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
+import { HYBRID_RESULT_SUBTYPES, INDIA_HYBRID_EVIDENCE_RULES } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
 
 const VALID_ADULT_INDICATIONS = new Set(['NVAF', 'DVT', 'PE', 'EXTENDED_VTE']);
 const UNVERIFIED_PROFILES = new Set(['SANOXABAN_DOCUMENT_ONLY', 'DABLEXA', 'SUPEXA_OD_INDIA_PI']);
+const VALID_RULE_IDS = new Set(INDIA_HYBRID_EVIDENCE_RULES.map((r) => r.ruleId));
+
+function stableJson(value) {
+  if (value == null) return 'null';
+  if (typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
+  if (typeof value === 'number') return Number.isFinite(value) ? JSON.stringify(value) : 'null';
+  if (Array.isArray(value)) return `[${value.map((x) => stableJson(x)).join(',')}]`;
+  if (typeof value === 'object') {
+    const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${stableJson(value[k])}`).join(',')}}`;
+  }
+  return 'null';
+}
+
+/**
+ * Browser-safe and Node-identical deterministic canonical input digest (128-bit dual FNV-1a).
+ * Binds evaluated hybrid outputs strictly to normalized clinical inputs for replay defense.
+ */
+export function computeHybridInputDigest(inputEnvelope) {
+  const s = stableJson(inputEnvelope);
+  const hash32 = (seed) => {
+    let h = seed >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(16).padStart(8, '0');
+  };
+  return `hyb6-${hash32(2166136261)}${hash32(3735928559)}${hash32(2654435761)}${hash32(305419896)}`;
+}
 
 function hasNumericalDoseText(dose) {
   return typeof dose === 'string' && /\d+(?:\.\d+)?\s*mg/i.test(dose.trim());
@@ -129,9 +159,36 @@ export function validateSingleCardConsistency(card, ctx, universalBlocks = []) {
     }
   }
 
-  // 6. Evidence traceability gate
+  // 6. Evidence traceability, unit & coexisting blocking-warning invariants
+  if (card?.clinicalRegion && card.clinicalRegion !== 'INDIA') {
+    violations.push(`INVALID_CLINICAL_REGION:${card.clinicalRegion}`);
+  }
+  const traceRuleId = card?.evidenceTraceability?.ruleId;
+  if (traceRuleId && !VALID_RULE_IDS.has(traceRuleId)) {
+    violations.push(`OBSOLETE_OR_UNKNOWN_RULE_ID:${traceRuleId}`);
+  }
   if (isSupported && (!card?.evidenceTraceability?.sourceDocument || !card?.evidenceTraceability?.executable)) {
     violations.push('EXECUTABLE_RULE_LACKS_PROVENANCE');
+  }
+  if (isSupported && Array.isArray(card?.legacySafetyFlags)) {
+    const blockingLegacy = card.legacySafetyFlags.filter((f) => ['BLOCK', 'HIGH', 'CRITICAL', 'CONTRAINDICATED'].includes(String(f?.severity || '').toUpperCase()));
+    if (blockingLegacy.length > 0) {
+      violations.push('BLOCKING_LEGACY_SAFETY_FLAG_COEXISTS_WITH_SUPPORTED_DOSE');
+    }
+  }
+  if (isSupported && Array.isArray(card?.alerts)) {
+    const coexistingStop = card.alerts.some((a) => /(contraindicated in india|absolute contraindication|do not initiate|avoid concomitant systemic)/i.test(String(a || '')));
+    if (coexistingStop) {
+      violations.push('BLOCKING_ALERT_TEXT_COEXISTS_WITH_SUPPORTED_DOSE');
+    }
+  }
+  if (Array.isArray(card?.conditionalRegimens)) {
+    for (const opt of card.conditionalRegimens) {
+      if (!hasNumericalDoseText(opt?.dose) || !opt?.frequency || !opt?.evidenceReference) {
+        violations.push('INCOMPLETE_CONDITIONAL_NUMERICAL_OPTION_STRUCTURE');
+        break;
+      }
+    }
   }
 
   if (violations.length === 0) {

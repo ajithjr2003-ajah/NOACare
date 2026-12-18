@@ -33,6 +33,19 @@ const QUESTIONS_CATALOG = Object.freeze({
     priority: 'CRITICAL_SAFETY',
     clinicalRationale: 'Cockcroft-Gault CrCl is invalid during AKI or unstable kidney function.',
   },
+  renalCautionConfirmed: {
+    id: 'Q_RENAL_CAUTION_CONFIRM',
+    fieldPath: 'renalCautionConfirmed',
+    label: 'CrCl 15-29 mL/min severe-renal caution review',
+    prompt: 'Confirm specialist bleeding vs thromboembolic review for severe renal impairment (CrCl 15-29 mL/min).',
+    inputType: 'select',
+    options: [
+      { value: 'Yes', label: 'Confirmed — clinician reviewed CrCl 15-29 severe-renal caution' },
+      { value: 'No', label: 'Not confirmed — hold under specialist nephrology/cardiology review' },
+    ],
+    priority: 'CRITICAL_SAFETY',
+    clinicalRationale: 'Indian PIs note limited clinical experience in CrCl 15-29 mL/min requiring explicit caution review.',
+  },
   serumCreatinine: {
     id: 'Q_SERUM_CREATININE',
     fieldPath: 'laboratoryVitals.serumCreatinine',
@@ -174,6 +187,9 @@ export function buildIndiaAdaptiveQuestionnaire(ctx = {}, cards = []) {
   }
   if (!ctx.laboratoryVitals?.renalFunctionStability || String(ctx.laboratoryVitals.renalFunctionStability).toUpperCase() === 'UNKNOWN') {
     pushQ(QUESTIONS_CATALOG.renalFunctionStability, unresolvedNames);
+  }
+  if (ctx.crcl !== null && ctx.crcl >= 15 && ctx.crcl < 30 && ctx.indication === 'NVAF' && ctx.renalCautionConfirmed !== true) {
+    pushQ(QUESTIONS_CATALOG.renalCautionConfirmed, ['Apixaban', 'Rivaroxaban']);
   }
   if (ctx.creatinineMgDl === null && ctx.crcl === null) {
     pushQ(QUESTIONS_CATALOG.serumCreatinine, unresolvedNames);

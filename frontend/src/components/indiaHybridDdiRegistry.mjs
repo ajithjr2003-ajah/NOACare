@@ -34,11 +34,11 @@ const SEVERITY_ORDER = Object.freeze({
 const LOCAL_ROUTES = new Set(['topical', 'ophthalmic', 'otic', 'dermal', 'inhaled', 'nasal']);
 
 const KNOWN_SAFE_CO_MEDS = new Set([
-  'metformin', 'glimepiride', 'sitagliptin', 'levothyroxine',
-  'atorvastatin', 'rosuvastatin', 'amlodipine', 'telmisartan',
-  'losartan', 'metoprolol', 'bisoprolol', 'pantoprazole', 'omeprazole',
-  'rabeprazole', 'furosemide', 'torsemide', 'paracetamol', 'acetaminophen',
-  'amoxicillin', 'ceftriaxone',
+  'metformin', 'glimepiride', 'sitagliptin', 'empagliflozin', 'dapagliflozin',
+  'levothyroxine', 'atorvastatin', 'rosuvastatin', 'amlodipine', 'telmisartan',
+  'losartan', 'ramipril', 'enalapril', 'metoprolol', 'bisoprolol',
+  'pantoprazole', 'omeprazole', 'rabeprazole', 'furosemide', 'torsemide',
+  'paracetamol', 'acetaminophen', 'amoxicillin', 'ceftriaxone',
 ]);
 
 export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
@@ -46,8 +46,10 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   'ecosprin gold': 'aspirin_clopidogrel_combo',
   'ecosprin av': 'aspirin',
   'clopitab a': 'aspirin_clopidogrel_combo',
+  'clopilet a': 'aspirin_clopidogrel_combo',
   loprin: 'aspirin',
   plavix: 'clopidogrel',
+  plagril: 'clopidogrel',
   clopilet: 'clopidogrel',
   deplatt: 'clopidogrel',
   brilinta: 'ticagrelor',
@@ -58,6 +60,7 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   lanoxin: 'digoxin',
   brufen: 'ibuprofen',
   voveran: 'diclofenac',
+  diclomol: 'diclofenac',
   combiflam: 'ibuprofen',
   dolo: 'paracetamol',
   crocin: 'paracetamol',
@@ -72,6 +75,7 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   telmikind: 'telmisartan',
   concor: 'bisoprolol',
   thyronorm: 'levothyroxine',
+  cardace: 'ramipril',
   acitrom: 'acenocoumarol',
   coumadin: 'warfarin',
   clexane: 'enoxaparin',
@@ -302,5 +306,14 @@ export function normalizeIndiaHybridDdi({
     entries,
     legacyAlertCount: legacyAlerts.length,
     monitoringRecommendations,
+  };
+}
+
+export function getIndiaDdiCatalogSummary() {
+  return {
+    curatedInteractingCount: Object.keys(DDI_EVIDENCE_DB).length,
+    curatedSafeCoMedCount: KNOWN_SAFE_CO_MEDS.size,
+    brandSynonymCount: Object.keys(MEDICATION_BRAND_SYNONYMS).length,
+    unknownDrugPolicy: 'NEVER_CLASSIFIED_AS_SAFE_CLINICAL_REVIEW_REQUIRED',
   };
 }

@@ -1,13 +1,13 @@
 /**
- * NOACare India — Stage 5 Centralized Evidence Registry, Lifecycle & Subtype Taxonomy
+ * NOACare India — Stage 6 Centralized Evidence Registry, Lifecycle, Rule Specs & Missing-Evidence Requests
  *
- * Implements rule-level evidence isolation AND versioned rule lifecycle tracking
- * (`2.2.0-india-hybrid-stage5`) separating authenticated Indian PIs from newly
- * acquired web/regulatory notices awaiting controlled-PI adjudication.
+ * Implements rule-level evidence isolation, versioned rule lifecycle tracking,
+ * human/machine-readable rule specifications, and exact missing-evidence request
+ * artifacts (`2.3.0-india-hybrid-stage6`).
  */
 
-export const HYBRID_ENGINE_VERSION = '2.2.0-india-hybrid-stage5';
-export const HYBRID_REGISTRY_VERSION = '2.2.0-india-hybrid-stage5';
+export const HYBRID_ENGINE_VERSION = '2.3.0-india-hybrid-stage6';
+export const HYBRID_REGISTRY_VERSION = '2.3.0-india-hybrid-stage6';
 
 export const HYBRID_RESULT_SUBTYPES = Object.freeze({
   CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE: 'CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE',
@@ -659,6 +659,87 @@ export function getRulesForIngredient(ingredient, { executableOnly = false } = {
 export function getIndiaProductMetadata(ingredient) {
   const key = String(ingredient || '').trim().toLowerCase();
   return Object.hasOwn(INDIA_PRIMARY_PRODUCTS, key) ? INDIA_PRIMARY_PRODUCTS[key] : null;
+}
+
+export const MISSING_EVIDENCE_REQUESTS = Object.freeze([
+  {
+    requestId: 'REQ_IN_EDOXABAN_01',
+    ingredient: 'Edoxaban',
+    priority: 'HIGHEST_PRIORITY_EDOXABAN_IN_GAP',
+    targetProduct: 'Zuventus Supexa OD (15 mg / 30 mg / 60 mg)',
+    missingSections: [
+      'Controlled Indian manufacturer Prescribing Information PDF (full SMPC/PI equivalent beyond PIL)',
+      'Reconciled §4.2 elderly (>=80 yr) dose-reduction rule vs elderly subsection (IN_SUPEXA_ELDERLY_CONFLICT)',
+      'Reconciled §4.4 15 mg monotherapy restriction vs VKA transition limitation in PIL §2',
+      'Reconciled §§4.2-4.5 P-gp / HIV protease inhibitor table vs PIL §3 (IN_SUPEXA_PGP_CONFLICT)',
+      'Signed CDSCO Phase IV post-marketing surveillance condition & approved Indian switching intervals',
+    ],
+    currentSafeDisposition: 'CONDITIONAL_ELIGIBILITY_WITHOUT_NUMERICAL_DOSE (non-conflicted adult) or REFERENCE_ONLY (conflicted)',
+  },
+  {
+    requestId: 'REQ_IN_RIVAROXABAN_PE_02',
+    ingredient: 'Rivaroxaban',
+    priority: 'HIGH_PRIORITY_ACUTE_PE_CONFLICT',
+    targetProduct: 'Bayer India Xarelto 15/20 mg & Abbott Rivaxa v5.0',
+    missingSections: [
+      'Updated controlled Bayer India Xarelto 15/20 mg PI text reconciling §4.1 DVT-only scope against CDSCO 02-Sep-2014 acute PE notice',
+      'Written regulatory clearance overriding INDIA109_RIVAXA_PE_INDICATION_HOLD',
+      'DVT/PE CrCl 15-49 maintenance adjudication (Bayer 20 mg OD vs Rivaxa 15 mg PK option)',
+    ],
+    currentSafeDisposition: 'Acute PE strictly REFERENCE_ONLY; DVT maintenance CrCl 30-49 isolated to Bayer Xarelto vs Rivaxa',
+  },
+  {
+    requestId: 'REQ_IN_PRADAXA_CURRENCY_03',
+    ingredient: 'Dabigatran etexilate',
+    priority: 'MEDIUM_PRIORITY_PI_CURRENCY',
+    targetProduct: 'Boehringer Ingelheim Pradaxa India (110/150 mg) & Torrent Afogatran / Abbott Dablexa',
+    missingSections: [
+      'Post-2020 controlled Boehringer Ingelheim India Pradaxa capsule PI confirming equivalence with 03-Jan-2020 revision',
+      'Dablexa v4.0 written manufacturer clarification resolving §§4.2 vs 4.3 CrCl <30 & dronedarone/ketoconazole contradictions',
+      'Afogatran Feb 2026 §4.1 vs §4.2 VTE/pediatric scope permission verification',
+    ],
+    currentSafeDisposition: 'Pradaxa 03-Jan-2020 active with mandatory currency notice; Dablexa & Afogatran VTE held',
+  },
+]);
+
+export function getExecutableRuleSpecifications() {
+  return INDIA_HYBRID_EVIDENCE_RULES.filter((r) => r.executable).map((r) => ({
+    ruleId: r.ruleId,
+    ingredient: r.activeIngredient,
+    productApplicability: r.applicableProductProfile,
+    region: r.clinicalRegion,
+    indication: r.indication,
+    treatmentPhase: r.treatmentPhase,
+    eligibilityCriteria: r.eligibilityConditions,
+    requiredPatientInputs: r.requiredInputs,
+    optionalPatientInputs: r.optionalInputs,
+    numericalDose: r.dose,
+    frequency: r.frequency,
+    contraindications: r.contraindications,
+    interactionRestrictions: r.interactionRestrictions,
+    evidenceReferences: `${r.sourceDocument} (${r.sourceRevisionDate}, ${r.sourcePage}, ${r.exactSourceSection})`,
+    clinicalReviewStatus: r.clinicalApprovalStatus,
+    lifecycleStage: r.ruleLifecycleStage,
+    verificationStatus: r.evidenceVerificationStatus,
+  }));
+}
+
+export function generateEvidenceRuleImpactReport(documentId = null) {
+  const docs = documentId
+    ? AUTHENTICATED_EVIDENCE_INVENTORY.filter((d) => d.id === documentId)
+    : AUTHENTICATED_EVIDENCE_INVENTORY;
+  return {
+    registryVersion: HYBRID_REGISTRY_VERSION,
+    auditedDocumentCount: docs.length,
+    impactedMappings: docs.map((d) => ({
+      documentId: d.id,
+      ingredient: d.ingredient,
+      revision: d.revision,
+      lifecycleStage: d.lifecycleStage || LIFECYCLE_STAGES.PROVENANCE_VERIFIED,
+      affectedRuleIds: d.affectedRuleIds || [],
+      requiresClinicalApprovalBeforeActivation: true,
+    })),
+  };
 }
 
 export function getRegistryAuditSummary() {

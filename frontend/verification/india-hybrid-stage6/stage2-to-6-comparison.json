@@ -1,0 +1,67 @@
+{
+  "stage2Baseline520": {
+    "totalScenarios": 520,
+    "totalNoacEvaluations": 2080,
+    "evidenceSupported": 870,
+    "conditionalDosing": 290,
+    "referenceOnly": 610,
+    "contraindicated": 310,
+    "unsafeLeakage": 0
+  },
+  "stage3Baseline520": {
+    "totalScenarios": 520,
+    "totalNoacEvaluations": 2080,
+    "evidenceSupported": 890,
+    "conditionalDosing": 630,
+    "referenceOnly": 250,
+    "contraindicated": 310,
+    "unsafeLeakage": 0
+  },
+  "stage4Current520": {
+    "totalScenarios": 520,
+    "totalNoacEvaluations": 2080,
+    "evidenceSupported": 890,
+    "conditionalDosing": 630,
+    "referenceOnly": 250,
+    "contraindicated": 310,
+    "incorrectDoseOrFrequency": 0,
+    "unsafeLeakage": 0
+  },
+  "stage4Current1600": {
+    "totalScenarios": 1600,
+    "totalNoacEvaluations": 6400,
+    "evidenceSupported": 2710,
+    "conditionalDosing": 1750,
+    "referenceOnly": 860,
+    "contraindicated": 1080,
+    "patientLevel": {
+      "scenariosWithAtLeastOneSupportedNoac": 1060,
+      "scenariosWithAllThreePiNoacsSupported": 650
+    },
+    "incorrectDoseOrFrequency": 0,
+    "unsafeLeakage": 0
+  },
+  "stage4Current3200": {
+    "totalScenarios": 3200,
+    "totalNoacEvaluations": 12800,
+    "patientsWithAtLeastOneNumericalDose": 2140,
+    "patientsWithMultipleNumericalDoses": 2000,
+    "drugEvalConfirmedNumerical": 5600,
+    "conditionalWithNumericalOptions": 1700,
+    "incorrectNumericalDoses": 0,
+    "incorrectFrequencies": 0,
+    "unsafeLeakage": 0
+  },
+  "stage6Current3200": {
+    "totalScenarios": 3200,
+    "totalNoacEvaluations": 12800,
+    "patientsWithAtLeastOneNumericalDose": 2140,
+    "patientsWithMultipleNumericalDoses": 2000,
+    "drugEvalConfirmedNumerical": 5600,
+    "conditionalWithNumericalOptions": 1700,
+    "conditionalWithoutNumericalOptions": 1880,
+    "incorrectNumericalDoses": 0,
+    "incorrectFrequencies": 0,
+    "unsafeLeakage": 0
+  }
+}

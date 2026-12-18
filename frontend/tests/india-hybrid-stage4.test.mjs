@@ -44,8 +44,8 @@ function cleanBase(overrides = {}) {
 
 test('Stage 4 evidence registry exposes lifecycle stages and all 10 clinical subtypes', () => {
   const summary = getRegistryAuditSummary();
-  assert.equal(summary.version, '2.2.0-india-hybrid-stage5');
-  assert.equal(HYBRID_ENGINE_VERSION, '2.2.0-india-hybrid-stage5');
+  assert.equal(summary.version, '2.3.0-india-hybrid-stage6');
+  assert.equal(HYBRID_ENGINE_VERSION, '2.3.0-india-hybrid-stage6');
   assert.equal(Object.keys(HYBRID_RESULT_SUBTYPES).length, 10);
   assert.equal(Object.keys(LIFECYCLE_STAGES).length, 10);
   assert.ok(summary.evidenceInventoryCount >= 9);

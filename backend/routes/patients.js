@@ -310,7 +310,11 @@ router.patch("/:patientId/assessment/:assessmentId", async (req, res) => {
     }
     const updatedAssessment = await client.query(
       `UPDATE assessments
-       SET patient_data = COALESCE(patient_data, '{}'::jsonb) || $1::jsonb,
+       SET patient_data = COALESCE(patient_data, '{}'::jsonb) || $1::jsonb
+             || CASE WHEN ((COALESCE(patient_data, '{}'::jsonb) -> 'hybridModeLock') = 'true'::jsonb
+                           OR (COALESCE(patient_data, '{}'::jsonb) -> 'medicationDetails' ? 'hybridAdaptiveReview'))
+                     THEN jsonb_build_object('hybridAdaptiveReviewStale', true)
+                     ELSE '{}'::jsonb END,
            current_step = 2,
            version = version + 1,
            updated_at = NOW()
@@ -752,7 +756,11 @@ router.patch("/assessment/:assessmentId", async (req, res) => {
        SET
          patient_data = COALESCE(patient_data, '{}'::jsonb)
            || jsonb_build_object('clinicalInfo', $1::jsonb)
-           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,
+           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END
+           || CASE WHEN ((COALESCE(patient_data, '{}'::jsonb) -> 'hybridModeLock') = 'true'::jsonb
+                         OR (COALESCE(patient_data, '{}'::jsonb) -> 'medicationDetails' ? 'hybridAdaptiveReview'))
+                   THEN jsonb_build_object('hybridAdaptiveReviewStale', true)
+                   ELSE '{}'::jsonb END,
          current_step = 3,
          version = version + 1,
          updated_at = NOW()
@@ -854,7 +862,11 @@ router.patch("/assessment/:assessmentId/laboratory", async (req, res) => {
        SET
          patient_data = COALESCE(patient_data, '{}'::jsonb)
            || jsonb_build_object('laboratoryVitals', $1::jsonb)
-           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,
+           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END
+           || CASE WHEN ((COALESCE(patient_data, '{}'::jsonb) -> 'hybridModeLock') = 'true'::jsonb
+                         OR (COALESCE(patient_data, '{}'::jsonb) -> 'medicationDetails' ? 'hybridAdaptiveReview'))
+                   THEN jsonb_build_object('hybridAdaptiveReviewStale', true)
+                   ELSE '{}'::jsonb END,
          current_step = 4,
          version = version + 1,
          updated_at = NOW()
@@ -952,7 +964,12 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
   }
 
   try {
-    if (medicationDetails.hybridAdaptiveReview != null) {
+    let hybridModeLocked = false;
+    const requireServerCheckNow =
+      medicationDetails.hybridAdaptiveReview != null ||
+      String(process.env.NOACARE_HYBRID_VERIFICATION_MODE || '').toLowerCase() === 'required';
+
+    if (requireServerCheckNow) {
       const existingDraft = await pool.query(
         `SELECT a.patient_data
          FROM assessments a
@@ -961,12 +978,14 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
         [assessmentId, req.user.id]
       );
       if (existingDraft.rowCount > 0) {
+        const priorData = existingDraft.rows[0].patient_data || {};
         const mergedData = {
-          ...(existingDraft.rows[0].patient_data || {}),
-          regulatoryRegion: normalizedRegion ?? existingDraft.rows[0].patient_data?.regulatoryRegion,
+          ...priorData,
+          regulatoryRegion: normalizedRegion ?? priorData.regulatoryRegion,
           medicationDetails,
+          hybridAdaptiveReviewStale: false,
         };
-        const hybridCheck = await validateIndiaHybridPayload(mergedData);
+        const hybridCheck = await validateIndiaHybridPayload(mergedData, { allowStaleCheckBypass: true });
         if (!hybridCheck.valid) {
           return res.status(400).json({
             success: false,
@@ -975,6 +994,9 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
             errors: hybridCheck.errors,
           });
         }
+        hybridModeLocked = Boolean(hybridCheck.verified || priorData.hybridModeLock === true);
+      } else if (medicationDetails.hybridAdaptiveReview != null) {
+        hybridModeLocked = true;
       }
     }
 
@@ -983,7 +1005,8 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
        SET
          patient_data = COALESCE(patient_data, '{}'::jsonb)
            || jsonb_build_object('medicationDetails', $1::jsonb)
-           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,
+           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END
+           || CASE WHEN $6::boolean IS TRUE THEN jsonb_build_object('hybridModeLock', true, 'hybridAdaptiveReviewStale', false) ELSE '{}'::jsonb END,
          current_step = 5,
          version = version + 1,
          updated_at = NOW()
@@ -994,6 +1017,7 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
          AND version = $5
          ${stepScopeSql.later}
          ${deploymentStoredSql}
+         AND ($6::boolean IS TRUE OR COALESCE((COALESCE(patient_data, '{}'::jsonb) -> 'hybridModeLock')::boolean, FALSE) IS NOT TRUE)
          AND EXISTS (
            SELECT 1 FROM patients p
            WHERE p.id = assessments.patient_id
@@ -1006,7 +1030,8 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
         normalizedRegion,
         assessmentId,
         req.user.id,
-        expectedVersion
+        expectedVersion,
+        hybridModeLocked
       ]
     );
 

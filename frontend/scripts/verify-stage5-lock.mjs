@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -107,6 +108,20 @@ export function verifyStage5SourceLock(
     baselineVersion: stored.baselineVersion,
     lockedFileCount: stored.files.length,
     manifestSha256: stored.manifestSha256,
+  };
+}
+
+export function verifyStage5AgainstImmutableCommit(commit = 'fb2271f06d219479b0d9e8d0675eee8a4977bb59', lockPath = LOCK_PATH) {
+  const stored = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+  const expectedByPath = new Map(stored.files.map((f) => [f.path, f.sha256]));
+  const readGitBlob = (relPath) => {
+    const raw = execFileSync('git', ['show', `${commit}:${relPath}`], { cwd: REPO_ROOT, maxBuffer: 16 * 1024 * 1024 });
+    if (sha256Buffer(raw) === expectedByPath.get(relPath)) return raw;
+    return Buffer.from(raw.toString('utf8').replace(/(?<!\r)\n/g, '\r\n'), 'utf8');
+  };
+  return {
+    immutableCommit: commit,
+    ...verifyStage5SourceLock(lockPath, readGitBlob),
   };
 }
 

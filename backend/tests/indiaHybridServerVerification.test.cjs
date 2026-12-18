@@ -86,7 +86,8 @@ test('Server hybrid verifier reproduces valid Stage 5 hybrid snapshot determinis
   const res = await validateIndiaHybridPayload(data);
   assert.equal(res.valid, true);
   assert.equal(res.verified, true);
-  assert.equal(res.engineVersion, '2.2.0-india-hybrid-stage5');
+  assert.equal(res.engineVersion, '2.3.0-india-hybrid-stage6');
+  assert.match(res.inputDigest, /^hyb6-/);
 });
 
 test('Adversarial: rejects tampered Apixaban dose, forged clinical approval, wrong version & illegal Edoxaban dose', async () => {
@@ -128,4 +129,52 @@ test('Adversarial: rejects tampered Apixaban dose, forged clinical approval, wro
   const r5 = await validateIndiaHybridPayload({ ...pedData, medicationDetails: { ...pedData.medicationDetails, hybridAdaptiveReview: adultSnapshot } });
   assert.equal(r5.valid, false);
   assert.match(r5.errors[0], /protected baseline field "age"/i);
+});
+
+test('Stage 6 Bypass Hardening: blocks ALL 10 server verification bypass vectors', async () => {
+  const data = makeInputData();
+  const validSnapshot = await computeValidHybridSnapshot(data);
+
+  // V1/V2/V9: Omitting, setting null, or submitting legacy shape when server hybridModeLock === true
+  const v1 = await validateIndiaHybridPayload({ ...data, hybridModeLock: true, medicationDetails: { ...data.medicationDetails } });
+  assert.equal(v1.valid, false);
+  assert.match(v1.errors[0], /missing, null, or malformed/i);
+
+  const v2 = await validateIndiaHybridPayload({ ...data, hybridModeLock: true, medicationDetails: { ...data.medicationDetails, hybridAdaptiveReview: null } });
+  assert.equal(v2.valid, false);
+
+  // V3: Removing protected clinical fields (e.g. stripping activeBleeding)
+  const strippedLabs = { ...data, laboratoryVitals: { serumCreatinine: '1.0', crcl: 75 }, medicationDetails: { ...data.medicationDetails, hybridAdaptiveReview: validSnapshot } };
+  const v3 = await validateIndiaHybridPayload(strippedLabs);
+  assert.equal(v3.valid, false);
+  assert.match(v3.errors[0], /Protected baseline clinical fields/i);
+
+  // V4: Changing regulatoryRegion to USA
+  const v4 = await validateIndiaHybridPayload({ ...data, regulatoryRegion: 'USA', medicationDetails: { ...data.medicationDetails, hybridAdaptiveReview: validSnapshot } });
+  assert.equal(v4.valid, false);
+
+  // V5: Downgrading engineVersion to Stage 5
+  const downgraded = structuredClone(validSnapshot);
+  downgraded.engineVersion = '2.2.0-india-hybrid-stage5';
+  const v5 = await validateIndiaHybridPayload({ ...data, medicationDetails: { ...data.medicationDetails, hybridAdaptiveReview: downgraded } });
+  assert.equal(v5.valid, false);
+  assert.match(v5.errors[0], /obsolete hybrid clinical engine version/i);
+
+  // V6: Obsolete/unrecognized ruleId
+  const obsRule = structuredClone(validSnapshot);
+  obsRule.cards[0].evidenceTraceability.ruleId = 'OBSOLETE_RULE_V0';
+  const v6 = await validateIndiaHybridPayload({ ...data, medicationDetails: { ...data.medicationDetails, hybridAdaptiveReview: obsRule } });
+  assert.equal(v6.valid, false);
+  assert.match(v6.errors[0], /Obsolete or unrecognized ruleId/i);
+
+  // V7: Stale snapshot after Step 1-3 input edit
+  const v7 = await validateIndiaHybridPayload({ ...data, hybridModeLock: true, hybridAdaptiveReviewStale: true, medicationDetails: { ...data.medicationDetails, hybridAdaptiveReview: validSnapshot } });
+  assert.equal(v7.valid, false);
+  assert.match(v7.errors[0], /Stale clinical results detected/i);
+
+  // V10: Replaying valid snapshot from another patient / CrCl weight (inputDigest mismatch)
+  const alteredPatient = makeInputData({ weight: 52, clinicalInfo: { ...data.clinicalInfo }, laboratoryVitals: { serumCreatinine: '1.8', crcl: 28, activeBleeding: 'No' } });
+  const v10 = await validateIndiaHybridPayload({ ...alteredPatient, medicationDetails: { ...alteredPatient.medicationDetails, hybridAdaptiveReview: validSnapshot } });
+  assert.equal(v10.valid, false);
+  assert.match(v10.errors[0], /inputDigest mismatch/i);
 });

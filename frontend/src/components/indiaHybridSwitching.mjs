@@ -246,6 +246,7 @@ export function evaluateIndiaHybridSwitching({
 export function getIndiaSwitchingCoverageMatrix() {
   const nonOral = ['warfarin', 'ufh', 'lmwh'];
   const noacs = ['apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban'];
+  const allEntities = [...nonOral, ...noacs];
   const rows = [];
   for (const s of nonOral) {
     for (const t of noacs) {
@@ -259,7 +260,17 @@ export function getIndiaSwitchingCoverageMatrix() {
       rows.push(evaluateIndiaHybridSwitching({ ingredient: t, currentAnticoagulant: s, isSwitching: 'Yes', crcl: 70, lastDoseDate: '2026-12-18', lastDoseTime: '08:00' }));
     }
   }
-  // Explicitly normalize non-oral targets via SWITCHING_MATRIX keys
+  const excludedNonNoacTransitions = [];
+  for (const s of nonOral) {
+    for (const t of nonOral) {
+      if (s === t) continue;
+      excludedNonNoacTransitions.push({
+        direction: `${s}->${t}`,
+        classification: 'EXCLUDED_NON_NOAC_TRANSITION',
+        reason: 'Both agents are VKA/parenteral (non-DOAC); managed under general inpatient bridging/hemostasis protocols rather than NOACare DOAC switching rules.',
+      });
+    }
+  }
   const matrixEntries = Object.entries(SWITCHING_MATRIX).map(([direction, spec]) => ({
     direction,
     evidenceTier:
@@ -270,7 +281,12 @@ export function getIndiaSwitchingCoverageMatrix() {
     ...spec,
   }));
   return {
+    supportedEntityCount: allEntities.length,
+    supportedEntities: allEntities,
+    totalDirectedNonSelfPairs: allEntities.length * (allEntities.length - 1),
     totalEvaluatedPairs: rows.length,
+    excludedNonNoacCount: excludedNonNoacTransitions.length,
+    excludedNonNoacTransitions,
     piMappedCount: matrixEntries.length,
     executableIndiaPiCount: rows.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.EXECUTABLE_INDIA_PI).length,
     partiallySupportedCount: rows.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE).length,

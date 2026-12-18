@@ -1,19 +1,24 @@
 'use strict';
 /**
- * NOACare India — Server-Side Clinical Hybrid Verifier (Stage 5)
+ * NOACare India — Hardened Server-Side Clinical Hybrid Verifier (Stage 6)
  *
- * Independently recomputes `evaluateAllIndiaHybridNoacs` from authoritative stored
- * database inputs and rejects manipulated doses, frequencies, rule IDs,
- * contraindication overrides, or forged clinical-approval flags.
+ * Enforces server-controlled hybrid verification against all bypass vectors:
+ *  - Omitted or null `hybridAdaptiveReview` on hybrid-locked / server-required assessments
+ *  - Legacy-shaped payloads on hybrid assessments
+ *  - Removed protected baseline clinical inputs (`age`, `sex`, `indication`, `activeBleeding`, `reconciliation`)
+ *  - Region tampering (`regulatoryRegion !== 'India'`)
+ *  - Obsolete/downgraded `engineVersion` or obsolete/unknown `ruleId`
+ *  - Stale clinical results after Step 1-3 input edits (`hybridAdaptiveReviewStale === true`)
+ *  - Replayed earlier valid snapshots (`inputDigest` binding + full server recomputation)
+ *  - Forged `CLINICALLY_APPROVED` or `automatedPrescribing` flags
  *
- * Preserves 100% backward compatibility when `hybridAdaptiveReview` is absent.
+ * Preserves 100% backward compatibility for non-hybrid/legacy assessments.
  */
 
 const { isDeepStrictEqual } = require('node:util');
 const { normalizeRegulatoryRegion } = require('./regulatoryRegion');
 
-const EXPECTED_HYBRID_VERSION = '2.2.0-india-hybrid-stage5';
-const FORBIDDEN_TOP_FIELDS = ['automatedPrescribing'];
+const EXPECTED_HYBRID_VERSION = '2.3.0-india-hybrid-stage6';
 
 function jsonClone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -41,7 +46,14 @@ function safelyApplyFollowUpOverrides(baseSection, overrideSection, protectField
   }
   const merged = { ...(baseSection || {}) };
   for (const [k, v] of Object.entries(overrideSection)) {
-    if (protectFields.includes(k) && baseSection?.[k] !== undefined && baseSection?.[k] !== null && baseSection?.[k] !== '' && baseSection?.[k] !== 'Unknown' && baseSection?.[k] !== v) {
+    if (
+      protectFields.includes(k) &&
+      baseSection?.[k] !== undefined &&
+      baseSection?.[k] !== null &&
+      baseSection?.[k] !== '' &&
+      baseSection?.[k] !== 'Unknown' &&
+      baseSection?.[k] !== v
+    ) {
       return { merged: null, violation: `Follow-up override attempted to alter protected baseline field "${k}".` };
     }
     merged[k] = v;
@@ -49,40 +61,75 @@ function safelyApplyFollowUpOverrides(baseSection, overrideSection, protectField
   return { merged, violation: null };
 }
 
-async function validateIndiaHybridPayload(data) {
+/**
+ * Server-authoritative policy: determine whether hybrid verification is required
+ * from server config + persisted DB lock + snapshot presence (never trusting client declarations).
+ */
+function isHybridVerificationRequired(data, env = process.env) {
+  return Boolean(
+    data?.hybridModeLock === true ||
+    String(env?.NOACARE_HYBRID_VERIFICATION_MODE || '').toLowerCase() === 'required' ||
+    data?.medicationDetails?.hybridAdaptiveReview != null
+  );
+}
+
+async function validateIndiaHybridPayload(data, { allowStaleCheckBypass = false } = {}) {
   const m = data?.medicationDetails;
   const saved = m?.hybridAdaptiveReview;
+  const hybridRequired = isHybridVerificationRequired(data);
 
-  // Backward compatibility: non-hybrid / pre-hybrid assessments have no hybridAdaptiveReview
-  if (saved == null) {
+  // Backward compatibility ONLY when server confirms this is NOT a hybrid-locked/required assessment
+  if (!hybridRequired) {
     return { valid: true, verified: false, skipped: 'NO_HYBRID_SNAPSHOT', errors: [] };
   }
 
-  if (typeof saved !== 'object' || Array.isArray(saved) || !Array.isArray(saved.cards) || saved.cards.length !== 4) {
+  // Vectors 1, 2, 9: Omitting, setting null, or submitting legacy-only shape on hybrid assessment
+  if (saved == null || typeof saved !== 'object' || Array.isArray(saved) || !Array.isArray(saved.cards) || saved.cards.length !== 4) {
     return {
       valid: false,
       verified: false,
-      errors: ['Saved hybridAdaptiveReview envelope is malformed or missing the four evaluated NOAC cards.'],
+      errors: ['Hybrid clinical verification is required for this assessment; missing, null, or malformed hybridAdaptiveReview is rejected.'],
     };
   }
 
+  // Vector 7: Reject stale results when patient/clinical/lab inputs changed after Step 4 calculation
+  if (!allowStaleCheckBypass && data?.hybridAdaptiveReviewStale === true) {
+    return {
+      valid: false,
+      verified: false,
+      errors: ['Stale clinical results detected: dose-changing inputs changed after prior calculation. Re-verify Step 4 medication review before completing.'],
+    };
+  }
+
+  // Vector 3: Reject removal of protected baseline clinical fields
+  if (data?.age == null || !data?.sex || !data?.clinicalInfo?.indication || data?.laboratoryVitals?.activeBleeding == null || !m?.medicationReconciliationStatus) {
+    return {
+      valid: false,
+      verified: false,
+      errors: ['Protected baseline clinical fields (age, sex, indication, activeBleeding, medicationReconciliationStatus) are required and cannot be stripped.'],
+    };
+  }
+
+  // Vector 4: Region check
   if (normalizeRegulatoryRegion(data?.regulatoryRegion) !== 'India') {
     return {
       valid: false,
       verified: false,
-      errors: ['India hybrid snapshot cannot be stored under a non-India regulatory region.'],
+      errors: ['India hybrid snapshot cannot be stored or completed under a non-India regulatory region.'],
     };
   }
 
+  // Vector 5: Reject obsolete or tampered engineVersion
   if (saved.engineVersion !== EXPECTED_HYBRID_VERSION || saved.region !== 'INDIA') {
     return {
       valid: false,
       verified: false,
-      errors: [`Unsupported or tampered hybrid clinical engine version (${saved.engineVersion}); expected ${EXPECTED_HYBRID_VERSION}.`],
+      errors: [`Unsupported or obsolete hybrid clinical engine version (${saved.engineVersion}); expected ${EXPECTED_HYBRID_VERSION}.`],
     };
   }
 
-  if (saved.requiresClinicianApproval === false || saved.automatedPrescribing === true || FORBIDDEN_TOP_FIELDS.some((k) => saved[k] === true)) {
+  // Vector 8: Reject forged top-level approval / automated prescribing flags
+  if (saved.requiresClinicianApproval === false || saved.automatedPrescribing === true) {
     return {
       valid: false,
       verified: false,
@@ -113,7 +160,12 @@ async function validateIndiaHybridPayload(data) {
   if (lMerge.violation) return { valid: false, verified: false, errors: [lMerge.violation] };
 
   try {
-    const { evaluateAllIndiaHybridNoacs } = await import('../../frontend/src/components/indiaHybridAdaptiveEngine.mjs');
+    const [{ evaluateAllIndiaHybridNoacs }, { INDIA_HYBRID_EVIDENCE_RULES }] = await Promise.all([
+      import('../../frontend/src/components/indiaHybridAdaptiveEngine.mjs'),
+      import('../../frontend/src/clinicalRules/indiaHybridEvidenceRegistry.mjs'),
+    ]);
+    const validRuleIds = new Set(INDIA_HYBRID_EVIDENCE_RULES.map((r) => r.ruleId));
+
     const recomputed = evaluateAllIndiaHybridNoacs({
       patient: pMerge.merged,
       clinicalInfo: cMerge.merged,
@@ -125,6 +177,7 @@ async function validateIndiaHybridPayload(data) {
       inr: followUp?.topLevel?.inr || m.inr,
       lastDoseDate: followUp?.topLevel?.lastDoseDate || m.lastDoseDate,
       lastDoseTime: m.lastDoseTime,
+      renalCautionConfirmed: followUp?.topLevel?.renalCautionConfirmed ?? m.renalCautionConfirmed,
       productSelections: saved.appliedInputMeta?.productSelections || {},
       hybridFollowUpOverrides: followUp,
       medicationDetails: { apixabanProfile: m.apixabanProfile, ...m },
@@ -135,6 +188,15 @@ async function validateIndiaHybridPayload(data) {
         breastfeeding: m.breastfeeding,
       },
     });
+
+    // Vector 10: Replay protection via canonical normalized inputDigest binding
+    if (!saved.inputDigest || saved.inputDigest !== recomputed.inputDigest) {
+      return {
+        valid: false,
+        verified: false,
+        errors: ['Hybrid snapshot inputDigest mismatch: possible stale or replayed clinical evaluation.'],
+      };
+    }
 
     if (!recomputed.consistencyValidation?.passed) {
       return {
@@ -152,6 +214,10 @@ async function validateIndiaHybridPayload(data) {
       if (!expected) {
         mismatches.push(`Unexpected hybrid NOAC entry: ${submittedCard?.drug || 'UNKNOWN'}`);
         continue;
+      }
+      // Vector 6: Reject obsolete/unknown rule ID
+      if (submittedCard.evidenceTraceability?.ruleId && !validRuleIds.has(submittedCard.evidenceTraceability.ruleId)) {
+        mismatches.push(`${expected.drug}: Obsolete or unrecognized ruleId (${submittedCard.evidenceTraceability.ruleId}).`);
       }
       if (submittedCard.evidenceTraceability?.clinicalApprovalStatus === 'CLINICALLY_APPROVED' || submittedCard.requiresClinicianApproval === false) {
         mismatches.push(`${expected.drug}: Unauthorized client clinical approval status.`);
@@ -189,6 +255,7 @@ async function validateIndiaHybridPayload(data) {
       valid: true,
       verified: true,
       engineVersion: EXPECTED_HYBRID_VERSION,
+      inputDigest: recomputed.inputDigest,
       errors: [],
     };
   } catch (err) {
@@ -202,5 +269,6 @@ async function validateIndiaHybridPayload(data) {
 
 module.exports = {
   EXPECTED_HYBRID_VERSION,
+  isHybridVerificationRequired,
   validateIndiaHybridPayload,
 };

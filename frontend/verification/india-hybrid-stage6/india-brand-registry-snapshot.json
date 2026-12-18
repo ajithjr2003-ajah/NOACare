@@ -1,0 +1,494 @@
+[
+  {
+    "id": "BR_IN_ELIQUIS",
+    "activeIngredient": "Apixaban",
+    "ingredientKey": "apixaban",
+    "brandName": "Eliquis",
+    "aliases": [
+      "eliquis",
+      "pfizer eliquis"
+    ],
+    "manufacturer": "Pfizer Limited India",
+    "strengthsMg": [
+      2.5,
+      5
+    ],
+    "formulation": "Film-coated tablet",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "PE",
+      "EXTENDED_VTE",
+      "ORTHO_VTEP"
+    ],
+    "applicableProfile": "PFIZER_INDIA_PI",
+    "applicableEvidence": "India_Eliquis_Pfizer_April_2025.pdf (LPDELI042025)",
+    "restrictions": [
+      "Contraindicated in active bleeding and hepatic disease with coagulopathy; CrCl <15 or dialysis not recommended."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE",
+    "genericInheritanceAllowed": true,
+    "overrideMode": null
+  },
+  {
+    "id": "BR_IN_ELIXABAN",
+    "activeIngredient": "Apixaban",
+    "ingredientKey": "apixaban",
+    "brandName": "Elixaban",
+    "aliases": [
+      "elixaban"
+    ],
+    "manufacturer": "Indian Generic Manufacturer (Confirmed Formulation)",
+    "strengthsMg": [
+      2.5,
+      5
+    ],
+    "formulation": "Film-coated tablet",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "PE",
+      "EXTENDED_VTE"
+    ],
+    "applicableProfile": "PFIZER_INDIA_PI",
+    "applicableEvidence": "Inherits Pfizer India Eliquis ingredient rules when active ingredient and pack strength verified",
+    "restrictions": [
+      "Clinician confirmation of Indian approved pack required."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE",
+    "genericInheritanceAllowed": true,
+    "overrideMode": null
+  },
+  {
+    "id": "BR_IN_APIGAT",
+    "activeIngredient": "Apixaban",
+    "ingredientKey": "apixaban",
+    "brandName": "Apigat",
+    "aliases": [
+      "apigat"
+    ],
+    "manufacturer": "Natco Pharma Limited India",
+    "strengthsMg": [
+      2.5,
+      5
+    ],
+    "formulation": "Film-coated tablet",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "PE",
+      "EXTENDED_VTE",
+      "ORTHO_VTEP"
+    ],
+    "applicableProfile": "PFIZER_INDIA_PI",
+    "applicableEvidence": "Natco Apigat 2.5/5 mg Indian presentation inherits Pfizer India Eliquis ingredient rules when active ingredient and pack confirmed",
+    "restrictions": [
+      "Clinician confirmation of Indian approved pack and batch strength required."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE",
+    "genericInheritanceAllowed": true,
+    "overrideMode": null
+  },
+  {
+    "id": "BR_IN_SANOXABAN",
+    "activeIngredient": "Apixaban",
+    "ingredientKey": "apixaban",
+    "brandName": "Sanoxaban",
+    "aliases": [
+      "sanoxaban"
+    ],
+    "manufacturer": "Sanofi Healthcare India",
+    "strengthsMg": [
+      2.5,
+      5
+    ],
+    "formulation": "Film-coated tablet",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "PE"
+    ],
+    "applicableProfile": "SANOXABAN_DOCUMENT_ONLY",
+    "applicableEvidence": "Sanoxaban public insert (May 2023) — isolated dialysis wording conflict",
+    "restrictions": [
+      "Sanoxaban public insert carries dialysis-related renal wording differing from Pfizer India Eliquis; requires controlled PI reconciliation before definitive dosing."
+    ],
+    "verificationStatus": "CONFLICT_REQUIRES_REVIEW",
+    "genericInheritanceAllowed": false,
+    "overrideMode": "HOLD_RENAL_CONFLICT"
+  },
+  {
+    "id": "BR_IN_APIGY",
+    "activeIngredient": "Apixaban",
+    "ingredientKey": "apixaban",
+    "brandName": "Apigy",
+    "aliases": [
+      "apigy"
+    ],
+    "manufacturer": "Indian Generic Presentation (Attribution-Only Legacy Profile)",
+    "strengthsMg": [
+      2.5,
+      5
+    ],
+    "formulation": "Film-coated tablet",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "PE"
+    ],
+    "applicableProfile": "PFIZER_INDIA_PI",
+    "applicableEvidence": "Inherits Pfizer India Eliquis when clinician confirms active ingredient and strength",
+    "restrictions": [
+      "Legacy APIGY research attribution remains documentary; use clinician-confirmed generic pathway for ingredient rules."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE",
+    "genericInheritanceAllowed": true,
+    "overrideMode": null
+  },
+  {
+    "id": "BR_IN_XARELTO",
+    "activeIngredient": "Rivaroxaban",
+    "ingredientKey": "rivaroxaban",
+    "brandName": "Xarelto (Bayer India)",
+    "aliases": [
+      "xarelto",
+      "bayer xarelto"
+    ],
+    "manufacturer": "Bayer Pharmaceuticals (India)",
+    "strengthsMg": [
+      2.5,
+      10,
+      15,
+      20
+    ],
+    "formulation": "Film-coated tablet (15/20 mg with food)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "EXTENDED_VTE",
+      "ORTHO_VTEP",
+      "CAD",
+      "PAD",
+      "ACS"
+    ],
+    "applicableProfile": "BAYER_XARELTO_INDIA",
+    "applicableEvidence": "Bayer India Inserts (2024_02 SHA256:e7b01d72/30b6781c; 2026_01 SHA256:314ea800)",
+    "restrictions": [
+      "15 mg and 20 mg MUST be taken with food.",
+      "Bayer 15/20 mg insert §4.1 names DVT and recurrence prevention without acute PE; acute PE remains held pending controlled insert verification."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA",
+    "genericInheritanceAllowed": true,
+    "overrideMode": "BAYER_SCOPE_RESTRICTIONS"
+  },
+  {
+    "id": "BR_IN_RIVAXA",
+    "activeIngredient": "Rivaroxaban",
+    "ingredientKey": "rivaroxaban",
+    "brandName": "Rivaxa",
+    "aliases": [
+      "rivaxa"
+    ],
+    "manufacturer": "Abbott Healthcare India",
+    "strengthsMg": [
+      10,
+      15,
+      20
+    ],
+    "formulation": "Film-coated tablet (15/20 mg with food)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "EXTENDED_VTE",
+      "ORTHO_VTEP"
+    ],
+    "applicableProfile": "RIVAXA",
+    "applicableEvidence": "Abbott SmartPack RIVAXA PI v5.0 (30-May-2024) + CDSCO 2014 scope check",
+    "restrictions": [
+      "Abbott Rivaxa is held for acute PE initial treatment under CDSCO 2014 scope check (INDIA109_RIVAXA_PE_INDICATION_HOLD).",
+      "15 mg and 20 mg doses must be taken with food."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA",
+    "genericInheritanceAllowed": true,
+    "overrideMode": "RIVAXA_ACUTE_PE_HOLD"
+  },
+  {
+    "id": "BR_IN_ROVOR",
+    "activeIngredient": "Rivaroxaban",
+    "ingredientKey": "rivaroxaban",
+    "brandName": "Rovor",
+    "aliases": [
+      "rovor"
+    ],
+    "manufacturer": "Indian Hospital Formulary Listed Brand (Confirmation Required)",
+    "strengthsMg": [
+      2.5,
+      10,
+      15,
+      20
+    ],
+    "formulation": "Film-coated tablet (15/20 mg with food)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "EXTENDED_VTE"
+    ],
+    "applicableProfile": "BAYER_XARELTO_INDIA",
+    "applicableEvidence": "Inherits Rivaroxaban India ingredient rules when clinician confirms strength and pack",
+    "restrictions": [
+      "Requires clinician pack verification; acute PE remains held."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA",
+    "genericInheritanceAllowed": true,
+    "overrideMode": "BAYER_SCOPE_RESTRICTIONS"
+  },
+  {
+    "id": "BR_IN_IXAROLA",
+    "activeIngredient": "Rivaroxaban",
+    "ingredientKey": "rivaroxaban",
+    "brandName": "Ixarola",
+    "aliases": [
+      "ixarola"
+    ],
+    "manufacturer": "Indian Hospital Formulary Listed Brand (Confirmation Required)",
+    "strengthsMg": [
+      10,
+      15,
+      20
+    ],
+    "formulation": "Film-coated tablet (15/20 mg with food)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "EXTENDED_VTE"
+    ],
+    "applicableProfile": "BAYER_XARELTO_INDIA",
+    "applicableEvidence": "Inherits Rivaroxaban India ingredient rules when clinician confirms strength and pack",
+    "restrictions": [
+      "Requires clinician pack verification; acute PE remains held."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA",
+    "genericInheritanceAllowed": true,
+    "overrideMode": "BAYER_SCOPE_RESTRICTIONS"
+  },
+  {
+    "id": "BR_IN_RIVABAN",
+    "activeIngredient": "Rivaroxaban",
+    "ingredientKey": "rivaroxaban",
+    "brandName": "Rivaban",
+    "aliases": [
+      "rivaban"
+    ],
+    "manufacturer": "Indian Brand Presentation (Confirmation Required)",
+    "strengthsMg": [
+      2.5,
+      10,
+      15,
+      20
+    ],
+    "formulation": "Film-coated tablet (15/20 mg with food)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "EXTENDED_VTE"
+    ],
+    "applicableProfile": "BAYER_XARELTO_INDIA",
+    "applicableEvidence": "Inherits Rivaroxaban India ingredient rules when clinician confirms strength and pack",
+    "restrictions": [
+      "Requires clinician pack verification; acute PE remains held."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA",
+    "genericInheritanceAllowed": true,
+    "overrideMode": "BAYER_SCOPE_RESTRICTIONS"
+  },
+  {
+    "id": "BR_IN_XAROBAN",
+    "activeIngredient": "Rivaroxaban",
+    "ingredientKey": "rivaroxaban",
+    "brandName": "Xaroban",
+    "aliases": [
+      "xaroban"
+    ],
+    "manufacturer": "Indian Brand Presentation (Confirmation Required)",
+    "strengthsMg": [
+      2.5,
+      10,
+      15,
+      20
+    ],
+    "formulation": "Film-coated tablet (15/20 mg with food)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "EXTENDED_VTE"
+    ],
+    "applicableProfile": "BAYER_XARELTO_INDIA",
+    "applicableEvidence": "Inherits Rivaroxaban India ingredient rules when clinician confirms strength and pack",
+    "restrictions": [
+      "Requires clinician pack verification; acute PE remains held."
+    ],
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA",
+    "genericInheritanceAllowed": true,
+    "overrideMode": "BAYER_SCOPE_RESTRICTIONS"
+  },
+  {
+    "id": "BR_IN_PRADAXA",
+    "activeIngredient": "Dabigatran etexilate",
+    "ingredientKey": "dabigatran",
+    "brandName": "Pradaxa (Boehringer Ingelheim India)",
+    "aliases": [
+      "pradaxa"
+    ],
+    "manufacturer": "Boehringer Ingelheim India",
+    "strengthsMg": [
+      75,
+      110,
+      150
+    ],
+    "formulation": "Hard capsule (swallow whole)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "PE",
+      "EXTENDED_VTE",
+      "ORTHO_VTEP"
+    ],
+    "applicableProfile": "PRADAXA_INDIA_PI",
+    "applicableEvidence": "India_Pradaxa_PI_Revision_03-Jan-2020.pdf (SHA256:ee0131b0)",
+    "restrictions": [
+      "CrCl <30 mL/min contraindicated; swallow capsule whole; VTE requires >=5d parenteral lead-in; verify current marketed currency."
+    ],
+    "verificationStatus": "SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI",
+    "genericInheritanceAllowed": true,
+    "overrideMode": "HISTORICAL_CURRENCY_CHECK"
+  },
+  {
+    "id": "BR_IN_DABIGAT",
+    "activeIngredient": "Dabigatran etexilate",
+    "ingredientKey": "dabigatran",
+    "brandName": "Dabigat",
+    "aliases": [
+      "dabigat"
+    ],
+    "manufacturer": "Natco Pharma India",
+    "strengthsMg": [
+      75,
+      110,
+      150
+    ],
+    "formulation": "Hard capsule (swallow whole)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "PE",
+      "EXTENDED_VTE"
+    ],
+    "applicableProfile": "PRADAXA_INDIA_PI",
+    "applicableEvidence": "Natco Dabigat India presentation inherits Pradaxa India rules when strength confirmed",
+    "restrictions": [
+      "CrCl <30 mL/min contraindicated; swallow capsule whole."
+    ],
+    "verificationStatus": "SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI",
+    "genericInheritanceAllowed": true,
+    "overrideMode": "HISTORICAL_CURRENCY_CHECK"
+  },
+  {
+    "id": "BR_IN_AFOGATRAN",
+    "activeIngredient": "Dabigatran etexilate",
+    "ingredientKey": "dabigatran",
+    "brandName": "Afogatran",
+    "aliases": [
+      "afogatran"
+    ],
+    "manufacturer": "Torrent Pharmaceuticals India",
+    "strengthsMg": [
+      75,
+      110,
+      150
+    ],
+    "formulation": "Hard capsule (swallow whole)",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF"
+    ],
+    "applicableProfile": "AFOGATRAN",
+    "applicableEvidence": "Torrent Afogatran PI (Feb 2026) — adult AF conditional, VTE scope held",
+    "restrictions": [
+      "Torrent Afogatran §§4.1 vs 4.2 contains VTE/pediatric scope conflict (VTE held as REFERENCE_ONLY; adult AF isolated as CONDITIONAL_DOSING pending permission verification)."
+    ],
+    "verificationStatus": "CONFLICT_REQUIRES_REVIEW",
+    "genericInheritanceAllowed": false,
+    "overrideMode": "AFOGATRAN_VTE_HOLD_NVAF_CONDITIONAL"
+  },
+  {
+    "id": "BR_IN_DABLEXA",
+    "activeIngredient": "Dabigatran etexilate",
+    "ingredientKey": "dabigatran",
+    "brandName": "Dablexa",
+    "aliases": [
+      "dablexa"
+    ],
+    "manufacturer": "Abbott Healthcare India",
+    "strengthsMg": [
+      75,
+      110,
+      150
+    ],
+    "formulation": "Hard capsule (swallow whole)",
+    "route": "Oral",
+    "approvedIndications": [],
+    "applicableProfile": "DABLEXA",
+    "applicableEvidence": "Abbott Dablexa PI v4.0 (20-Feb-2024) §§4.2 vs 4.3 contradictions",
+    "restrictions": [
+      "Abbott Dablexa v4.0 contains §§4.2 vs 4.3 renal and P-gp contradictions (IN_DABLEXA_RENAL_CONFLICT, IN_DABLEXA_PGP_CONFLICT)."
+    ],
+    "verificationStatus": "CONFLICT_REQUIRES_REVIEW",
+    "genericInheritanceAllowed": false,
+    "overrideMode": "HOLD_PRODUCT_CONFLICT"
+  },
+  {
+    "id": "BR_IN_SUPEXA_OD",
+    "activeIngredient": "Edoxaban",
+    "ingredientKey": "edoxaban",
+    "brandName": "Supexa OD",
+    "aliases": [
+      "supexa od",
+      "supexa-od",
+      "supexa"
+    ],
+    "manufacturer": "Zuventus Healthcare India",
+    "strengthsMg": [
+      15,
+      30,
+      60
+    ],
+    "formulation": "Film-coated tablet",
+    "route": "Oral",
+    "approvedIndications": [
+      "NVAF",
+      "DVT",
+      "PE"
+    ],
+    "applicableProfile": "SUPEXA_OD_INDIA_PI",
+    "applicableEvidence": "CDSCO Feb 2025 SEC/New Drug approval & Zuventus public PIL (EDOXABAN-IN-GAP: controlled PDF absent locally)",
+    "restrictions": [
+      "Controlled Indian PI PDF absent locally (EDOXABAN-IN-GAP); age >=80, HIV PI, and 15 mg monotherapy conflicts isolated."
+    ],
+    "verificationStatus": "CDSCO_APPROVED_CONTROLLED_PI_VERIFICATION_PENDING",
+    "genericInheritanceAllowed": false,
+    "overrideMode": "HOLD_EDOXABAN_EVIDENCE_GAP"
+  }
+]

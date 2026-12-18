@@ -116,6 +116,9 @@ test('Clinical calculators, unit equivalences, boundaries & switching zero-doubl
   assert.equal(calculateVteBleed({ activeCancer: 'Yes', uncontrolledHypertension: 'Yes', anemia: 'Yes', bleedingHistory: 'Yes', renalDysfunction: 'Yes' }, 65, 'male', 120).status, 'High');
 
   const sw = getIndiaSwitchingCoverageMatrix();
+  assert.equal(sw.totalDirectedNonSelfPairs, 42);
   assert.equal(sw.totalEvaluatedPairs, 36);
+  assert.equal(sw.excludedNonNoacCount, 6);
   assert.equal(sw.executableIndiaPiCount + sw.partiallySupportedCount + sw.referenceOnlyGapCount, sw.totalEvaluatedPairs);
+  assert.equal(sw.totalEvaluatedPairs + sw.excludedNonNoacCount, sw.totalDirectedNonSelfPairs);
 });

@@ -36,7 +36,7 @@ import { evaluateIndiaHybridSwitching } from './indiaHybridSwitching.mjs';
 import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
 import { normalizeCreatinine } from './renalMeasurement.mjs';
 import { calculateCockcroftGault } from './cockcroftGault.mjs';
-import { validateIndiaHybridConsistency, buildCardOutputFlags } from './indiaClinicalConsistencyValidator.mjs';
+import { validateIndiaHybridConsistency, buildCardOutputFlags, computeHybridInputDigest } from './indiaClinicalConsistencyValidator.mjs';
 import { buildIndiaAdaptiveQuestionnaire } from './indiaAdaptiveQuestionnaire.mjs';
 import { buildTreatmentDurationAndAdminGuidance, buildSpecialPopulationProfile } from './indiaTreatmentDurationAndAdmin.mjs';
 
@@ -193,7 +193,7 @@ function buildNormalizedPatientContext(input = {}) {
     pregnancy: explicitBool(clinicalInfo.pregnancy),
     breastfeeding: explicitBool(safety.breastfeeding),
     severeHypersensitivity: explicitBool(safety.severeHypersensitivity),
-    renalCautionConfirmed: explicitBool(input.renalCautionConfirmed) === true,
+    renalCautionConfirmed: explicitBool(input.renalCautionConfirmed ?? input.hybridFollowUpOverrides?.topLevel?.renalCautionConfirmed) === true,
     medications,
     medNames: getMedicationNames(medications).map((m) => normalizeMedicationBrandName(m)),
     medicationReconciliationStatus: medsReconStatus,
@@ -629,19 +629,49 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
   const { auditedCards, consistencyValidation } = validateIndiaHybridConsistency(rawCards, ctx, universalBlocks);
   const adaptiveQuestionnaire = buildIndiaAdaptiveQuestionnaire(ctx, auditedCards);
   const specialPopulations = buildSpecialPopulationProfile(ctx);
+  const normalizedUnits = {
+    weightKg: ctx.weightKg,
+    heightCm: ctx.heightCm,
+    bmi: ctx.bmi,
+    creatinineMgDl: ctx.creatinineMgDl,
+    crclMlMin: ctx.crcl,
+    crclMethod: ctx.crclMethod,
+    egfrSubstituted: false,
+  };
+  const inputDigest = computeHybridInputDigest({
+    region: 'INDIA',
+    engineVersion: HYBRID_ENGINE_VERSION,
+    age: ctx.age,
+    sex: ctx.sex,
+    normalizedUnits,
+    indication: ctx.indication,
+    activeBleeding: ctx.activeBleeding,
+    hepaticSevere: ctx.hepaticSevere,
+    akiOrUnstableRenal: ctx.akiOrUnstableRenal,
+    dialysis: ctx.dialysis,
+    mechanicalValve: ctx.mechanicalValve,
+    pregnancy: ctx.pregnancy,
+    medNames: ctx.medNames,
+    medicationReconciliationStatus: ctx.medicationReconciliationStatus,
+    clinicalInfo: {
+      treatmentPhase: ctx.clinicalInfo?.treatmentPhase || null,
+      apixabanTreatmentDay: ctx.clinicalInfo?.apixabanTreatmentDay || null,
+      rivaroxabanTreatmentDay: ctx.clinicalInfo?.rivaroxabanTreatmentDay || null,
+      initialParenteralDays: ctx.clinicalInfo?.initialParenteralDays || null,
+      dabigatranBleedSelection: ctx.clinicalInfo?.dabigatranBleedSelection || null,
+      extendedVteRecurrenceRisk: ctx.clinicalInfo?.extendedVteRecurrenceRisk || null,
+      currentAnticoagulant: ctx.clinicalInfo?.currentAnticoagulant || null,
+    },
+    renalCautionConfirmed: ctx.renalCautionConfirmed,
+    productSelections: rawInput.productSelections || {},
+    followUpOverrides: rawInput.hybridFollowUpOverrides || null,
+  });
 
   return {
     engineVersion: HYBRID_ENGINE_VERSION,
     region: 'INDIA',
-    normalizedUnits: {
-      weightKg: ctx.weightKg,
-      heightCm: ctx.heightCm,
-      bmi: ctx.bmi,
-      creatinineMgDl: ctx.creatinineMgDl,
-      crclMlMin: ctx.crcl,
-      crclMethod: ctx.crclMethod,
-      egfrSubstituted: false,
-    },
+    inputDigest,
+    normalizedUnits,
     missingInfoClassification,
     universalBlocks,
     safetyMissing,
