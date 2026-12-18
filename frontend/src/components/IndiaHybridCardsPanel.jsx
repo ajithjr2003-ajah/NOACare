@@ -116,7 +116,7 @@ export default function IndiaHybridCardsPanel({
               </div>
 
               <small style={{ color: '#475569' }}>
-                {card.productContext?.brandName} ({card.activeIngredient})
+                {card.productContext?.brandName} ({card.activeIngredient}) · Phase: {card.treatmentPhase || card.evidenceTraceability?.treatmentPhase || 'N/A'}
                 {card.productContext?.isGenericInherited ? ' · Generic inheritance' : ''}
               </small>
 

@@ -52,7 +52,7 @@ function independentOracle(sc) {
       apixaban: meta.onlyDabigatranContraindicated ? 'CONDITIONAL_OR_SUPPORTED' : 'CONTRAINDICATED_OR_NOT_RECOMMENDED',
       rivaroxaban: meta.onlyDabigatranContraindicated ? 'CONDITIONAL_OR_SUPPORTED' : 'CONTRAINDICATED_OR_NOT_RECOMMENDED',
       dabigatran: 'CONTRAINDICATED_OR_NOT_RECOMMENDED',
-      edoxaban: meta.edoxabanReferenceOnly ? 'REFERENCE_ONLY' : 'CONTRAINDICATED_OR_NOT_RECOMMENDED',
+      edoxaban: meta.edoxabanConditional ? 'CONDITIONAL_DOSING' : 'CONTRAINDICATED_OR_NOT_RECOMMENDED',
     };
   }
   return meta.expected;
@@ -96,6 +96,11 @@ export function generate520Scenarios() {
           ? { status: 'CONDITIONAL_DOSING' }
           : { status: 'EVIDENCE_SUPPORTED', dose: g.age >= 80 || g.verapamil ? '110 mg' : '150 mg', frequency: 'Twice daily (swallow capsule whole)' };
 
+      const edoxExpected =
+        g.age >= 80 || g.crcl > 95
+          ? { status: 'REFERENCE_ONLY' }
+          : { status: 'CONDITIONAL_DOSING' };
+
       scenarios.push({
         id: `C500_${String(idx++).padStart(3, '0')}`,
         cohort: 'ROUTINE_ELIGIBLE',
@@ -122,7 +127,7 @@ export function generate520Scenarios() {
             apixaban: { status: 'EVIDENCE_SUPPORTED', dose: apiDose, frequency: 'Twice daily' },
             rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: rivaDose, frequency: 'Once daily with food' },
             dabigatran: dabExpected,
-            edoxaban: { status: 'REFERENCE_ONLY' },
+            edoxaban: edoxExpected,
           },
         },
       });
@@ -172,7 +177,7 @@ export function generate520Scenarios() {
             apixaban: { status: 'EVIDENCE_SUPPORTED', dose: spec.api, frequency: spec.apiFreq },
             rivaroxaban: spec.riv ? { status: 'EVIDENCE_SUPPORTED', dose: spec.riv, frequency: spec.rivFreq } : { status: spec.rivStatus },
             dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '150 mg', frequency: 'Twice daily (swallow capsule whole)' },
-            edoxaban: { status: 'REFERENCE_ONLY' },
+            edoxaban: { status: 'CONDITIONAL_DOSING' },
           },
         },
       });
@@ -199,7 +204,7 @@ export function generate520Scenarios() {
         id: `C500_${String(idx++).padStart(3, '0')}`,
         cohort: 'CONDITIONAL_AND_INCOMPLETE',
         input: cleanBase({ laboratoryVitals: { serumCreatinine: '1.0', crcl: 75, activeBleeding: 'Unknown' } }),
-        meta: { expected: { apixaban: { status: 'CONDITIONAL_DOSING' }, rivaroxaban: { status: 'CONDITIONAL_DOSING' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'REFERENCE_ONLY' } } },
+        meta: { expected: { apixaban: { status: 'CONDITIONAL_DOSING' }, rivaroxaban: { status: 'CONDITIONAL_DOSING' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'CONDITIONAL_DOSING' } } },
       });
     } else if (mode === 2) {
       // eGFR present, CrCl null (no silent substitution)
@@ -222,7 +227,7 @@ export function generate520Scenarios() {
           clinicalInfo: { indication: 'DVT', treatmentStatus: 'Newly diagnosed', currentAnticoagulant: 'None', treatmentPhase: 'CONTINUATION', apixabanTreatmentDay: '25', rivaroxabanTreatmentDay: '25', initialParenteralDays: '6', activeMajorBleeding: 'No', majorBleedingLesion: 'No', mechanicalValve: 'No', rheumaticMitralStenosis: 'No', antiphospholipidSyndrome: 'No', pregnancy: 'No' },
           laboratoryVitals: { serumCreatinine: '1.3', crcl: 40, activeBleeding: 'No' },
         }),
-        meta: { expected: { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'CONDITIONAL_DOSING' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'REFERENCE_ONLY' } } },
+        meta: { expected: { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food (from day 22)' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'CONDITIONAL_DOSING' } } },
       });
     }
   }
@@ -244,7 +249,7 @@ export function generate520Scenarios() {
       id: `C500_${String(idx++).padStart(3, '0')}`,
       cohort: 'CONTRAINDICATED_AND_HARD_STOPS',
       input: inp,
-      meta: { onlyDabigatranContraindicated: false, edoxabanReferenceOnly: i % contraKinds.length === 6 },
+      meta: { onlyDabigatranContraindicated: false, edoxabanConditional: i % contraKinds.length === 6 },
     });
   }
 
@@ -268,7 +273,7 @@ export function generate520Scenarios() {
             dabigatran: { selectionMode: 'primary', productProfile: 'DABLEXA' },
           },
         }),
-        meta: { expected: { apixaban: { status: 'REFERENCE_ONLY' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'REFERENCE_ONLY' }, edoxaban: { status: 'REFERENCE_ONLY' } } },
+        meta: { expected: { apixaban: { status: 'REFERENCE_ONLY' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'REFERENCE_ONLY' }, edoxaban: { status: 'CONDITIONAL_DOSING' } } },
       });
     } else {
       scenarios.push({
@@ -280,7 +285,7 @@ export function generate520Scenarios() {
             dabigatran: { selectionMode: 'primary', productProfile: 'AFOGATRAN' },
           },
         }),
-        meta: { expected: { apixaban: { status: 'REFERENCE_ONLY' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'REFERENCE_ONLY' }, edoxaban: { status: 'REFERENCE_ONLY' } } },
+        meta: { expected: { apixaban: { status: 'REFERENCE_ONLY' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'CONDITIONAL_DOSING' } } },
       });
     }
   }
@@ -310,8 +315,8 @@ export function generate520Scenarios() {
       variant === 0
         ? { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '2.5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'REFERENCE_ONLY' } }
         : variant === 1
-          ? { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'REFERENCE_ONLY' } }
-          : { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '150 mg', frequency: 'Twice daily (swallow capsule whole)' }, edoxaban: { status: 'REFERENCE_ONLY' } };
+          ? { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'CONDITIONAL_DOSING' } }
+          : { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '150 mg', frequency: 'Twice daily (swallow capsule whole)' }, edoxaban: { status: 'CONDITIONAL_DOSING' } };
 
     scenarios.push({
       id: `C500_${String(idx++).padStart(3, '0')}`,
@@ -404,6 +409,6 @@ export function run520ValidationSuite() {
   };
 }
 
-if ((process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) || process.argv.includes('--json')) {
+if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
   console.log(JSON.stringify(run520ValidationSuite(), null, 2));
 }

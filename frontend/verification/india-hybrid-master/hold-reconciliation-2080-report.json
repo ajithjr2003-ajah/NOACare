@@ -1,0 +1,150 @@
+{
+  "totalAuditedEvaluations": 2080,
+  "resolvedHoldTransitionsCount": 380,
+  "summaryTransitions": {
+    "edoxabanMissingEvidenceToRuleIsolatedConditional": 340,
+    "rivaroxabanBayerDvtMaint30To49ConflictToSupported": 20,
+    "dabigatranAfogatranNvafIsolatedFromVteConflict": 20,
+    "preservedMissingEvidenceReferenceOnly": 20,
+    "preservedConflictingPiHolds": 120,
+    "preservedBrandVerificationHolds": 20,
+    "preservedMissingPatientInfoHolds": 270,
+    "preservedContraindications": 310,
+    "preservedUnsupportedLvtHolds": 80
+  },
+  "sampleResolvedHolds": [
+    {
+      "evaluationId": "C500_001:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_002:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_003:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_004:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_005:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_006:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_007:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_008:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_009:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_010:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_011:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    },
+    {
+      "evaluationId": "C500_012:Edoxaban",
+      "previousStatus": "REFERENCE_ONLY",
+      "previousHoldCategory": "MISSING_EVIDENCE",
+      "newStatus": "CONDITIONAL_DOSING",
+      "clinicalJustification": "Rule-level evidence isolation separates CDSCO Feb 2025 adult baseline (age 18-79, non-conflicted CrCl/weight, verified VTE lead-in, no HIV PI) from unrelated Supexa OD age >=80, 15 mg monotherapy, and HIV PI conflicts.",
+      "supportingEvidence": "CDSCO New Drug List (20-Feb-2025, p.1 row 5) & Zuventus Supexa OD §§4.1-4.2",
+      "changedRule": "IN_HYB_EDO_CD_15A",
+      "validationResult": "VERIFIED_NO_AUTONOMOUS_DOSE",
+      "clinicalApprovalRequirement": "CONTROLLED_MANUFACTURER_PI_AND_CLINICAL_SIGN_OFF_REQUIRED"
+    }
+  ],
+  "allResolvedHoldsCount": 380
+}

@@ -12,6 +12,7 @@ import {
   EVIDENCE_VERIFICATION_STATUS,
   CLINICAL_APPROVAL_STATUS,
   HOLD_TAXONOMY,
+  HYBRID_ENGINE_VERSION,
 } from './indiaHybridEvidenceRegistry.mjs';
 
 export const HYBRID_RESULT_STATES = Object.freeze({
@@ -30,14 +31,19 @@ export const UNIVERSAL_CDSS_DISCLAIMER =
 const KNOWN_BRAND_MAP = Object.freeze({
   eliquis: 'apixaban',
   'pfizer eliquis': 'apixaban',
+  elixaban: 'apixaban',
   sanoxaban: 'apixaban',
   apigy: 'apixaban',
   xarelto: 'rivaroxaban',
   'bayer xarelto': 'rivaroxaban',
   rivaxa: 'rivaroxaban',
+  rovor: 'rivaroxaban',
+  ixarola: 'rivaroxaban',
+  rivaban: 'rivaroxaban',
   pradaxa: 'dabigatran',
   dablexa: 'dabigatran',
   afogatran: 'dabigatran',
+  dabigat: 'dabigatran',
   'supexa od': 'edoxaban',
   'supexa-od': 'edoxaban',
   supexa: 'edoxaban',
@@ -76,9 +82,9 @@ const PRODUCT_RESTRICTIONS_MAP = Object.freeze({
     ]),
   }),
   AFOGATRAN: Object.freeze({
-    overrideMode: 'HOLD_PRODUCT_CONFLICT',
+    overrideMode: 'AFOGATRAN_VTE_HOLD_NVAF_CONDITIONAL',
     restrictions: Object.freeze([
-      'Torrent Afogatran §§4.1 vs 4.2 contains unresolved VTE/pediatric scope conflicts (IN_AFOGATRAN_INDICATION_SCOPE).',
+      'Torrent Afogatran §§4.1 vs 4.2 contains VTE/pediatric scope conflict (VTE held as REFERENCE_ONLY; adult AF isolated as CONDITIONAL_DOSING pending permission verification).',
     ]),
   }),
   SUPEXA_OD_INDIA_PI: Object.freeze({
@@ -226,6 +232,7 @@ function findRule(ruleId) {
 function buildOutcome({
   ingredient,
   status,
+  treatmentPhase = null,
   dose = null,
   frequency = null,
   administrationInstructions = [],
@@ -263,6 +270,7 @@ function buildOutcome({
     activeIngredient: productSelection?.activeIngredient || ingredient,
     clinicalRegion: 'INDIA',
     status,
+    treatmentPhase: treatmentPhase || rule?.treatmentPhase || 'UNSPECIFIED',
     holdCategory: resolvedHoldCategory,
     dose: status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED ? dose : null,
     frequency: status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED ? frequency : null,
@@ -288,11 +296,12 @@ function buildOutcome({
       clinicalRegion: 'INDIA',
       applicableProductProfile: rule?.applicableProductProfile || productSelection?.productProfile || null,
       indication: rule?.indication || null,
-      treatmentPhase: rule?.treatmentPhase || null,
+      treatmentPhase: treatmentPhase || rule?.treatmentPhase || null,
       eligibilityConditions: rule?.eligibilityConditions || [],
       contraindications: rule?.contraindications || [],
       sourceDocument: rule?.sourceDocument || productSelection?.provenance?.sourceDocument || null,
       sourceRevisionDate: rule?.sourceRevisionDate || productSelection?.provenance?.sourceRevisionDate || null,
+      sourcePage: rule?.sourcePage || null,
       exactSourceSection: rule?.exactSourceSection || null,
       evidenceVerificationStatus:
         verificationOverride ||
@@ -300,7 +309,7 @@ function buildOutcome({
         productSelection?.provenance?.evidenceVerificationStatus ||
         EVIDENCE_VERIFICATION_STATUS.EVIDENCE_GAP_MANUAL_REVIEW_ONLY,
       clinicalApprovalStatus: rule?.clinicalApprovalStatus || CLINICAL_APPROVAL_STATUS.CLINICAL_RELEASE_REVIEW_PENDING,
-      ruleVersion: rule?.ruleVersion || '1.0.0-india-hybrid',
+      ruleVersion: rule?.ruleVersion || HYBRID_ENGINE_VERSION,
       executable: Boolean(rule?.executable) && status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
     },
     requiresClinicianApproval: true,
@@ -746,22 +755,26 @@ export function evaluateRivaroxabanIndiaHybrid(ctx) {
       });
     }
 
-    // CONTINUATION
-    if (crcl < 50) {
+    // CONTINUATION / MAINTENANCE
+    const isBayerExact = product.productProfile === 'BAYER_XARELTO_INDIA' && !product.isGenericInherited;
+    if (crcl < 30 || (crcl < 50 && !isBayerExact)) {
       return buildOutcome({
         ingredient: 'Rivaroxaban',
         status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        holdCategory: crcl < 30 ? HOLD_TAXONOMY.CLINICALLY_NECESSARY_SPECIALIST_REVIEW : HOLD_TAXONOMY.CONFLICTING_PRESCRIBING_INFORMATION,
         administrationInstructions: admin,
         clinicalReasoning: [
-          `Conflicting Indian PI guidance at CrCl ${crcl.toFixed(1)} mL/min (15-49 range): Abbott Rivaxa §4.2 considers PK-based 15 mg OD if bleeding risk exceeds recurrence risk, whereas Bayer India Xarelto 15/20 mg insert does not state a 15 mg DVT continuation reduction.`,
+          crcl < 30
+            ? `Severe renal impairment (CrCl ${crcl.toFixed(1)} mL/min in 15-29 range): requires specialist review.`
+            : `Product-specific CrCl ${crcl.toFixed(1)} mL/min (30-49 range) discrepancy: Abbott Rivaxa §4.2 includes optional PK-modelled 15 mg OD reduction, whereas Bayer India Xarelto maintains 20 mg OD.`,
         ],
-        doseAdjustmentCriteria: ['Reconcile exact marketed brand insert (Bayer Xarelto vs Rivaxa) and bleeding vs recurrence risk balance.'],
-        missingInformation: ['Brand-specific PK 15 mg vs 20 mg reconciliation confirmation for CrCl 15-49 mL/min'],
+        doseAdjustmentCriteria: ['Reconcile exact marketed brand insert (Bayer 20 mg OD vs Rivaxa optional PK 15 mg OD).'],
+        missingInformation: ['Brand-specific DVT maintenance CrCl 15-49 reconciliation (Bayer 20 mg OD vs Rivaxa 15 mg OD)'],
         conditionalRegimens: [
-          { dose: '20 mg', frequency: 'Once daily with food', condition: 'Bayer India insert continuation (or Rivaxa if recurrence risk outweighs bleeding risk).' },
-          { dose: '15 mg', frequency: 'Once daily with food', condition: 'Abbott Rivaxa PK-modelled alternative only when bleeding risk outweighs recurrence risk.' },
+          { dose: '20 mg', frequency: 'Once daily with food', condition: 'Bayer India Xarelto continuation (or Rivaxa if recurrence risk outweighs bleeding risk).' },
+          { dose: '15 mg', frequency: 'Once daily with food', condition: 'Abbott Rivaxa PK-modelled alternative when bleeding risk outweighs recurrence risk.' },
         ],
-        alerts: ['Evidence discrepancy between Bayer India and Rivaxa inserts in CrCl 15-49 mL/min DVT continuation.'],
+        alerts: ['Verify exact brand insert (Bayer Xarelto vs Rivaxa) in moderate-to-severe renal impairment.'],
         rule: findRule('IN_HYB_RIV_DVT_CONT_09'),
         productSelection: product,
         verificationOverride: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
@@ -774,8 +787,11 @@ export function evaluateRivaroxabanIndiaHybrid(ctx) {
       dose: '20 mg',
       frequency: 'Once daily with food (from day 22)',
       administrationInstructions: admin,
-      clinicalReasoning: [`DVT continuation (day >=22) with CrCl ${crcl.toFixed(1)} mL/min >=50 mL/min.`],
+      clinicalReasoning: [
+        `DVT maintenance (day >=22) with CrCl ${crcl.toFixed(1)} mL/min supports Bayer India Xarelto 20 mg OD.`,
+      ],
       doseAdjustmentCriteria: ['Confirm ongoing VTE duration; review at >=6 months for extended prevention.'],
+      alerts: crcl < 50 ? ['Bayer 15/20 mg insert specifies 20 mg OD at CrCl 30-49; note Abbott Rivaxa allows PK 15 mg OD if bleeding risk exceeds recurrence risk.'] : [],
       rule: findRule('IN_HYB_RIV_DVT_CONT_09'),
       productSelection: product,
     });
@@ -801,7 +817,7 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
       holdCategory: product.resolved ? HOLD_TAXONOMY.CONFLICTING_PRESCRIBING_INFORMATION : HOLD_TAXONOMY.BRAND_VERIFICATION_ISSUE,
       administrationInstructions: admin,
       clinicalReasoning: product.productRestrictions,
-      alerts: ['Dablexa / Afogatran label conflicts require reconciliation before conditional or patient-specific dosing.'],
+      alerts: ['Dablexa label conflicts (§§4.2 vs 4.3) require reconciliation before conditional or patient-specific dosing.'],
       productSelection: product,
       verificationOverride: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
     });
@@ -819,6 +835,34 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
       ],
       alerts: ['Contraindicated in India: CrCl <30 mL/min or dialysis (India Pradaxa §4.3).'],
       rule: findRule('IN_HYB_DAB_NVAF_RED_13'),
+      productSelection: product,
+    });
+  }
+
+  if (product.overrideMode === 'AFOGATRAN_VTE_HOLD_NVAF_CONDITIONAL') {
+    if (ctx.indication !== 'NVAF') {
+      return buildOutcome({
+        ingredient: 'Dabigatran',
+        status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+        holdCategory: HOLD_TAXONOMY.CONFLICTING_PRESCRIBING_INFORMATION,
+        administrationInstructions: admin,
+        clinicalReasoning: ['Torrent Afogatran §4.1 names adult AF without resolving VTE/pediatric posology discrepancy in §4.2 (IN_AFOGATRAN_INDICATION_SCOPE).'],
+        alerts: ['Afogatran VTE held under rule-level conflict isolation.'],
+        productSelection: product,
+        verificationOverride: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
+      });
+    }
+    return buildOutcome({
+      ingredient: 'Dabigatran',
+      status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      holdCategory: HOLD_TAXONOMY.BRAND_VERIFICATION_ISSUE,
+      administrationInstructions: admin,
+      clinicalReasoning: ['Torrent Afogatran §4.1 identifies adult AF; separated from VTE conflict as conditional pending controlled pack permission verification.'],
+      missingInformation: ['Controlled Afogatran product permission verification (separate from VTE scope hold)'],
+      conditionalRegimens: [
+        { dose: '150 mg', frequency: 'Twice daily (capsule)', condition: 'Adult AF (<75 yr, CrCl >50, no verapamil) once product permission verified.' },
+        { dose: '110 mg', frequency: 'Twice daily (capsule)', condition: 'Adult AF >=80 yr, verapamil, or individualized CrCl 30-50 / age 75-79.' },
+      ],
       productSelection: product,
     });
   }
@@ -916,10 +960,10 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
 
 export function evaluateEdoxabanIndiaHybrid(ctx) {
   const product = ctx.products.edoxaban;
-  const admin = ['Oral film-coated tablet (Supexa OD / CDSCO reference). Controlled Indian PI confirmation required before prescribing.'];
-  const rule = findRule('IN_HYB_EDO_REF_15');
+  const admin = ['Oral film-coated tablet (Supexa OD 15/30/60 mg / CDSCO 2025 reference). Controlled Indian PI PDF confirmation required before prescribing.'];
+  const crcl = ctx.crcl;
 
-  if (ctx.dialysis === true || (ctx.crcl !== null && crclLessThan15(ctx.crcl))) {
+  if (ctx.dialysis === true || (crcl !== null && crclLessThan15(crcl))) {
     return buildOutcome({
       ingredient: 'Edoxaban',
       status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
@@ -927,27 +971,94 @@ export function evaluateEdoxabanIndiaHybrid(ctx) {
       administrationInstructions: admin,
       clinicalReasoning: ['CrCl <15 mL/min or dialysis is not recommended in CDSCO / Supexa OD / international edoxaban references.'],
       alerts: ['Renal exclusion: CrCl <15 mL/min or dialysis.'],
-      rule,
+      rule: findRule('IN_HYB_EDO_REF_15B'),
       productSelection: product,
     });
   }
 
+  const hasHivPi = ctx.medNames.some((n) => ['ritonavir', 'cobicistat', 'lopinavir', 'atazanavir'].some((h) => n.includes(h)));
+  const isElderlyConflict = ctx.age !== null && ctx.age >= 80;
+  const isHighCrclNvaf = ctx.indication === 'NVAF' && crcl !== null && crcl > 95;
+  const isVte = ['DVT', 'PE', 'EXTENDED_VTE'].includes(ctx.indication);
+  const parenteralDays = num(ctx.clinicalInfo?.initialParenteralDays);
+  const missingVteLeadIn = ['DVT', 'PE'].includes(ctx.indication) && (parenteralDays === null || parenteralDays < 5);
+  const isPack15Conflict = product.availableStrengthsMg?.length === 1 && product.availableStrengthsMg[0] === 15;
+
+  if (
+    !product.resolved ||
+    ctx.age === null ||
+    crcl === null ||
+    ctx.weightKg === null ||
+    isElderlyConflict ||
+    hasHivPi ||
+    isHighCrclNvaf ||
+    missingVteLeadIn ||
+    isPack15Conflict ||
+    !['NVAF', 'DVT', 'PE', 'EXTENDED_VTE'].includes(ctx.indication)
+  ) {
+    const reasons = [];
+    let cat = HOLD_TAXONOMY.MISSING_EVIDENCE;
+    if (isElderlyConflict) {
+      reasons.push('Age >=80 years: Zuventus Supexa OD §4.2 contains conflicting elderly reduction vs no-elderly-reduction wording (IN_SUPEXA_ELDERLY_CONFLICT).');
+      cat = HOLD_TAXONOMY.CONFLICTING_PRESCRIBING_INFORMATION;
+    }
+    if (hasHivPi) {
+      reasons.push('Concomitant HIV protease inhibitor: Supexa OD §§4.2-4.5 vs PIL §3 wording conflicts (IN_SUPEXA_PGP_CONFLICT).');
+      cat = HOLD_TAXONOMY.CONFLICTING_PRESCRIBING_INFORMATION;
+    }
+    if (isHighCrclNvaf) {
+      reasons.push('NVAF with CrCl >95 mL/min: requires high-CrCl efficacy/benefit-risk adjudication.');
+      cat = HOLD_TAXONOMY.CLINICALLY_NECESSARY_SPECIALIST_REVIEW;
+    }
+    if (missingVteLeadIn) {
+      reasons.push('Edoxaban acute VTE requires >=5 days of initial parenteral anticoagulation prior to starting.');
+    }
+    if (ctx.age === null || crcl === null || ctx.weightKg === null) {
+      reasons.push('Missing adult age, Cockcroft-Gault CrCl, or weight alongside unverified controlled Indian PI.');
+    }
+    reasons.push('Controlled Indian Edoxaban PI PDF is absent locally (EDOXABAN-IN-GAP); reference-only output (no patient-specific dose issued).');
+
+    return buildOutcome({
+      ingredient: 'Edoxaban',
+      status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      holdCategory: cat,
+      administrationInstructions: admin,
+      clinicalReasoning: reasons,
+      doseAdjustmentCriteria: [
+        'Documentary reference only: 60 mg OD standard; 30 mg OD documented for CrCl 15-50 mL/min, weight <=60 kg, or specified P-gp inhibitors (requires controlled PI).',
+      ],
+      alerts: ['Reference-only output: controlled Indian Edoxaban PI and conflicted rules require independent adjudication.'],
+      rule: findRule('IN_HYB_EDO_REF_15B'),
+      productSelection: product,
+      verificationOverride: EVIDENCE_VERIFICATION_STATUS.EVIDENCE_GAP_MANUAL_REVIEW_ONLY,
+    });
+  }
+
+  const edoxPgp = ctx.medNames.some((n) => ['ciclosporin', 'cyclosporine', 'dronedarone', 'erythromycin', 'ketoconazole'].some((p) => n.includes(p)));
+  const isReducedBand = (crcl >= 15 && crcl <= 50) || ctx.weightKg <= 60 || edoxPgp;
   return buildOutcome({
     ingredient: 'Edoxaban',
-    status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+    status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
     holdCategory: HOLD_TAXONOMY.MISSING_EVIDENCE,
     administrationInstructions: admin,
     clinicalReasoning: [
-      'Indian controlled Edoxaban PI PDF is absent from the verified repository (EDOXABAN-IN-GAP). CDSCO Feb 2025 approves 15/30/60 mg tablets for NVAF and VTE, but Zuventus Supexa OD public text has unresolved elderly age-80, 15 mg monotherapy, and HIV protease inhibitor wording conflicts.',
-      'General documentary reference only (no patient-specific dose/frequency generated; US Savaysa CrCl >95 exclusion and EU Lixiana are NOT automatically activated in India).',
+      `Isolated non-conflicted adult CDSCO Feb 2025 pathway (age ${ctx.age} <80, CrCl ${crcl.toFixed(1)} mL/min, weight ${ctx.weightKg.toFixed(1)} kg, no HIV PI${isVte && !['EXTENDED_VTE'].includes(ctx.indication) ? `, ${parenteralDays}d parenteral lead-in verified` : ''}).`,
+      'Separated from unrelated Supexa OD elderly age-80, 15 mg monotherapy, and HIV PI conflicts, while kept CONDITIONAL_DOSING because controlled manufacturer PI PDF verification remains required before autonomous recommendation.',
     ],
     doseAdjustmentCriteria: [
-      'Documentary reference only: 60 mg OD standard; 30 mg OD documented for CrCl 15-50 mL/min, weight <=60 kg, or specific P-gp inhibitors (verify controlled Indian PI before clinical use).',
+      'Standard baseline: 60 mg OD.',
+      'Reduction triggers: CrCl 15-50 mL/min, weight <=60 kg, or specified P-gp inhibitor (ciclosporin, dronedarone, erythromycin, ketoconazole) -> 30 mg OD.',
     ],
-    alerts: ['Reference-only output: controlled Indian Edoxaban PI must be verified before generating patient-specific doses.'],
-    rule,
+    missingInformation: ['Controlled Indian Supexa OD manufacturer PI PDF verification (CDSCO Feb 2025 approval already recorded)'],
+    conditionalRegimens: [
+      isReducedBand
+        ? { dose: '30 mg', frequency: 'Once daily', condition: 'CrCl 15-50, weight <=60 kg, or specified P-gp inhibitor — confirm controlled Indian PI.' }
+        : { dose: '60 mg', frequency: 'Once daily', condition: 'CrCl 50.1-95 (NVAF) or >50 (VTE), weight >60 kg, no listed P-gp — confirm controlled Indian PI.' },
+    ],
+    alerts: ['Controlled Indian manufacturer PI verification pending; verify eligibility against approved Supexa OD insert before prescribing.'],
+    rule: findRule('IN_HYB_EDO_CD_15A'),
     productSelection: product,
-    verificationOverride: EVIDENCE_VERIFICATION_STATUS.EVIDENCE_GAP_MANUAL_REVIEW_ONLY,
+    verificationOverride: EVIDENCE_VERIFICATION_STATUS.CDSCO_APPROVED_CONTROLLED_PI_VERIFICATION_PENDING,
   });
 }
 

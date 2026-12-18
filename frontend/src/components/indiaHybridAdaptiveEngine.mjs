@@ -25,7 +25,7 @@ import {
   evaluateDabigatranIndiaHybrid,
   evaluateEdoxabanIndiaHybrid,
 } from '../clinicalRules/indiaIngredientEngines.mjs';
-import { HOLD_TAXONOMY } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
+import { HOLD_TAXONOMY, MISSING_INFO_IMPACT, HYBRID_ENGINE_VERSION } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
 import { normalizeIndiaHybridDdi } from './indiaHybridDdiRegistry.mjs';
 import { evaluateIndiaHybridSwitching } from './indiaHybridSwitching.mjs';
 import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
@@ -130,12 +130,23 @@ function buildNormalizedPatientContext(input = {}) {
     explicitBool(labs.onDialysis) === true;
 
   const childPugh = normalizeChildPugh(labs, safety);
+  const akiOrUnstableRenal = ['UNSTABLE', 'AKI', 'ACUTE_KIDNEY_INJURY'].includes(upper(labs.renalFunctionStability));
   const hepaticSevere = childPugh === 'C' ||
     childPugh === 'B' ||
     explicitBool(labs.cirrhosis) === true ||
     explicitBool(safety.hepaticCoagulopathy) === true ||
     upper(patient.liverStatus) === 'SEVERE' ||
     upper(patient.liverStatus) === 'MODERATE';
+
+  const bmi = (heightCm && weightKg) ? weightKg / ((heightCm / 100) ** 2) : null;
+  const polypharmacy = medications.length >= 5;
+  const cancerAssociatedThrombosis = explicitBool(clinicalInfo.activeCancer) === true;
+  const priorBleedingHistory = explicitBool(clinicalInfo.bleedingHistory) === true || explicitBool(clinicalInfo.hasbledBleeding) === true;
+  const recurrentVte = explicitBool(clinicalInfo.previousVTE) === true;
+  const onAntiplatelet = medications.some((m) => {
+    const nm = String(m?.genericName || m?.name || m || '').toLowerCase();
+    return ['aspirin', 'clopidogrel', 'prasugrel', 'ticagrelor'].some((a) => nm.includes(a));
+  });
 
   const productSelections = {
     apixaban: resolveIndiaProductSelection({ ingredient: 'apixaban', ...(input.productSelections?.apixaban || { selectionMode: 'primary', productProfile: medDetails.apixabanProfile || 'PFIZER_INDIA_PI' }) }),
@@ -158,8 +169,16 @@ function buildNormalizedPatientContext(input = {}) {
     activeBleeding,
     majorBleedingLesion,
     dialysis,
+    akiOrUnstableRenal,
     hepaticSevere,
     childPugh,
+    bmi,
+    polypharmacy,
+    cancerAssociatedThrombosis,
+    priorBleedingHistory,
+    recurrentVte,
+    onAntiplatelet,
+    priorAnticoagulant: clean(clinicalInfo.currentAnticoagulant),
     mechanicalValve: explicitBool(clinicalInfo.mechanicalValve),
     rheumaticMitralStenosis: explicitBool(clinicalInfo.rheumaticMitralStenosis),
     triplePositiveAPS: explicitBool(safety.triplePositiveAPS) ?? explicitBool(clinicalInfo.antiphospholipidSyndrome),
@@ -200,6 +219,9 @@ function buildUniversalSafetyBlocks(ctx) {
   if (ctx.pregnancy === true || ctx.breastfeeding === true) {
     blocks.push({ code: 'PREGNANCY_OR_LACTATION_HOLD', message: 'Pregnancy or breastfeeding recorded: DOACs are contraindicated / avoided.' });
   }
+  if (ctx.akiOrUnstableRenal) {
+    blocks.push({ code: 'AKI_OR_UNSTABLE_RENAL', message: 'Acute kidney injury or unstable renal function: Cockcroft-Gault CrCl is not steady-state; hold autonomous DOAC dosing for specialist nephrology/clinical management.' });
+  }
   if (ctx.hepaticSevere) {
     blocks.push({ code: 'HEPATIC_COAGULOPATHY_HOLD', message: 'Hepatic impairment with coagulopathy / Child-Pugh B-C: NOAC therapy is contraindicated or not recommended.' });
   }
@@ -207,6 +229,57 @@ function buildUniversalSafetyBlocks(ctx) {
     blocks.push({ code: 'SEVERE_HYPERSENSITIVITY', message: 'Severe drug hypersensitivity recorded.' });
   }
   return blocks;
+}
+
+function classifyMissingParameters(ctx) {
+  const essentialForEligibility = [];
+  const essentialForDose = [];
+  const essentialForSafety = [];
+  const relevantNotDoseChanging = [];
+  const optionalForPathway = [];
+
+  if (!ctx.indication) essentialForEligibility.push('indication');
+  if (ctx.age === null) essentialForEligibility.push('age');
+  if (!['male', 'female'].includes(ctx.sex)) essentialForEligibility.push('sex');
+  if (ctx.crcl === null) essentialForEligibility.push('crcl (Cockcroft-Gault)');
+
+  if (ctx.indication === 'NVAF' && ctx.weightKg === null) essentialForDose.push('weightKg (<=60 kg NVAF check)');
+  if (ctx.indication === 'NVAF' && ctx.creatinineMgDl === null) essentialForDose.push('creatinineMgDl (>=1.5 mg/dL NVAF check)');
+  if (['DVT', 'PE'].includes(ctx.indication) && !ctx.clinicalInfo?.apixabanTreatmentDay && !ctx.clinicalInfo?.rivaroxabanTreatmentDay) {
+    essentialForDose.push('treatmentDay / phase');
+  }
+  if (['DVT', 'PE'].includes(ctx.indication) && !ctx.clinicalInfo?.initialParenteralDays) {
+    essentialForDose.push('initialParenteralDays (dabigatran/edoxaban)');
+  }
+
+  if (ctx.activeBleeding !== false) essentialForSafety.push('dual active bleeding confirmation');
+  if (ctx.mechanicalValve !== false) essentialForSafety.push('mechanical heart valve check');
+  if (ctx.pregnancy !== false && ctx.sex === 'female') essentialForSafety.push('pregnancy status');
+  if (ctx.medicationReconciliationStatus !== 'COMPLETE' && ctx.medicationReconciliationStatus !== 'EMPTY_CONFIRMED') {
+    essentialForSafety.push('medication reconciliation confirmation');
+  }
+
+  if (ctx.weightKg !== null && ctx.weightKg > 120) relevantNotDoseChanging.push('extreme obesity (>120 kg — anti-Xa/peak surveillance awareness; BMI alone never lowers dose)');
+  else if (ctx.bmi !== null && ctx.bmi >= 30) relevantNotDoseChanging.push('obesity (BMI >=30 — monitor clinical response; BMI alone never changes dose)');
+  if (ctx.weightKg !== null && ctx.weightKg < 45) relevantNotDoseChanging.push('extreme low weight (<45 kg — intensified bleeding surveillance)');
+  if (ctx.polypharmacy) relevantNotDoseChanging.push('polypharmacy (>=5 medicines — structured medication reconciliation & adherence follow-up)');
+  if (ctx.cancerAssociatedThrombosis) relevantNotDoseChanging.push('cancer-associated thrombosis (oncology-thrombosis specialist oversight advised)');
+  if (ctx.priorBleedingHistory) relevantNotDoseChanging.push('previous bleeding history (modifiable bleeding risk optimization; bleeding score never auto-reduces dose)');
+  if (ctx.onAntiplatelet) relevantNotDoseChanging.push('concomitant antiplatelet therapy (gastroprotection & duration review)');
+  if (ctx.recurrentVte) relevantNotDoseChanging.push('recurrent VTE history (extended secondary prevention evaluation)');
+
+  if (!ctx.heightCm && ctx.crcl !== null) optionalForPathway.push('height (not required for Cockcroft-Gault CrCl)');
+  if (!ctx.patient?.sbp && ctx.crcl !== null) optionalForPathway.push('blood pressure');
+  if (clean(ctx.clinicalInfo?.currentAnticoagulant) !== 'Warfarin') optionalForPathway.push('INR (not required outside warfarin transition)');
+
+  return {
+    taxonomy: MISSING_INFO_IMPACT,
+    essentialForEligibility,
+    essentialForDose,
+    essentialForSafety,
+    relevantNotDoseChanging,
+    optionalForPathway,
+  };
 }
 
 function buildIncompleteSafetyMissing(ctx) {
@@ -305,6 +378,7 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
       drug: displayName,
       activeIngredient: productCtx?.activeIngredient || displayName,
       clinicalRegion: 'INDIA',
+      treatmentPhase: ctx.clinicalInfo?.treatmentPhase || ctx.indication || 'UNSPECIFIED',
       status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
       holdCategory: HOLD_TAXONOMY.CONTRAINDICATION,
       dose: null,
@@ -489,24 +563,36 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
   const universalBlocks = buildUniversalSafetyBlocks(ctx);
   const safetyMissing = buildIncompleteSafetyMissing(ctx);
 
+  const missingInfoClassification = classifyMissingParameters(ctx);
+  const attachMonitoring = (card) => ({
+    ...card,
+    parameterImpact: missingInfoClassification,
+    monitoringRecommendations: [
+      ...(card.monitoringRecommendations || []),
+      ...missingInfoClassification.relevantNotDoseChanging,
+    ],
+  });
+
   const cards = [
-    evaluateSingleNoacHybrid('apixaban', evaluateApixabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing),
-    evaluateSingleNoacHybrid('rivaroxaban', evaluateRivaroxabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing),
-    evaluateSingleNoacHybrid('dabigatran', evaluateDabigatranIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing),
-    evaluateSingleNoacHybrid('edoxaban', evaluateEdoxabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing),
+    attachMonitoring(evaluateSingleNoacHybrid('apixaban', evaluateApixabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing)),
+    attachMonitoring(evaluateSingleNoacHybrid('rivaroxaban', evaluateRivaroxabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing)),
+    attachMonitoring(evaluateSingleNoacHybrid('dabigatran', evaluateDabigatranIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing)),
+    attachMonitoring(evaluateSingleNoacHybrid('edoxaban', evaluateEdoxabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing)),
   ];
 
   return {
-    engineVersion: '1.0.0-india-hybrid',
+    engineVersion: HYBRID_ENGINE_VERSION,
     region: 'INDIA',
     normalizedUnits: {
       weightKg: ctx.weightKg,
       heightCm: ctx.heightCm,
+      bmi: ctx.bmi,
       creatinineMgDl: ctx.creatinineMgDl,
       crclMlMin: ctx.crcl,
       crclMethod: ctx.crclMethod,
       egfrSubstituted: false,
     },
+    missingInfoClassification,
     universalBlocks,
     safetyMissing,
     cards,
