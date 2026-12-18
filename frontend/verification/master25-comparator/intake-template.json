@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "datasetType": "SYNTHETIC_ONLY_NO_PATIENT_INFORMATION",
+  "cases": [
+    {
+      "caseId": "SYN-USA-APIXABAN-001",
+      "region": "USA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-USA-RIVAROXABAN-001",
+      "region": "USA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-USA-DABIGATRAN-001",
+      "region": "USA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-USA-EDOXABAN-001",
+      "region": "USA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-EU-APIXABAN-001",
+      "region": "EU",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-EU-RIVAROXABAN-001",
+      "region": "EU",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-EU-DABIGATRAN-001",
+      "region": "EU",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-EU-EDOXABAN-001",
+      "region": "EU",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-INDIA-APIXABAN-001",
+      "region": "INDIA",
+      "drug": "apixaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-INDIA-RIVAROXABAN-001",
+      "region": "INDIA",
+      "drug": "rivaroxaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-INDIA-DABIGATRAN-001",
+      "region": "INDIA",
+      "drug": "dabigatran",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    },
+    {
+      "caseId": "SYN-INDIA-EDOXABAN-001",
+      "region": "INDIA",
+      "drug": "edoxaban",
+      "indication": "NVAF",
+      "sourceRevisionId": null,
+      "expectedReviewReference": null,
+      "syntheticInputSha256": null,
+      "observedInputSha256": null,
+      "clinicianExpected": null,
+      "softwareObserved": null
+    }
+  ]
+}

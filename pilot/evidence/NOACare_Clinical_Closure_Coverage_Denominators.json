@@ -1,0 +1,44 @@
+{
+  "Dosing": {
+    "Named adult regimen episodes for the six apixaban or rivaroxaban product-region pairs": 64,
+    "Episode states": {
+      "SCOPED_CANDIDATE": 63,
+      "HELD": 1
+    },
+    "Dabigatran or edoxaban product-region indication-family reviews": 6,
+    "Comprehensive actionable adult dosing rule denominator": null
+  },
+  "DDI": {
+    "Fixed-context software probes": 1320,
+    "Primary-label-backed units in original DDI row scopes": 76,
+    "Probes completing screening": 1004,
+    "Probes requiring more information": 316,
+    "Comprehensive clinical DDI denominator": null
+  },
+  "Switching direction dispositions": {
+    "Unsupported": 47,
+    "Complete submitted plan in listed indication scope": 46,
+    "Partial executable criterion": 30,
+    "Unresolved evidence": 45
+  },
+  "Original backlog rows": 208,
+  "Whole original row software or unsupported-scope closures": [
+    "DOSE-INDIA-Rivaroxaban-1",
+    "DOSE-USA-Edoxaban-1",
+    "DDI-001",
+    "DDI-002",
+    "DDI-003",
+    "DDI-004",
+    "DDI-005",
+    "DDI-008",
+    "DDI-009",
+    "DDI-010",
+    "DDI-011",
+    "DDI-012",
+    "DDI-013",
+    "DDI-014",
+    "DDI-015",
+    "DDI-016",
+    "DDI-017"
+  ]
+}

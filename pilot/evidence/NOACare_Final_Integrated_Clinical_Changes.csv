@@ -1,0 +1,4 @@
+Rule,Product,Region,Scope,Source section,Source URL,Status
+PRADAXA_VTE_VERAPAMIL,Pradaxa,EU,Verified adult active and extended VTE with exact oral verapamil and independent prescriber review,Annex I section 4.2,https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf,Scoped provisional candidate
+PRADAXA_PARENTERAL_RENAL,Pradaxa,EU,Adult NVAF or DVT/PE outgoing to UFH or LMWH with documented source renal eligibility,Annex I sections 4.2 and 4.3,https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf,Partial timing assessment
+XARELTO_ERYTHROMYCIN_RENAL,Xarelto,USA,Confirmed oral erythromycin and CrCl 15 to below 80 with unknown renal data held,Section 7.2,https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610,Label-linked review and avoidance disposition

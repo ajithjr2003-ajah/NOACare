@@ -1,0 +1,2382 @@
+
+:root {
+  --navy: #10285c;
+  --blue: #147ee8;
+  --cyan: #20b7ed;
+  --text: #172b52;
+  --muted: #71809c;
+  --border: #e4edf8;
+  --surface: #ffffff;
+  --background: #f4f8fd;
+}
+
+.noac-dashboard {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+/* TOP BAR */
+
+.dashboard-topbar {
+  height: 76px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 30px;
+  gap: 25px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.menu-toggle {
+  border: none;
+  background: transparent;
+  font-size: 27px;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.topbar-brand img {
+  width: 43px;
+  height: 43px;
+  object-fit: contain;
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+.secure-label {
+  font-size: 12px;
+  color: #526888;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.secure-dot {
+  width: 8px;
+  height: 8px;
+  background: #27b77a;
+  border-radius: 50%;
+}
+
+.profile-wrapper {
+  position: relative;
+}
+
+.profile-button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  background: white;
+  cursor: pointer;
+  text-align: left;
+}
+
+.profile-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #167de9, #29b8e8);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-details strong {
+  font-size: 13px;
+  color: var(--navy);
+}
+
+.profile-details small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.profile-arrow {
+  font-size: 21px;
+  margin-left: 10px;
+}
+
+.profile-dropdown {
+  position: absolute;
+  right: 0;
+  top: 55px;
+  width: 245px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: white;
+  box-shadow: 0 12px 35px #142b5018;
+  border-radius: 12px;
+  z-index: 30;
+}
+
+.dropdown-user {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 7px;
+}
+
+.dropdown-user strong {
+  font-size: 13px;
+}
+
+.dropdown-user small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.profile-dropdown button {
+  width: 100%;
+  padding: 11px;
+  border: 0;
+  background: white;
+  color: var(--text);
+  text-align: left;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.profile-dropdown button:hover {
+  background: #f1f6ff;
+}
+
+.profile-dropdown .dropdown-logout {
+  color: #dc414b;
+}
+
+/* BODY AND SIDEBAR */
+
+.dashboard-body {
+  display: flex;
+  min-height: calc(100vh - 76px);
+}
+
+.dashboard-sidebar {
+  width: 255px;
+  flex-shrink: 0;
+  background: white;
+  border-right: 1px solid var(--border);
+  padding: 27px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  transition: width .25s ease;
+}
+
+.dashboard-sidebar.sidebar-hidden {
+  width: 76px;
+  padding-left: 11px;
+  padding-right: 11px;
+}
+
+.sidebar-section-label {
+  padding: 0 12px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #98a7bd;
+  font-weight: 800;
+  margin-bottom: 17px;
+}
+
+.sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 12px;
+  min-height: 47px;
+  border: 0;
+  border-radius: 9px;
+  color: #506586;
+  background: transparent;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: .2s;
+}
+
+.nav-item:hover {
+  background: #eff6ff;
+  color: var(--blue);
+}
+
+.nav-item.nav-active {
+  background: linear-gradient(110deg, #0878e8, #20b4ed);
+  color: white;
+  box-shadow: 0 5px 15px #168de538;
+}
+
+.nav-icon {
+  width: 24px;
+  min-width: 24px;
+  text-align: center;
+  font-size: 20px;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 18px 12px 5px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-support-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eaf4ff;
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+}
+
+.sidebar-bottom strong {
+  font-size: 12px;
+}
+
+.sidebar-bottom p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.sidebar-bottom small {
+  color: #9ba9bd;
+  font-size: 10px;
+}
+
+/* MAIN AREA */
+
+.dashboard-main {
+  flex: 1;
+  min-width: 0;
+  padding: 30px 34px 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.welcome-banner {
+  min-height: 250px;
+  padding: 35px 40px;
+  border: 1px solid #d5e9ff;
+  border-radius: 17px;
+  background: linear-gradient(110deg, #e7f4ff, #f5fbff 65%, #e5f5ff);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.welcome-banner > div:first-child {
+  position: relative;
+  z-index: 2;
+  max-width: 570px;
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  color: #1689df;
+  font-weight: 800;
+}
+
+.welcome-banner h1 {
+  margin: 15px 0 9px;
+  color: var(--navy);
+  font-size: clamp(25px, 3vw, 34px);
+  letter-spacing: -.8px;
+}
+
+.welcome-banner p {
+  font-size: 14px;
+  color: #637895;
+  margin: 0 0 23px;
+}
+
+.primary-action {
+  padding: 13px 19px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #0879e8, #20b7ed);
+  color: white;
+  font-weight: 650;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 5px 15px #0879e833;
+}
+
+.primary-action span {
+  margin-left: 12px;
+}
+
+.welcome-art {
+  position: absolute;
+  right: 10px;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  display: grid;
+  place-items: center;
+  opacity: .8;
+}
+
+.welcome-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* HEADINGS */
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 32px 0 17px;
+}
+
+.section-heading h2 {
+  color: var(--navy);
+  font-size: 19px;
+  margin: 0 0 5px;
+}
+
+.section-heading p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.workspace-badge {
+  color: #1679d3;
+  background: #e8f3ff;
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+
+/* FEATURE CARDS */
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.feature-card {
+  min-height: 200px;
+  padding: 22px 16px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 25px #182d5014;
+}
+
+.feature-blue {
+  background: #e9f5ff;
+  border-color: #d4eaff;
+  color: #1269c5;
+}
+
+.feature-green {
+  background: #e8fbf6;
+  border-color: #c8f0e4;
+  color: #087c68;
+}
+
+.feature-purple {
+  background: #f0edff;
+  border-color: #e0d9ff;
+  color: #5940c5;
+}
+
+.feature-red {
+  background: #fff0f1;
+  border-color: #ffdddd;
+  color: #c33146;
+}
+
+.feature-icon {
+  width: 47px;
+  height: 47px;
+  display: grid;
+  place-items: center;
+  background: #ffffffa8;
+  border-radius: 13px;
+  font-size: 24px;
+  margin-bottom: 17px;
+}
+
+.feature-card strong {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.feature-card p {
+  font-size: 11px;
+  line-height: 1.7;
+  color: #63738d;
+  margin: 0;
+}
+
+.feature-arrow {
+  align-self: flex-end;
+  font-size: 20px;
+  margin-top: auto;
+}
+
+/* CLINICAL TOOLS */
+
+.secondary-heading {
+  margin-top: 32px;
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.tool-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 9px;
+  color: #526888;
+  text-align: left;
+  font-size: 11px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.tool-card:hover {
+  border-color: #93c9f9;
+  background: #f5faff;
+  color: var(--blue);
+}
+
+.tool-card > span:first-child {
+  font-size: 19px;
+}
+
+.tool-arrow {
+  margin-left: auto;
+}
+
+/* NOTICE */
+
+.dashboard-notice {
+  margin-top: 25px;
+  padding: 15px 18px;
+  border-radius: 10px;
+  background: #edf6ff;
+  border: 1px solid #d9eafa;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.dashboard-notice > span {
+  color: #1684db;
+  font-size: 19px;
+}
+
+.dashboard-notice strong {
+  font-size: 12px;
+  color: var(--navy);
+}
+
+.dashboard-notice p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #60738e;
+  margin: 5px 0 0;
+}
+
+/* MODULE PAGES */
+
+.module-page {
+  flex: 1;
+  min-height: 600px;
+}
+
+.back-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 30px;
+  color: #147de1;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.module-page h1 {
+  font-size: 30px;
+  color: var(--navy);
+  margin: 13px 0 8px;
+}
+
+.module-description {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.module-placeholder {
+  margin-top: 35px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 60px 25px;
+  text-align: center;
+  max-width: 650px;
+}
+
+.module-placeholder-icon {
+  width: 70px;
+  height: 70px;
+  margin: auto;
+  border-radius: 20px;
+  background: #eaf4ff;
+  color: #147de1;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+}
+
+.module-placeholder h2 {
+  color: var(--navy);
+  font-size: 21px;
+}
+
+.module-placeholder p {
+  color: var(--muted);
+  line-height: 1.8;
+  font-size: 13px;
+  max-width: 450px;
+  margin: 10px auto 20px;
+}
+
+.development-status {
+  display: inline-block;
+  padding: 8px 14px;
+  background: #fff5e7;
+  color: #b8781e;
+  border-radius: 20px;
+  font-size: 9px;
+  letter-spacing: .8px;
+  font-weight: 800;
+}
+
+/* FOOTER */
+
+.dashboard-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 22px 0 5px;
+  margin-top: auto;
+  color: #8b9bb0;
+  font-size: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1050px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-topbar {
+    height: 65px;
+    padding: 0 13px;
+    gap: 12px;
+  }
+
+  .topbar-brand span,
+  .secure-label,
+  .profile-details,
+  .profile-arrow {
+    display: none;
+  }
+
+  .dashboard-sidebar {
+    position: fixed;
+    z-index: 15;
+    top: 65px;
+    bottom: 0;
+    left: 0;
+    width: 255px;
+    overflow-y: auto;
+    box-shadow: 8px 0 25px #142b5010;
+  }
+
+  .dashboard-sidebar.sidebar-hidden {
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+  }
+
+  .dashboard-main {
+    padding: 18px 14px;
+  }
+
+  .welcome-banner {
+    padding: 26px 20px;
+    min-height: 245px;
+  }
+
+  .welcome-banner > div:first-child {
+    max-width: 80%;
+  }
+
+  .welcome-art {
+    width: 45%;
+    opacity: .25;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .feature-card {
+    min-height: 185px;
+    padding: 15px 12px;
+  }
+
+  .tools-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-badge {
+    display: none;
+  }
+
+  .dashboard-footer {
+    flex-direction: column;
+    line-height: 1.6;
+  }
+}
+
+@media (max-width: 380px) {
+  .feature-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================
+   NOACARE - COMPACT DESKTOP DISPLAY
+   Optimized for Chrome 90% zoom
+   Target: 1366 x 768 and above
+========================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+.noac-dashboard {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* TOP HEADER */
+
+.dashboard-topbar {
+  height: 62px;
+  min-height: 62px;
+  padding: 0 22px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.topbar-brand {
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.topbar-brand small {
+  font-size: 13px;
+}
+
+.menu-toggle {
+  width: 34px;
+  height: 34px;
+}
+
+/* DASHBOARD BODY */
+
+.dashboard-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* SIDEBAR */
+
+.dashboard-sidebar {
+  width: 205px;
+  min-width: 205px;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 15px 10px;
+  flex-shrink: 0;
+}
+
+.dashboard-sidebar.sidebar-hidden {
+  width: 65px;
+  min-width: 65px;
+}
+
+.sidebar-section-label {
+  font-size: 10px;
+  margin: 9px 12px 18px;
+}
+
+.sidebar-navigation {
+  gap: 4px;
+}
+
+.nav-item {
+  min-height: 43px;
+  padding: 9px 12px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+.nav-icon {
+  font-size: 17px;
+}
+
+.sidebar-bottom {
+  margin-top: 20px;
+  padding: 13px 9px;
+}
+
+.sidebar-bottom p {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* MAIN CONTENT */
+
+.dashboard-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px 23px 10px;
+  scrollbar-width: thin;
+}
+
+/* HOME BANNER */
+
+.welcome-banner {
+  min-height: 170px;
+  padding: 22px 27px;
+  border-radius: 13px;
+}
+
+.welcome-banner h1 {
+  font-size: 25px;
+  margin: 7px 0;
+}
+
+.welcome-banner p {
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 470px;
+}
+
+.welcome-art img {
+  max-height: 145px;
+  object-fit: contain;
+}
+
+/* SECTION HEADINGS */
+
+.section-heading {
+  margin: 19px 0 12px;
+}
+
+.section-heading h2 {
+  font-size: 17px;
+  margin: 0 0 4px;
+}
+
+.section-heading p {
+  font-size: 12px;
+  margin: 0;
+}
+
+/* FEATURE CARDS */
+
+.feature-grid {
+  gap: 13px;
+}
+
+.feature-card {
+  min-height: 130px;
+  padding: 15px;
+}
+
+.feature-card strong {
+  font-size: 14px;
+}
+
+.feature-card p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* TOOLS */
+
+.tools-grid {
+  gap: 10px;
+}
+
+.tool-card {
+  min-height: 54px;
+  padding: 11px;
+  font-size: 12px;
+}
+
+/* NOTICE */
+
+.dashboard-notice {
+  margin-top: 17px;
+  padding: 12px 15px;
+}
+
+.dashboard-notice p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* MODULE PAGES */
+
+.module-page {
+  width: 100%;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 10px 3px;
+}
+
+.module-page h1 {
+  font-size: 26px;
+  margin: 12px 0 5px;
+}
+
+.module-description {
+  font-size: 13px;
+}
+
+.module-placeholder {
+  margin-top: 22px;
+  padding: 35px 25px;
+  min-height: 280px;
+}
+
+/* FOOTER */
+
+.dashboard-footer {
+  padding: 10px 0 5px;
+  font-size: 10px;
+}
+
+/* ==========================================
+   TABLET
+========================================== */
+
+@media (max-width: 1000px) {
+  .dashboard-sidebar {
+    width: 175px;
+    min-width: 175px;
+  }
+
+  .dashboard-main {
+    padding: 15px;
+  }
+
+  .topbar-brand small {
+    display: none;
+  }
+}
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 650px) {
+  .noac-dashboard {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .dashboard-topbar {
+    height: 56px;
+    min-height: 56px;
+    padding: 0 10px;
+  }
+
+  .dashboard-body {
+    overflow: visible;
+  }
+
+  .dashboard-sidebar {
+    width: 65px;
+    min-width: 65px;
+  }
+
+  .dashboard-sidebar.sidebar-hidden {
+    display: none;
+  }
+
+  .dashboard-main {
+    overflow: visible;
+    padding: 13px 10px;
+  }
+
+  .welcome-banner {
+    min-height: auto;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-footer {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+}
+
+/* ==================================
+   NOACare Dashboard Background
+   ================================== */
+
+.dashboard-shell {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 22px;
+  box-sizing: border-box;
+
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(245, 250, 255, 0.88),
+      rgba(255, 255, 255, 0.78),
+      rgba(226, 242, 255, 0.84)
+    ),
+    var(--dashboard-background);
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+
+  color: #142c55;
+}
+
+.dashboard-shell h1,
+.dashboard-shell h2,
+.dashboard-shell h3 {
+  color: #102b58;
+}
+
+.dashboard-shell p {
+  color: #536b91;
+}
+
+/* Responsive layout */
+@media (max-width: 900px) {
+  .dashboard-shell {
+    padding: 14px;
+    background-attachment: scroll;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-shell {
+    padding: 10px;
+  }
+}
+/* NOACare dashboard full-width alignment */
+
+.noac-dashboard {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.dashboard-shell {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+/* ==========================================
+   NOACare - Dashboard layout and background
+   ========================================== */
+
+.noac-dashboard.dashboard-shell {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 14px;
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+
+  background:
+    linear-gradient(
+      120deg,
+      rgba(237, 247, 255, 0.76),
+      rgba(255, 255, 255, 0.88),
+      rgba(225, 240, 255, 0.76)
+    ),
+    var(--dashboard-background);
+
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Main dashboard layout */
+
+.noac-dashboard .dashboard-body {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  gap: 18px;
+  box-sizing: border-box;
+}
+
+/* Sidebar expanded */
+
+.noac-dashboard .dashboard-sidebar {
+  flex: 0 0 260px;
+  width: 260px;
+  min-width: 260px;
+  max-width: 260px;
+  min-height: calc(100vh - 110px);
+  box-sizing: border-box;
+  transition:
+    width 0.25s ease,
+    min-width 0.25s ease,
+    flex-basis 0.25s ease,
+    opacity 0.2s ease;
+}
+
+/* Sidebar completely removed when closed */
+
+.noac-dashboard .dashboard-sidebar.sidebar-hidden {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  flex: 0 0 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Main content always occupies remaining space */
+
+.noac-dashboard .dashboard-main {
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  transition: width 0.25s ease;
+}
+
+/* Closed sidebar: use all available width */
+
+.noac-dashboard.sidebar-is-closed .dashboard-body {
+  gap: 0;
+}
+
+.noac-dashboard.sidebar-is-closed .dashboard-main {
+  width: 100%;
+  flex-basis: 100%;
+}
+
+/* Keep cards and sections inside the main area */
+
+.noac-dashboard .welcome-banner,
+.noac-dashboard .feature-grid,
+.noac-dashboard .tools-grid,
+.noac-dashboard .section-heading,
+.noac-dashboard .dashboard-notice,
+.noac-dashboard .module-page {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Prevent horizontal overflow */
+
+.noac-dashboard * {
+  box-sizing: border-box;
+}
+
+.noac-dashboard img {
+  max-width: 100%;
+}
+
+/* Background attachment for smaller screens */
+
+@media (max-width: 900px) {
+  .noac-dashboard.dashboard-shell {
+    padding: 10px;
+    background-attachment: scroll;
+  }
+
+  .noac-dashboard .dashboard-body {
+    gap: 12px;
+  }
+
+  .noac-dashboard .dashboard-sidebar {
+    flex-basis: 220px;
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
+  }
+}
+
+@media (max-width: 650px) {
+  .noac-dashboard .dashboard-sidebar {
+    flex-basis: 190px;
+    width: 190px;
+    min-width: 190px;
+    max-width: 190px;
+  }
+
+  .noac-dashboard .dashboard-body {
+    gap: 8px;
+  }
+
+  .noac-dashboard .feature-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* =========================================
+   PATIENT LIST - PROFESSIONAL DASHBOARD
+========================================= */
+
+.patient-list-page {
+  width: 100%;
+  padding-bottom: 30px;
+}
+
+.patient-list-page h1 {
+  margin: 24px 0 10px;
+  color: #173b78;
+  font-size: 32px;
+  font-weight: 750;
+}
+
+.patient-list-page .module-description {
+  margin-bottom: 28px;
+  color: #64748b;
+  font-size: 15px;
+}
+
+/* PATIENT SUMMARY CARDS */
+
+.patient-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 25px 0;
+}
+
+.patient-summary-card {
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e2eaf5;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(30, 64, 120, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.patient-summary-card span {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.patient-summary-card strong {
+  color: #173b78;
+  font-size: 30px;
+  font-weight: 750;
+}
+
+/* SEARCH BAR */
+
+.patient-list-toolbar {
+  display: flex;
+  width: 100%;
+  margin: 25px 0;
+}
+
+.patient-list-toolbar input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid #d7e2f1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #173b78;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.patient-list-toolbar input:focus {
+  border-color: #3979e8;
+  box-shadow: 0 0 0 3px rgba(57, 121, 232, 0.12);
+}
+
+/* PATIENT TABLE CONTAINER */
+
+.patient-table-container {
+  width: 100%;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2eaf5;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(30, 64, 120, 0.05);
+}
+
+.patient-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px;
+  border-bottom: 1px solid #e8eef6;
+}
+
+.patient-table-heading h2 {
+  margin: 0;
+  color: #173b78;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.patient-table-heading span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* TABLE */
+
+.patient-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.patient-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.patient-table th {
+  padding: 15px 18px;
+  background: #f4f7fc;
+  color: #526783;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-bottom: 1px solid #e2eaf5;
+}
+
+.patient-table td {
+  padding: 17px 18px;
+  color: #334155;
+  font-size: 13px;
+  border-bottom: 1px solid #edf1f7;
+  white-space: nowrap;
+}
+
+.patient-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.patient-table tbody tr:hover {
+  background: #f8faff;
+}
+
+.patient-table td strong {
+  color: #2456a0;
+  font-weight: 700;
+}
+
+/* ASSESSMENT STATUS */
+
+.patient-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.status-draft {
+  color: #996515;
+  background: #fff4d8;
+}
+
+.status-completed {
+  color: #16734b;
+  background: #dcf8e9;
+}
+
+/* LOADING, EMPTY AND ERROR MESSAGES */
+
+.patient-list-message {
+  padding: 28px 20px;
+  color: #64748b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.patient-list-error {
+  margin: 18px;
+  padding: 14px;
+  color: #b42318;
+  background: #fff0ef;
+  border: 1px solid #ffd5d1;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* DISCLAIMER */
+
+.patient-list-disclaimer {
+  margin-top: 22px;
+  padding: 14px 16px;
+  color: #64748b;
+  background: #f4f7fc;
+  border-left: 3px solid #3979e8;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 850px) {
+  .patient-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .patient-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-list-page h1 {
+    font-size: 26px;
+  }
+
+  .patient-table-heading {
+    padding: 16px;
+  }
+}
+
+/* ==========================================
+   NOACARE - PROFESSIONAL PATIENT PROFILE
+========================================== */
+
+.patient-profile-page {
+  width: 100%;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 10px 3px 30px;
+  color: #18345f;
+}
+
+.patient-profile-page h1 {
+  margin: 12px 0 8px;
+  color: #173b78;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.patient-profile-page > .back-link {
+  margin-bottom: 22px;
+}
+
+.patient-profile-header {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0 32px;
+}
+
+.patient-profile-header > div {
+  min-width: 0;
+  min-height: 125px;
+  padding: 23px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #e1eaf5;
+  border-radius: 13px;
+  box-shadow: 0 5px 18px rgba(31, 65, 110, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.patient-profile-header > div > span {
+  color: #73839d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.patient-profile-header h2 {
+  margin: 0;
+  color: #17458b;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.patient-profile-header strong {
+  color: #1c3e70;
+  font-size: 19px;
+}
+
+.profile-section-heading {
+  margin: 28px 0 17px;
+  color: #173b78;
+  font-size: 21px;
+  font-weight: 750;
+}
+
+/* ASSESSMENT HISTORY CARD */
+
+.patient-assessment-card {
+  margin-bottom: 20px;
+  padding: 23px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e1eaf5;
+  border-radius: 14px;
+  box-shadow: 0 5px 20px rgba(31, 65, 110, 0.05);
+}
+
+.patient-assessment-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.patient-assessment-heading h3 {
+  margin: 0 0 6px;
+  color: #1b4785;
+  font-size: 18px;
+}
+
+.patient-assessment-heading small {
+  color: #8290a6;
+  font-size: 11px;
+}
+
+.patient-assessment-card > p {
+  margin: 10px 0;
+  color: #61738f;
+  font-size: 12px;
+}
+
+/* EXPANDABLE CLINICAL SECTIONS */
+
+.patient-assessment-card details {
+  margin-top: 12px;
+  border: 1px solid #e4ebf5;
+  border-radius: 9px;
+  background: #fbfdff;
+  overflow: hidden;
+}
+
+.patient-assessment-card details summary {
+  padding: 15px 17px;
+  color: #244d85;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style-position: inside;
+  transition: background 0.2s ease;
+}
+
+.patient-assessment-card details summary:hover {
+  background: #f0f6ff;
+}
+
+.patient-assessment-card details[open] summary {
+  background: #edf5ff;
+  border-bottom: 1px solid #e0eaf7;
+}
+
+.profile-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 22px;
+  padding: 12px 17px 17px;
+}
+
+.profile-detail-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-bottom: 1px solid #edf1f7;
+}
+
+.profile-detail-item span {
+  color: #8290a6;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.profile-detail-item strong {
+  color: #263f68;
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* REVIEW STATUS */
+
+.patient-profile-review {
+  margin-top: 17px;
+  padding: 16px 18px;
+  border: 1px solid #dce9fa;
+  border-radius: 9px;
+  background: #f1f7ff;
+}
+
+.patient-profile-review strong {
+  color: #244d85;
+  font-size: 13px;
+}
+
+.patient-profile-review p {
+  margin: 7px 0 0;
+  color: #647895;
+  font-size: 12px;
+}
+
+/* PROFILE RESPONSIVENESS */
+
+@media (max-width: 850px) {
+  .patient-profile-header {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .patient-profile-page h1 {
+    font-size: 25px;
+  }
+
+  .patient-profile-header {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-assessment-card {
+    padding: 15px;
+  }
+
+  .patient-assessment-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.profile-nested-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.profile-nested-item {
+  padding: 10px;
+  background: #f8f9fd;
+  border: 1px solid #e5e9f5;
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.profile-nested-item > span,
+.profile-nested-item > strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.profile-nested-item > span {
+  color: #74819b;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.profile-nested-item > strong {
+  color: #18356e;
+  font-size: 13px;
+}
+
+.profile-nested-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.profile-nested-card {
+  padding: 12px;
+  background: #f8f9fd;
+  border: 1px solid #e5e9f5;
+  border-radius: 8px;
+}
+
+@media (max-width: 700px) {
+  .profile-nested-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* ==========================================
+   NOACARE - IMPROVED PATIENT PROFILE
+========================================== */
+
+.patient-profile-page {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 12px 8px 35px;
+}
+
+.patient-profile-page h1 {
+  margin: 12px 0 8px;
+  font-size: clamp(25px, 3vw, 32px);
+  line-height: 1.25;
+}
+
+.patient-profile-page .back-link {
+  margin-bottom: 20px;
+  font-weight: 650;
+}
+
+.patient-profile-header {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 22px 0 30px;
+}
+
+.patient-profile-header > div {
+  min-height: 112px;
+  padding: 22px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 5px 20px rgba(30, 60, 100, 0.06);
+}
+
+.patient-profile-header > div > span {
+  font-size: 12px;
+  color: #71819a;
+}
+
+.patient-profile-header h2 {
+  font-size: 26px;
+  margin: 0;
+}
+
+.patient-profile-header strong {
+  font-size: 20px;
+}
+
+.profile-section-heading {
+  margin: 28px 0 17px;
+  font-size: 21px;
+}
+
+.patient-assessment-card {
+  padding: 22px;
+  margin-bottom: 22px;
+  border: 1px solid #dfe8f4;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 5px 20px rgba(30, 60, 100, 0.05);
+}
+
+.patient-assessment-heading {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e9eef6;
+}
+
+.patient-assessment-heading h3 {
+  font-size: 18px;
+}
+
+.patient-assessment-card > p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.patient-assessment-card details {
+  margin-top: 13px;
+  border: 1px solid #e0e8f3;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.patient-assessment-card details summary {
+  padding: 16px 18px;
+  color: #183d76;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.patient-assessment-card details summary:hover {
+  background: #f4f8ff;
+}
+
+.patient-assessment-card details[open] summary {
+  background: #edf4ff;
+  border-bottom: 1px solid #e0e8f3;
+}
+
+.profile-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 25px;
+  padding: 10px 20px 18px;
+}
+
+.profile-detail-item {
+  min-width: 0;
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border-bottom: 1px solid #edf1f7;
+}
+
+.profile-detail-item > span {
+  color: #71819a;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.profile-detail-item > strong {
+  color: #203d69;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.profile-not-recorded {
+  color: #8995a8;
+  font-weight: 500;
+  font-style: italic;
+}
+
+.profile-empty {
+  padding: 18px 20px;
+  color: #71819a;
+  font-size: 13px;
+}
+
+.profile-nested-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.profile-nested-item {
+  min-width: 0;
+  padding: 12px;
+  background: #f6f9fd;
+  border: 1px solid #e4ebf5;
+  border-radius: 9px;
+}
+
+.profile-nested-item > span {
+  display: block;
+  margin-bottom: 6px;
+  color: #71819a;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.profile-nested-item > strong {
+  display: block;
+  color: #203d69;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.profile-array-list {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.profile-array-card {
+  min-width: 0;
+  padding: 13px;
+  background: #f7faff;
+  border: 1px solid #e1eaf5;
+  border-radius: 9px;
+}
+
+.patient-profile-review {
+  margin-top: 20px;
+  padding: 17px 19px;
+  background: #f0f6ff;
+  border: 1px solid #dce9fa;
+  border-radius: 11px;
+}
+
+.patient-profile-review strong {
+  color: #214b84;
+  font-size: 14px;
+}
+
+.patient-profile-review p {
+  margin: 7px 0 0;
+  color: #61738f;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* TABLET */
+
+@media (max-width: 850px) {
+  .patient-profile-header {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-detail-grid,
+  .profile-nested-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 550px) {
+  .patient-profile-page {
+    padding: 8px 2px 25px;
+  }
+
+  .patient-profile-header {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .patient-profile-header > div {
+    min-height: 90px;
+    padding: 17px;
+  }
+
+  .patient-assessment-card {
+    padding: 13px;
+  }
+
+  .patient-assessment-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .profile-detail-grid {
+    padding: 8px 13px 14px;
+  }
+
+  .patient-assessment-card details summary {
+    padding: 14px;
+    font-size: 13px;
+  }
+}
+.profile-detail-value,
+.profile-nested-value {
+  color: #203d69;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.profile-nested-value {
+  font-size: 12px;
+}
+
+/* ==========================================
+   FIX: PATIENT PROFILE NESTED CARD WIDTH
+========================================== */
+
+/* Give complex assessment sections the full row */
+.patient-profile-page .profile-detail-item:has(.profile-nested-grid),
+.patient-profile-page .profile-detail-item:has(.profile-array-list) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* Give nested assessment cards enough horizontal space */
+.patient-profile-page .profile-nested-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Prevent narrow cards and individual-letter wrapping */
+.patient-profile-page .profile-nested-item {
+  min-width: 0;
+  width: 100%;
+  padding: 14px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.patient-profile-page .profile-nested-item > span,
+.patient-profile-page .profile-nested-item > strong,
+.patient-profile-page .profile-nested-value {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+/* Keep deeper nested objects readable */
+.patient-profile-page .profile-nested-item .profile-nested-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 650px) {
+  .patient-profile-page .profile-nested-grid,
+  .patient-profile-page .profile-nested-item .profile-nested-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================
+   NOACARE - CONCISE PATIENT PROFILE
+========================================== */
+
+.profile-summary {
+  display: grid;
+  gap: 18px;
+  padding-top: 12px;
+}
+
+.profile-summary-section {
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e2eaf5;
+  border-radius: 12px;
+}
+
+.profile-summary-section h4 {
+  margin: 0 0 16px;
+  color: #183d76;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.profile-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profile-info-item {
+  min-width: 0;
+  padding: 13px 14px;
+  background: #f7f9fd;
+  border: 1px solid #edf1f7;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.profile-info-item span {
+  color: #71819a;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.profile-info-item strong {
+  color: #183d76;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.profile-risk-item {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #e2eaf5;
+  border-radius: 10px;
+  background: #f7f9fd;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.profile-risk-item span {
+  color: #71819a;
+  font-size: 12px;
+}
+
+.profile-risk-item strong {
+  color: #183d76;
+  font-size: 17px;
+}
+
+.profile-risk-item small {
+  color: #8a6b2d;
+  font-size: 11px;
+}
+
+.profile-child-pugh {
+  margin-top: 13px;
+  background: #f1f7ff;
+}
+
+.profile-summary-note {
+  margin: 13px 0 0;
+  color: #7a879b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.profile-alert-list {
+  margin-top: 15px;
+  padding: 14px;
+  border: 1px solid #f1d6d6;
+  border-radius: 9px;
+  background: #fff8f8;
+  color: #8d3333;
+}
+
+.profile-alert-list p {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.profile-summary-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 16px 19px;
+  background: #f1f6fd;
+  border-radius: 10px;
+  color: #284b7a;
+}
+
+.profile-summary-footer span,
+.profile-summary-footer small {
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .profile-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .profile-summary-section {
+    padding: 14px;
+  }
+
+  .profile-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================
+   NOACARE - PATIENT PROFILE WIDTH CORRECTION
+========================================== */
+
+/* Prevent the profile from exceeding its parent */
+.noac-dashboard .dashboard-main {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.patient-profile-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Keep the back link on its own line */
+.patient-profile-page > .back-link {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 20px;
+}
+
+/* Keep summary cards within the available width */
+.patient-profile-header,
+.profile-summary,
+.profile-summary-grid,
+.patient-assessment-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Ensure grid columns shrink instead of overflowing */
+.patient-profile-header {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.profile-summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.patient-assessment-card,
+.profile-summary-section {
+  overflow-wrap: anywhere;
+}
+
+/* Tablet */
+@media (max-width: 850px) {
+  .patient-profile-header,
+  .profile-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+@media (max-width: 550px) {
+  .patient-profile-header,
+  .profile-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* PATIENT PROFILE - BACK TO PATIENT LIST BUTTON */
+.noac-dashboard .dashboard-main .patient-profile-page > button.back-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 175px;
+  min-height: 38px;
+  padding: 10px 15px;
+  margin: 0 0 22px 0;
+  position: relative;
+  color: #ffffff !important;
+  background: #1769c2 !important;
+  border: 1px solid #1769c2 !important;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.noac-dashboard .dashboard-main .patient-profile-page > button.back-link:hover {
+  background: #10549e !important;
+  border-color: #10549e !important;
+}
+
+/* =========================================
+   NOACARE - UNIFIED BACK BUTTON THEME
+   ========================================= */
+
+.noac-dashboard .dashboard-main .back-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  width: auto;
+  min-width: 112px;
+  min-height: 40px;
+
+  margin: 0 0 24px 0;
+  padding: 10px 17px;
+
+  background: #ffffff !important;
+  color: #174f91 !important;
+
+  border: 1.5px solid #174f91 !important;
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  line-height: 1.2;
+
+  text-align: center;
+  text-decoration: none;
+
+  cursor: pointer;
+  white-space: nowrap;
+
+  position: relative;
+  visibility: visible !important;
+  opacity: 1 !important;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.noac-dashboard .dashboard-main .back-link:hover {
+  background: #174f91 !important;
+  color: #ffffff !important;
+  border-color: #174f91 !important;
+  transform: translateY(-1px);
+}
+
+.noac-dashboard .dashboard-main .back-link:focus-visible {
+  outline: 3px solid rgba(23, 79, 145, 0.25);
+  outline-offset: 3px;
+}
+
+.noac-dashboard .dashboard-main .back-link span:first-child {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Keep the workspace heading below the back button */
+.noac-dashboard .dashboard-main .patient-list-page > .back-link,
+.noac-dashboard .dashboard-main .patient-profile-page > .back-link,
+.noac-dashboard .dashboard-main .module-page > .back-link {
+  display: flex !important;
+  width: fit-content;
+  margin-bottom: 22px;
+}
+
+/* Consistent heading separation */
+.noac-dashboard .dashboard-main .patient-list-page > .eyebrow,
+.noac-dashboard .dashboard-main .patient-profile-page > .eyebrow,
+.noac-dashboard .dashboard-main .module-page > .eyebrow {
+  display: block;
+  margin-top: 0;
+  margin-bottom: 10px;
+}

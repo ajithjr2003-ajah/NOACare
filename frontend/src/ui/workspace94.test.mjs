@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read = p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const css=read('./workspace94.css');
+test('shared workspace presentation loads after earlier clinical UI layers',()=>{const main=read('../main.jsx');assert.ok(main.indexOf("import './ui/workspace94.css'")>main.indexOf("import './ui/clinical-workspace81.css'"));});
+test('all workspace families represented in shared presentation',()=>{for(const selector of ['.nc80-home','.patient-list-page','.patient-profile-page','.general-ddi','.bleed-reference','.sw-reference','.nc-ref','.pilot-admin','.access-page','.nc-assessment-frame'])assert.ok(css.includes(selector));});
+test('responsive and keyboard presentation with local table scrolling',()=>{for(const token of [':focus-visible','prefers-reduced-motion','@media(max-width:650px)','overflow-x:auto','min-height:44px'])assert.ok(css.includes(token));});
+test('shared visual layer never hides clinical findings or changes interaction availability',()=>{assert.doesNotMatch(css,/display\s*:\s*none|visibility\s*:\s*hidden|pointer-events\s*:\s*none|opacity\s*:/);});
+test('settings shows current source rather than obsolete update number',()=>{assert.match(read('../components/WorkspaceReferencePages.jsx'),/NOACare integrated clinical workspace/);});

@@ -1,0 +1,34 @@
+{
+  "base": "NOACare_Final_PrePilot_Build.zip",
+  "base_sha256": "98ce52c2941cdb337d048e8cea6150771ba21a35e8887e9b43dffb774f429ef3",
+  "patch_chain": [
+    {
+      "archive": "NOACare_TrackB_Renal_Consistency_Patch.zip",
+      "sha256": "be8d48b6725dee715fb5f5e6cdf79d7c4371a9b8fdaf5fed4e070a869cc4fe7c"
+    },
+    {
+      "archive": "NOACare_TrackB_Update02.zip",
+      "sha256": "f9ec98c9722b6bff7f40140d9c4012df51c614fe7d1c397538d1b01b9507f30d"
+    },
+    {
+      "archive": "NOACare_TrackB_Update03.zip",
+      "sha256": "6ea8d93cd0fa53a2ac7327864a28b59878b13848a32f1a0565d07dea064d664c"
+    },
+    {
+      "archive": "NOACare_TrackB_Update04.zip",
+      "sha256": "8bcdbd76f2d65b4d0c21b33ba9c37746ef3acb2782541988337223a8257d4be0"
+    },
+    {
+      "archive": "NOACare_TrackB_Update05.zip",
+      "sha256": "c7a3f8c7430c8c9d3bf71d6ad3289ec9ce0d5c9d9dc6967645ed7f6e639c6d91"
+    },
+    {
+      "archive": "NOACare_TrackB_Update06.zip",
+      "sha256": "b9b91778e0246d22588447434cfd55ccf5ebaa68a5966d20bf66c42a31fafa52"
+    },
+    {
+      "archive": "NOACare_TrackB_Update07.zip",
+      "sha256": "23b6a0514a3b624cd3ac7f88c55911dd9a4fdc8545aac78b3e2f9e4d41dc1ced"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+import { createRoot } from 'react-dom/client';
+import MedicationDetails from './src/components/MedicationDetails.jsx';
+import './src/index.css';
+
+const switching = location.search.includes('switching');
+const localDate = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+  String(date.getDate()).padStart(2, '0')].join('-');
+const yesterday = new Date();
+yesterday.setDate(yesterday.getDate() - 1);
+const tomorrow = new Date();
+tomorrow.setDate(tomorrow.getDate() + 1);
+window.nextDate = localDate(tomorrow);
+
+createRoot(document.querySelector('#root')).render(
+  <MedicationDetails
+    regulatoryRegion={switching ? 'EU' : 'INDIA'}
+    patient={{ age: 70, sex: 'male', weight: 75 }}
+    laboratoryVitals={{ crcl: 75, serumCreatinine: 1.1, activeBleeding: 'No', liverDisease: 'No', cirrhosis: 'No' }}
+    clinicalInfo={{ indication: 'NVAF', activeMajorBleeding: 'No', mechanicalValve: 'No', rheumaticMitralStenosis: 'No', pregnancy: 'No' }}
+    initialData={{
+      severeHypersensitivity: 'No', hepaticCoagulopathy: 'No', triplePositiveAPS: 'No', breastfeeding: 'No',
+      ...(switching ? {
+        noacUnderAssessment: 'Edoxaban', isSwitching: 'Yes', currentAnticoagulant: 'LMWH', newAnticoagulant: 'Edoxaban',
+        lastDoseDate: localDate(yesterday), lastDoseTime: '12:00', switchDate: localDate(tomorrow), switchTime: '12:00',
+        switchProductName: 'Lixiana', switchProductPresentation: '60 mg film-coated tablets', switchProductIdentityVerified: true,
+        switchSourceRevisionVerified: true, switchIndicationMappingVerified: true,
+        medicationReconciliationStatus: 'EMPTY_CONFIRMED', medications: []
+      } : {
+        noacUnderAssessment: 'Apixaban', apixabanProfile: 'PFIZER_INDIA_PI', medicationReconciliationStatus: 'COMPLETE',
+        medications: [{ id: 'a1', name: 'atenolol', route: 'Oral', routeConfirmed: true }]
+      })
+    }}
+    onDraftChange={value => { window.result = value; }}
+  />
+);

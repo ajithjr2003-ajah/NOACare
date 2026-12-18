@@ -1,0 +1,1451 @@
+[
+  [
+    "IND-E02",
+    "India | Eliquis",
+    "Confirmed oral atenolol and famotidine; otherwise eligible NVAF fixture",
+    "Both medicines receive product-specific information; clinical candidate retained",
+    "5 mg twice daily; completed screen",
+    "India Eliquis §4.2, §4.5 p.10",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=10"
+  ],
+  [
+    "IND-R03",
+    "India | Rivaxa",
+    "Confirmed oral atorvastatin, digoxin and omeprazole; NVAF at CrCl 29.99 / 30 / 49.99 / 50 mL/min",
+    "Hold severe renal branch; reduce at 30 and 49.99; standard at 50",
+    "Hold / 15 / 15 / 20 mg once daily with food where eligible",
+    "Rivaxa §4.2 p.2, §4.5 p.8",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf"
+  ],
+  [
+    "IND-E03",
+    "India | Eliquis",
+    "Confirmed oral atenolol, ibuprofen and systemic ketoconazole together",
+    "Keep scoped informational, bleeding and avoidance findings; suppress candidate",
+    "No candidate; three concurrent types of findings retained",
+    "India Eliquis §4.4–4.5",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=10"
+  ],
+  [
+    "IND-E03",
+    "India | Eliquis",
+    "Missing product, wrong product, unresolved RxNorm or oral route unconfirmed",
+    "No verified product-level or ingredient-level clearance",
+    "Candidate held in each case",
+    "India Eliquis §4.5; software verification gates",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=10"
+  ],
+  [
+    "EU-L04",
+    "EU | Lixiana",
+    "Verified IV UFH stop 08:00; plans 11:59 / 12:00 / 12:01",
+    "Exact four-hour criterion; block mismatches; clinician review at match",
+    "Block / review required / block",
+    "EMA Lixiana §4.2 Table 2 p.4",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=4"
+  ],
+  [
+    "EU-L05",
+    "EU | Lixiana",
+    "Unconfirmed stop, missing timestamps, future stop or mismatched pack",
+    "Cannot evaluate submitted interval without matching source and valid chronology",
+    "Manual hold or documentary result",
+    "EMA Lixiana §4.2 Table 2 p.4; verification gates",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=4"
+  ],
+  [
+    "EU-L06",
+    "EU | Lixiana",
+    "Matching UFH timing with current heparin overlap or unresolved target dose",
+    "Timing does not clear overlapping anticoagulation or missing dose",
+    "Overlap blocks; missing candidate holds",
+    "EMA Lixiana §4.2 and §4.3",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=4"
+  ],
+  [
+    "EU-L06",
+    "EU | Lixiana",
+    "Active DVT; matching UFH timing; 4 days of lead-in",
+    "Candidate held until at least five days of initial parenteral therapy documented",
+    "No target dose; integrated result held",
+    "EMA Lixiana §4.2 pp.3–4",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "EU-L07",
+    "EU | Lixiana",
+    "Verified oral apixaban, dabigatran or rivaroxaban, or SC LMWH; documented next dose",
+    "Exact equality, no independent authorization; mismatched minute blocks",
+    "Criterion met at equal time; otherwise block or hold",
+    "EMA Lixiana §4.2 Table 2 p.4",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=4"
+  ],
+  [
+    "RV-C04",
+    "EU | Xarelto",
+    "Active DVT day 22; CrCl 49 mL/min; prescriber selects PK-based reduction",
+    "15 mg once daily with food after individualized review; without approval hold",
+    "15 mg daily when selected; otherwise held",
+    "EMA Xarelto §4.2 p.31",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=31"
+  ],
+  [
+    "RV-C04",
+    "India | Rivaxa",
+    "Active DVT day 22; CrCl 49; pack verified; prescriber selects PK-based reduction",
+    "15 mg once daily with food; no candidate without selection or below 30",
+    "15 mg daily when selected; missing confirmation or CrCl 29 held",
+    "Abbott Rivaxa §4.2 pp.3–4",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=3"
+  ],
+  [
+    "RV-C04",
+    "USA | Xarelto",
+    "Active DVT day 22; CrCl 49; local reduction input attempted",
+    "US product retains its own continuation regimen",
+    "20 mg once daily; no EU/India reduction",
+    "FDA Xarelto §2.1",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "US-E01",
+    "USA | Eliquis",
+    "Adult NVAF otherwise eligible; usual 5 mg twice daily confirmed; one resolved oral ketoconazole",
+    "50% reduction to 2.5 mg twice daily",
+    "2.5 mg twice-daily clinician-review candidate",
+    "FDA §2.6 and §7.1",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "US-E02",
+    "USA | Eliquis",
+    "Age 80, weight 60 kg, oral ketoconazole",
+    "Usual 2.5 mg based on two criteria; combination should be avoided",
+    "Candidate held",
+    "FDA §§2.1, 2.6 and 7.1",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "US-E03",
+    "USA | Eliquis",
+    "Confirmed inhibitor plus ibuprofen; or incomplete reconciliation",
+    "Account for additive bleeding; incomplete medicines prevent eligibility assessment",
+    "Candidate held in both cases",
+    "FDA §§5.2, 7.1 and 7.3; safety policy",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "US-E04",
+    "USA | Eliquis",
+    "Route unconfirmed, or no verification of unadjusted regimen",
+    "Systemic inhibitor and usual-regimen pathway unresolved",
+    "Candidate held for each",
+    "FDA §2.6; safety policy",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "EU-E01",
+    "EU | Eliquis",
+    "U.S. adjustment confirmation attempted with oral ketoconazole",
+    "EU profile does not permit US 50% pathway",
+    "Candidate held",
+    "EMA §§4.4–4.5",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=38"
+  ],
+  [
+    "SW-E01",
+    "USA | Eliquis",
+    "Dabigatran to Eliquis at next due dose / one minute early",
+    "Next scheduled source dose only",
+    "Criterion met / block",
+    "FDA §2.5 p. 6",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "SW-E02",
+    "USA | Eliquis",
+    "Eliquis to LMWH with matching / incorrect Eliquis pack",
+    "Exact source pack and next-dose plan required by scope",
+    "Criterion met / hold",
+    "FDA §2.5 p. 6",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "SW-S01",
+    "USA | Savaysa",
+    "Continuous IV UFH stopped at 08:00; plan 12:00 / 12:01",
+    "Four hours after documented cessation",
+    "Criterion met / block",
+    "SAVAYSA §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "SW-S02",
+    "USA | Savaysa",
+    "SC LMWH to Savaysa at verified next scheduled dose",
+    "Omit scheduled LMWH and compare equality",
+    "Criterion met; review required",
+    "SAVAYSA §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "SW-X01",
+    "USA | Xarelto",
+    "Dabigatran next dose 16:00; plans 14:00 / 13:59",
+    "0–120 minutes before omitted dose",
+    "Criterion met / block",
+    "XARELTO §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "SW-X02",
+    "USA | Xarelto",
+    "Continuous IV UFH proposed stop 16:00; target 16:00. Alternate stop 15:59",
+    "Proposed target initiation coincides with cessation",
+    "Criterion met / block",
+    "XARELTO §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "SW-X03",
+    "USA | Xarelto",
+    "Rivaroxaban to dabigatran or LMWH at next scheduled source dose",
+    "Rapid-onset anticoagulant at next scheduled source dose",
+    "Criterion met for each",
+    "XARELTO §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "SW-P01",
+    "USA | Pradaxa",
+    "Last dose 08:00; CrCl 30; plans 20:00 / 19:59",
+    "12-hour interval at exactly 30",
+    "Criterion met / block",
+    "PRADAXA §2.7",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "SW-P02",
+    "USA | Pradaxa",
+    "Last dose 08:00; CrCl 29.99; next day plans 08:00 / 07:59",
+    "24-hour interval below 30",
+    "Criterion met / block",
+    "PRADAXA §2.7",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "SW-P03",
+    "USA | Pradaxa",
+    "Last dose known; CrCl missing",
+    "Cannot choose 12- or 24-hour interval",
+    "Held",
+    "PRADAXA §2.7",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "SW-P04",
+    "EU | Pradaxa",
+    "Last dose 08:00; proposed parenteral 20:00 / 19:59",
+    "Wait 12 hours",
+    "Criterion met / block",
+    "EMA §4.2 p. 75",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=75"
+  ],
+  [
+    "SW-P05",
+    "EU | Pradaxa",
+    "LMWH due at 16:00; plans 14:00 / 13:59",
+    "0–120 minutes before planned omitted source dose",
+    "Criterion met / block",
+    "EMA §4.2 p. 75",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=75"
+  ],
+  [
+    "SW-L01",
+    "EU | Lixiana",
+    "Lixiana to apixaban, rivaroxaban or dabigatran at next due dose",
+    "Next scheduled Lixiana dose",
+    "Criterion met for each; clinician review",
+    "EMA §4.2 Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "SW-I01",
+    "India | Pfizer Eliquis",
+    "LMWH to Eliquis and reverse; verified next dose vs one minute early",
+    "Next scheduled source dose; no simultaneous use",
+    "Criterion met / block in each direction",
+    "India PI §4.2 p. 3",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
+  ],
+  [
+    "SW-I02",
+    "EU | Eliquis",
+    "Warfarin with INR 1.99 / 2.0",
+    "Strictly below 2.0",
+    "Criterion met / block",
+    "EMA §4.2 p. 38",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=38"
+  ],
+  [
+    "SW-I03",
+    "EU | Pradaxa",
+    "Warfarin with INR 1.99 / 2.0",
+    "Strictly below 2.0",
+    "Criterion met / block",
+    "EMA §4.2 p. 75",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=75"
+  ],
+  [
+    "SW-I04",
+    "EU | Xarelto",
+    "NVAF with INR 3.0 / 3.01; DVT with INR 2.5 / 2.51",
+    "Inclusive 3.0 NVAF; inclusive 2.5 VTE",
+    "Criterion met / block for each pair",
+    "EMA §4.2 pp. 30, 56",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=30"
+  ],
+  [
+    "RV-X01",
+    "EU | Xarelto",
+    "High recurrence risk; prescriber selects option; 6 months; CrCl 50",
+    "Consider 20 mg once daily with food",
+    "20 mg with food; approval required",
+    "EMA §4.2 pp. 30–31",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=30"
+  ],
+  [
+    "RV-X02",
+    "India | Abbott Rivaxa",
+    "Same inputs, exact product authorization attested",
+    "Consider 20 mg once daily with food",
+    "20 mg with food; approval required",
+    "Rivaxa §4.2 pp. 2–3",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=2"
+  ],
+  [
+    "RV-X03",
+    "EU | Xarelto",
+    "Eligible apart from 5.99 months or missing prescriber selection",
+    "Extended phase or discretionary choice unresolved",
+    "Held in both cases",
+    "EMA §4.2 p. 30",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=30"
+  ],
+  [
+    "RV-X04",
+    "India | Abbott Rivaxa",
+    "CrCl 49.99 or concurrent ketoconazole",
+    "Renal conflict requires review in this scope; systemic inhibitor blocks",
+    "Held in both cases",
+    "Rivaxa §§4.2 and 4.5",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=2"
+  ],
+  [
+    "RV-X05",
+    "USA | Xarelto",
+    "Extended prevention after 6 months; EU/India high-risk selection attempted",
+    "US extended regimen remains 10 mg once daily",
+    "10 mg once daily",
+    "XARELTO §2.1",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "US_TO_PRADAXA_UFH",
+    "USA | Pradaxa",
+    "UFH to Dabigatran with a verified label-matching plan followed by a mismatched interval or INR",
+    "Compare initiation at the same time as cessation of the continuous IV infusion.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "US Pradaxa §2.7",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "US_TO_PRADAXA_LMWH",
+    "USA | Pradaxa",
+    "LMWH to Dabigatran with a verified label-matching plan followed by a mismatched interval or INR",
+    "Compare initiation 0–120 minutes before the scheduled omitted LMWH dose.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "US Pradaxa §2.7",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "US_ELIQUIS_TO_VKA_BRIDGE",
+    "USA | Eliquis",
+    "Apixaban to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "Compare simultaneous parenteral anticoagulant and warfarin initiation with scheduled omitted Eliquis dose. INR interpretation requires clinician review.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "US_PRADAXA_TO_VKA_RENAL",
+    "USA | Pradaxa",
+    "Dabigatran to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "Overlap 1 day at CrCl 15 to <30, 2 days above 30 and below 50, 3 days above 50. Scope holds ambiguous printed endpoints. INR better reflects warfarin ≥2 days off dabigatran.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "US Pradaxa §2.6",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "US_XARELTO_TO_VKA_BRIDGE",
+    "USA | Xarelto",
+    "Rivaroxaban to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "Adult label approach compares concurrent parenteral anticoagulant and warfarin starts with the scheduled omitted Xarelto dose.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "US Xarelto §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "US_SAVAYSA_TO_VKA_BRIDGE",
+    "USA | Savaysa",
+    "Edoxaban to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "Parenteral and warfarin starts at omitted next Savaysa dose. Stable INR ≥2 is a reference for possible bridge cessation.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "US Savaysa §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "EU_FONDAPARINUX_TO_LIXIANA",
+    "EU | Lixiana",
+    "Fondaparinux to Edoxaban with a verified label-matching plan followed by a mismatched interval or INR",
+    "Start Lixiana at the next omitted subcutaneous fondaparinux dose. Avoid simultaneous use.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Lixiana §4.2 Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "EU_ELIQUIS_TO_VKA_INR",
+    "EU | Eliquis",
+    "Apixaban to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "At least 2 days of coadministration before pre-dose INR. Entered cessation requires INR ≥2.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Eliquis §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=38"
+  ],
+  [
+    "EU_PRADAXA_TO_VKA_RENAL",
+    "EU | Pradaxa",
+    "Dabigatran to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "Overlap 2 days at CrCl 30 to <50 and 3 days ≥50. INR interpretation better reflects VKA ≥2 days off dabigatran.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Pradaxa §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=75"
+  ],
+  [
+    "EU_XARELTO_TO_VKA_INR",
+    "EU | Xarelto",
+    "Rivaroxaban to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "Concurrent VKA until INR ≥2; sample ≥24 hours after dose and before next; repeat INR after cessation ≥24 hours after last dose.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "EU_XARELTO_TO_PARENTERAL-UFH",
+    "EU | Xarelto",
+    "Rivaroxaban to UFH with a verified label-matching plan followed by a mismatched interval or INR",
+    "Start parenteral agent at the next omitted Xarelto dose.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "EU_XARELTO_TO_PARENTERAL-LMWH",
+    "EU | Xarelto",
+    "Rivaroxaban to LMWH with a verified label-matching plan followed by a mismatched interval or INR",
+    "Start parenteral agent at the next omitted Xarelto dose.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "EU_LIXIANA_TO_VKA_BRIDGE",
+    "EU | Lixiana",
+    "Edoxaban to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "Parenteral and VKA starts at omitted next Lixiana dose. Stable INR ≥2 is a reference for possible bridge cessation.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Lixiana §4.2 Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "EU_LIXIANA_TO_PARENTERAL-UFH",
+    "EU | Lixiana",
+    "Edoxaban to UFH with a verified label-matching plan followed by a mismatched interval or INR",
+    "Start parenteral agent at the next omitted Lixiana dose. Avoid simultaneous use.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Lixiana §4.2 Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "EU_LIXIANA_TO_PARENTERAL-LMWH",
+    "EU | Lixiana",
+    "Edoxaban to LMWH with a verified label-matching plan followed by a mismatched interval or INR",
+    "Start parenteral agent at the next omitted Lixiana dose. Avoid simultaneous use.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "EMA Lixiana §4.2 Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "IN_ELIQUIS_TO_VKA_INR",
+    "INDIA | Eliquis",
+    "Apixaban to Warfarin with a verified label-matching plan followed by a mismatched interval or INR",
+    "At least 2 days of coadministration before pre-dose INR. Entered cessation requires INR ≥2.",
+    "Match returned clinician review. Deliberate criterion mismatch blocked.",
+    "Pfizer India Eliquis §4.2",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
+  ],
+  [
+    "EDOXABAN_EU_PGP_REDUCTION",
+    "EU | Lixiana",
+    "Eligible NVAF or VTE; confirmed single oral named agent; renal or weight reductions do not stack.",
+    "Eligible verified inhibitor yields 30 mg once daily",
+    "30 mg once daily clinician-review candidate",
+    "4.2 and 4.5",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "EDOXABAN_EU_PGP_REDUCTION-NEG",
+    "EU | Lixiana",
+    "Competing medicine, no route confirmation or missing product confirmation",
+    "Hold without fully verified scope",
+    "Candidate suppressed in tested cases",
+    "4.2 and 4.5; software verification gates",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "EDOXABAN_USA_PGP_REDUCTION",
+    "USA | Savaysa",
+    "Eligible DVT/PE after 5–10 days parenteral therapy; confirmed single oral agent.",
+    "Eligible verified inhibitor yields 30 mg once daily",
+    "30 mg once daily clinician-review candidate",
+    "2.2, 7.3 and 14.2",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "EDOXABAN_USA_PGP_REDUCTION-NEG",
+    "USA | Savaysa",
+    "Competing medicine, no route confirmation or missing product confirmation",
+    "Hold without fully verified scope",
+    "Candidate suppressed in tested cases",
+    "2.2, 7.3 and 14.2; software verification gates",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "DABIGATRAN_USA_NVAF_RENAL_PGP_REDUCTION",
+    "USA | Pradaxa",
+    "Eligible NVAF, CrCl >30 through 50 mL/min; verified single oral exposure. Exactly 30 held due to adjacent safety wording.",
+    "Eligible verified inhibitor yields 75 mg twice daily",
+    "75 mg twice daily clinician-review candidate",
+    "2.2, 2.4, 5.5, 7.1",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "DABIGATRAN_USA_NVAF_RENAL_PGP_REDUCTION-NEG",
+    "USA | Pradaxa",
+    "Competing medicine, no route confirmation or missing product confirmation",
+    "Hold without fully verified scope",
+    "Candidate suppressed in tested cases",
+    "2.2, 2.4, 5.5, 7.1; software verification gates",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "RC-DABI-30",
+    "USA | Pradaxa",
+    "CrCl exactly 30 or above 50 with an inhibitor",
+    "Scoped pathway holds for boundary conflict or range exclusion",
+    "Candidate suppressed",
+    "Pradaxa §§2.4, 5.5",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "RC-DABI-50",
+    "USA | Pradaxa",
+    "CrCl 50 with verified oral inhibitor",
+    "75 mg twice daily in eligible NVAF",
+    "75 mg twice daily",
+    "Pradaxa §§2.4, 5.5",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "RC-EDOX-STACK",
+    "EU | Lixiana",
+    "CrCl 50, body weight 60 and a verified named P-gp inhibitor",
+    "A single reduction to 30 mg once daily",
+    "30 mg once daily; no further reduction",
+    "Lixiana §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "RC-PRADAXA-INR",
+    "EU | Pradaxa",
+    "Post-stop INR planned at 47h59m after cessation",
+    "Recorded follow-up does not meet the ≥48h check",
+    "Transition criterion blocked",
+    "EMA Pradaxa §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=75"
+  ],
+  [
+    "APIXABAN_USA_ORTHO_HIP",
+    "USA | Eliquis",
+    "HIP replacement at 12 hours, verified gates",
+    "2.5 mg twice daily; first dose 12–24 hours; label duration 35 days.",
+    "2.5 mg twice daily and duration matched",
+    "p. 4 §2.1",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/202155s042lbl.pdf#page=4"
+  ],
+  [
+    "APIXABAN_USA_ORTHO_KNEE",
+    "USA | Eliquis",
+    "KNEE replacement at 24 hours, verified gates",
+    "2.5 mg twice daily; first dose 12–24 hours; label duration 12 days.",
+    "2.5 mg twice daily and duration matched",
+    "p. 4 §2.1",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/202155s042lbl.pdf#page=4"
+  ],
+  [
+    "ORTHO-USA-Apixaban-HOLD",
+    "USA | Eliquis",
+    "Time boundary exceeded or required surgery safety verification missing",
+    "Candidate withheld",
+    "Candidate withheld",
+    "p. 4 §2.1",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/202155s042lbl.pdf#page=4"
+  ],
+  [
+    "APIXABAN_EU_ORTHO_HIP",
+    "EU | Eliquis",
+    "HIP replacement at 12 hours, verified gates",
+    "2.5 mg twice daily; first dose 12–24 hours; label duration 32–38 days.",
+    "2.5 mg twice daily and duration matched",
+    "pp. 2–3 §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=2"
+  ],
+  [
+    "APIXABAN_EU_ORTHO_KNEE",
+    "EU | Eliquis",
+    "KNEE replacement at 24 hours, verified gates",
+    "2.5 mg twice daily; first dose 12–24 hours; label duration 10–14 days.",
+    "2.5 mg twice daily and duration matched",
+    "pp. 2–3 §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=2"
+  ],
+  [
+    "ORTHO-EU-Apixaban-HOLD",
+    "EU | Eliquis",
+    "Time boundary exceeded or required surgery safety verification missing",
+    "Candidate withheld",
+    "Candidate withheld",
+    "pp. 2–3 §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=2"
+  ],
+  [
+    "APIXABAN_INDIA_ORTHO_HIP",
+    "INDIA | Pfizer India Eliquis",
+    "HIP replacement at 12 hours, verified gates",
+    "2.5 mg twice daily; first dose 12–24 hours; label duration 32–38 days.",
+    "2.5 mg twice daily and duration matched",
+    "p. 2 §4.2",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=2"
+  ],
+  [
+    "APIXABAN_INDIA_ORTHO_KNEE",
+    "INDIA | Pfizer India Eliquis",
+    "KNEE replacement at 24 hours, verified gates",
+    "2.5 mg twice daily; first dose 12–24 hours; label duration 10–14 days.",
+    "2.5 mg twice daily and duration matched",
+    "p. 2 §4.2",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=2"
+  ],
+  [
+    "ORTHO-INDIA-Apixaban-HOLD",
+    "INDIA | Pfizer India Eliquis",
+    "Time boundary exceeded or required surgery safety verification missing",
+    "Candidate withheld",
+    "Candidate withheld",
+    "p. 2 §4.2",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=2"
+  ],
+  [
+    "RIVAROXABAN_USA_ORTHO_HIP",
+    "USA | Xarelto",
+    "HIP replacement at 6 hours, verified gates",
+    "10 mg once daily; first dose 6–10 hours; label duration 35 days.",
+    "10 mg once daily and duration matched",
+    "§2.1 Table 1",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "RIVAROXABAN_USA_ORTHO_KNEE",
+    "USA | Xarelto",
+    "KNEE replacement at 10 hours, verified gates",
+    "10 mg once daily; first dose 6–10 hours; label duration 12 days.",
+    "10 mg once daily and duration matched",
+    "§2.1 Table 1",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "ORTHO-USA-Rivaroxaban-HOLD",
+    "USA | Xarelto",
+    "Time boundary exceeded or required surgery safety verification missing",
+    "Candidate withheld",
+    "Candidate withheld",
+    "§2.1 Table 1",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "RIVAROXABAN_EU_ORTHO_HIP",
+    "EU | Xarelto",
+    "HIP replacement at 6 hours, verified gates",
+    "10 mg once daily; first dose 6–10 hours; label duration 5 weeks.",
+    "10 mg once daily and duration matched",
+    "p. 29 §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=29"
+  ],
+  [
+    "RIVAROXABAN_EU_ORTHO_KNEE",
+    "EU | Xarelto",
+    "KNEE replacement at 10 hours, verified gates",
+    "10 mg once daily; first dose 6–10 hours; label duration 2 weeks.",
+    "10 mg once daily and duration matched",
+    "p. 29 §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=29"
+  ],
+  [
+    "ORTHO-EU-Rivaroxaban-HOLD",
+    "EU | Xarelto",
+    "Time boundary exceeded or required surgery safety verification missing",
+    "Candidate withheld",
+    "Candidate withheld",
+    "p. 29 §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=29"
+  ],
+  [
+    "RIVAROXABAN_INDIA_ORTHO_HIP",
+    "INDIA | Abbott Rivaxa",
+    "HIP replacement at 6 hours, verified gates",
+    "10 mg once daily; first dose 6–10 hours; label duration 5 weeks.",
+    "10 mg once daily and duration matched",
+    "pp. 1–2 §4.2",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf"
+  ],
+  [
+    "RIVAROXABAN_INDIA_ORTHO_KNEE",
+    "INDIA | Abbott Rivaxa",
+    "KNEE replacement at 10 hours, verified gates",
+    "10 mg once daily; first dose 6–10 hours; label duration 2 weeks.",
+    "10 mg once daily and duration matched",
+    "pp. 1–2 §4.2",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf"
+  ],
+  [
+    "ORTHO-INDIA-Rivaroxaban-HOLD",
+    "INDIA | Abbott Rivaxa",
+    "Time boundary exceeded or required surgery safety verification missing",
+    "Candidate withheld",
+    "Candidate withheld",
+    "pp. 1–2 §4.2",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf"
+  ],
+  [
+    "INT-US-APIXABAN-DDI",
+    "USA | Eliquis",
+    "Initial VTE day 7; verified single oral itraconazole, usual 10 mg twice daily",
+    "Reduce usual dose by 50%",
+    "5 mg twice daily; day 8 and aspirin co-exposure held",
+    "FDA §§2.6, 7.1",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "US_ELIQUIS_TO_UFH",
+    "USA | Eliquis",
+    "Verified apixaban schedule, on time versus one minute late",
+    "Partial criterion matches at exact schedule",
+    "Match, mismatch blocked, integrated target held",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "EU_ELIQUIS_TO_UFH",
+    "EU | Eliquis",
+    "Verified apixaban schedule, on time versus one minute late",
+    "Partial criterion matches at exact schedule",
+    "Match, mismatch blocked, integrated target held",
+    "EMA Eliquis §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=38"
+  ],
+  [
+    "IN_ELIQUIS_TO_UFH",
+    "INDIA | Eliquis",
+    "Verified apixaban schedule, on time versus one minute late",
+    "Partial criterion matches at exact schedule",
+    "Match, mismatch blocked, integrated target held",
+    "Pfizer India Eliquis §4.2",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
+  ],
+  [
+    "INT-CHA-AGE",
+    "Adult AF",
+    "No factors, men aged 64/65/74/75",
+    "Age contributes 0/1/1/2",
+    "Matched age thresholds and held unknown history",
+    "ACC/AHA 2023 AF guideline risk scores",
+    "https://www.jacc.org/guidelines/doi/10.1016/j.jacc.2023.08.017"
+  ],
+  [
+    "INT-HAS-SBP",
+    "Adult AF",
+    "SBP 160 vs 160.01; age 65 vs 66; warfarin status",
+    "Strict SBP and age thresholds; unknown INR control holds",
+    "Matched thresholds and missing INR disposition",
+    "ACC/AHA 2023 AF guideline bleeding scoring",
+    "https://www.jacc.org/guidelines/doi/10.1016/j.jacc.2023.08.017"
+  ],
+  [
+    "PLAN-USA-Warfarin-Apixaban-NVAF",
+    "USA | Warfarin to Apixaban",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "FDA Eliquis §2.5, p.6",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "PLAN-USA-Warfarin-Dabigatran-NVAF",
+    "USA | Warfarin to Dabigatran",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Pradaxa §2.6",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ba74e3cd-b06f-4145-b284-5fd6b84ff3c9"
+  ],
+  [
+    "PLAN-USA-Warfarin-Rivaroxaban-NVAF",
+    "USA | Warfarin to Rivaroxaban",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Xarelto §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "PLAN-USA-Warfarin-Edoxaban-NVAF",
+    "USA | Warfarin to Edoxaban",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Savaysa §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "PLAN-USA-Apixaban-Dabigatran-NVAF",
+    "USA | Apixaban to Dabigatran",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "PLAN-USA-Apixaban-Rivaroxaban-NVAF",
+    "USA | Apixaban to Rivaroxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "PLAN-USA-Apixaban-Edoxaban-NVAF",
+    "USA | Apixaban to Edoxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Savaysa §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "PLAN-USA-Dabigatran-Apixaban-NVAF",
+    "USA | Dabigatran to Apixaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "PLAN-USA-Dabigatran-Edoxaban-NVAF",
+    "USA | Dabigatran to Edoxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Savaysa §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "PLAN-USA-Rivaroxaban-Apixaban-NVAF",
+    "USA | Rivaroxaban to Apixaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "PLAN-USA-Rivaroxaban-Dabigatran-NVAF",
+    "USA | Rivaroxaban to Dabigatran",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Xarelto §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "PLAN-USA-Rivaroxaban-Edoxaban-NVAF",
+    "USA | Rivaroxaban to Edoxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Savaysa §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "PLAN-USA-Edoxaban-Apixaban-NVAF",
+    "USA | Edoxaban to Apixaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "PLAN-USA-Edoxaban-Dabigatran-NVAF",
+    "USA | Edoxaban to Dabigatran",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Savaysa §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "PLAN-USA-Edoxaban-Rivaroxaban-NVAF",
+    "USA | Edoxaban to Rivaroxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "US Savaysa §2.4",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e77d3400-56ad-11e3-949a-0800200c9a66"
+  ],
+  [
+    "PLAN-EU-Warfarin-Apixaban-NVAF",
+    "EU | Warfarin to Apixaban",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Eliquis §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=38"
+  ],
+  [
+    "PLAN-EU-Warfarin-Dabigatran-NVAF",
+    "EU | Warfarin to Dabigatran",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Pradaxa §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=75"
+  ],
+  [
+    "PLAN-EU-Warfarin-Rivaroxaban-NVAF",
+    "EU | Warfarin to Rivaroxaban",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "PLAN-EU-Warfarin-Edoxaban-NVAF",
+    "EU | Warfarin to Edoxaban",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Lixiana SmPC, section 4.2, Table 2; updated 27 August 2025",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf"
+  ],
+  [
+    "PLAN-EU-Apixaban-Edoxaban-NVAF",
+    "EU | Apixaban to Edoxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Lixiana SmPC section 4.2, Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf"
+  ],
+  [
+    "PLAN-EU-Dabigatran-Edoxaban-NVAF",
+    "EU | Dabigatran to Edoxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Lixiana SmPC section 4.2, Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf"
+  ],
+  [
+    "PLAN-EU-Rivaroxaban-Edoxaban-NVAF",
+    "EU | Rivaroxaban to Edoxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Lixiana SmPC section 4.2, Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf"
+  ],
+  [
+    "PLAN-EU-Edoxaban-Apixaban-NVAF",
+    "EU | Edoxaban to Apixaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Lixiana §4.2 Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "PLAN-EU-Edoxaban-Dabigatran-NVAF",
+    "EU | Edoxaban to Dabigatran",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Lixiana §4.2 Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "PLAN-EU-Edoxaban-Rivaroxaban-NVAF",
+    "EU | Edoxaban to Rivaroxaban",
+    "Verify scheduled source dose omission, last dose and next-dose interval, and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "EMA Lixiana §4.2 Table 2",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "PLAN-INDIA-Warfarin-Apixaban-NVAF",
+    "INDIA | Warfarin to Apixaban",
+    "Verify regional INR threshold, cessation and entered renal/DDI-eligible target dose",
+    "Verified matching plan assessed; incorrect or missing inputs block or hold",
+    "Matched case and adverse boundary cases passed",
+    "Pfizer India Eliquis prescribing information (April 2025), section 4.2, page 3",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
+  ],
+  [
+    "RECHECK-US-ELIQUIS-VTE-INITIAL",
+    "USA | Eliquis",
+    "Initial adult VTE day 7; verified single oral itraconazole and unadjusted regimen",
+    "§2.1 usual 10 mg twice daily; §2.6 half dose = 5 mg twice daily",
+    "Matched; no unadjusted instruction or duplicate reduction",
+    "FDA §2.1, §2.6 and §7.1",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "RECHECK-US-ELIQUIS-VTE-CONT",
+    "USA | Eliquis",
+    "Continuation day 8; verified usual 5 mg twice daily and a single confirmed oral inhibitor",
+    "§2.1 usual 5 mg twice daily; §2.6 half dose = 2.5 mg twice daily",
+    "Matched; extended treatment and aspirin co-exposure held",
+    "FDA §2.1, §2.6 and §7.1",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "VTE-USA-Warfarin-Apixaban",
+    "USA | Warfarin to Apixaban",
+    "Check the verified regional INR threshold and disposition, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "Regional switching section",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "VTE-USA-Warfarin-Rivaroxaban",
+    "USA | Warfarin to Rivaroxaban",
+    "Check the verified regional INR threshold and disposition, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "Regional switching section",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "VTE-USA-UFH-Rivaroxaban",
+    "USA | UFH to Rivaroxaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "US Xarelto §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "VTE-USA-LMWH-Apixaban",
+    "USA | LMWH to Apixaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "VTE-USA-LMWH-Rivaroxaban",
+    "USA | LMWH to Rivaroxaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "US Xarelto §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "VTE-EU-Warfarin-Apixaban",
+    "EU | Warfarin to Apixaban",
+    "Check the verified regional INR threshold and disposition, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "EMA Eliquis §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=38"
+  ],
+  [
+    "VTE-EU-Warfarin-Rivaroxaban",
+    "EU | Warfarin to Rivaroxaban",
+    "Check the verified regional INR threshold and disposition, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "VTE-EU-UFH-Rivaroxaban",
+    "EU | UFH to Rivaroxaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "VTE-EU-LMWH-Apixaban",
+    "EU | LMWH to Apixaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "EMA Eliquis §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=38"
+  ],
+  [
+    "VTE-EU-LMWH-Rivaroxaban",
+    "EU | LMWH to Rivaroxaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "VTE-INDIA-Warfarin-Apixaban",
+    "INDIA | Warfarin to Apixaban",
+    "Check the verified regional INR threshold and disposition, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "Pfizer India Eliquis prescribing information (April 2025), section 4.2, page 3",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
+  ],
+  [
+    "VTE-INDIA-Warfarin-Rivaroxaban",
+    "INDIA | Warfarin to Rivaroxaban",
+    "Check the verified regional INR threshold and disposition, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "Abbott Rivaxa §4.2",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=3"
+  ],
+  [
+    "VTE-INDIA-UFH-Rivaroxaban",
+    "INDIA | UFH to Rivaroxaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "Abbott Rivaxa §4.2",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=3"
+  ],
+  [
+    "VTE-INDIA-LMWH-Apixaban",
+    "INDIA | LMWH to Apixaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "Pfizer India Eliquis §4.2",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
+  ],
+  [
+    "VTE-INDIA-LMWH-Rivaroxaban",
+    "INDIA | LMWH to Rivaroxaban",
+    "Check the verified regional relative timing and applicable omission or infusion cessation, documented source regimen, verified target phase, strength and tablet count, dose, frequency, food where applicable and follow-up.",
+    "Accept submitted plan only when evidence, phase and candidate match",
+    "Match passed; timing/INR and incomplete or conflicting inputs held or blocked",
+    "Abbott Rivaxa §4.2",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=3"
+  ],
+  [
+    "US-ELIQUIS-STUDIED-MIXED",
+    "USA | Eliquis",
+    "Confirmed oral itraconazole plus confirmed oral atenolol and famotidine in an otherwise eligible initial VTE plan",
+    "Apply one 50% reduction from 10 mg twice daily; separate advisory for each studied pair",
+    "5 mg twice daily; one adjustment and two informative pairwise alerts",
+    "FDA §§2.6, 7.1, 12.3",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=28"
+  ],
+  [
+    "US-ELIQUIS-MIXED-HELD",
+    "USA | Eliquis",
+    "Add aspirin, ibuprofen, warfarin, an unknown medicine, a duplicate or a second inhibitor to the eligible scoped regimen",
+    "Do not generate a candidate when the reconciliation or the interaction scope fails",
+    "Held all tested conflicts",
+    "FDA §§2.6, 7.1, 12.3",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=28"
+  ],
+  [
+    "SW-USA-UFH-Rivaroxaban-NVAF",
+    "USA | Rivaroxaban",
+    "Adult NVAF, verified source and target, UFH, recorded follow-up and resolved DDI screen",
+    "Simultaneous stop and start. Hold for missing confirmations, mismatched dose or unresolved DDI. Obtain prescriber sign-off.",
+    "Completed review at matching boundaries. Blocked one-minute timing mismatches. Held on missing source confirmation or high DDI alert.",
+    "US Xarelto §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "SW-USA-LMWH-Apixaban-NVAF",
+    "USA | Apixaban",
+    "Adult NVAF, verified source and target, LMWH, recorded follow-up and resolved DDI screen",
+    "At the next scheduled LMWH dose, without overlap. Hold for missing confirmations, mismatched dose or unresolved DDI. Obtain prescriber sign-off.",
+    "Completed review at matching boundaries. Blocked one-minute timing mismatches. Held on missing source confirmation or high DDI alert.",
+    "US Eliquis §2.5",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=6"
+  ],
+  [
+    "SW-USA-LMWH-Rivaroxaban-NVAF",
+    "USA | Rivaroxaban",
+    "Adult NVAF, verified source and target, LMWH, recorded follow-up and resolved DDI screen",
+    "0–120 minutes before the omitted next LMWH dose. Hold for missing confirmations, mismatched dose or unresolved DDI. Obtain prescriber sign-off.",
+    "Completed review at matching boundaries. Blocked one-minute timing mismatches. Held on missing source confirmation or high DDI alert.",
+    "US Xarelto §2.3",
+    "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=10db92f9-2300-4a80-836b-673e1ae91610"
+  ],
+  [
+    "SW-EU-UFH-Rivaroxaban-NVAF",
+    "EU | Rivaroxaban",
+    "Adult NVAF, verified source and target, UFH, recorded follow-up and resolved DDI screen",
+    "Simultaneous stop and start. Hold for missing confirmations, mismatched dose or unresolved DDI. Obtain prescriber sign-off.",
+    "Completed review at matching boundaries. Blocked one-minute timing mismatches. Held on missing source confirmation or high DDI alert.",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "SW-EU-LMWH-Apixaban-NVAF",
+    "EU | Apixaban",
+    "Adult NVAF, verified source and target, LMWH, recorded follow-up and resolved DDI screen",
+    "At the next scheduled LMWH dose, without overlap. Hold for missing confirmations, mismatched dose or unresolved DDI. Obtain prescriber sign-off.",
+    "Completed review at matching boundaries. Blocked one-minute timing mismatches. Held on missing source confirmation or high DDI alert.",
+    "EMA Eliquis §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=38"
+  ],
+  [
+    "SW-EU-LMWH-Rivaroxaban-NVAF",
+    "EU | Rivaroxaban",
+    "Adult NVAF, verified source and target, LMWH, recorded follow-up and resolved DDI screen",
+    "0–120 minutes before the omitted next LMWH dose. Hold for missing confirmations, mismatched dose or unresolved DDI. Obtain prescriber sign-off.",
+    "Completed review at matching boundaries. Blocked one-minute timing mismatches. Held on missing source confirmation or high DDI alert.",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=88"
+  ],
+  [
+    "SW-INDIA-LMWH-Apixaban-NVAF",
+    "INDIA | Apixaban",
+    "Adult NVAF, verified source and target, LMWH, recorded follow-up and resolved DDI screen",
+    "At the next scheduled LMWH dose, without overlap. Hold for missing confirmations, mismatched dose or unresolved DDI. Obtain prescriber sign-off.",
+    "Completed review at matching boundaries. Blocked one-minute timing mismatches. Held on missing source confirmation or high DDI alert.",
+    "Pfizer India Eliquis §4.2",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=3"
+  ],
+  [
+    "EMA-PRAD-AGE75",
+    "Pradaxa EU",
+    "Age 75 or 79; verified choice of 110 or 150 mg",
+    "Compare both verified strengths at twice daily; hold without selection",
+    "Both strengths matched at both ages; absent confirmation held",
+    "§4.2 Table 1, PDF p. 74",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=74"
+  ],
+  [
+    "EMA-PRAD-RENAL30",
+    "Pradaxa EU",
+    "CrCl 29.99, 30 and 50 mL/min; age <75",
+    "Below 30 blocked. At 30 and 50 assess 150 mg BID, or 110 mg with high bleeding risk confirmed",
+    "Matched expected results; missing high bleeding risk confirmation held 110 mg",
+    "§4.2 renal impairment, PDF p. 76",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=74"
+  ],
+  [
+    "EMA-PRAD-VTE",
+    "Pradaxa EU",
+    "Age 77, 110 mg, lead-in 4 vs 5 days, or extended prevention with prior treatment",
+    "4 days and missing prior treatment hold; otherwise compare verified dose and disclose PK/PD basis",
+    "Lead-in and prior treatment gates held; verified 110 mg matched and caveat displayed in result instructions",
+    "§4.2 Tables 1–2, PDF pp. 74–75",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=74"
+  ],
+  [
+    "EMA-LIX-UFH",
+    "Lixiana EU",
+    "NVAF, UFH cessation 16:00; plan 19:59, 20:00 or 20:01",
+    "Exactly four hours eligible for submitted-plan review; mismatch blocked",
+    "Matched at 20:00; blocked at ±1 minute; missing follow-up, wrong strength or unconfirmed plan held",
+    "§4.2 Table 2, PDF p. 4",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=4"
+  ],
+  [
+    "EMA-LIX-LMWH",
+    "Lixiana EU",
+    "NVAF, LMWH omitted next dose 20:00; plans 19:59, 20:00 or 20:01",
+    "Exact next-dose time eligible; no overlap; mismatch blocked",
+    "Matched at 20:00; blocked at ±1 minute; high DDI blocked",
+    "§4.2 Table 2, PDF p. 4",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=4"
+  ],
+  [
+    "DABIGATRAN_USA_ORTHO_HIP_110_SURGERY_DAY_START",
+    "USA Pradaxa",
+    "CrCl >30 and no dialysis; verified 110 mg hard capsule; First dose on the operation date, 1–4 hours after completed surgery",
+    "110 mg, single initial dose; maintenance 28–35 days",
+    "Observed: 110 mg, single initial dose; clinician approval required; actionable false",
+    "FDA Pradaxa §2.2, PDF p. 4",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022512s049lbl.pdf#page=4"
+  ],
+  [
+    "DABIGATRAN_USA_ORTHO_HIP_110_LATER_DAY_START",
+    "USA Pradaxa",
+    "CrCl >30 and no dialysis; verified 110 mg hard capsule; First dose on a later calendar date, supported by administration record",
+    "220 mg, once daily; maintenance 28–35 days",
+    "Observed: 220 mg, once daily; clinician approval required; actionable false",
+    "FDA Pradaxa §2.2, PDF p. 4",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022512s049lbl.pdf#page=4"
+  ],
+  [
+    "DABIGATRAN_USA_ORTHO_HIP_110_MAINTENANCE",
+    "USA Pradaxa",
+    "CrCl >30 and no dialysis; verified 110 mg hard capsule; Documented previous dose and maintenance plan on a later calendar date",
+    "220 mg, once daily; maintenance 28–35 days",
+    "Observed: 220 mg, once daily; clinician approval required; actionable false",
+    "FDA Pradaxa §2.2, PDF p. 4",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022512s049lbl.pdf#page=4"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_HIP_110_SURGERY_DAY_START",
+    "EU Pradaxa",
+    "CrCl >50 and age <75; verified 110 mg hard capsule; First dose on the operation date, 1–4 hours after completed surgery",
+    "110 mg, single initial dose; maintenance 28–35 days",
+    "Observed: 110 mg, single initial dose; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_HIP_110_LATER_DAY_START",
+    "EU Pradaxa",
+    "CrCl >50 and age <75; verified 110 mg hard capsule; First dose on a later calendar date, supported by administration record",
+    "220 mg, once daily; maintenance 28–35 days",
+    "Observed: 220 mg, once daily; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_HIP_110_MAINTENANCE",
+    "EU Pradaxa",
+    "CrCl >50 and age <75; verified 110 mg hard capsule; Documented previous dose and maintenance plan on a later calendar date",
+    "220 mg, once daily; maintenance 28–35 days",
+    "Observed: 220 mg, once daily; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_HIP_75_SURGERY_DAY_START",
+    "EU Pradaxa",
+    "CrCl ≥30 and either age ≥75 or CrCl 30–50; verified 75 mg hard capsule; First dose on the operation date, 1–4 hours after completed surgery",
+    "75 mg, single initial dose; maintenance 28–35 days",
+    "Observed: 75 mg, single initial dose; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_HIP_75_LATER_DAY_START",
+    "EU Pradaxa",
+    "CrCl ≥30 and either age ≥75 or CrCl 30–50; verified 75 mg hard capsule; First dose on a later calendar date, supported by administration record",
+    "150 mg, once daily; maintenance 28–35 days",
+    "Observed: 150 mg, once daily; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_HIP_75_MAINTENANCE",
+    "EU Pradaxa",
+    "CrCl ≥30 and either age ≥75 or CrCl 30–50; verified 75 mg hard capsule; Documented previous dose and maintenance plan on a later calendar date",
+    "150 mg, once daily; maintenance 28–35 days",
+    "Observed: 150 mg, once daily; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_KNEE_110_SURGERY_DAY_START",
+    "EU Pradaxa",
+    "CrCl >50 and age <75; verified 110 mg hard capsule; First dose on the operation date, 1–4 hours after completed surgery",
+    "110 mg, single initial dose; maintenance 10 days",
+    "Observed: 110 mg, single initial dose; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_KNEE_110_LATER_DAY_START",
+    "EU Pradaxa",
+    "CrCl >50 and age <75; verified 110 mg hard capsule; First dose on a later calendar date, supported by administration record",
+    "220 mg, once daily; maintenance 10 days",
+    "Observed: 220 mg, once daily; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_KNEE_110_MAINTENANCE",
+    "EU Pradaxa",
+    "CrCl >50 and age <75; verified 110 mg hard capsule; Documented previous dose and maintenance plan on a later calendar date",
+    "220 mg, once daily; maintenance 10 days",
+    "Observed: 220 mg, once daily; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_KNEE_75_SURGERY_DAY_START",
+    "EU Pradaxa",
+    "CrCl ≥30 and either age ≥75 or CrCl 30–50; verified 75 mg hard capsule; First dose on the operation date, 1–4 hours after completed surgery",
+    "75 mg, single initial dose; maintenance 10 days",
+    "Observed: 75 mg, single initial dose; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_KNEE_75_LATER_DAY_START",
+    "EU Pradaxa",
+    "CrCl ≥30 and either age ≥75 or CrCl 30–50; verified 75 mg hard capsule; First dose on a later calendar date, supported by administration record",
+    "150 mg, once daily; maintenance 10 days",
+    "Observed: 150 mg, once daily; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_KNEE_75_MAINTENANCE",
+    "EU Pradaxa",
+    "CrCl ≥30 and either age ≥75 or CrCl 30–50; verified 75 mg hard capsule; Documented previous dose and maintenance plan on a later calendar date",
+    "150 mg, once daily; maintenance 10 days",
+    "Observed: 150 mg, once daily; clinician approval required; actionable false",
+    "EMA Pradaxa §4.2 Table 1, PDF p. 3",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=3"
+  ]
+]

@@ -1,0 +1,83 @@
+[
+  [
+    "RIVAROXABAN_USA_MEDICAL_PROPHYLAXIS",
+    "USA Xarelto",
+    "Adult acute admission, moderate or severe mobility restriction, other VTE risk, verified low bleeding risk and five exclusions answered explicitly; CrCl ≥15 without dialysis; close bleeding surveillance at 15 to below 30",
+    "10 mg Once daily; 31–39 days total; Oral with or without food",
+    "10 mg once daily at CrCl 15, 29.99 and 30; invalid course, bleeding exclusions, and other regions held",
+    "FDA §§1.6, 2.1, 5.2, 5.4 pp. 4–6, 14–16",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022406s044%2C215859s005lbl.pdf#page=6"
+  ],
+  [
+    "RIVAROXABAN_USA_CAD_ASA",
+    "USA Xarelto",
+    "Verified event risk and product; excluded stroke categories; haemostasis verified after recent relevant revascularisation when applicable; CrCl ≥30 in implemented scope",
+    "2.5 mg Twice daily; Individualize ongoing duration; Oral with or without food",
+    "2.5 mg twice daily when aspirin 75 or 100 mg once daily; invalid/missing aspirin, bleeding or absent haemostasis held",
+    "FDA §§1.7–1.8, 2.1, 7.4 pp. 4–6",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022406s044%2C215859s005lbl.pdf#page=6"
+  ],
+  [
+    "RIVAROXABAN_USA_PAD_ASA",
+    "USA Xarelto",
+    "Verified event risk and product; excluded stroke categories; haemostasis verified after recent relevant revascularisation when applicable; CrCl ≥30 in implemented scope",
+    "2.5 mg Twice daily; Individualize ongoing duration; Oral with or without food",
+    "2.5 mg twice daily when aspirin 75 or 100 mg once daily; invalid/missing aspirin, bleeding or absent haemostasis held",
+    "FDA §§1.7–1.8, 2.1, 7.4 pp. 4–6",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022406s044%2C215859s005lbl.pdf#page=6"
+  ],
+  [
+    "RIVAROXABAN_EU_CAD_ASA",
+    "EU Xarelto",
+    "Verified event risk and product; excluded stroke categories; haemostasis verified after recent relevant revascularisation when applicable; CrCl ≥30 in implemented scope",
+    "2.5 mg Twice daily; Individualize ongoing duration; Oral with or without food",
+    "2.5 mg twice daily when aspirin 75 or 100 mg once daily; invalid/missing aspirin, bleeding or absent haemostasis held",
+    "EMA 2.5 mg SmPC §§4.1–4.5 pp. 2–7",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=2"
+  ],
+  [
+    "RIVAROXABAN_EU_PAD_ASA",
+    "EU Xarelto",
+    "Verified event risk and product; excluded stroke categories; haemostasis verified after recent relevant revascularisation when applicable; CrCl ≥30 in implemented scope",
+    "2.5 mg Twice daily; Individualize ongoing duration; Oral with or without food",
+    "2.5 mg twice daily when aspirin 75 or 100 mg once daily; invalid/missing aspirin, bleeding or absent haemostasis held",
+    "EMA 2.5 mg SmPC §§4.1–4.5 pp. 2–7",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=2"
+  ],
+  [
+    "RIVAROXABAN_EU_VTE_CONTINUATION_SEVERE_RENAL_STANDARD",
+    "EU Xarelto",
+    "Exact product verified and prescriber selected standard dose after documenting that bleeding risk does not outweigh recurrence risk; CrCl 15 to below 30; severe renal review and surveillance required",
+    "20 mg Once daily; Individualized; Oral with food",
+    "20 mg once daily at CrCl 15 and 29.99. Both selections or absent severe renal confirmation held.",
+    "EMA §4.2 p. 31",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=31"
+  ],
+  [
+    "RIVAROXABAN_EU_VTE_CONTINUATION_SEVERE_RENAL_PK_REDUCTION",
+    "EU Xarelto",
+    "Exact product verified and prescriber selected PK-based reduction after documenting that bleeding risk outweighs recurrence risk; CrCl 15 to below 30; severe renal review and surveillance required",
+    "15 mg Once daily; Individualized; Oral with food",
+    "15 mg once daily at CrCl 15 and 29.99. Both selections or absent severe renal confirmation held.",
+    "EMA §4.2 p. 31",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=31"
+  ],
+  [
+    "RIVAROXABAN_INDIA_VTE_CONTINUATION_SEVERE_RENAL_STANDARD",
+    "INDIA Abbott Rivaxa",
+    "Exact product verified and prescriber selected standard dose after documenting that bleeding risk does not outweigh recurrence risk; CrCl 15 to below 30; severe renal review and surveillance required",
+    "20 mg Once daily; Individualized; Oral with food",
+    "20 mg once daily at CrCl 15 and 29.99. Both selections or absent severe renal confirmation held.",
+    "Abbott §4.2 pp. 3–4",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=3"
+  ],
+  [
+    "RIVAROXABAN_INDIA_VTE_CONTINUATION_SEVERE_RENAL_PK_REDUCTION",
+    "INDIA Abbott Rivaxa",
+    "Exact product verified and prescriber selected PK-based reduction after documenting that bleeding risk outweighs recurrence risk; CrCl 15 to below 30; severe renal review and surveillance required",
+    "15 mg Once daily; Individualized; Oral with food",
+    "15 mg once daily at CrCl 15 and 29.99. Both selections or absent severe renal confirmation held.",
+    "Abbott §4.2 pp. 3–4",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=3"
+  ]
+]

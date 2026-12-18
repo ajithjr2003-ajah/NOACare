@@ -1,0 +1,47 @@
+[
+  [
+    "RIVAROXABAN_USA_VTE_INITIAL_SEVERE_RENAL",
+    "USA Xarelto",
+    "Initial acute adult DVT or stable PE; CrCl 15 to below 30; prescriber verifies stable renal function and surveillance",
+    "15 mg Twice daily during days 1–21; With food",
+    "Matched at CrCl 15 and 29.99; held below 15 and without attestation",
+    "FDA Xarelto §§2.1, 5.4 and 8.6",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022406s044%2C215859s005lbl.pdf"
+  ],
+  [
+    "RIVAROXABAN_USA_VTE_CONTINUATION_SEVERE_RENAL",
+    "USA Xarelto",
+    "Adult continuation after day 21; CrCl 15 to below 30; prescriber verifies stable renal function and surveillance",
+    "20 mg Once daily; With food",
+    "Matched at CrCl 15 and 29.99; held below 15 and without attestation",
+    "FDA Xarelto §§2.1, 5.4 and 8.6",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022406s044%2C215859s005lbl.pdf"
+  ],
+  [
+    "RIVAROXABAN_USA_VTE_EXTENDED_SEVERE_RENAL",
+    "USA Xarelto",
+    "Adult extended prevention after at least six months; CrCl 15 to below 30; prescriber verifies stable renal function and surveillance",
+    "10 mg Once daily; With or without food",
+    "Matched at CrCl 15 and 29.99; held below 15 and without attestation",
+    "FDA Xarelto §§2.1, 5.4 and 8.6",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/022406s044%2C215859s005lbl.pdf"
+  ],
+  [
+    "RIVAROXABAN_EU_VTE_CONTINUATION_MODERATE_RENAL_STANDARD",
+    "EU Xarelto",
+    "Adult continuation after day 21; CrCl 30 to below 50; verified bleeding risk does not outweigh recurrence risk; prescriber selects standard dose",
+    "20 mg Once daily; With food",
+    "Matched at CrCl 30 and 49.99; conflicting or absent selections held",
+    "EMA Xarelto §4.2",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=31"
+  ],
+  [
+    "RIVAROXABAN_INDIA_VTE_CONTINUATION_MODERATE_RENAL_STANDARD",
+    "INDIA Rivaxa",
+    "Adult continuation after day 21; CrCl 30 to below 50; verified local product; verified bleeding risk does not outweigh recurrence risk; prescriber selects standard dose",
+    "20 mg Once daily; With food",
+    "Matched at CrCl 30 and 49.99; conflicting or absent selections held",
+    "Abbott Rivaxa §4.2",
+    "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf#page=3"
+  ]
+]

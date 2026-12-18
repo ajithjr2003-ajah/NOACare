@@ -1,0 +1,11 @@
+Original row,Technical disposition,Scope confirmed,Residual
+DOSE-USA-Dabigatran-1,Partial,Verified single dronedarone or systemic ketoconazole NVAF at CrCl >30 to 50,Exactly 30 borderline; other exposures and combinations need review
+DOSE-USA-Dabigatran-2,Partial,Clinical switching registry has label criteria by direction,Operational timing depends on verified context
+DOSE-EU-Dabigatran-1,Partial,Age 75–79 and CrCl 30–50 individualized candidate gates; CrCl below 30 contraindication held,Concomitant medicines and unresolved risk factors remain held
+DOSE-EU-Dabigatran-2,Partial,Verified GI and documented high bleeding-risk individualized pathways; orthopedic hip/knee; older VTE drug-specific rationale,Operational timing and remaining case-dependent profiles
+DOSE-INDIA-Dabigatran-1,External evidence hold,Identified individual Pradaxa/Dablexa/AFOGATRAN references,Exact local current product and authorization correspondence missing
+DOSE-USA-Edoxaban-1,Resolved outside explicit adult indication denominator,FDA Savaysa sections 1.1 and 1.2 list NVAF and DVT/PE treatment,Separate extended prevention indication is absent; maintain candidate suppression for the separate pathway
+DOSE-USA-Edoxaban-2,Partial,Verified single oral verapamil or quinidine acute VTE branch; existing direction-specific switching checks,Other interacting regimens and operational transitions remain conditional
+DOSE-EU-Edoxaban-1,Partial,Verified isolated named oral inhibitor pathway; renal or weight reductions do not stack,Multiple or unverified interacting medicines remain held
+DOSE-EU-Edoxaban-2,Partial,Existing regional INR and some submitted-plan checks; scoped extended continuation,Outstanding operational timing overlap and monitoring
+DOSE-INDIA-Edoxaban-1,External evidence hold,Located Supexa OD product materials and Indian ingredient/strength entry,Need reconcile product information conflicts and exact authorization/pack

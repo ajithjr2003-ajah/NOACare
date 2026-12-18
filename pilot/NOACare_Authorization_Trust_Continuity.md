@@ -1,0 +1,11 @@
+# Authorization trust continuity
+
+Both authorization ledgers continue to sign new rows with the active Ed25519 private key. During a planned rotation, provision the previous public key through `NOACARE_AUTHORIZATION_RETIRED_PUBLIC_KEYS_JSON`, a JSON array of SPKI public PEM strings, before switching `NOACARE_AUTHORIZATION_ED25519_PRIVATE_KEY`. Retain the old public key for as long as applicable records exist. Keep the replaced private key out of the service. Verify a mixed-key synthetic chain, exports, and the expected active fingerprint before resuming writes. Assessment-export and authorization signing keys are distinct. Preserve historical export trust separately.
+
+## External rollback checkpoints
+
+Optionally configure `NOACARE_AUTHORIZATION_CHECKPOINT_FILE` as a read-only file distributed from an independently controlled store outside database backup and restore. The file is read at the time of authorization and authorized export verification. It must contain one entry per covered ledger subject. For example, an assessment row uses `kind: "assessment"` and the assessment ID string. A correction row uses `kind: "correction"` and the correction ID string. Supply the last independently confirmed positive integer `sequence` and its lowercase 64-character `eventHash`.
+
+Have an independent custodian verify the event chain and update the external checkpoint monotonically using atomic replacement. An anchored ledger that is truncated below its checkpoint or diverges at that checkpoint fails closed. New verified entries after the checkpoint remain valid. A missing configured file or invalid trust configuration fails closed. The default configuration has no checkpoint file and preserves existing history behavior. Deployment and key permissions must prevent database operators from changing the independent copy.
+
+This implementation does not automatically publish checkpoints, detect deletion of a subject that is never queried, detect rollback of events added after the last checkpoint, or protect against simultaneous compromise of the database and checkpoint store. Retired keys remain verification trust roots. Compromised-key recovery and adversarial cutover enforcement require an independently authenticated checkpoint and an incident-specific recovery plan. Rehearse these controls with synthetic data before any live deployment.

@@ -1,0 +1,17 @@
+# Private runtime settings and local research data
+**/.env
+**/.env.*
+**/node_modules/
+**/dist/
+**/*.log
+**/pilot-config.json
+**/pilot-administration.jsonl
+**/pilot-password-recovery*
+!**/pilotPasswordRecovery.cjs
+!**/pilotPasswordRecovery96.test.cjs
+.noacare-release/
+.noacare-main-release.json
+*.pem
+*.key
+*.dump
+*.backup

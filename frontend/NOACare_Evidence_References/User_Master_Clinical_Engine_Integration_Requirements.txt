@@ -1,0 +1,506 @@
+# NOACARE — MASTER CLINICAL ENGINE INTEGRATION AND VALIDATION PROMPT
+
+## PROJECT
+
+Develop and integrate a comprehensive, evidence-based, adult-focused clinical decision-support engine for NOACare covering:
+
+1. Apixaban
+2. Rivaroxaban
+3. Dabigatran
+4. Edoxaban
+
+The application must support three jurisdictions:
+
+- India
+- United States
+- European Union
+
+The goal is to create an accurate, unified, jurisdiction-aware clinical engine covering DOAC dosing, dose prediction, drug–drug interactions (DDI), contraindications, renal and hepatic assessment, bleeding risk and anticoagulant switching therapy.
+
+This is an upgrade of the existing NOACare application. Do not create a separate replacement project.
+
+# PART 1 — SOURCE DOCUMENTS ARE THE CLINICAL FOUNDATION
+
+Use all supplied regulatory PDFs and Excel databases.
+
+### Indian documents
+
+- pradaxa latest india(1).pdf
+- xarelto latest india(1).pdf
+- eliquis latest india(1).PDF
+- india pradaxa(1).pdf
+
+### United States documents
+
+- eliquis latest fda(4).pdf
+- xarelto latest us(4).pdf
+- pradaxa latest us(4).pdf
+- savayasa latest us(4).pdf
+- NOACare_US_Master_Clinical_Database(4).xlsx
+
+### European documents
+
+- eliquis latest eu(4).pdf
+- xarelto latest eu(4).pdf
+- pradaxa latest eu(4).pdf
+- lixiana latest eu(4).pdf
+- 2024_ESC_Guidelines_for_the_management_of_atrial_fibrillation_developed_in_collaboration_with_the_European_Association_for_Cardio-Thoracic_Surgery_EACTS_latest_eu(4).pdf
+- NOACare_Europe_DOAC_Master_Database_v1(4).xlsx
+
+Inspect the entire supplied documents, including relevant sections, tables, footnotes, contraindications, drug interactions, dose adjustments and switching instructions.
+
+Do not rely exclusively on PDF highlights or first-page summaries.
+
+Use the existing Excel databases as structured evidence references, but verify their contents against the original regulatory PDFs.
+
+Do not assume the Excel databases are error-free.
+
+### Additional source requirement
+
+If an Indian-approved edoxaban prescribing document is missing, identify this as an evidence gap. Do not invent Indian approval status or automatically classify the European or US label as an Indian-approved label.
+
+# PART 2 — REGIONAL CLINICAL RULE HIERARCHY
+
+Implement three independent regional clinical profiles.
+
+## INDIA
+
+India should use USFDA dosing criteria as the default clinical foundation wherever the same criteria are applicable to Indian prescribing practice.
+
+However, verify the criteria against available Indian product information.
+
+Apply the following principles:
+
+1. Use the FDA dosing framework as the starting point.
+2. Incorporate Indian-approved product information.
+3. Preserve India-specific differences in indications, strengths and contraindications.
+4. Use relevant Indian clinical guidelines where available.
+5. Identify discrepancies between FDA and Indian product information.
+6. Flag unsupported or conflicting rules for manual review.
+
+Do not assume that every FDA-approved indication or strength is approved in India.
+
+## USA
+
+Use the applicable USFDA prescribing information as the controlling source for US rules.
+
+Preserve FDA-specific:
+- Dosing schedules.
+- Renal thresholds.
+- Dose modifications.
+- Indications.
+- Contraindications.
+- Drug interactions.
+- Switching protocols.
+- Warnings and precautions.
+
+## EUROPE
+
+Use the applicable EMA-approved SmPC as the controlling regulatory source.
+
+Use ESC and EHRA guidance as supplementary clinical references.
+
+Preserve European-specific:
+- Dose reduction criteria.
+- Renal restrictions.
+- Interaction-based adjustments.
+- Indication-specific dosing.
+- Contraindications.
+- Switching instructions.
+
+Never replace an EMA rule with an FDA rule.
+
+# PART 3 — COMPLETE DOSE-PREDICTION ENGINE
+
+Develop independent, indication-specific dosing rules for all four drugs.
+
+### Apixaban
+
+Implement:
+- NVAF stroke prevention.
+- Acute DVT treatment.
+- Acute PE treatment.
+- Extended prevention of recurrent DVT/PE.
+- Hip and knee replacement prophylaxis where approved.
+
+Include:
+- Standard dose.
+- Age criteria.
+- Weight criteria.
+- Serum creatinine criteria.
+- Renal impairment.
+- Hepatic impairment.
+- Dose-reduction criteria.
+- Interaction-based adjustments.
+- Duration of treatment.
+
+Ensure the NVAF two-of-three dose-reduction algorithm is correctly implemented where applicable.
+
+Do not apply the NVAF dose-reduction algorithm automatically to acute VTE treatment.
+
+### Rivaroxaban
+
+Implement:
+- NVAF.
+- Acute DVT.
+- Acute PE.
+- Continued VTE treatment.
+- Extended VTE prevention.
+- Orthopaedic prophylaxis where approved.
+- Other indications only where supported by the relevant jurisdiction.
+
+Include:
+- CrCl-based dosing.
+- Initial treatment phase.
+- Maintenance treatment phase.
+- Extended prevention phase.
+- Food requirements.
+- Hepatic restrictions.
+- DDI-related restrictions.
+- Dose frequency.
+- Duration.
+
+Keep the 2.5 mg vascular indication separate from the 15 mg and 20 mg anticoagulation pathways.
+
+### Dabigatran
+
+Implement:
+- NVAF.
+- DVT.
+- PE.
+- Recurrent VTE prevention.
+- Hip replacement prophylaxis where approved.
+
+Include:
+- Renal eligibility.
+- Age-related dose selection.
+- Bleeding-risk assessment.
+- P-gp interactions.
+- Initial parenteral anticoagulation requirements.
+- Capsule administration restrictions.
+- Hepatic screening.
+- Switching rules.
+
+Do not apply European 110 mg dose-reduction criteria indiscriminately to the Indian and US profiles.
+
+Never recommend opening, crushing or chewing dabigatran capsules.
+
+### Edoxaban
+
+Implement:
+- NVAF.
+- DVT.
+- PE.
+- Recurrent VTE prevention where authorized.
+
+Include:
+- Renal dose modification.
+- Body-weight-based dose modification.
+- P-gp interaction criteria.
+- Initial injectable anticoagulant requirements.
+- Hepatic restrictions.
+- Special renal eligibility conditions.
+
+Pay particular attention to the US NVAF CrCl greater than 95 mL/min restriction and the applicable EU and Indian rules.
+
+Do not transfer edoxaban interaction-based dose reduction criteria between jurisdictions without evidence.
+
+# PART 4 — CENTRALIZED RENAL AND LABORATORY ENGINE
+
+Create one reusable renal assessment module.
+
+Use Cockcroft-Gault CrCl wherever required by the applicable prescribing information.
+
+Implement:
+- Age.
+- Sex.
+- Actual body weight.
+- Serum creatinine.
+- Unit conversion.
+- CrCl calculation.
+- Renal eligibility.
+- Dialysis identification.
+- Missing-value validation.
+- Boundary-condition testing.
+
+Do not silently substitute eGFR for CrCl.
+
+Maintain a centralized laboratory and clinical parameter validation service.
+
+# PART 5 — COMPREHENSIVE DDI ENGINE
+
+Create a unified DDI database for all four drugs.
+
+Include:
+
+- CYP3A4 inhibitors.
+- CYP3A4 inducers.
+- P-glycoprotein inhibitors.
+- P-glycoprotein inducers.
+- Combined CYP3A4/P-gp interactions.
+- Antiplatelets.
+- NSAIDs.
+- Other anticoagulants.
+- Thrombolytic agents.
+- Clinically relevant pharmacodynamic interactions.
+
+Every DDI record must contain:
+
+- Generic ingredient.
+- Brand synonyms.
+- Drug class.
+- Affected NOAC.
+- Interaction mechanism.
+- Clinical effect.
+- Severity.
+- Recommended action.
+- Dose adjustment if explicitly supported.
+- Jurisdiction.
+- Indication scope.
+- Evidence source.
+- Source section.
+- Evidence status.
+
+Maintain separate regional recommendations.
+
+Do not assume that the same interacting medicine produces the same clinical action in all three jurisdictions.
+
+Preserve existing DDI engine functionality, including severity hierarchy, duplicate-alert handling and structured evidence references.
+
+# PART 6 — COMPLETE ANTICOAGULANT SWITCHING ENGINE
+
+Create a comprehensive, evidence-based switching database.
+
+Cover:
+
+### A. VKA to NOAC
+
+- Warfarin to apixaban.
+- Warfarin to rivaroxaban.
+- Warfarin to dabigatran.
+- Warfarin to edoxaban.
+- Acenocoumarol to all four NOACs.
+
+### B. NOAC to VKA
+
+All four NOACs to:
+- Warfarin.
+- Acenocoumarol.
+
+### C. NOAC to NOAC
+
+All 12 directional combinations:
+
+- Apixaban ↔ Rivaroxaban.
+- Apixaban ↔ Dabigatran.
+- Apixaban ↔ Edoxaban.
+- Rivaroxaban ↔ Dabigatran.
+- Rivaroxaban ↔ Edoxaban.
+- Dabigatran ↔ Edoxaban.
+
+Implement both directions independently.
+
+### D. Injectable anticoagulants to NOAC
+
+- UFH to each NOAC.
+- LMWH to each NOAC.
+
+### E. NOAC to injectable anticoagulants
+
+- Each NOAC to UFH.
+- Each NOAC to LMWH.
+
+For every transition, implement:
+
+1. Current anticoagulant.
+2. Target anticoagulant.
+3. Indication.
+4. Current dose.
+5. Last administration date and time.
+6. Next scheduled dose.
+7. INR requirement where applicable.
+8. CrCl requirement where applicable.
+9. First target dose timing.
+10. Overlap requirements.
+11. Washout requirements.
+12. Clinical safety conditions.
+13. Evidence reference.
+14. Jurisdiction.
+15. Evidence status.
+
+IMPORTANT:
+
+Do not create switching schedules by extrapolating from another drug's protocol.
+
+If the supplied label does not specify a particular transition, mark it as NOT SPECIFIED and require clinician review.
+
+Never invent a universal switch timing rule.
+
+# PART 7 — CLINICAL SAFETY ENGINE
+
+Implement:
+
+- Active bleeding assessment.
+- Previous major bleeding.
+- Previous gastrointestinal bleeding.
+- HAS-BLED where appropriate.
+- Hemoglobin.
+- Platelets.
+- Renal impairment.
+- Hepatic impairment.
+- Concurrent antiplatelets.
+- NSAID exposure.
+- Contraindications.
+- Mechanical heart valve screening.
+- Relevant antiphospholipid syndrome warnings.
+- Pregnancy-related considerations.
+- Neuraxial procedure considerations.
+
+Unknown safety information must never be interpreted as a negative result.
+
+Do not use a bleeding-risk score alone to automatically reject anticoagulation.
+
+# PART 8 — CLINICAL DECISION STATUS
+
+Preserve existing NOACare statuses:
+
+ASSESSMENT_ALLOWED
+
+REVIEW_REQUIRED
+
+MANUAL_REVIEW_REQUIRED
+
+BLOCK_AND_CLINICIAN_REVIEW
+
+Implement consistent decision logic across all drugs and jurisdictions.
+
+A missing critical parameter must not produce a confirmed dose recommendation.
+
+An unsupported indication must not be treated as approved.
+
+An unresolved evidence conflict must trigger manual review.
+
+# PART 9 — EVIDENCE MANAGEMENT
+
+Create a centralized clinical evidence registry.
+
+Every implemented rule must include:
+
+- Unique rule ID.
+- Drug.
+- Indication.
+- Jurisdiction.
+- Source authority.
+- Source document.
+- Document version.
+- Section number.
+- PDF page where identifiable.
+- Rule description.
+- Implementation date.
+- Verification status.
+
+Use these statuses:
+
+VERIFIED
+PARTIALLY_VERIFIED
+UNVERIFIED
+CONFLICT_REQUIRES_REVIEW
+NOT_SPECIFIED
+
+Do not fabricate references or source sections.
+
+# PART 10 — CODEBASE INTEGRATION
+
+Inspect the existing NOACare application before implementation.
+
+Preserve:
+- React frontend.
+- Express backend.
+- PostgreSQL database.
+- Existing API endpoints.
+- Existing authentication.
+- Existing clinical assessment workflow.
+- Existing state management.
+- Existing field names.
+- Existing calculations.
+- Existing validation.
+- Existing database contracts.
+- Existing clinical rule exports.
+
+Do not rewrite functioning components unnecessarily.
+
+Use shared reusable functions where appropriate, but retain independent regional rules.
+
+Ensure that changing the selected region updates all applicable dosing, DDI, contraindication and switching logic.
+
+Do not allow rules from one jurisdiction to leak into another.
+
+# PART 11 — AUTOMATED CLINICAL VALIDATION
+
+Create automated tests for:
+
+- All four drugs.
+- All three jurisdictions.
+- All supported indications.
+- Standard dosing.
+- Dose reduction.
+- Renal thresholds.
+- Hepatic restrictions.
+- Drug interactions.
+- Contraindications.
+- Switching.
+- Missing information.
+- Invalid inputs.
+- Boundary conditions.
+- Unsupported indications.
+- Dialysis.
+- Pediatric exclusion.
+- Duplicate alerts.
+- Regional differences.
+
+For every dose threshold, test below, at and above the boundary.
+
+For every switching pathway, test both directions independently.
+
+For each clinical rule, include positive and negative tests wherever applicable.
+
+Do not mark a test as passed without executing it.
+
+# PART 12 — FINAL DELIVERABLE
+
+Deliver a complete updated NOACare project ZIP containing:
+
+1. Updated Apixaban clinical rules.
+2. Updated Rivaroxaban clinical rules.
+3. Updated Dabigatran clinical rules.
+4. Updated Edoxaban clinical rules.
+5. India clinical engine.
+6. USA clinical engine.
+7. Europe clinical engine.
+8. Unified renal assessment engine.
+9. Complete structured DDI engine.
+10. Complete anticoagulant switching engine.
+11. Evidence registry.
+12. Clinical validation tests.
+13. Regression tests.
+14. Build and testing report.
+15. List of modified files.
+16. Unresolved evidence gaps.
+
+# FINAL NON-NEGOTIABLE REQUIREMENTS
+
+- Do not invent clinical data.
+- Do not invent regulatory approval.
+- Do not mix jurisdiction-specific criteria.
+- Do not assume every FDA indication is Indian-approved.
+- Do not generate unsupported dose reductions.
+- Do not generate unsupported switching instructions.
+- Do not silently interpret missing data as normal.
+- Do not remove existing working functionality.
+- Do not claim clinical perfection based only on successful software compilation.
+
+The final NOACare application must be a robust, evidence-traceable, adult-focused clinical decision-support system.
+
+All automated clinical recommendations must remain subject to qualified clinician verification.
+
+PRIORITY: Clinical accuracy, source traceability, jurisdictional consistency, safe dose prediction, reliable DDI screening and correct anticoagulant switching must take priority over implementation speed.

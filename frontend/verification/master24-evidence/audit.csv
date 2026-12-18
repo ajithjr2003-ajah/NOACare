@@ -1,0 +1,13 @@
+Region,Drug,Named evidence,Registry matching entries,Traceability rows,Reported validation,Independent validation attested,Expert review needed,Evidence disposition
+USA,apixaban,FDA Eliquis,0,1,Pending,NO,YES,Executable scoped criteria; clinician review required
+USA,rivaroxaban,FDA Xarelto,0,1,Pending,NO,YES,Executable scoped criteria; clinician review required
+USA,dabigatran,FDA Pradaxa capsules,0,1,Pending,NO,YES,Executable scoped criteria; clinician review required
+USA,edoxaban,FDA Savaysa,0,2,Pending,NO,YES,Executable scoped criteria; clinician review required
+EU,apixaban,EMA Eliquis,0,0,Pending,NO,YES,Executable scoped criteria; clinician review required
+EU,rivaroxaban,EMA Xarelto,0,1,Pending,NO,YES,Executable scoped criteria; clinician review required
+EU,dabigatran,EMA Pradaxa 110/150 mg hard capsules,0,0,Pending,NO,YES,Executable scoped criteria; clinician review required
+EU,edoxaban,EMA Lixiana,1,1,Pending,NO,YES,Executable scoped criteria; clinician review required
+INDIA,apixaban,Pfizer India Eliquis and documented local products,1,1,Pending,NO,YES,Executable scoped criteria; clinician review required
+INDIA,rivaroxaban,RIVAXA local product information,0,0,Pending,NO,YES,Executable scoped criteria; clinician review required
+INDIA,dabigatran,Regional Pradaxa product information,1,0,Pending,NO,YES,Conditional local product evidence
+INDIA,edoxaban,Supexa OD manufacturer product information,0,1,Pending,NO,YES,Conditional local product evidence

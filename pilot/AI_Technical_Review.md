@@ -1,0 +1,7 @@
+# AI-assisted technical review — incremental remediation
+Baseline archive SHA256: c91388b7e699f6b811103b0a8f3600a69e526f8761a688f59613e9d8d70fdcc7.
+Scope: inspected authorization signing and verification, snapshot export route, authorization SQL proposal, isolated configuration and installer source. Not a comprehensive audit or independent human approval.
+Finding fixed: unsigned-authorization-mode assessment export previously reserialized JSONB via JS, losing precision and timestamp microseconds. Now both modes require exact persisted text and timestamp. Updated mocked route fixture and added three dependency-free regression tests, all passed.
+Baseline frontend 565/565 passed. Backend baseline 90 passed, 15 failed to load due to missing dependencies; not a complete run. PostgreSQL executable unavailable. No migrations applied. Existing locks and canonical SQL unchanged.
+Open: full backend dependency install and test rerun, installed catalog and role parity, actual authenticated persistence, audit rollback detection and signing-key rotation, clinical rule coverage and independent clinical validation. Authorization remains disabled by default. No production or commercial release authorization.
+Use this build as a development candidate only. Do not reuse prior reviewer approval for changed source without checking its scope. Review the changed snapshot module and tests before integration.

@@ -1,0 +1,13 @@
+﻿Region,Drug,Dose_units,Inventory_candidate_scopes,DDI_units,Directions_touching_drug,Complete,Partial,Unresolved,Unsupported
+USA,Apixaban,9,9,15,14,8,3,0,3
+USA,Rivaroxaban,13,13,3,14,9,3,0,2
+USA,Dabigatran,9,7,5,14,9,3,0,2
+USA,Edoxaban,7,4,8,14,9,3,0,2
+EU,Apixaban,9,9,3,14,4,3,0,7
+EU,Rivaroxaban,15,14,3,14,5,3,0,6
+EU,Dabigatran,11,9,9,14,5,3,0,6
+EU,Edoxaban,8,5,17,14,10,3,0,1
+INDIA,Apixaban,9,9,10,14,2,3,9,0
+INDIA,Rivaroxaban,9,9,12,14,3,3,8,0
+INDIA,Dabigatran,3,0,0,14,0,0,14,0
+INDIA,Edoxaban,2,0,0,14,0,0,14,0

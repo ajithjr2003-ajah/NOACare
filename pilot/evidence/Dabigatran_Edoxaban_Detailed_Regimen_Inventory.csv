@@ -1,0 +1,41 @@
+Drug,Region,Product,Label,Adult indication or phase,Applicability criterion,Dose or disposition,Software status
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",NVAF,CrCl >30,150 mg BID,Scoped executable
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",NVAF,"CrCl 15–30, no unresolved interaction",75 mg BID,Scoped executable
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",NVAF,CrCl >30 to 50 with verified single dronedarone or systemic ketoconazole,75 mg BID,Scoped executable
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",NVAF,CrCl below 15 or dialysis,No label recommendation,Held
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",Acute DVT/PE,CrCl >30 and 5–10 parenteral days,150 mg BID,Scoped executable
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",Recurrent DVT/PE prevention,CrCl >30 and prior treatment verified,150 mg BID,Scoped executable
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",Elective hip prophylaxis,CrCl >30 with documented haemostasis and applicable initial timing,110 mg once when starting on operation day; 220 mg daily maintenance,Scoped executable
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",Elective hip prophylaxis,First dose after operation day and haemostasis confirmed,220 mg daily,Scoped executable
+Dabigatran,USA,FDA Pradaxa capsules,"FDA PI 1.1–1.4, 2.2, 2.4",Elective knee prophylaxis,Any,No US indication,Outside label
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,NVAF,Standard eligible adult with confirmed product,150 mg BID,Scoped executable
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,NVAF,Age ≥80,110 mg BID,Scoped executable
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,NVAF,Single verified oral verapamil,110 mg BID,Scoped executable
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,Acute and recurrent VTE,Eligible adult with verified phase,150 mg BID,Scoped executable
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,Acute and recurrent VTE,Age ≥80 and verified PK/PD clinical review,110 mg BID,Scoped executable
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,NVAF and VTE,Age 75–79; CrCl 30–50; documented GI condition; or documented high bleeding risk,Individualized 110/150 mg BID; confirmed high-bleeding-risk path restricted to 110 mg,Scoped executable
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,NVAF and VTE,Weight <50 kg,Close surveillance; weight alone does not change dose,Monitoring implemented
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,Adult uses,CrCl <30,Contraindicated,Held
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,Elective hip/knee prophylaxis,Standard surgery-day then maintenance or permitted later start,110 mg once then 220 mg daily; 28–35 days hip or 10 days knee,Scoped executable
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,Elective hip/knee prophylaxis,Age or renal reduction or supported verified inhibitor,75 mg once then 150 mg daily,Scoped executable
+Dabigatran,EU,EMA Pradaxa hard capsules,SmPC 4.1–4.5,Elective hip/knee prophylaxis,Moderate renal impairment with verified verapamil and prescriber selection,75 mg daily consideration,Scoped executable
+Dabigatran,INDIA,Pradaxa / Dablexa / Afogatran,Local separate historic or manufacturer PIs,NVAF,Product-specific India label,Separate authorization/product mapping needed,Held
+Dabigatran,INDIA,Pradaxa / Dablexa / Afogatran,Local separate historic or manufacturer PIs,DVT/PE and recurrence,Product-specific India label,Confirm product-specific renal/lead-in wording,Held
+Dabigatran,INDIA,Pradaxa / Dablexa / Afogatran,Local separate historic or manufacturer PIs,Orthopaedic prophylaxis,Product-specific India label,Confirm authorized procedure and current pack,Held
+Edoxaban,USA,FDA Savaysa,FDA PI 1.1–1.2; 2.1–2.2; 7; 8,NVAF,CrCl >50 through 95,60 mg daily,Scoped executable
+Edoxaban,USA,FDA Savaysa,FDA PI 1.1–1.2; 2.1–2.2; 7; 8,NVAF,CrCl 15–50,30 mg daily,Scoped executable
+Edoxaban,USA,FDA Savaysa,FDA PI 1.1–1.2; 2.1–2.2; 7; 8,NVAF,CrCl >95,Should not be used,Held
+Edoxaban,USA,FDA Savaysa,FDA PI 1.1–1.2; 2.1–2.2; 7; 8,Acute DVT/PE,5–10 day parenteral lead-in and no reduction criterion,60 mg daily,Scoped executable
+Edoxaban,USA,FDA Savaysa,FDA PI 1.1–1.2; 2.1–2.2; 7; 8,Acute DVT/PE,CrCl 15–50 or body weight ≤60 kg or verified named inhibitor,30 mg daily,Scoped executable
+Edoxaban,USA,FDA Savaysa,FDA PI 1.1–1.2; 2.1–2.2; 7; 8,Distinct recurrence indication,Any,No separate US indication,Outside label
+Edoxaban,USA,FDA Savaysa,FDA PI 1.1–1.2; 2.1–2.2; 7; 8,Adult uses,CrCl <15 or Child-Pugh B/C,No routine regimen,Held
+Edoxaban,EU,EMA Lixiana,EMA SmPC 4.1–4.5,NVAF,No reduction criterion,60 mg daily,Scoped executable
+Edoxaban,EU,EMA Lixiana,EMA SmPC 4.1–4.5,NVAF,High CrCl explicitly documented and individualized benefit-risk confirmed,Standard regional reduction criteria apply,Scoped executable
+Edoxaban,EU,EMA Lixiana,EMA SmPC 4.1–4.5,DVT/PE,At least 5 parenteral days and no reduction criterion,60 mg daily,Scoped executable
+Edoxaban,EU,EMA Lixiana,EMA SmPC 4.1–4.5,Continued recurrence prevention,Matching edoxaban records; prior treatment and lead-in confirmed,60 or 30 mg daily,Scoped executable
+Edoxaban,EU,EMA Lixiana,EMA SmPC 4.1–4.5,NVAF and VTE,CrCl 15–50 or body weight ≤60 kg or verified named inhibitor,30 mg daily,Scoped executable
+Edoxaban,EU,EMA Lixiana,EMA SmPC 4.1–4.5,Adult uses,Prior to treatment and long-term beyond one year,Liver testing before initiation and periodic monitoring beyond one year,Monitoring implemented
+Edoxaban,EU,EMA Lixiana,EMA SmPC 4.1–4.5,Adult uses,CrCl <15; renal instability or unresolved hepatic disease,No routine regimen,Held
+Edoxaban,INDIA,Zuventus Supexa OD,Manufacturer product information and CDSCO ingredient-strength entry,NVAF,Exact Indian authorization and PI; conflicting elderly/inhibitor wording,No executable patient-specific candidate,Held
+Edoxaban,INDIA,Zuventus Supexa OD,Manufacturer product information and CDSCO ingredient-strength entry,DVT/PE and recurrent prevention,Exact Indian authorization and PI; conflicting elderly/inhibitor wording,No executable patient-specific candidate,Held
+Edoxaban,EU,EMA Lixiana,EMA SmPC 4.2/4.4 pp7/9,Adult dosing eligibility,ALT/AST >2 × lab ULN or bilirubin ≥1.5 × lab ULN; recorded value without valid reference ULN,Prescriber review; no routine candidate,Executable safety hold

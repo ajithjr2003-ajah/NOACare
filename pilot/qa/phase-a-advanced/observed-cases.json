@@ -1,0 +1,56 @@
+[
+  [
+    "APIXABAN_EU_NVAF_CARDIOVERSION_START",
+    "EU Eliquis",
+    "Verified anticoagulant history and adherence or supervised initiation, imaging negative for thrombus, reviewed procedure and post-procedure plan",
+    "5 mg or eligible 2.5 mg twice daily, with five doses over at least 2.5 days; first early loading dose 10 mg or 5 mg at least two hours before procedure, then usual maintenance",
+    "Confirmed five-dose and early initiation candidates, including reduced maintenance and loading; missing imaging, timing or adherence held",
+    "§4.2 pp. 5–6",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=5"
+  ],
+  [
+    "APIXABAN_INDIA_NVAF_CARDIOVERSION_START",
+    "INDIA Eliquis",
+    "Verified anticoagulant history and adherence or supervised initiation, imaging negative for thrombus, reviewed procedure and post-procedure plan",
+    "5 mg or eligible 2.5 mg twice daily, with five doses over at least 2.5 days; first early loading dose 10 mg or 5 mg at least two hours before procedure, then usual maintenance",
+    "Confirmed five-dose and early initiation candidates, including reduced maintenance and loading; missing imaging, timing or adherence held",
+    "LPDELI042025 §4.2 p. 5",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=5"
+  ],
+  [
+    "RIVAROXABAN_EU_ACS_ASA",
+    "EU Xarelto",
+    "Biomarker-positive stabilized ACS at least 24 hours from admission; no prior stroke/TIA; verified parenteral cessation; CrCl ≥30 and regional safety review",
+    "2.5 mg twice daily with oral aspirin 75–100 mg once daily; regularly review; individual review beyond 12 months",
+    "2.5 mg twice daily with exact confirmed reconciliation. Early timing, contraindication or incorrect regimen holds",
+    "EMA 2.5 mg SmPC §§4.1–4.5 pp. 2–7",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=2"
+  ],
+  [
+    "RIVAROXABAN_EU_ACS_ASA_CLOPIDOGREL",
+    "EU Xarelto",
+    "Biomarker-positive stabilized ACS at least 24 hours from admission; no prior stroke/TIA; verified parenteral cessation; CrCl ≥30 and regional safety review",
+    "2.5 mg twice daily with oral aspirin 75–100 mg once daily plus clopidogrel 75 mg once daily; regularly review; individual review beyond 12 months",
+    "2.5 mg twice daily with exact confirmed reconciliation. Early timing, contraindication or incorrect regimen holds",
+    "EMA 2.5 mg SmPC §§4.1–4.5 pp. 2–7",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=2"
+  ],
+  [
+    "DABIGATRAN_EU_ORTHO_PGP_75",
+    "EU Pradaxa",
+    "Verified single oral amiodarone, quinidine or verapamil; exact 75 mg capsule; confirmed orthopedic phase and safety; CrCl ≥30",
+    "75 mg first surgery-day dose then 150 mg once daily; with moderate renal impairment and verapamil assess prescriber-selected 75 mg once daily; take with inhibitor",
+    "Named agents 150 mg maintenance without duplicate reduction; 75 mg for CrCl 30 and 50 only after renal verapamil selection; contraindicated inhibitor held",
+    "EMA §4.2 Table 1 and §§4.4–4.5",
+    "https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf#page=4"
+  ],
+  [
+    "EDOXABAN_EU_NVAF_HIGH_CRCL",
+    "EU Lixiana",
+    "Prescriber classified renal function as high and documented individual thromboembolic versus bleeding-risk review",
+    "60 mg once daily unless EU weight or relevant P-gp reduction criteria apply; do not apply US 95 cutoff",
+    "60 mg at 94, 95, 95.01 and 120 with documented review; 30 mg at weight 60 kg; without review held",
+    "EMA §§4.2, 4.4 and 5.1",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=8"
+  ]
+]

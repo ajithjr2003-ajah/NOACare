@@ -1,0 +1,460 @@
+{
+  "method": "Static SQL-shaped literal inventory for active runtime files, including alternative branches. Inspect template expressions and dynamic SQL in source.",
+  "queryCount": 74,
+  "scope": {
+    "backend/server.js": "74720259a1db0dced65cb9ca3f38a6022788bbf532ad5d703714cededf31c17e",
+    "backend/routes/adminAccounts.js": "dd2e85af2f66a865e67baae40af75076964a5e25ab41a4d9c036bbb40493ae83",
+    "backend/routes/auth.js": "5489c1597b3349dbf1ef154e388a4e4620397fb449528221edafbfff1842fa8f",
+    "backend/routes/drugSearch.js": "70a5035aab4bc48e7a09882adf1b275ca743513847d604454e01ed4cc6654084",
+    "backend/routes/patients.js": "64c18e6434afd1403821c19d884b64a0b5499d5bd427e8896d5bb5076927d198",
+    "backend/middleware/authMiddleware.js": "b86ecd4163b678cd797e5c8f9ef09f4b7cdfff567e141f892bf64a03968fc4ec",
+    "backend/middleware/requireAdmin.js": "165b722e1ef48cdb45a5fa7fd093b250c7109b6e989d19944700873449e8579d",
+    "backend/config/db.js": "b17bc42201bfebd795d613a0f5559e8011754eed2e759967ff69b18df4c57679"
+  },
+  "statements": [
+    {
+      "file": "backend/server.js",
+      "line": 111,
+      "sql": "SELECT NOW() AS server_time",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/server.js",
+      "line": 165,
+      "sql": "SELECT 1",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 38,
+      "sql": "SELECT\n         id,\n         full_name,\n         professional_email,\n         username,\n         professional_role,\n         hospital_or_organization,\n         registration_number,\n         country,\n         account_status,\n         created_at\n       FROM healthcare_professionals\n       WHERE account_status = 'pending'\n       ORDER BY created_at ASC, id ASC\n       LIMIT $1 OFFSET $2",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 99,
+      "sql": "BEGIN",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 102,
+      "sql": "SELECT id, account_status\n       FROM healthcare_professionals\n       WHERE id = $1\n       FOR UPDATE",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 110,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 119,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 129,
+      "sql": "UPDATE healthcare_professionals\n       SET account_status = $1,\n           token_version = COALESCE(token_version, 0) + 1\n       WHERE id = $2 AND account_status = 'pending'\n       RETURNING id, account_status",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 138,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 147,
+      "sql": "INSERT INTO account_verification_audit\n         (account_id, administrator_id, decision, reason, previous_status, new_status)\n       VALUES ($1, $2, $3, $4, 'pending', $5)",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 153,
+      "sql": "COMMIT",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 166,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 121,
+      "sql": "SELECT id, full_name, professional_email, username,\n              professional_role, country, account_status\n       FROM healthcare_professionals\n       WHERE id = $1 AND account_status = 'active'\n       LIMIT 1",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 318,
+      "sql": "SELECT id\n       FROM healthcare_professionals\n       WHERE LOWER(username) = $1\n          OR LOWER(professional_email) = $2\n       LIMIT 1",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 341,
+      "sql": "INSERT INTO healthcare_professionals (\n        full_name,\n        professional_email,\n        username,\n        password_hash,\n        professional_role,\n        hospital_or_organization,\n        registration_number,\n        country,\n        terms_accepted,\n        privacy_accepted,\n        professional_declaration,\n        account_status,\n        created_at\n      )\n      VALUES (\n        $1, $2, $3, $4, $5, $6, $7, $8,\n        $9, $10, $11, $12, NOW()\n      )\n      RETURNING\n        id,\n        full_name,\n        professional_email,\n        username,\n        professional_role,\n        country,\n        account_status,\n        created_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 448,
+      "sql": "SELECT\n        id,\n        full_name,\n        professional_email,\n        username,\n        password_hash,\n        professional_role,\n         country,\n        account_status,\n        token_version\n       FROM healthcare_professionals\n       WHERE LOWER(username) = $1\n          OR LOWER(professional_email) = $1\n       LIMIT 1",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 577,
+      "sql": "UPDATE healthcare_professionals\n       SET token_version = token_version + 1\n       WHERE id = $1 AND account_status = 'active'\n       RETURNING id",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 26,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 86,
+      "sql": "BEGIN",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 90,
+      "sql": "INSERT INTO patients (\n        professional_id,\n        patient_code\n      )\n      VALUES ($1, $2)\n      RETURNING id, patient_code, created_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 103,
+      "sql": "INSERT INTO assessments (\n        patient_id,\n        professional_id,\n        status,\n        current_step,\n        patient_data\n      )\n      VALUES ($1, $2, 'draft', 1, $3::jsonb)\n      RETURNING id, patient_id, status, current_step, version, patient_data, created_at, updated_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 119,
+      "sql": "COMMIT",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 201,
+      "sql": "BEGIN",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 207,
+      "sql": "SELECT p.id AS patient_id, a.id AS assessment_id, a.status, a.version\n       FROM patients p\n       JOIN assessments a\n         ON a.patient_id = p.id\n        AND a.professional_id = p.professional_id\n       WHERE p.id = $1\n         AND a.id = $2\n         AND p.professional_id = $3\n         AND p.archived_at IS NULL\n       FOR UPDATE OF p, a",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 221,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 226,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 235,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 240,
+      "sql": "UPDATE patients\n       SET patient_code = $1, updated_at = NOW()\n       WHERE id = $2 AND professional_id = $3\n       RETURNING id, patient_code, updated_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 248,
+      "sql": "UPDATE assessments\n       SET patient_data = COALESCE(patient_data, '{}'::jsonb) || $1::jsonb,\n           version = version + 1,\n           updated_at = NOW()\n       WHERE id = $2 AND patient_id = $3 AND professional_id = $4\n         AND status = 'draft' AND version = $5\n       RETURNING id, status, current_step, version, updated_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 259,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 267,
+      "sql": "COMMIT",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 304,
+      "sql": "BEGIN",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 307,
+      "sql": "SELECT id, patient_code\n       FROM patients\n       WHERE id = $1\n         AND professional_id = $2\n         AND archived_at IS NULL\n       FOR UPDATE",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 317,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 322,
+      "sql": "SELECT id, current_step, version\n       FROM assessments\n       WHERE patient_id = $1\n         AND professional_id = $2\n         AND status = 'draft'\n       ORDER BY updated_at DESC, id DESC\n       LIMIT 1",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 333,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 342,
+      "sql": "SELECT patient_data\n       FROM assessments\n       WHERE patient_id = $1 AND professional_id = $2\n       ORDER BY updated_at DESC, id DESC\n       LIMIT 1",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 361,
+      "sql": "INSERT INTO assessments\n         (patient_id, professional_id, status, current_step, patient_data)\n       VALUES ($1, $2, 'draft', 1, $3::jsonb)\n       RETURNING id, patient_id, status, current_step, version, patient_data, created_at, updated_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 368,
+      "sql": "COMMIT",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 448,
+      "sql": "WITH eligible AS MATERIALIZED (\n         SELECT p.id AS patient_id, a.id AS source_assessment_id, p.professional_id, a.version\n         FROM patients p\n         JOIN assessments a ON a.patient_id = p.id AND a.professional_id = p.professional_id\n         JOIN healthcare_professionals h ON h.id = p.professional_id\n         WHERE p.id = $1 AND a.id = $2 AND p.professional_id = $5\n           AND a.status = 'completed' AND p.archived_at IS NULL\n           AND h.account_status = 'active' AND h.token_version = $6\n         FOR SHARE OF p, a, h\n       ), recorded AS (\n         INSERT INTO assessment_amendments (patient_id, source_assessment_id, professional_id, reason, correction_data)\n         SELECT patient_id, source_assessment_id, professional_id, $3, $4::jsonb\n         FROM eligible\n         WHERE $7::int IS NULL OR version = $7\n         RETURNING id, patient_id, source_assessment_id, reason, correction_data, created_at\n       )\n       SELECT recorded.*, eligible.version AS source_assessment_version\n       FROM eligible LEFT JOIN recorded ON true",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 523,
+      "sql": "SELECT a.id, a.patient_id, a.professional_id, a.status, a.current_step, a.version, a.patient_data, a.updated_at\n       FROM assessments a\n       JOIN patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id\n       WHERE a.id = $1 AND a.professional_id = $2 AND p.archived_at IS NULL",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 552,
+      "sql": "SELECT\n        p.id,\n        p.patient_code,\n        p.created_at,\n        p.updated_at,\n\n        COUNT(a.id)::INTEGER AS assessment_count,\n\n        latest.id AS latest_assessment_id,\n        latest.status AS latest_assessment_status,\n        latest.current_step AS latest_assessment_step,\n        latest.version AS latest_assessment_version,\n        latest.updated_at AS latest_assessment_updated_at,\n        latest.patient_data\n\n      FROM patients p\n\n      LEFT JOIN assessments a\n        ON a.patient_id = p.id\n        AND a.professional_id = p.professional_id\n\n      LEFT JOIN LATERAL (\n        SELECT\n          id,\n          status,\n          current_step,\n          version,\n          updated_at,\n          patient_data\n        FROM assessments\n        WHERE patient_id = p.id\n          AND professional_id = p.professional_id\n        ORDER BY updated_at DESC, id DESC\n        LIMIT 1\n      ) latest ON TRUE\n\n      WHERE p.professional_id = $1\n        AND p.archived_at IS NULL\n\n      GROUP BY\n        p.id,\n        p.patient_code,\n        p.created_at,\n        p.updated_at,\n        latest.id,\n        latest.status,\n        latest.current_step,\n        latest.version,\n        latest.updated_at,\n        latest.patient_data\n\n      ORDER BY p.created_at DESC",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 609,
+      "sql": "SELECT\n     COUNT(*) FILTER (WHERE status = 'draft')::INTEGER\n       AS draft_assessments,\n     COUNT(*) FILTER (WHERE status = 'completed')::INTEGER\n       AS completed_assessments,\n     COUNT(*)::INTEGER AS total_assessments\n   FROM assessments\n   WHERE professional_id = $1",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 680,
+      "sql": "UPDATE assessments\n       SET\n         patient_data = COALESCE(patient_data, '{}'::jsonb)\n           || jsonb_build_object('clinicalInfo', $1::jsonb)\n           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,\n         current_step = 3,\n         version = version + 1,\n         updated_at = NOW()\n       WHERE id = $3\n         AND professional_id = $4\n         AND status = 'draft'\n         AND version = $5\n         AND EXISTS (\n           SELECT 1 FROM patients p\n           WHERE p.id = assessments.patient_id\n             AND p.professional_id = assessments.professional_id\n             AND p.archived_at IS NULL\n         )\n       RETURNING id, status, current_step, version, updated_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 773,
+      "sql": "UPDATE assessments\n       SET\n         patient_data = COALESCE(patient_data, '{}'::jsonb)\n           || jsonb_build_object('laboratoryVitals', $1::jsonb)\n           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,\n         current_step = 4,\n         version = version + 1,\n         updated_at = NOW()\n       WHERE id = $3\n         AND professional_id = $4\n         AND status = 'draft'\n         AND version = $5\n         AND EXISTS (\n           SELECT 1 FROM patients p\n           WHERE p.id = assessments.patient_id\n             AND p.professional_id = assessments.professional_id\n             AND p.archived_at IS NULL\n         )\n       RETURNING id, status, current_step, version, updated_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 866,
+      "sql": "UPDATE assessments\n       SET\n         patient_data = COALESCE(patient_data, '{}'::jsonb)\n           || jsonb_build_object('medicationDetails', $1::jsonb)\n           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,\n         current_step = 5,\n         version = version + 1,\n         updated_at = NOW()\n       WHERE id = $3\n         AND professional_id = $4\n         AND status = 'draft'\n         AND version = $5\n         AND EXISTS (\n           SELECT 1 FROM patients p\n           WHERE p.id = assessments.patient_id\n             AND p.professional_id = assessments.professional_id\n             AND p.archived_at IS NULL\n         )\n       RETURNING id, status, current_step, version, updated_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 947,
+      "sql": "BEGIN",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 951,
+      "sql": "SELECT a.id, a.patient_id, a.status, a.patient_data, a.version\n       FROM assessments a\n       JOIN patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id\n       WHERE a.id = $1\n         AND a.professional_id = $2\n         AND p.archived_at IS NULL\n       FOR UPDATE OF p, a",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 962,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 970,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 978,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 989,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 999,
+      "sql": "UPDATE assessments\n       SET status = 'completed',\n           completed_at = NOW(),\n           current_step = 5,\n           version = version + 1,\n           updated_at = NOW()\n       WHERE id = $1\n         AND professional_id = $2\n         AND status = 'draft'\n       RETURNING id, patient_id, status, current_step, version, updated_at, completed_at",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1013,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1020,
+      "sql": "COMMIT",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1057,
+      "sql": "SELECT\n         id,\n         patient_code,\n         created_at,\n         updated_at\n       FROM patients\n       WHERE id = $1\n         AND professional_id = $2\n         AND archived_at IS NULL",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1077,
+      "sql": "SELECT\n         id,\n         status,\n         current_step,\n         version,\n         patient_data,\n         created_at,\n         updated_at,\n         completed_at\n       FROM assessments\n       WHERE patient_id = $1\n         AND professional_id = $2\n       ORDER BY created_at DESC, id DESC",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1094,
+      "sql": "SELECT c.id, c.source_assessment_id, a.version AS source_assessment_version,\n              c.reason, c.correction_data, c.created_at\n       FROM assessment_amendments c\n       JOIN assessments a ON a.id = c.source_assessment_id AND a.patient_id = c.patient_id\n         AND a.professional_id = c.professional_id\n       WHERE c.patient_id = $1 AND c.professional_id = $2\n       ORDER BY c.created_at DESC, c.id DESC",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1126,
+      "sql": "SELECT event_sequence, assessment_version, decision, actor_id, rationale,\n                to_char(recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS recorded_at_exact,\n                correction_sha256 AS assessment_sha256, previous_sha256, event_sha256, key_fingerprint, signature\n         FROM public.correction_authorization_events WHERE correction_id = $1 ORDER BY event_sequence",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1130,
+      "sql": "SELECT event_sequence, assessment_version, decision, actor_id, rationale,\n                to_char(recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS recorded_at_exact,\n                assessment_sha256, previous_sha256, event_sha256, key_fingerprint, signature\n         FROM public.assessment_authorization_events WHERE assessment_id = $1 ORDER BY event_sequence",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1142,
+      "sql": "SELECT a.id, a.patient_id, a.status, a.version, a.completed_at, a.patient_data::text AS patient_data_text,\n                to_char(a.completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS completed_at_text,\n                c.id AS correction_id, c.reason AS correction_reason, c.correction_data::text AS correction_data_text,\n                to_char(c.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS correction_created_at_text,\n                h.professional_role, transaction_timestamp() AS exported_at\n         FROM public.assessment_amendments c\n         JOIN public.assessments a ON a.id = c.source_assessment_id AND a.patient_id = c.patient_id\n           AND a.professional_id = c.professional_id\n         JOIN public.patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id\n         JOIN public.healthcare_professionals h ON h.id = a.professional_id\n         WHERE c.id = $1 AND c.patient_id = $2 AND c.professional_id = $3 AND p.archived_at IS NULL\n           AND h.account_status = 'active' AND h.token_version = $4\n         ${lock ? \"FOR UPDATE OF a, p, h\" : \"\"}",
+      "containsTemplateExpressions": true
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1179,
+      "sql": "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1183,
+      "sql": "SELECT a.id, a.patient_id, a.status, a.version, a.completed_at, a.patient_data,\n              a.patient_data::text AS patient_data_text,\n              to_char(a.completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS completed_at_text,\n              transaction_timestamp() AS exported_at\n       FROM assessments a\n       JOIN patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id\n       WHERE a.id = $1 AND a.professional_id = $2 AND p.archived_at IS NULL\n         AND EXISTS (SELECT 1 FROM public.healthcare_professionals h\n                     WHERE h.id = a.professional_id AND h.account_status = 'active' AND h.token_version = $3)",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1198,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1228,
+      "sql": "COMMIT",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1286,
+      "sql": "BEGIN",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1291,
+      "sql": "SELECT a.id, a.patient_id, a.status, a.version, a.completed_at, a.patient_data::text AS patient_data_text,\n              to_char(a.completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS completed_at_text,\n              h.professional_role\n       FROM public.assessments a\n       JOIN public.patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id\n       JOIN public.healthcare_professionals h ON h.id = a.professional_id\n       WHERE a.id = $1 AND a.professional_id = $2 AND p.archived_at IS NULL AND h.account_status = 'active'\n         AND h.token_version = $3\n       FOR UPDATE OF a, p, h",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1305,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1320,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1327,
+      "sql": "ROLLBACK",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1335,
+      "sql": "INSERT INTO public.correction_authorization_events (\n              correction_id, event_sequence, assessment_version, decision, actor_id, rationale, recorded_at,\n              correction_sha256, previous_sha256, event_sha256, key_fingerprint, signature\n            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1339,
+      "sql": "INSERT INTO public.assessment_authorization_events (\n              assessment_id, event_sequence, assessment_version, decision, actor_id, rationale, recorded_at,\n              assessment_sha256, previous_sha256, event_sha256, key_fingerprint, signature\n            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1349,
+      "sql": "COMMIT",
+      "containsTemplateExpressions": false
+    },
+    {
+      "file": "backend/middleware/authMiddleware.js",
+      "line": 76,
+      "sql": "SELECT id, account_status, token_version\n       FROM healthcare_professionals\n       WHERE id = $1\n       LIMIT 1",
+      "containsTemplateExpressions": false
+    }
+  ]
+}

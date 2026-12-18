@@ -1,0 +1,47 @@
+[
+  [
+    "EU_XARELTO_ERYTHROMYCIN_EXPOSURE_REVIEW",
+    "EU Xarelto",
+    "Erythromycin in reconciled list",
+    "Review exposure and hold routine candidate",
+    "Review alert observed; dose held",
+    "EMA §§4.4–4.5",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=62"
+  ],
+  [
+    "EU_XARELTO_FLUCONAZOLE_EXPOSURE_REVIEW",
+    "EU Xarelto",
+    "Fluconazole in reconciled list",
+    "Review exposure and hold routine candidate",
+    "Review alert observed; dose held",
+    "EMA §§4.4–4.5",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf#page=62"
+  ],
+  [
+    "RIVAROXABAN_HEPATIC_CLASS_INTEGRITY",
+    "Rivaroxaban",
+    "Reported hepatic disease with missing or malformed class; padded B/C",
+    "Review incomplete class; block B/C",
+    "Candidate suppressed and classified as expected",
+    "Regional baseline indications and EMA §§4.2–4.3",
+    "https://www.ema.europa.eu/en/documents/product-information/xarelto-epar-product-information_en.pdf"
+  ],
+  [
+    "SW_CLOCK_LAST_DOSE_BERLIN",
+    "Switching safety",
+    "Repeated Berlin last-dose local time",
+    "Do not resolve ambiguous local time as verified",
+    "Ambiguous chronology held, adjacent valid control accepted",
+    "Software local-time validation",
+    ""
+  ],
+  [
+    "SW_CLOCK_FOLLOWUP_LORD_HOWE",
+    "Switching safety",
+    "Repeated Lord Howe half-hour follow-up",
+    "Do not resolve ambiguous local time as verified",
+    "Ambiguous chronology held, adjacent valid control accepted",
+    "Software local-time validation",
+    ""
+  ]
+]

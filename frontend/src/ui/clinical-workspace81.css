@@ -1,0 +1,24 @@
+/* Compact report navigation and print styling. */
+#root .nc-assessment-frame .nc81-skip{position:absolute;left:12px;top:6px;z-index:2000;transform:translateY(-180%);background:#fff;color:#123c61;padding:10px 14px;border:2px solid #154c70;border-radius:6px;font-weight:600}
+#root .nc-assessment-frame .nc81-skip:focus{transform:none}
+#root .nc-assessment-frame .nc81-review-index{align-items:center;gap:6px!important}
+#root .nc-assessment-frame .nc81-index-label{font-weight:650;font-size:13px;margin-right:4px;color:#263f55}
+#root .nc-assessment-frame .nc81-record-controls{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;border-top:1px solid #d7e0e8;padding-top:6px}
+#root .nc-assessment-frame :is(.nc81-record-controls,.nc81-return) button{font:600 13px/1.4 'Segoe UI',Arial,sans-serif;border:1px solid #a7bacb;background:#fff;color:#164a75;min-height:36px;border-radius:6px;padding:6px 10px;cursor:pointer}
+#root .nc-assessment-frame .nc81-return{display:flex;justify-content:flex-end;margin-block:8px}
+#root .nc-assessment-frame :is([id^="nc81-"],[id^="nc80-"]){scroll-margin-top:88px;scroll-margin-bottom:96px}
+#root .nc-assessment-frame :is(input,select,textarea,button,summary,a):focus-visible{outline:3px solid #176db0!important;outline-offset:2px;scroll-margin-block:90px}
+#root .nc-assessment-frame .review-page :is(.review-detail strong,.review-rule-alert,.review-interaction-alert,.review-dose-candidate-note){overflow-wrap:anywhere}
+#root .nc-assessment-frame .review-page .review-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#root .nc-assessment-frame .review-page .review-section-action{white-space:normal}
+#root .nc-assessment-frame .review-page .nc79-lab-table th,#root .nc-assessment-frame .review-page .nc79-lab-table td{vertical-align:top}
+@media(max-width:600px){#root .nc-assessment-frame .review-page .review-detail-grid{grid-template-columns:minmax(0,1fr)}#root .nc-assessment-frame .nc81-review-index button{min-height:40px}#root .nc-assessment-frame .nc81-record-controls button{flex:1 1 140px}}
+@media print{
+#root .nc-assessment-frame :is(.nc81-skip,.nc81-return,.nc81-review-index,.review-actions){display:none!important}
+#root .nc-assessment-frame :is(.nc-brand-header,.review-sidebar){position:static!important}
+#root .nc-assessment-frame :is(.review-page,.review-section,.review-section-content,.review-dose-candidate-panel,.review-rule-panel,.review-interaction-panel,.nc79-lab-table-wrap){height:auto!important;max-height:none!important;overflow:visible!important;break-inside:auto!important;box-shadow:none!important}
+#root .nc-assessment-frame .nc79-lab-table{width:100%!important;min-width:0!important;table-layout:fixed;overflow-wrap:anywhere}
+#root .nc-assessment-frame .nc79-lab-table thead{display:table-header-group}
+#root .nc-assessment-frame .nc79-lab-table tr{break-inside:avoid}
+#root .nc-assessment-frame .review-page h3{break-after:avoid}
+}

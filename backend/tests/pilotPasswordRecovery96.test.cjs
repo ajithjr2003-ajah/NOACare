@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const r=require('../security/pilotPasswordRecovery.cjs');
+const cookies=require('../security/sessionCookies');
+const c={namespace:'a'.repeat(32)},row={id:'3',username:'pilot3',password_hash:'synthetic-hash',token_version:2},secret='synthetic-secret',now=Date.now();
+const code=r.issue(c,row,secret,now);
+test('recovery code authenticates only within 15 minutes',()=>{assert.equal(code.length,111);assert.equal(r.valid(c,row,code,secret,now),true);assert.equal(r.valid(c,row,code,secret,now+r.TTL_MS),false);assert.equal(r.valid(c,row,code,secret,now-1),false);});
+test('recovery code is bound to namespace, account, hash, version and secret',()=>{for(const changed of [{...row,id:'4'},{...row,username:'other'},{...row,password_hash:'new'},{...row,token_version:3}])assert.equal(r.valid(c,changed,code,secret,now),false);assert.equal(r.valid({namespace:'b'.repeat(32)},row,code,secret,now),false);assert.equal(r.valid(c,row,code,'different',now),false);});
+test('malformed or tampered code fails closed',()=>{for(const bad of [null,{},'',code.slice(0,-1),code.slice(0,-1)+(code.endsWith('a')?'b':'a')])assert.equal(r.valid(c,row,bad,secret,now),false);});
+test('independent issuance uses random nonces',()=>assert.notEqual(r.issue(c,row,secret,now),code));
+test('password limits use UTF-8 bytes',()=>{assert.equal(r.validPassword('a'.repeat(10)),true);assert.equal(r.validPassword('a'.repeat(9)),false);assert.equal(r.validPassword('😀'.repeat(19)),false);});
+test('remember requires literal true; owner remains session only; secure attributes preserved',()=>{const env={NODE_ENV:'production'};for(const v of [false,undefined,'true',1])assert.equal(Object.hasOwn(cookies.getLoginSessionCookieOptions(v,false,env),'maxAge'),false);assert.equal(cookies.getLoginSessionCookieOptions(true,false,env).maxAge,28800000);assert.equal(Object.hasOwn(cookies.getLoginSessionCookieOptions(true,true,env),'maxAge'),false);assert.equal(cookies.getLoginSessionCookieOptions(true,false,env).secure,true);assert.equal(cookies.getLoginSessionCookieOptions(true,false,env).httpOnly,true);});

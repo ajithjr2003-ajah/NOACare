@@ -1,0 +1,31 @@
+/* Presentation and accessibility only. Existing clinical severity classes retain their meaning. */
+#root .noac-dashboard .nc95-skip{position:fixed;top:8px;left:8px;z-index:5000;transform:translateY(-180%);background:#fff;color:#164a75;padding:12px;border:2px solid #164a75;border-radius:8px;font-weight:700}
+#root .noac-dashboard .nc95-skip:focus{transform:none}
+#root .noac-dashboard .dashboard-main:focus-visible{outline:3px solid #176db0;outline-offset:-3px}
+#root .noac-dashboard .nc95-summary{border:1px solid #d7e4ef;background:#fff;border-radius:12px;padding:16px;min-width:0;color:#18354f}
+#root .noac-dashboard .nc95-summary-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#root .noac-dashboard .nc95-summary-heading h2{font-size:16px;margin:0}
+#root .noac-dashboard .nc95-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#root .noac-dashboard .nc95-stat-grid>div{background:#f3f7fb;border:1px solid #d7e4ef;border-radius:9px;padding:12px;display:grid;gap:6px;overflow-wrap:anywhere}
+#root .noac-dashboard .nc95-stat-grid strong{font-size:26px;font-variant-numeric:tabular-nums;color:#174b75}
+#root .noac-dashboard .nc95-summary>p{font-size:13px;color:#40566a;margin:12px 0 0}
+#root .noac-dashboard :is(.nc95-admin-filter,.patient-list-toolbar){display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+#root .noac-dashboard :is(.nc95-admin-filter,.patient-list-toolbar,.nc95-feedback-form) label{display:flex;flex-direction:column;gap:6px;color:#18354f;font-weight:600;min-width:0}
+#root .noac-dashboard :is(.nc95-admin-filter,.patient-list-toolbar) label{flex:1 1 180px}
+#root .noac-dashboard :is(.nc95-admin-filter,.patient-list-toolbar,.nc95-feedback-form) :is(input:not([type=checkbox]),select){min-height:44px;width:100%;min-width:0;padding:8px 10px;border:1px solid #8fa5b8;border-radius:7px;background:#fff;color:#18354f;font:inherit}
+#root .noac-dashboard :is(.nc95-summary,.nc95-admin-filter,.patient-list-toolbar,.nc95-help) button{min-height:44px;border:1px solid #1d5682;border-radius:7px;padding:8px 12px;background:#fff;color:#164a75;font-weight:600;white-space:normal}
+#root .noac-dashboard .nc95-feedback-form{display:grid;gap:14px}
+#root .noac-dashboard .nc95-feedback-form .nc95-confirm{display:flex;flex-direction:row;align-items:center;gap:10px;line-height:1.5;min-height:44px}
+#root .noac-dashboard .nc95-confirm input{width:20px;height:20px;flex:0 0 20px}
+#root .noac-dashboard .nc95-help ol{padding-inline-start:22px;line-height:1.6}
+#root .noac-dashboard .nc95-help li+li{margin-top:8px}
+#root :is(.noac-dashboard,.access-page,.nc-assessment-frame) :is([role=alert],[role=status]){overflow-wrap:anywhere}
+#root :is(.noac-dashboard,.nc-assessment-frame) :is(button,a,input,select,textarea,summary):focus-visible{scroll-margin-block:100px}
+#root .nc-assessment-frame .review-page :is(.review-rule-alert,.review-interaction-alert,.review-candidate-missing){border-inline-start-width:4px;overflow-wrap:anywhere;line-height:1.5}
+#root .nc-assessment-frame .review-page :is(.review-outcome-copy,.review-detail,.review-section-content){min-width:0;overflow-wrap:anywhere}
+@media(max-width:650px){#root .noac-dashboard .nc95-stat-grid{grid-template-columns:minmax(0,1fr)}#root .noac-dashboard .nc95-summary{padding:12px}#root .noac-dashboard .nc95-help .module-actions button{flex:1 1 150px}#root .noac-dashboard .dashboard-sidebar.sidebar-expanded{position:static;min-height:0;max-height:none;overflow:visible}#root .noac-dashboard .dashboard-main{flex:1 1 auto}}
+@media print{#root .nc-assessment-frame .review-page :is(h2,h3,h4){break-after:avoid}#root .nc-assessment-frame .review-page :is(.review-outcome-copy,.review-interaction-alert,.review-candidate-missing){overflow:visible;max-height:none;box-shadow:none}#root .nc-assessment-frame .review-page :is(.review-summary-grid,.review-main-grid){min-width:0;max-width:100%}}
+
+#root .noac-dashboard .nc95-feedback-form textarea{box-sizing:border-box;width:100%;min-width:0;min-height:140px;resize:vertical;padding:12px;border:1px solid #8fa5b8;border-radius:9px;background:#fff;color:#18354f;font:inherit;font-weight:400;line-height:1.5}
+#root .noac-dashboard .nc95-description-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;color:#40566a;line-height:1.5}
+#root .noac-dashboard .nc95-description-meta small:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}

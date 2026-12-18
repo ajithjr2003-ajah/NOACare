@@ -1,0 +1,17 @@
+Modified from uploaded baseline:
+- src/clinicalRules/apixabanRules.js
+- src/clinicalRules/dabigatranRules.js
+- src/clinicalRules/rivaroxabanRules.js
+- src/clinicalRules/test-apixabanRules.mjs
+- src/clinicalRules/test-dabigatran-eu-pgp-regression.mjs
+- src/clinicalRules/test-dabigatran.mjs
+- src/clinicalRules/test-edoxaban-direct-safety-regression.mjs
+- src/components/MedicationDetails.jsx
+- src/components/noacClinicalRuleAdapter.js
+- src/components/test-apixabanAdapterWiring.mjs
+- src/components/test-dabigatranAdapterWiring.mjs
+- src/components/test-dabigatranRules.mjs
+
+New source/test files:
+- src/components/test-dabigatran-india-switching.mjs
+- src/components/test-rivaroxabanIndiaSourceGuard.mjs

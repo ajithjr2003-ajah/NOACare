@@ -1,0 +1,48 @@
+--- noacClinicalRuleAdapter.js (uploaded baseline)
++++ noacClinicalRuleAdapter.js (patched)
+@@ -22,8 +22,14 @@
+  * independent form sources explicitly say No. */
+ export function resolveActiveBleeding(values = []) {
+   const answers = Array.isArray(values) ? values : [];
++  // A positive answer from either source takes priority. A negative result is
++  // confirmed only when BOTH independent form fields explicitly say No.
++  // Missing, unknown, malformed, or partial input remains unknown.
+   const active = answers.some(yes);
+-  const known = active || (answers.length > 0 && answers.every(no));
++  const known = active || (
++    answers.length === 2 &&
++    answers.every(no)
++  );
+   return { active, known };
+ }
+ 
+@@ -84,6 +90,12 @@
+ 
+ function appendFlag(flags, code, message, severity = 'REVIEW') {
+   if (!flags.some((flag) => flag?.code === code)) flags.push({ severity, code, message });
++}
++
++// Drug engines may communicate a contraindication/block in status rather than
++// a severity flag. Treat either representation as a hard stop.
++function isBlockingStatus(value) {
++  return /BLOCK|CONTRAINDICAT/i.test(text(value));
+ }
+ 
+ /** Shared gates apply after the drug engine. They can only increase caution.
+@@ -104,6 +116,16 @@
+     crcl = null
+   } = context;
+   let suppressDose = false;
++  const engineStatus = result.status ?? result.raw?.status;
++  if (isBlockingStatus(result.status) || isBlockingStatus(result.raw?.status)) {
++    appendFlag(
++      flags,
++      'DRUG_ENGINE_BLOCKING_STATUS',
++      `The drug-specific rule engine returned a blocking status (${text(engineStatus)}). Dose and frequency suggestions are suppressed; obtain clinician review.`,
++      'BLOCK'
++    );
++    suppressDose = true;
++  }
+   const gate = (code, message, severity = 'REVIEW') => {
+     appendFlag(flags, code, message, severity);
+     suppressDose = true;

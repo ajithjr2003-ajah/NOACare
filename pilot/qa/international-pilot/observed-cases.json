@@ -1,0 +1,137 @@
+[
+  [
+    "ADVANCED_RENAL_REVIEW_USA_APIXABAN",
+    "USA Apixaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220073s001lbl.pdf#page=23"
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_EU_APIXABAN",
+    "EU Apixaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf#page=69"
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_INDIA_APIXABAN",
+    "INDIA Apixaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028#page=4"
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_USA_RIVAROXABAN",
+    "USA Rivaroxaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_EU_RIVAROXABAN",
+    "EU Rivaroxaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_INDIA_RIVAROXABAN",
+    "INDIA Rivaroxaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_USA_DABIGATRAN",
+    "USA Dabigatran",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_EU_DABIGATRAN",
+    "EU Dabigatran",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_INDIA_DABIGATRAN",
+    "INDIA Dabigatran",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_USA_EDOXABAN",
+    "USA Edoxaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_EU_EDOXABAN",
+    "EU Edoxaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "ADVANCED_RENAL_REVIEW_INDIA_EDOXABAN",
+    "INDIA Edoxaban",
+    "Dialysis with apparently eligible CrCl; unstable function; CrCl 14.99",
+    "Clinical workflow hold; no dose from the routine estimator.",
+    "All tested candidates held, including with documented review.",
+    "Product evidence where applicable; conservative pilot workflow hold",
+    ""
+  ],
+  [
+    "DDI_DUPLICATE_RECONCILED_INGREDIENT",
+    "All four; USA EU India",
+    "Repeated aspirin/acetylsalicylic acid across verified entries and combination products",
+    "Hold through reconciliation before relying on a routine candidate",
+    "Duplicate finding and independent alerts retained; candidate suppressed",
+    "AHRQ PSNet Background",
+    "https://psnet.ahrq.gov/primer/medication-reconciliation"
+  ],
+  [
+    "EU_FONDAPARINUX_TO_LIXIANA_DVT",
+    "EU Arixtra → Lixiana",
+    "Documented active DVT and ≥5 parenteral days, with verified timing",
+    "Complete review for submitted matching plan; do not automatically authorize switch",
+    "Submitted plan evaluated; short lead-in, mismatched times or CrCl below 30 held or blocked.",
+    "Lixiana §4.2 and Arixtra §§4.2–4.4",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=4"
+  ],
+  [
+    "EU_FONDAPARINUX_TO_LIXIANA_PE",
+    "EU Arixtra → Lixiana",
+    "Documented active PE and ≥5 parenteral days, with verified timing",
+    "Complete review for submitted matching plan; do not automatically authorize switch",
+    "Submitted plan evaluated; short lead-in, mismatched times or CrCl below 30 held or blocked.",
+    "Lixiana §4.2 and Arixtra §§4.2–4.4",
+    "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf#page=4"
+  ]
+]

@@ -1,0 +1,33 @@
+NOACare shared adapter safety-gate patch
+Date: 2026-12-03
+
+Files:
+- src/components/noacClinicalRuleAdapter.js
+- src/components/test-noacClinicalRuleAdapter.mjs
+
+What changed:
+1. Standardized unknown-safety flag codes under SAFETY_STATUS_UNKNOWN_*.
+   This makes the adapter's machine-readable output match the integration test's
+   documented contract and makes these flags straightforward to detect.
+2. Updated the Dabigatran unknown-status test fixture to female because the
+   test explicitly exercises unknown pregnancy and breastfeeding status.
+   The shared adapter intentionally treats these checks as not applicable for
+   a recorded male patient; the prior fixture inherited sex='male', so it could
+   not validly expect pregnancy/breastfeeding unknown flags.
+3. No drug dosing rules, regional label content, database schema, API contract,
+   or UI field names were changed.
+
+Apply:
+- Back up the two existing files.
+- Extract this ZIP into E:\NOACare\frontend with overwrite enabled.
+- Run:
+  node .\src\components\test-noacClinicalRuleAdapter.mjs
+  node .\src\components\noacClinicalRuleAdapter.integration.test.mjs
+  node .\src\components\noacClinicalRuleAdapter.regression.test.mjs
+  npm run build
+
+Important:
+This patch addresses the shared adapter's unknown-safety flag contract and
+the incorrect test fixture. It does not establish clinical validity and does
+not resolve the separate Apixaban direct-engine and Dabigatran source-status
+test failures.

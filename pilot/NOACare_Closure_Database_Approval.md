@@ -1,0 +1,7 @@
+# Exact database verification and remediation approval
+
+Independent approval remains pending. Scope is the approved isolated PostgreSQL instance with synthetic fixtures. The four canonical SQL files and V2 installer match their Integrated baseline ZIP bytes. The guarded dry run confirmed all pinned SQL hashes and baseline tables. Offline PostgreSQL grammar parsing passed for proposals 01 and 02, both directions, including all three PL/pgSQL bodies. No database connection or DDL was used in these checks.
+
+Use the included exact schema report, static manifest, repository query inventory, proposal scripts, preflight log and parser log. Compare authoritative installed object definitions, schema and table ACLs, security-definer ownership and search paths, role inheritance, constraints, sequences, indexes, functions, triggers, and effective strengths of workflow invariants. Rehearse role provisioning and rollback, completion timestamp behavior, database-level audit writes and privilege enforcement, amendment ownership, immutable completed assessments and concurrent changes.
+
+Sign-off fields: independent reviewer and date, target host and version, approved checksums, authorization scope, exact installed-catalog comparison, deviations and dispositions, up/down and restore evidence, synthetic application test evidence and final decision. The V2 apply lock remains in force. Keep proposal files separate from startup migrations. Production systems are outside this review.

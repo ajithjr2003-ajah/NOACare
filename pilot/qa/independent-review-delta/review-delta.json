@@ -1,0 +1,271 @@
+{
+  "integratedBuild": {
+    "filename": "NOACare_Integrated_Validated_Build.zip",
+    "sha256": "892f07c213694b184d952b0817e4be074c6141f0579b8ab633f216487bfdeb52"
+  },
+  "priorReview": {
+    "filename": "NOACare_Integrated_Database_Approval_Package.zip",
+    "sha256": "5c035ae911ac76a0074c8a2c677ebdae58a6717e571f70e20db8851839098e90"
+  },
+  "method": "Byte comparison and offline PostgreSQL grammar parsing. No SQL execution or catalog parity claims.",
+  "pinnedUnchanged": [
+    {
+      "path": "backend/migrations/000_baseline_current_schema.sql",
+      "sha256": "a4c52185386409527bce034af33c14fdcbaac7fad2f0c1584802eeb2ab4baad0",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "backend/migrations/001_schema_migrations.sql",
+      "sha256": "813cb9186b5229fa085bb7d1bd3b4f0b4a044cf4395b17b48272929da84a06bb",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "backend/migrations/MIGRATION_BASELINE_README.md",
+      "sha256": "67f070c99cd68a0bd9db32afdaa27e73fee51b82d3c2bbe8fe5f5d02397fbca7",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "backend/migrations/phase14b_account_verification_audit.sql",
+      "sha256": "a4b14a037bfc2cf8ec2d0b353b272246d50fe819fa010d6d6dbed57022aaa9ce",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "backend/migrations/phase8b_assessment_version_and_amendment_ownership.sql",
+      "sha256": "a1a1167de0493458c14e84c89e2589c3d64970214f6f139792f3d3a909171392",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "backend/scripts/fresh-install-v2.cjs",
+      "sha256": "417421e16ae710ab8369ec0e860c83fb22afb93286c4013f5dd1bf034f157764",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "backend/scripts/fresh-install.cjs",
+      "sha256": "118254471d039fe57ef5232c9f5e5402eab45042138a5a65fc14ba472ee16352",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "backend/scripts/fresh-install.phase29_86.pre_repair.cjs",
+      "sha256": "a8ba541b37f0e6124be9f14bf634e7ea1fe8fd646ef5f411e61350ac7fb18924",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "backend/scripts/migrate.cjs",
+      "sha256": "5c69c8202ac5526bdd998260681785dbc556df7053d0b837403df65bcd15b56b",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "pilot/database-proposals/clinical-authorization.down.sql",
+      "sha256": "99a7f4d553ca5321a64b82a6e53476cdf8030f666a31fd2c034994bf1db98c6b",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "pilot/database-proposals/clinical-authorization.up.sql",
+      "sha256": "3c7c8cac6d0eae5658d0b3b19b18735cbff47ccefb704113403e977a70be0e01",
+      "matchedPriorReview": false
+    },
+    {
+      "path": "pilot/database-remediation/01-runtime-role.down.sql",
+      "sha256": "2fb5af1b055b78d8052e439032f67115d736c75cd42020b44b25723576e0158f",
+      "matchedPriorReview": true
+    },
+    {
+      "path": "pilot/database-remediation/01-runtime-role.up.sql",
+      "sha256": "aa123334adaf9f0c908d19ee650f74c35695c01d0674575bf4ba3f8ed4bca3d0",
+      "matchedPriorReview": true
+    },
+    {
+      "path": "pilot/database-remediation/02-workflow-integrity.down.sql",
+      "sha256": "62eb90a0fa00f480efa41a60f9627a9a0451337fff248e73876f43b32e9881c1",
+      "matchedPriorReview": true
+    },
+    {
+      "path": "pilot/database-remediation/02-workflow-integrity.up.sql",
+      "sha256": "d284d445844dc9c9aeadaa77addc41ec21cd0511f15857e3ea2a2834590c8624",
+      "matchedPriorReview": true
+    }
+  ],
+  "priorManifestCanonicalInputCount": 4,
+  "changes": [
+    {
+      "path": "backend/routes/patients.js",
+      "status": "modified",
+      "integratedSha256": "77672486bd3d1991ec8d391572d6ec842bac2b12bc0eecaf44f6a14070fa02e4",
+      "candidateSha256": "64c18e6434afd1403821c19d884b64a0b5499d5bd427e8896d5bb5076927d198"
+    },
+    {
+      "path": "backend/scripts/synthetic-db-e2e.cjs",
+      "status": "modified",
+      "integratedSha256": "bd902d070460d3f0ba27d562a0244b32634d23d02daddd7581632beb9e030625",
+      "candidateSha256": "cb93e157f61b065e3000f5f76e40813fbfce47f4053ba3dc9cbb4b09b215f1bf"
+    },
+    {
+      "path": "backend/scripts/synthetic-db-preflight.cjs",
+      "status": "modified",
+      "integratedSha256": "0b9773619fd6d4ebace49263d38ef9d728351b2a81ea999c8890fd1075cd9d8d",
+      "candidateSha256": "4880debb026f65922d15798c8097192a9d1154000f3b6ef999a12b42bbb6831b"
+    },
+    {
+      "path": "backend/scripts/verify-assessment-snapshot.cjs",
+      "status": "modified",
+      "integratedSha256": "56fea1cc6059ad2411760d7bdf14273d30ad45639f076de585c89005ec5b1137",
+      "candidateSha256": "069c68f72854b7bc8720a0dc8fd1b139f9c436660790c7186806daa7c4323ccf"
+    },
+    {
+      "path": "backend/security/assessmentSnapshot.js",
+      "status": "modified",
+      "integratedSha256": "296842fd1492d8e66dc3529396e74e73d8fcf28f75fad2ab2d105b54b5628163",
+      "candidateSha256": "d536fe125f1c77801fa88cf056a5c270e21f64020e21b7ad50ed40ae030a2f34"
+    },
+    {
+      "path": "backend/security/clinicalAuthorization.js",
+      "status": "modified",
+      "integratedSha256": "31326324bb9a4895efafbd23c9e2e5bae12e56913a7bd791be1771b870248efa",
+      "candidateSha256": "f5c8df06eb45f5bb10ca9acc1ea8a81e51baccb1b6f20ae8607a0603eae2c557"
+    },
+    {
+      "path": "backend/tests/clinicalAuthorization.test.cjs",
+      "status": "modified",
+      "integratedSha256": "50db47e4f290099fde7b7763ed672f3a029f023d57b0d918b06234960d5dbeee",
+      "candidateSha256": "7c8ed1d007d7c063e9cca2707e2b9c94e245e3b18a17ae2adcf8e6abd6335735"
+    },
+    {
+      "path": "backend/tests/correctionAuthorization.test.cjs",
+      "status": "added",
+      "integratedSha256": null,
+      "candidateSha256": "2a933e504892196e7a44d04bd74dbd32dc1c104cb6b6217128a7ef2cfe2ad789"
+    },
+    {
+      "path": "backend/tests/syntheticDbFixtureGuards.test.cjs",
+      "status": "modified",
+      "integratedSha256": "4458689a1bd23eda393f2a0f6cf75fd278f946fdf087b3be65e657af21c2e323",
+      "candidateSha256": "82a4adf2ea28bb022acba64d8080489a3eacd019f7fe1255b6d743a468129aa7"
+    },
+    {
+      "path": "pilot/database-proposals/README-correction-authorization.md",
+      "status": "added",
+      "integratedSha256": null,
+      "candidateSha256": "d8a78961c0a4dc0df1b3ace98861849f85870554060fd765825e998e81c4bda7"
+    },
+    {
+      "path": "pilot/database-proposals/correction-authorization.down.sql",
+      "status": "added",
+      "integratedSha256": null,
+      "candidateSha256": "8a8a93f4c5d3e322a283a9184f60b7638f799d1a969e7c50adc58e80429bacc5"
+    },
+    {
+      "path": "pilot/database-proposals/correction-authorization.up.sql",
+      "status": "added",
+      "integratedSha256": null,
+      "candidateSha256": "1e772190bad491e3e1420081444c090ce82616083862a05fcc0329b14f432608"
+    }
+  ],
+  "proposalParse": [
+    {
+      "path": "pilot/database-proposals/clinical-authorization.down.sql",
+      "sha256": "99a7f4d553ca5321a64b82a6e53476cdf8030f666a31fd2c034994bf1db98c6b",
+      "statements": 7,
+      "plpgsqlBlocks": 1,
+      "newTables": []
+    },
+    {
+      "path": "pilot/database-proposals/clinical-authorization.up.sql",
+      "sha256": "3c7c8cac6d0eae5658d0b3b19b18735cbff47ccefb704113403e977a70be0e01",
+      "statements": 9,
+      "plpgsqlBlocks": 2,
+      "newTables": [
+        {
+          "relation": "public.assessment_authorization_events",
+          "columns": [
+            "assessment_id",
+            "event_sequence",
+            "assessment_version",
+            "decision",
+            "actor_id",
+            "rationale",
+            "recorded_at",
+            "assessment_sha256",
+            "previous_sha256",
+            "event_sha256",
+            "key_fingerprint",
+            "signature"
+          ],
+          "constraintTypes": {
+            "CONSTR_CHECK": 10,
+            "CONSTR_FOREIGN": 2,
+            "CONSTR_NOTNULL": 11,
+            "CONSTR_PRIMARY": 1,
+            "CONSTR_UNIQUE": 1
+          }
+        }
+      ]
+    },
+    {
+      "path": "pilot/database-proposals/correction-authorization.down.sql",
+      "sha256": "8a8a93f4c5d3e322a283a9184f60b7638f799d1a969e7c50adc58e80429bacc5",
+      "statements": 7,
+      "plpgsqlBlocks": 1,
+      "newTables": []
+    },
+    {
+      "path": "pilot/database-proposals/correction-authorization.up.sql",
+      "sha256": "1e772190bad491e3e1420081444c090ce82616083862a05fcc0329b14f432608",
+      "statements": 10,
+      "plpgsqlBlocks": 3,
+      "newTables": [
+        {
+          "relation": "public.correction_authorization_events",
+          "columns": [
+            "correction_id",
+            "event_sequence",
+            "assessment_version",
+            "decision",
+            "actor_id",
+            "rationale",
+            "recorded_at",
+            "correction_sha256",
+            "previous_sha256",
+            "event_sha256",
+            "key_fingerprint",
+            "signature"
+          ],
+          "constraintTypes": {
+            "CONSTR_CHECK": 11,
+            "CONSTR_FOREIGN": 2,
+            "CONSTR_NOTNULL": 11,
+            "CONSTR_PRIMARY": 1,
+            "CONSTR_UNIQUE": 1
+          }
+        }
+      ]
+    },
+    {
+      "path": "pilot/database-remediation/01-runtime-role.down.sql",
+      "sha256": "2fb5af1b055b78d8052e439032f67115d736c75cd42020b44b25723576e0158f",
+      "statements": 9,
+      "plpgsqlBlocks": 0,
+      "newTables": []
+    },
+    {
+      "path": "pilot/database-remediation/01-runtime-role.up.sql",
+      "sha256": "aa123334adaf9f0c908d19ee650f74c35695c01d0674575bf4ba3f8ed4bca3d0",
+      "statements": 9,
+      "plpgsqlBlocks": 0,
+      "newTables": []
+    },
+    {
+      "path": "pilot/database-remediation/02-workflow-integrity.down.sql",
+      "sha256": "62eb90a0fa00f480efa41a60f9627a9a0451337fff248e73876f43b32e9881c1",
+      "statements": 10,
+      "plpgsqlBlocks": 0,
+      "newTables": []
+    },
+    {
+      "path": "pilot/database-remediation/02-workflow-integrity.up.sql",
+      "sha256": "d284d445844dc9c9aeadaa77addc41ec21cd0511f15857e3ea2a2834590c8624",
+      "statements": 10,
+      "plpgsqlBlocks": 3,
+      "newTables": []
+    }
+  ]
+}

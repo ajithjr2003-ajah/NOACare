@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+const root=path.resolve(' .'.trim());
+const p=path.join(root,'src/components');
+const src=fs.readFileSync(path.join(p,'ClinicalInfo.jsx'),'utf8');
+const {indiaAfStrokeRisk}=await import(pathToFileURL(path.join(p,'indiaRiskContext.mjs')));
+const clinical={indication:'NVAF',mechanicalValve:'No',rheumaticMitralStenosis:'No',heartFailure:'No',hypertension:'Yes',diabetes:'Yes',strokeHistory:'No',vascularDisease:'No'};
+test('safety controls appear before the NVAF card',()=>{const a=src.indexOf('title="Important Anticoagulation Safety Checks"');const b=src.indexOf('title={isEuropeanRegion ? "CHA₂DS₂-VA Assessment"');assert.ok(a>=0&&b>a);for(const key of ['mechanicalValve','rheumaticMitralStenosis']){assert.equal(src.split('name="'+key+'"').length,2);assert.ok(src.indexOf('name="'+key+'"',a)<b);}});
+test('age and sex shown from existing patient values',()=>{assert.match(src,/Age from Patient Details: \{Number\.isInteger\(age\)/);assert.match(src,/Sex category: \{sex === 'unknown'/);});
+test('screenshot factors plus explicit negative valve findings calculate correctly',()=>{assert.equal(indiaAfStrokeRisk(clinical,70,'male').score,3);assert.equal(indiaAfStrokeRisk(clinical,76,'female').score,5);});
+test('unknown or positive valve findings stay blocked',()=>{for(const key of ['mechanicalValve','rheumaticMitralStenosis'])for(const v of ['Unknown','Yes',undefined])assert.equal(indiaAfStrokeRisk({...clinical,[key]:v},70,'male').score,null);});
+test('missing age, sex or stroke factor stays incomplete',()=>{assert.equal(indiaAfStrokeRisk(clinical,NaN,'male').score,null);assert.equal(indiaAfStrokeRisk(clinical,70,'unknown').score,null);assert.equal(indiaAfStrokeRisk({...clinical,diabetes:'Unknown'},70,'male').score,null);});

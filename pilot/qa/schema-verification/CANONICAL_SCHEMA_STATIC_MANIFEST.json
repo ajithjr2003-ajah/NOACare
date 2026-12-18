@@ -1,0 +1,1192 @@
+{
+  "basis": "Static source inspection of canonical DDL. Catalog normalization and effective privileges require post-install verification.",
+  "sources": {
+    "000_baseline_current_schema.sql": "a4c52185386409527bce034af33c14fdcbaac7fad2f0c1584802eeb2ab4baad0",
+    "001_schema_migrations.sql": "813cb9186b5229fa085bb7d1bd3b4f0b4a044cf4395b17b48272929da84a06bb",
+    "phase8b_assessment_version_and_amendment_ownership.sql": "a1a1167de0493458c14e84c89e2589c3d64970214f6f139792f3d3a909171392",
+    "phase14b_account_verification_audit.sql": "a4b14a037bfc2cf8ec2d0b353b272246d50fe819fa010d6d6dbed57022aaa9ce"
+  },
+  "target": {
+    "host": "127.0.0.1",
+    "port": 55433,
+    "database": "noacare_fresh_install_test",
+    "schema": "public"
+  },
+  "tables": {
+    "account_verification_audit": {
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 30
+      },
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default": "nextval('public.account_verification_audit_id_seq'::regclass)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 31
+          },
+          "defaultSource": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 254
+          }
+        },
+        {
+          "name": "account_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 32
+          }
+        },
+        {
+          "name": "administrator_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 33
+          }
+        },
+        {
+          "name": "decision",
+          "type": "character varying(10)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 34
+          }
+        },
+        {
+          "name": "reason",
+          "type": "character varying(1000)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 35
+          }
+        },
+        {
+          "name": "previous_status",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 36
+          }
+        },
+        {
+          "name": "new_status",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 37
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 38
+          }
+        }
+      ],
+      "constraints": {
+        "account_verification_audit_decision_check": {
+          "definition": "CHECK (((decision)::text = ANY ((ARRAY['approve'::character varying, 'reject'::character varying])::text[])))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 39
+          }
+        },
+        "account_verification_audit_new_status_check": {
+          "definition": "CHECK (((new_status)::text = ANY ((ARRAY['active'::character varying, 'suspended'::character varying])::text[])))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 40
+          }
+        },
+        "account_verification_audit_previous_status_check": {
+          "definition": "CHECK (((previous_status)::text = 'pending'::text))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 41
+          }
+        },
+        "account_verification_audit_reason_check": {
+          "definition": "CHECK (((char_length(btrim((reason)::text)) >= 10) AND (char_length(btrim((reason)::text)) <= 1000)))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 42
+          }
+        },
+        "account_verification_audit_pkey": {
+          "definition": "PRIMARY KEY (id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 282
+          }
+        }
+      }
+    },
+    "assessment_amendments": {
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 69
+      },
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default": "nextval('public.assessment_amendments_id_seq'::regclass)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 70
+          },
+          "defaultSource": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 261
+          }
+        },
+        {
+          "name": "patient_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 71
+          }
+        },
+        {
+          "name": "source_assessment_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 72
+          }
+        },
+        {
+          "name": "professional_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 73
+          }
+        },
+        {
+          "name": "reason",
+          "type": "character varying(500)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 74
+          }
+        },
+        {
+          "name": "correction_data",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 75
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 76
+          }
+        }
+      ],
+      "constraints": {
+        "assessment_amendments_pkey": {
+          "definition": "PRIMARY KEY (id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 290
+          }
+        },
+        "assessment_amendments_patient_id_fkey": {
+          "definition": "FOREIGN KEY (patient_id) REFERENCES public.patients(id) ON DELETE RESTRICT",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 456
+          }
+        },
+        "assessment_amendments_professional_id_fkey": {
+          "definition": "FOREIGN KEY (professional_id) REFERENCES public.healthcare_professionals(id) ON DELETE RESTRICT",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 464
+          }
+        },
+        "assessment_amendments_source_assessment_id_fkey": {
+          "definition": "FOREIGN KEY (source_assessment_id) REFERENCES public.assessments(id) ON DELETE RESTRICT",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 472
+          }
+        },
+        "fk_amendment_patient_professional_owner": {
+          "definition": "FOREIGN KEY (patient_id, professional_id) REFERENCES public.patients(id, professional_id) ON DELETE RESTRICT",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 480
+          }
+        },
+        "fk_amendment_source_assessment_owner": {
+          "definition": "FOREIGN KEY (source_assessment_id, patient_id, professional_id) REFERENCES public.assessments(id, patient_id, professional_id) ON DELETE RESTRICT",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 488
+          }
+        }
+      }
+    },
+    "assessments": {
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 103
+      },
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 104
+          },
+          "identity": {
+            "mode": "ALWAYS",
+            "sequence": "assessments_id_seq",
+            "source": {
+              "file": "000_baseline_current_schema.sql",
+              "line": 127
+            }
+          }
+        },
+        {
+          "name": "patient_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 105
+          }
+        },
+        {
+          "name": "professional_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 106
+          }
+        },
+        {
+          "name": "status",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": "'draft'::character varying",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 107
+          }
+        },
+        {
+          "name": "current_step",
+          "type": "smallint",
+          "nullable": false,
+          "default": "1",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 108
+          }
+        },
+        {
+          "name": "patient_data",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 109
+          }
+        },
+        {
+          "name": "clinical_info",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 110
+          }
+        },
+        {
+          "name": "laboratory_vitals",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 111
+          }
+        },
+        {
+          "name": "medication_details",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 112
+          }
+        },
+        {
+          "name": "assessment_results",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 113
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 114
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 115
+          }
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 116
+          }
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "nullable": false,
+          "default": "1",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 117
+          }
+        }
+      ],
+      "constraints": {
+        "chk_assessment_status": {
+          "definition": "CHECK (((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('completed'::character varying)::text, ('archived'::character varying)::text])))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 118
+          }
+        },
+        "chk_assessment_step": {
+          "definition": "CHECK (((current_step >= 1) AND (current_step <= 5)))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 119
+          }
+        },
+        "assessments_pkey": {
+          "definition": "PRIMARY KEY (id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 298
+          }
+        },
+        "uq_assessments_id_patient_professional": {
+          "definition": "UNIQUE (id, patient_id, professional_id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 338
+          }
+        },
+        "fk_assessment_patient_owner": {
+          "definition": "FOREIGN KEY (patient_id, professional_id) REFERENCES public.patients(id, professional_id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 496
+          }
+        },
+        "fk_assessment_professional": {
+          "definition": "FOREIGN KEY (professional_id) REFERENCES public.healthcare_professionals(id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 504
+          }
+        }
+      }
+    },
+    "healthcare_professionals": {
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 141
+      },
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default": "nextval('public.healthcare_professionals_id_seq'::regclass)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 142
+          },
+          "defaultSource": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 268
+          }
+        },
+        {
+          "name": "full_name",
+          "type": "character varying(150)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 143
+          }
+        },
+        {
+          "name": "professional_email",
+          "type": "character varying(255)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 144
+          }
+        },
+        {
+          "name": "username",
+          "type": "character varying(50)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 145
+          }
+        },
+        {
+          "name": "password_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 146
+          }
+        },
+        {
+          "name": "professional_role",
+          "type": "character varying(50)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 147
+          }
+        },
+        {
+          "name": "hospital_or_organization",
+          "type": "character varying(200)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 148
+          }
+        },
+        {
+          "name": "registration_number",
+          "type": "character varying(100)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 149
+          }
+        },
+        {
+          "name": "country",
+          "type": "character varying(100)",
+          "nullable": false,
+          "default": "'India'::character varying",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 150
+          }
+        },
+        {
+          "name": "terms_accepted",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 151
+          }
+        },
+        {
+          "name": "privacy_accepted",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 152
+          }
+        },
+        {
+          "name": "professional_declaration",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 153
+          }
+        },
+        {
+          "name": "account_status",
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": "'active'::character varying",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 154
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 155
+          }
+        },
+        {
+          "name": "token_version",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 156
+          }
+        }
+      ],
+      "constraints": {
+        "valid_account_status": {
+          "definition": "CHECK (((account_status)::text = ANY (ARRAY[('pending'::character varying)::text, ('active'::character varying)::text, ('suspended'::character varying)::text])))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 157
+          }
+        },
+        "valid_role": {
+          "definition": "CHECK (((professional_role)::text = ANY (ARRAY[('doctor'::character varying)::text, ('pharmacist'::character varying)::text, ('independent_pharmacist'::character varying)::text, ('clinical_pharmacist'::character varying)::text, ('healthcare_trainee'::character varying)::text, ('other_healthcare_professional'::character varying)::text])))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 158
+          }
+        },
+        "healthcare_professionals_pkey": {
+          "definition": "PRIMARY KEY (id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 306
+          }
+        },
+        "healthcare_professionals_professional_email_key": {
+          "definition": "UNIQUE (professional_email)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 314
+          }
+        },
+        "healthcare_professionals_username_key": {
+          "definition": "UNIQUE (username)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 322
+          }
+        }
+      }
+    },
+    "patients": {
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 185
+      },
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 186
+          },
+          "identity": {
+            "mode": "ALWAYS",
+            "sequence": "patients_id_seq",
+            "source": {
+              "file": "000_baseline_current_schema.sql",
+              "line": 199
+            }
+          }
+        },
+        {
+          "name": "professional_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 187
+          }
+        },
+        {
+          "name": "patient_code",
+          "type": "character varying(30)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 188
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 189
+          }
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 190
+          }
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 191
+          }
+        }
+      ],
+      "constraints": {
+        "patients_pkey": {
+          "definition": "PRIMARY KEY (id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 330
+          }
+        },
+        "uq_patient_id_professional": {
+          "definition": "UNIQUE (id, professional_id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 346
+          }
+        },
+        "uq_patient_professional_code": {
+          "definition": "UNIQUE (professional_id, patient_code)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 354
+          }
+        },
+        "fk_patients_professional": {
+          "definition": "FOREIGN KEY (professional_id) REFERENCES public.healthcare_professionals(id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 512
+          }
+        }
+      }
+    },
+    "users": {
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 213
+      },
+      "columns": [
+        {
+          "name": "id",
+          "type": "integer",
+          "nullable": false,
+          "default": "nextval('public.users_id_seq'::regclass)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 214
+          },
+          "defaultSource": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 275
+          }
+        },
+        {
+          "name": "full_name",
+          "type": "character varying(150)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 215
+          }
+        },
+        {
+          "name": "email",
+          "type": "character varying(255)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 216
+          }
+        },
+        {
+          "name": "username",
+          "type": "character varying(50)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 217
+          }
+        },
+        {
+          "name": "password_hash",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 218
+          }
+        },
+        {
+          "name": "profession",
+          "type": "character varying(50)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 219
+          }
+        },
+        {
+          "name": "registration_number",
+          "type": "character varying(100)",
+          "nullable": true,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 220
+          }
+        },
+        {
+          "name": "institution",
+          "type": "character varying(200)",
+          "nullable": true,
+          "default": null,
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 221
+          }
+        },
+        {
+          "name": "country",
+          "type": "character varying(100)",
+          "nullable": true,
+          "default": "'India'::character varying",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 222
+          }
+        },
+        {
+          "name": "verification_status",
+          "type": "character varying(20)",
+          "nullable": true,
+          "default": "'pending'::character varying",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 223
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp without time zone",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 224
+          }
+        }
+      ],
+      "constraints": {
+        "users_profession_check": {
+          "definition": "CHECK (((profession)::text = ANY (ARRAY[('Doctor'::character varying)::text, ('Pharmacist'::character varying)::text, ('Authorized Healthcare Trainee'::character varying)::text])))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 225
+          }
+        },
+        "users_verification_status_check": {
+          "definition": "CHECK (((verification_status)::text = ANY (ARRAY[('pending'::character varying)::text, ('verified'::character varying)::text, ('rejected'::character varying)::text])))",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 226
+          }
+        },
+        "users_email_key": {
+          "definition": "UNIQUE (email)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 362
+          }
+        },
+        "users_pkey": {
+          "definition": "PRIMARY KEY (id)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 370
+          }
+        },
+        "users_username_key": {
+          "definition": "UNIQUE (username)",
+          "source": {
+            "file": "000_baseline_current_schema.sql",
+            "line": 378
+          }
+        }
+      }
+    },
+    "schema_migrations": {
+      "source": {
+        "file": "001_schema_migrations.sql",
+        "line": 5
+      },
+      "columns": [
+        {
+          "name": "version",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "001_schema_migrations.sql",
+            "line": 6
+          }
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "001_schema_migrations.sql",
+            "line": 7
+          }
+        },
+        {
+          "name": "checksum",
+          "type": "character(64)",
+          "nullable": false,
+          "default": null,
+          "source": {
+            "file": "001_schema_migrations.sql",
+            "line": 8
+          }
+        },
+        {
+          "name": "applied_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "CURRENT_TIMESTAMP",
+          "source": {
+            "file": "001_schema_migrations.sql",
+            "line": 10
+          }
+        }
+      ],
+      "constraints": {
+        "schema_migrations_pkey": {
+          "definition": "PRIMARY KEY (version)",
+          "source": {
+            "file": "001_schema_migrations.sql",
+            "line": 6
+          }
+        },
+        "schema_migrations_checksum_check": {
+          "definition": "CHECK (checksum ~ '^[0-9a-f]{64}$')",
+          "source": {
+            "file": "001_schema_migrations.sql",
+            "line": 8
+          }
+        }
+      }
+    }
+  },
+  "sequences": {
+    "assessments_id_seq": {
+      "type": "bigint",
+      "ownedBy": "assessments.id",
+      "dependency": "internal identity",
+      "options": "START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 127
+      }
+    },
+    "patients_id_seq": {
+      "type": "bigint",
+      "ownedBy": "patients.id",
+      "dependency": "internal identity",
+      "options": "START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 199
+      }
+    },
+    "account_verification_audit_id_seq": {
+      "type": "bigint",
+      "ownedBy": "account_verification_audit.id",
+      "dependency": "serial ownership",
+      "options": "START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 50
+      }
+    },
+    "assessment_amendments_id_seq": {
+      "type": "bigint",
+      "ownedBy": "assessment_amendments.id",
+      "dependency": "serial ownership",
+      "options": "START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 84
+      }
+    },
+    "healthcare_professionals_id_seq": {
+      "type": "bigint",
+      "ownedBy": "healthcare_professionals.id",
+      "dependency": "serial ownership",
+      "options": "START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 166
+      }
+    },
+    "users_id_seq": {
+      "type": "integer",
+      "ownedBy": "users.id",
+      "dependency": "serial ownership",
+      "options": "START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 234
+      }
+    }
+  },
+  "explicitIndexes": {
+    "idx_account_verification_audit_account_created": {
+      "table": "account_verification_audit",
+      "unique": false,
+      "method": "btree",
+      "definition": "(account_id, created_at DESC)",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 386
+      }
+    },
+    "idx_account_verification_audit_admin_created": {
+      "table": "account_verification_audit",
+      "unique": false,
+      "method": "btree",
+      "definition": "(administrator_id, created_at DESC)",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 393
+      }
+    },
+    "idx_assessment_amendments_patient_created": {
+      "table": "assessment_amendments",
+      "unique": false,
+      "method": "btree",
+      "definition": "(patient_id, created_at DESC)",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 400
+      }
+    },
+    "idx_assessment_amendments_professional": {
+      "table": "assessment_amendments",
+      "unique": false,
+      "method": "btree",
+      "definition": "(professional_id)",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 407
+      }
+    },
+    "idx_assessments_patient": {
+      "table": "assessments",
+      "unique": false,
+      "method": "btree",
+      "definition": "(patient_id)",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 414
+      }
+    },
+    "idx_assessments_professional": {
+      "table": "assessments",
+      "unique": false,
+      "method": "btree",
+      "definition": "(professional_id)",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 421
+      }
+    },
+    "idx_assessments_updated": {
+      "table": "assessments",
+      "unique": false,
+      "method": "btree",
+      "definition": "(updated_at DESC)",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 428
+      }
+    },
+    "idx_patients_professional": {
+      "table": "patients",
+      "unique": false,
+      "method": "btree",
+      "definition": "(professional_id)",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 435
+      }
+    },
+    "unique_healthcare_email": {
+      "table": "healthcare_professionals",
+      "unique": true,
+      "method": "btree",
+      "definition": "(lower((professional_email)::text))",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 442
+      }
+    },
+    "unique_healthcare_username": {
+      "table": "healthcare_professionals",
+      "unique": true,
+      "method": "btree",
+      "definition": "(lower((username)::text))",
+      "source": {
+        "file": "000_baseline_current_schema.sql",
+        "line": 449
+      }
+    }
+  },
+  "userDefinedFunctions": [],
+  "userDefinedTriggers": [],
+  "rowLevelSecurityPolicies": [],
+  "explicitOwnersAndGrants": [],
+  "constraintIndexes": {
+    "account_verification_audit_pkey": "account_verification_audit",
+    "assessment_amendments_pkey": "assessment_amendments",
+    "assessments_pkey": "assessments",
+    "uq_assessments_id_patient_professional": "assessments",
+    "healthcare_professionals_pkey": "healthcare_professionals",
+    "healthcare_professionals_professional_email_key": "healthcare_professionals",
+    "healthcare_professionals_username_key": "healthcare_professionals",
+    "patients_pkey": "patients",
+    "uq_patient_id_professional": "patients",
+    "uq_patient_professional_code": "patients",
+    "users_email_key": "users",
+    "users_pkey": "users",
+    "users_username_key": "users",
+    "schema_migrations_pkey": "schema_migrations"
+  },
+  "counts": {
+    "tables": 7,
+    "columns": 65,
+    "explicitConstraintsExcludingNotNullAndSystemGenerated": 33,
+    "foreignKeys": 8,
+    "sequences": 6,
+    "indexesIncludingConstraintIndexes": 24
+  }
+}

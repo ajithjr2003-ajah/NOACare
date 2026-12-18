@@ -1,0 +1,179 @@
+{
+  "registry_version": "1.0-review",
+  "generated_date": "2026-12-03",
+  "purpose": "Traceability manifest for the India-focused NOACare rule changes in this review candidate. It is not proof of current regulatory authorisation.",
+  "records": [
+    {
+      "id": "APIXABAN-IN-PFIZER-2025",
+      "drug": "apixaban",
+      "jurisdiction": "INDIA",
+      "document": "India_Eliquis_Pfizer_April_2025.pdf",
+      "source_identity": "Eliquis (apixaban) Tablets; Pfizer Limited India; revision April 2025; import permission identifiers and dates in section 11",
+      "sections": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "4.4",
+        "4.5",
+        "4.6"
+      ],
+      "pages": {
+        "indications_dose": [
+          1,
+          2,
+          3
+        ],
+        "renal_hepatic": [
+          4
+        ],
+        "switching": [
+          3
+        ],
+        "contraindications_warnings": [
+          6,
+          7,
+          8
+        ],
+        "interactions": [
+          9,
+          10
+        ],
+        "pregnancy_lactation": [
+          11
+        ],
+        "product_permissions": [
+          30
+        ]
+      },
+      "verification_status": "SOURCE_IDENTIFIED_PRODUCT_PI_REVIEWED_CURRENT_STATUS_TO_REVERIFY",
+      "implemented": "Explicit PFIZER_INDIA_PI profile; NVAF two-of-three reduction; acute DVT/PE 10 mg BID 7 days then 5 mg BID; extended VTE 2.5 mg BID after six months; strong dual inhibitor and inducer cautions; hepatic review wording."
+    },
+    {
+      "id": "DABIGATRAN-IN-PRADAXA-2020",
+      "drug": "dabigatran",
+      "jurisdiction": "INDIA",
+      "document": "India_Pradaxa_PI_Revision_03-Jan-2020.pdf",
+      "source_identity": "Pradaxa India Product Information; product owner Boehringer Ingelheim International GmbH; revision date 03-Jan-2020",
+      "sections": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "4.4",
+        "4.5"
+      ],
+      "pages": {
+        "adult_dose_renal_age": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "cockcroft_gault_and_switching": [
+          6
+        ],
+        "contraindications_warnings": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "interactions": [
+          11,
+          12
+        ],
+        "pharmacokinetics": [
+          33,
+          34,
+          35,
+          36,
+          37
+        ]
+      },
+      "verification_status": "SOURCE_IDENTIFIED_CURRENT_MARKETING_STATUS_AND_EXACT_PRESENTATION_TO_REVERIFY",
+      "implemented": "India CrCl <30 block; CrCl 30-50 bleeding-risk review; age >=80 and 75-79 review flags; low-weight <50 kg review; verapamil/ketoconazole/dronedarone/amiodarone/quinidine/P-gp inducer flags; hepatic screening; reconciliation and hypersensitivity gates; India switching reference."
+    },
+    {
+      "id": "RIVAROXABAN-IN-FILE-MISMATCH",
+      "drug": "rivaroxaban",
+      "jurisdiction": "INDIA",
+      "document": "India_Named_Xarelto_File_is_US_FDA_Label.pdf",
+      "source_identity": "The uploaded file named xarelto latest india.pdf identifies XARELTO, Initial U.S. Approval 2011, and FDA Reference ID 4299056. It is a US FDA prescribing label, not an Indian PI.",
+      "sections": [
+        "1",
+        "2.1",
+        "4",
+        "5",
+        "7"
+      ],
+      "pages": {
+        "label_identity": [
+          1,
+          2
+        ]
+      },
+      "verification_status": "INDIAN_PRODUCT_PI_NOT_PRESENT_IN_CURRENT_UPLOAD",
+      "implemented": "India evaluation now emits INDIA_RIVAROXABAN_SOURCE_FILE_MISMATCH and retains provisional prior Rivaxa rules only for review. No claim of Indian approval is made."
+    },
+    {
+      "id": "EDOXABAN-IN-GAP",
+      "drug": "edoxaban",
+      "jurisdiction": "INDIA",
+      "document": null,
+      "source_identity": "No Indian edoxaban PI/approved product label supplied in this evidence set.",
+      "sections": [],
+      "pages": {},
+      "verification_status": "EVIDENCE_GAP_MANUAL_REVIEW_ONLY",
+      "implemented": "No Indian approval or India-specific dose rule is inferred from US Savaysa or EU Lixiana labels."
+    },
+    {
+      "id": "EDOXABAN-EU-LIXIANA",
+      "drug": "edoxaban",
+      "jurisdiction": "EU",
+      "document": "EU_Lixiana_SmPC.pdf",
+      "source_identity": "Lixiana SmPC, Annex I",
+      "sections": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "4.4",
+        "4.5"
+      ],
+      "pages": {
+        "indications_dosing": [
+          2,
+          3
+        ],
+        "interactions": [
+          3,
+          7
+        ]
+      },
+      "verification_status": "SOURCE_IDENTIFIED_REQUIRES_SECTION_LEVEL_REVIEW",
+      "implemented": "EU profile remains distinct from US SAVAYSA."
+    },
+    {
+      "id": "DABIGATRAN-IN-FILE-MISMATCH",
+      "drug": "dabigatran",
+      "jurisdiction": "INDIA",
+      "document": "India_Named_Pradaxa_File_is_US_FDA_Label.pdf",
+      "source_identity": "The alternate file named india pradaxa.pdf identifies PRADAXA Capsules and Initial U.S. Approval: 2010; FDA Reference ID 5309425.",
+      "sections": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "7",
+        "8"
+      ],
+      "pages": {
+        "label_identity": [
+          1,
+          3
+        ]
+      },
+      "verification_status": "US_FDA_LABEL_NOT_INDIAN_PRODUCT_INFORMATION",
+      "implemented": "Not used as Indian regulatory authority. India rule attribution uses the separate 37-page Pradaxa India PI revision 03-Jan-2020."
+    }
+  ]
+}

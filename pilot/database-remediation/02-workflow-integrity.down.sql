@@ -1,0 +1,10 @@
+BEGIN;
+DROP TRIGGER noacare_validate_amendment_source ON public.assessment_amendments;
+DROP FUNCTION public.noacare_validate_amendment_source();
+DROP TRIGGER noacare_amendment_append_only ON public.assessment_amendments;
+DROP TRIGGER noacare_audit_append_only ON public.account_verification_audit;
+DROP FUNCTION public.noacare_reject_history_mutation();
+ALTER TABLE public.account_verification_audit DROP CONSTRAINT noacare_audit_decision_transition;
+DROP TRIGGER noacare_assign_completion_timestamp ON public.assessments;
+DROP FUNCTION public.noacare_assign_completion_timestamp();
+COMMIT;

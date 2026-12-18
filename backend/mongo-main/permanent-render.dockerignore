@@ -1,0 +1,15 @@
+# Deny arbitrary root files, including Render-injected secret files.
+**
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!deployment-manifest.json
+**/node_modules
+**/.env*
+**/.git
+**/*.pem
+**/*.key
+**/*.enc.json
+**/*.p12
+**/*.pfx

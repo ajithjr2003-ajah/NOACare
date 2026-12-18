@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {indiaRiskReview} from './indiaRiskReview.mjs';
+const p={age:'65',sex:'male',sbp:'160',heartRate:'109'};
+const c={indication:'NVAF',mechanicalValve:'No',rheumaticMitralStenosis:'No',heartFailure:'No',hypertension:'No',diabetes:'No',strokeHistory:'No',vascularDisease:'No',currentAnticoagulant:'Apixaban',hasbledRenal:'No',hasbledLiver:'No',hasbledStroke:'No',hasbledBleeding:'No',hasbledDrugs:'No',hasbledAlcohol:'No'};
+const af=(cl={},labs={},med={},patient=p)=>indiaRiskReview(patient,{...c,...cl},labs,med);
+test('AF risk uses exact current SBP threshold without changing stroke score',()=>{assert.equal(af()[1].result.score,0);assert.equal(af({}, {systolic:'160.01'})[1].result.score,1);assert.equal(af({}, {systolic:'180'})[0].result.score,1);});
+test('invalid latest systolic BP does not fall back to a normal earlier value',()=>{for(const x of ['bad',true,0,301,'1e2'])assert.equal(af({}, {systolic:x})[1].result.score,null);});
+test('current anticoagulant discrepancy holds bleeding score',()=>assert.equal(af({}, {},{currentAnticoagulant:'Warfarin'})[1].result.score,null));
+test('stroke versus no thromboembolism conflict holds bleeding score; reverse not assumed',()=>{assert.equal(af({hasbledStroke:'Yes'})[1].result.score,null);assert.equal(af({strokeHistory:'Yes'})[1].result.score,0);});
+test('unknown stroke factors and malformed demographics remain incomplete',()=>{assert.equal(af({diabetes:'Unknown'})[0].result.score,null);assert.equal(af({}, {}, {},{...p,age:true})[0].result.score,null);});
+test('saved score alone cannot validate a changed or forged component set',()=>{const [r]=af();assert.equal(af({assessments:{cha2ds2vasc:r.result}})[0].recordedMatches,true);assert.equal(af({assessments:{cha2ds2vasc:{...r.result,components:{fake:1}}}})[0].recordedMatches,false);});
+const v={indication:'PE',treatmentStatus:'Already on NOAC',currentAnticoagulant:'Apixaban',activeMajorBleeding:'No',indiaPePresentationConfirmed:'Yes',indiaPePresentationBinding:'[65,160,109,90]',activeCancer:'No',anemia:'No',bleedingHistory:'No',indiaPeCancerHistory:'No',chronicCardiopulmonary:'No',indiaVteStableAfter30Days:'Yes',indiaVteBaselineCrCl:'60',indiaVteBaselineCrClConfirmed:'Yes',oxygenSaturation:'90'};
+test('stable VTE risk uses baseline BP not latest follow-up BP',()=>{const [r,pe]=indiaRiskReview(p,v,{systolic:90});assert.equal(r.result.score,2.5);assert.equal(pe.result.score,0);});
+test('acute VTE risk not mislabelled as stable VTE-BLEED',()=>assert.equal(indiaRiskReview(p,{...v,treatmentStatus:'Newly diagnosed'})[0].result.score,null));
+test('PE cancer history conflict holds both risk scores',()=>assert.ok(indiaRiskReview(p,{...v,activeCancer:'Yes'}).every(r=>r.result.score===null)));
+test('malformed baseline BP does not use manual negative as a fallback',()=>assert.equal(indiaRiskReview({...p,sbp:'bad'},{...v,uncontrolledHypertension:'No'})[0].result.score,null));
+test('LVT does not extrapolate NVAF or VTE scores',()=>assert.deepEqual(indiaRiskReview(p,{indication:'LVT'}),[]));

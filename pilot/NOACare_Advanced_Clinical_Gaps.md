@@ -1,0 +1,18 @@
+# Advanced clinical engine scope and remaining gaps
+
+## Implemented
+
+- **India Eliquis and Rivaxa.** The executable pathways cover scoped adult NVAF and VTE phases using the named local inserts. At assessment time a clinician confirms the exact pack, applicable Indian authorization, current label and indication. Abbott's insert directs reviewers to the pack for its licence details. The software retains the generic local-label interaction hold with any recorded comedication and requires an explicitly reconciled empty list for these new dose candidates. An edited clinical assessment invalidates the current confirmation.
+- **India Eliquis switching.** The threshold comparison uses the verified product/presentation, INR and existing chronology gates. A result below the threshold still requires clinician review and consistent target dosing and DDI results. The assessor must verify INR freshness at the actual transition.
+- **EU Pradaxa.** The 110 mg twice-daily VTE pathway in older adults is restricted to the documented EMA scope, stable CrCl above 50, a confirmed capsule and a separate acknowledgment of the PK/PD evidence limitation. Named EU P-gp contraindications surface across the interaction assessment without recommending a reduced replacement regimen.
+- **Database.** Completion now writes the existing timestamp column. The runtime role, default account status, audit protection and amendment guard are supplied as reversible proposals for independent approval.
+
+## Held or incomplete
+
+- **India Pradaxa.** The historical 2020 insert remains an attributed reference. Current brand-specific authorization and label revision require corroboration before executable dosing.
+- **India Supexa OD.** CDSCO lists edoxaban tablets for adult NVAF and VTE, but this ingredient-strength entry does not establish the exact pack's licensing or resolve the manufacturer's inconsistent age and P-gp provisions. Patient-specific dosing stays held. [CDSCO approval list](https://cdsco.mohfw.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadApprovalNewDrugs/List%20of%20New%20Drugs%20ap24.pdf), [Zuventus product information](https://www.zuventus.com/products/supexa-od-15-tablets).
+- **India Rivaxa continuation.** CrCl below 50 mL/min remains held in the continuation phase because the 15 mg option depends on individual bleeding versus recurrence assessment. The high or undocumented recurrence-risk extended pathway remains held. Severe renal and unresolved hepatic safety findings suppress applicable candidates for both Indian products.
+- **USA and EU.** The 12-row coverage matrix lists scope and unresolved indications and scenarios. This milestone adds an EU pathway. Existing USA pathways remain in place. Individualized renal/hepatic and age/bleeding-risk decisions, surgical prophylaxis and other indications require separate evidence and validation before activation.
+- **DDI.** Full route, duration, alternative medication, combined-mechanism and individualized dose-change coverage remains open. Curated no-match results are not evidence of drug safety. Existing response structures continue to retain multiple alerts.
+- **Switching.** All 168 directional entries are inventoried. Six have executable INR criteria for clinician review (four USA, one EU, one India). Other directions are reference or review pathways. Operational start/stop, infusion-stop confirmation, overlap, renal-dependent intervals and monitoring remain open. No automatic schedule or bridging plan is issued.
+- **Validation.** Independent product and clinical verification, installed-catalog parity and database-backed application E2E remain pending. This package is for engineering and approval review.

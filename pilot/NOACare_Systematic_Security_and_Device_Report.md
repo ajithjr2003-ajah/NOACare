@@ -1,0 +1,5 @@
+# Security and device verification
+
+The four Chromium viewport widths were 390, 768, 1024 and 1440 px. Synthetic checks covered Indian oral co-medication assessment, European LMWH timing confirmation, U.S. DDI attestation, European edoxaban adjustment and submitted warfarin overlap, orthopaedic form inputs, and submitted NVAF and active-VTE workflows. Viewport checks exercised horizontal overflow and captured browser errors. Newly implemented NVAF parenteral timing and target eligibility were exercised by separate integrated automated tests.
+
+Backend suites exercised real middleware chains and HTTP routes with synthetic fixtures, including active account gates, session and token versions, CSRF, origin validation, clinician/administrator access and rate limiting. The log records the actual assertions. Clinical persistence with PostgreSQL, amendment and audit integrity, exports through authenticated browser sessions, access on physical devices, formal accessibility, real-user performance and a dedicated deployment penetration test require separate verification.

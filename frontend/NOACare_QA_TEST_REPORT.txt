@@ -1,0 +1,45 @@
+NOACare QA TEST REPORT — 03-Dec-2026
+Package: clinical rules evidence-integration candidate
+
+Node test files discovered: 20
+Passed: 19
+Not runnable: 1
+
+NOT RUNNABLE:
+src/components/test-noacClinicalRuleAdapter.mjs
+Reason: ERR_MODULE_NOT_FOUND — package 'vite' is not installed in the isolated package environment.
+This is not counted as a pass.
+
+PASSED TEST FILES:
+PASS  src/clinicalRules/active-bleeding-regression.test.mjs
+PASS  src/clinicalRules/smoke-test-clinicalRules.mjs
+PASS  src/clinicalRules/test-apixaban-profile-attribution.mjs
+PASS  src/clinicalRules/test-apixabanRules.mjs
+PASS  src/clinicalRules/test-dabigatran-eu-pgp-regression.mjs
+PASS  src/clinicalRules/test-dabigatran.mjs
+PASS  src/clinicalRules/test-edoxaban-direct-safety-regression.mjs
+PASS  src/components/noacClinicalRuleAdapter.integration.test.mjs
+PASS  src/components/noacClinicalRuleAdapter.regression.test.mjs
+PASS  src/components/test-anticoagulantSwitchRules.mjs
+PASS  src/components/test-apixabanAdapterWiring.mjs
+PASS  src/components/test-childPughCalculator.mjs
+PASS  src/components/test-dabigatranAdapterWiring.mjs
+PASS  src/components/test-dabigatranRules.mjs
+PASS  src/components/test-ddi-v2.1.2.mjs
+PASS  src/components/test-ddi-v2.2.1.mjs
+PASS  src/components/test-edoxabanChildPughAdapter.mjs
+PASS  src/components/test-edoxabanRules.mjs
+PASS  src/components/test-medicationReconciliation.mjs
+
+SYNTAX CHECKS:
+30/30 JavaScript/MJS files passed `node --check`.
+
+BUILD:
+Vite production build NOT RUN. Dependencies were not installed in this isolated archive.
+
+CLINICAL VALIDATION:
+Not performed. Passing software tests and syntax checks do not establish clinical validity, regulatory approval, or safe prescribing.
+
+RELEASE STATUS:
+REVIEW CANDIDATE — NOT FOR AUTONOMOUS PRESCRIBING OR UNSUPERVISED PATIENT-CARE USE.
+See NOACare_EVIDENCE_SOURCE_AUDIT_2026-12-03.md for regional source findings and mandatory release gates.

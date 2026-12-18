@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {indiaClinicalCoverage as audit} from './indiaClinicalCoverage.mjs';
+const get=(id,scope)=>audit('INDIA').rows.find(r=>r.product===id&&r.scope===scope);
+test('inventory enumerates 8 distinct evidence products across 4 drugs and 14 scopes',()=>{const a=audit('IN');assert.equal(a.products,8);assert.equal(a.drugs,4);assert.equal(a.scopes,14);assert.equal(a.rows.length,112);assert.equal(new Set(a.rows.map(r=>r.id)).size,112);});
+test('every row is non-actionable, no candidate and no approval',()=>{for(const r of audit('INDIA').rows){assert.equal(r.candidate,null);assert.equal(r.actionable,false);assert.equal(r.clinicalReleaseVerified,false);assert.ok(r.next&&r.document);}assert.equal(audit('INDIA').databaseApply,'LOCKED');});
+test('foreign region not modified',()=>{for(const region of ['USA','EU','AU','',null])assert.equal(audit(region),null);});
+test('configured product and indication are scoped, not interchangeable',()=>{assert.equal(get('RIVAXA','NVAF').state,'CONFIGURED_SCOPE_REVIEW');assert.equal(get('PFIZER_INDIA_PI','CARDIOVERSION').state,'CONFIGURED_SCOPE_REVIEW');assert.equal(get('RIVAXA','CARDIOVERSION').state,'SCOPE_NOT_ESTABLISHED');assert.equal(get('BAYER_XARELTO_INDIA','NVAF').state,'DOCUMENTARY_COMPARISON');assert.equal(get('SANOXABAN_DOCUMENT_ONLY','NVAF').state,'EVIDENCE_HOLD');});
+test('Bayer vascular and orthopedic comparisons do not expand patient workflow scope',()=>{for(const s of ['ACS','CAD','PAD','HIP','KNEE']){const r=get('BAYER_XARELTO_INDIA',s);assert.equal(r.state,'DOCUMENTARY_COMPARISON');assert.equal(r.diagnosisAvailable,false);assert.match(r.sourceSha256,/^[0-9a-f]{64}$/);}});
+test('Bayer holds retain distinct evidence and implementation reasons',()=>{for(const s of ['PE_INITIAL','VTE_EXTENDED','PCI_NVAF','CARDIOVERSION'])assert.equal(get('BAYER_XARELTO_INDIA',s).state,'EVIDENCE_HOLD');assert.equal(get('BAYER_XARELTO_INDIA','PE_CONTINUATION').state,'SCOPE_NOT_ESTABLISHED');});
+test('unresolved dabigatran and edoxaban evidence not converted to candidates',()=>{for(const id of ['PRADAXA','DABLEXA','AFOGATRAN','SUPEXA_OD_INDIA_PI'])for(const s of ['NVAF','DVT_INITIAL','PE_INITIAL']){const r=get(id,s);assert.equal(r.state,'EVIDENCE_HOLD');assert.ok(r.holds.length);}});
+test('LVT remains specialist-only for all products',()=>{for(const r of audit('INDIA').rows.filter(r=>r.scope==='LVT'))assert.equal(r.state,'SPECIALIST_ONLY');});

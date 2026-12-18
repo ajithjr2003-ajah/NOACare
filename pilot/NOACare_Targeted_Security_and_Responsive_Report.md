@@ -1,0 +1,5 @@
+# Security and responsive verification
+
+Chromium viewport emulation covered 390, 768, 1024 and 1440 px with synthetic data. Assertions included dose and switching outputs, DDI alert handling, evidence links, clinical confirmations and resets, page exceptions and horizontal overflow. The new EMA Pradaxa UI test submits a verified 110 mg strength, changes it to 150 mg and checks that confirmation resets before a new candidate is available. Integrated automated tests cover the two new Lixiana clinician-submitted plans and boundary cases.
+
+Backend regression logs verify the existing authenticated middleware and route checks for active accounts, roles, session version and cookie management, CSRF, allowed origins and rate limits. The database apply lock prevents verification of SQL execution and database-backed assessment workflows. Physical Android and iOS devices, Safari, full browser authentication and persistence, formal accessibility, production performance, and live security assessment were outside the tested scope.

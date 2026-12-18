@@ -1,0 +1,3 @@
+33bee1a69d3122b84261097161e73926542989e4bb6ff92e1f2aacd1bb6be4ff  source/pilot/qa/schema-verification/CANONICAL_SCHEMA_STATIC_MANIFEST.json
+db3d1af91aa7feed6ce4ba87f2dc1f32f7b31bdb557c7bc0ee43a5f52986b117  source/pilot/qa/schema-verification/catalog-read-only.sql
+773f848b09fdf64da85b1126955f4d87df5965b209f3f944c8d3d8e9d100db25  source/pilot/qa/schema-verification/capture-catalog.cjs

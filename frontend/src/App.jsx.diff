@@ -1,0 +1,154 @@
+--- App.jsx (original)
++++ App.jsx (patched)
+@@ -1,5 +1,6 @@
+ 
+ import { lazy, Suspense, useState } from 'react';
++import { API_BASE_URL } from './config/api';
+ import './App.css';
+ import './design-system.css';
+ 
+@@ -22,7 +23,6 @@
+   );
+ }
+ 
+-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+ function App() {
+   const [currentUser, setCurrentUser] = useState(() => {
+     try {
+@@ -285,7 +285,12 @@
+         console.error('NOACare draft metadata could not be read:', storageError);
+       }
+     }
+-    const region = savedDraft?.regulatoryRegion || getSuggestedRegulatoryRegion(currentUser?.country);
++    const savedDraftMatchesAssessment =
++      String(savedDraft?.databaseAssessmentId || '') === String(restoredAssessmentId);
++    const region =
++      restoredData.medicationDetails?.regulatoryRegion ||
++      (savedDraftMatchesAssessment ? savedDraft?.regulatoryRegion : '') ||
++      '';
+ 
+     setAssessmentData(restoredData);
+     setDatabasePatientId(restoredPatientId);
+@@ -307,7 +312,7 @@
+     }
+ 
+     try {
+-      const response = await fetch(`${API_URL}/patients/${patient.id}/assessments`, {
++      const response = await fetch(`${API_BASE_URL}/patients/${patient.id}/assessments`, {
+         method: 'POST',
+         headers: {
+           'Content-Type': 'application/json',
+@@ -423,7 +428,7 @@
+     setLoading(true);
+ 
+     try {
+-      const response = await fetch(`${API_URL}/auth/login`, {
++      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+         method: 'POST',
+         headers: {
+           'Content-Type': 'application/json'
+@@ -444,15 +449,10 @@
+         throw new Error('User information was not received.');
+       }
+ 
+-      // Check whether backend returned a JWT token
+-if (!data.token) {
+-  throw new Error('Authentication token was not received.');
+-}
+-
+-// Ensure the backend returned an authentication token
+-if (!data.token) {
+-  throw new Error('Authentication token was not received.');
+-}
++      // Require a JWT before establishing the authenticated session.
++      if (!data.token) {
++        throw new Error('Authentication token was not received.');
++      }
+ 
+ // Store the JWT token with the logged-in user
+ const user = {
+@@ -529,7 +529,7 @@
+     setLoading(true);
+ 
+     try {
+-      const response = await fetch(`${API_URL}/auth/register`, {
++      const response = await fetch(`${API_BASE_URL}/auth/register`, {
+         method: 'POST',
+         headers: {
+           'Content-Type': 'application/json'
+@@ -1171,8 +1171,8 @@
+             // no database identifiers exist (new-patient workflow).
+             const isExistingPatient = Boolean(databasePatientId && databaseAssessmentId);
+             const patientUrl = isExistingPatient
+-              ? `${API_URL}/patients/${databasePatientId}/assessment/${databaseAssessmentId}`
+-              : `${API_URL}/patients`;
++              ? `${API_BASE_URL}/patients/${databasePatientId}/assessment/${databaseAssessmentId}`
++              : `${API_BASE_URL}/patients`;
+ 
+             const response = await fetch(patientUrl, {
+               method: isExistingPatient ? 'PATCH' : 'POST',
+@@ -1257,7 +1257,7 @@
+             }
+ 
+             const response = await fetch(
+-              `${API_URL}/patients/assessment/${databaseAssessmentId}`,
++              `${API_BASE_URL}/patients/assessment/${databaseAssessmentId}`,
+               {
+                 method: 'PATCH',
+                 headers: {
+@@ -1325,7 +1325,7 @@
+             }
+ 
+             const response = await fetch(
+-              `${API_URL}/patients/assessment/${databaseAssessmentId}/laboratory`,
++              `${API_BASE_URL}/patients/assessment/${databaseAssessmentId}/laboratory`,
+               {
+                 method: 'PATCH',
+                 headers: {
+@@ -1384,6 +1384,11 @@
+             return;
+           }
+ 
++          const medicationDetailsWithRegion = {
++            ...medicationDetails,
++            regulatoryRegion: selectedRegulatoryRegion
++          };
++
+           try {
+             if (!currentUser?.token) {
+               throw new Error('Login session missing. Please log in again.');
+@@ -1394,14 +1399,14 @@
+             }
+ 
+             const response = await fetch(
+-              `${API_URL}/patients/assessment/${databaseAssessmentId}/medications`,
++              `${API_BASE_URL}/patients/assessment/${databaseAssessmentId}/medications`,
+               {
+                 method: 'PATCH',
+                 headers: {
+                   'Content-Type': 'application/json',
+                   Authorization: `Bearer ${currentUser.token}`
+                 },
+-                body: JSON.stringify({ medicationDetails })
++                body: JSON.stringify({ medicationDetails: medicationDetailsWithRegion })
+               }
+             );
+ 
+@@ -1413,7 +1418,7 @@
+               );
+             }
+ 
+-            saveAssessmentSection('medicationDetails', medicationDetails);
++            saveAssessmentSection('medicationDetails', medicationDetailsWithRegion);
+             changeAssessmentStep(5);
+ 
+           } catch (error) {
+@@ -1451,7 +1456,7 @@
+             }
+ 
+             const response = await fetch(
+-              `${API_URL}/patients/assessment/${databaseAssessmentId}/complete`,
++              `${API_BASE_URL}/patients/assessment/${databaseAssessmentId}/complete`,
+               {
+                 method: 'PATCH',
+                 headers: {

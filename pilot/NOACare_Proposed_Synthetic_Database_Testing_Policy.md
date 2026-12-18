@@ -1,0 +1,28 @@
+# Proposed development-only database testing amendment
+Policy identifier NOACARE-SYNTHETIC-CANONICAL-01. Status proposed and disabled.
+
+## Exact amendment for adoption
+
+The project designates a disposable, isolated PostgreSQL fixture as a separate development testing scope. For this scope only, the appointed database installation control owner and the independent exact-schema reviewer may approve the reviewed synthetic V2 companion runner and its release hashes in writing. AI may prepare or check technical evidence. No AI output, typed reviewer label, or self-issued signature constitutes independent approval. The project owner's technical authorization does not adopt this proposal on behalf of the existing installation control owners.
+
+The approved runner may apply the pinned current baseline and migration-history definition to an independently provisioned, empty, disposable local PostgreSQL instance. It must verify all four canonical source hashes. The two historical fragments must not be replayed. The existing V2, legacy and production apply restrictions continue to govern their own paths. This amendment gives no authorization for a Neon instance, production or shared hospital environment, live credentials or any real patient data. Approval for the four supplemental runtime, integrity and authorization proposals remains separate.
+
+The signatories must record their names and roles, the policy, runner and psql binary SHA-256 values, the canonical hashes, the exact PostgreSQL system identifier and database OID, privileges and isolation controls, the postflight comparison method and acceptance criteria, the approved time window, and the disposal owner. An independently controlled Ed25519 approval key and its separately pinned public fingerprint must be provisioned by the control owner. The signed machine receipt is release- and database-specific. A signed receipt does not itself enable this proposed source. The adopted companion must be reviewed, enabled in a separate controlled change, and signed against those final bytes.
+
+## Isolation and test procedure
+
+1. Provision a fresh disposable PostgreSQL process of the approved compatible version under a dedicated OS account or network namespace. Use a new temporary data directory, loopback bind only, no outbound network, no remote or Neon configuration and no shared production credentials. Create only the dedicated test database and role. Reserve port 55433. Review the listener and record the actual PostgreSQL system identifier and target database OID from the fixture.
+2. Obtain both documented approvals. Prepare the detached machine receipt using the separately governed approval key. Publish exact approved runner and policy hashes. Stop if any target, role, privilege, date or hash differs. Keep approval and test logs outside the disposable directory.
+3. Run the approved companion against that fixture. Preserve stdout, stderr and exit status without patient information. Compare the installed catalog definitions, including constraints, indexes, functions, triggers, owners and privileges, to the independent exact-schema manifest and obtain postflight acceptance. The companion's table and migration-history checks are limited to transaction guards.
+4. With a separately accepted postflight and existing synthetic harness receipt, run the canonical test suite. Test signed ledgers only after the additional four proposals and runtime role have separate approval and verification. Persist only invented identities and cases.
+5. Stop the owned fixture process, delete its entire isolated data directory and fixture credentials through the provisioner's disposal mechanism, and verify the process and listener are gone. Record the disposal result alongside the installation and test logs. Preserve no database backup outside the fixture. An unsuccessful run is also disposed.
+
+## Receipt specification for the proposed companion
+
+Use exact UTF-8 JSON bytes with fields `policyId`, `policySha256`, `runnerSha256`, `psqlSha256`, `migrationSha256` keyed by all four SQL filenames, `systemIdentifier`, `databaseOid`, `validFrom`, `validUntil`, `controlOwner`, `independentReviewer`, `host`, `port`, `database`, and `role`. Sign those bytes outside the application. Supply the raw Ed25519 signature, the approved public PEM and the independently pinned lowercase SPKI SHA-256 fingerprint through separately controlled deployment inputs. No receipt or signer credential is supplied with this build.
+
+## Operator inputs and retained evidence
+
+The read-only command in this source is `node backend/scripts/proposed-synthetic-canonical-apply.cjs --verify-sources`. Keep the existing V2 command in dry-run mode. A future approved companion uses `--apply-reviewed-fixture` and reads `NOACARE_FIXTURE_APPROVAL_JSON`, `NOACARE_FIXTURE_APPROVAL_SIGNATURE`, `NOACARE_FIXTURE_APPROVER_PUBLIC_KEY`, `NOACARE_FIXTURE_TRUSTED_APPROVER_FINGERPRINT` and `NOACARE_REVIEWED_PSQL`. The last value is an absolute path to the approved binary. The custodian must control these inputs and authenticate the signer and both named approvals outside the runner. Use a dedicated local fixture with narrow database authentication approved for noninteractive psql. The connection does not import inherited libpq credentials.
+
+Capture command output and exit status in a site-controlled review record. Before disposal, append postflight comparison output, harness results, runtime role verification, and cleanup evidence. No automated postflight equality, authorization for additional proposals, or verification of the two people's identities is inferred from the receipt alone.

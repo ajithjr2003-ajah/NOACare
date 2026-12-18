@@ -1,0 +1,233 @@
+﻿PHASE28K.22 — BACKEND SQL INVENTORY
+Generated: 2026-12-09 22:37:42
+Active backend: E:\NOACare_PHASE15_SECURITY_HARDENING_20261205\backend
+Files scanned: 63
+Read-only source inspection. No database connection or project source changes.
+
+
+========== check-db.js ==========
+   18: const exists = await pool.query(
+   19: "SELECT to_regclass($1) AS table_name",
+   24: const count = await pool.query(
+   25: `SELECT COUNT(*)::int AS total FROM public.${table}`
+   36: const identity = await pool.query(`
+   37: SELECT
+
+========== check-neon-tables.cjs ==========
+   10: const result = await pool.query(
+   11: "SELECT tablename FROM pg_tables WHERE schemaname = $1 ORDER BY tablename",
+
+========== diagnose-login.cjs ==========
+   26: const result = await pool.query(
+   27: `SELECT id, username, password_hash, account_status
+
+========== inspect-account-status.cjs ==========
+    6: const result = await pool.query(`
+    7: SELECT column_name, data_type, column_default
+   16: const constraints = await pool.query(`
+   17: SELECT conname, pg_get_constraintdef(oid) AS definition
+
+========== server.js ==========
+  108: const result = await pool.query("SELECT NOW() AS server_time");
+  162: await pool.query("SELECT 1");
+
+========== start-test.js ==========
+    7: path: path.join(__dirname, ".env.test"),
+
+========== test-assessment-completion.js ==========
+   37: assert.equal(result.valid, true, `Expected valid assessment; got: ${result.errors.join('; ')}`);
+   58: assert.equal(result.valid, true, `Expected one explicit bleeding answer to pass; got: ${result.errors.join('; ')}`);
+
+========== test-atomic-amendment-api.js ==========
+   33: const existing = await pool.query(
+   34: `SELECT id FROM assessment_amendments
+   48: const before = await pool.query(
+   49: `SELECT id, status, patient_data::text AS patient_data,
+   97: const saved = await pool.query(
+   98: `SELECT id, patient_id, source_assessment_id,
+  116: const after = await pool.query(
+  117: `SELECT id, status, patient_data::text AS patient_data,
+
+========== test-atomic-amendment.js ==========
+   32: const check = await pool.query(
+   33: `SELECT p.id, a.id AS assessment_id
+   35: JOIN assessments a
+   56: const inserted = await pool.query(
+   57: `INSERT INTO assessment_amendments (
+   64: SELECT p.id, a.id, p.professional_id, $3, $4::jsonb
+   66: JOIN assessments a
+   91: const verify = await pool.query(
+   92: `SELECT COUNT(*)::int AS count
+
+========== config\validateProductionEnv.js ==========
+  104: errors.join(" ")
+
+========== middleware\authMiddleware.js ==========
+   75: const account = await pool.query(
+   76: `SELECT id, account_status, token_version
+
+========== migrations\phase14b_account_verification_audit.sql ==========
+    7: CREATE TABLE IF NOT EXISTS account_verification_audit (
+
+========== migrations\phase8b_assessment_version_and_amendment_ownership.sql ==========
+    5: ALTER TABLE public.assessments
+   11: SELECT 1 FROM pg_constraint
+   15: ALTER TABLE public.assessments
+   24: SELECT 1 FROM pg_constraint
+   28: ALTER TABLE public.assessment_amendments
+   31: REFERENCES public.patients (id, professional_id)
+   32: ON UPDATE NO ACTION ON DELETE RESTRICT NOT VALID;
+   39: SELECT 1 FROM pg_constraint
+   43: ALTER TABLE public.assessment_amendments
+   46: REFERENCES public.assessments (id, patient_id, professional_id)
+   47: ON UPDATE NO ACTION ON DELETE RESTRICT NOT VALID;
+   51: ALTER TABLE public.assessment_amendments
+   53: ALTER TABLE public.assessment_amendments
+
+========== PHASE18E_FINAL_CHECKS_BACKUP_20261206_142011\server.js ==========
+   99: const result = await pool.query("SELECT NOW() AS server_time");
+  153: await pool.query("SELECT 1");
+
+========== PHASE18E_SHUTDOWN_BACKUP_20261206_141747\server.js ==========
+   98: const result = await pool.query("SELECT NOW() AS server_time");
+  151: await pool.query("SELECT 1");
+
+========== routes\adminAccounts.js ==========
+   37: const result = await pool.query(
+   38: `SELECT
+   99: await client.query("BEGIN");
+  101: const selected = await client.query(
+  102: `SELECT id, account_status
+  105: FOR UPDATE`,
+  110: await client.query("ROLLBACK");
+  119: await client.query("ROLLBACK");
+  128: const updated = await client.query(
+  129: `UPDATE healthcare_professionals
+  138: await client.query("ROLLBACK");
+  146: await client.query(
+  147: `INSERT INTO account_verification_audit
+  153: await client.query("COMMIT");
+  166: await client.query("ROLLBACK");
+
+========== routes\auth.js ==========
+  120: const result = await pool.query(
+  121: `SELECT id, full_name, professional_email, username,
+  268: message: "Please select a valid professional role.",
+  312: const existingUser = await pool.query(
+  313: `SELECT id
+  335: const result = await pool.query(
+  336: `INSERT INTO healthcare_professionals (
+  442: const result = await pool.query(
+  443: `SELECT
+  571: const result = await pool.query(
+  572: `UPDATE healthcare_professionals
+
+========== routes\patients.js ==========
+   68: await client.query("BEGIN");
+   71: const patientResult = await client.query(
+   72: `INSERT INTO patients (
+   84: const assessmentResult = await client.query(
+   85: `INSERT INTO assessments (
+  101: await client.query("COMMIT");
+  115: await client.query("ROLLBACK");
+  138: // UPDATE PATIENT DETAILS IN AN EXISTING DRAFT
+  181: await client.query("BEGIN");
+  186: const existing = await client.query(
+  187: `SELECT p.id AS patient_id, a.id AS assessment_id, a.status, a.version
+  189: JOIN assessments a
+  196: FOR UPDATE OF p, a`,
+  201: await client.query("ROLLBACK");
+  206: await client.query("ROLLBACK");
+  215: await client.query("ROLLBACK");
+  219: const updatedPatient = await client.query(
+  220: `UPDATE patients
+  227: const updatedAssessment = await client.query(
+  228: `UPDATE assessments
+  238: await client.query("COMMIT");
+  246: await client.query("ROLLBACK");
+  247: logSafeError("UPDATE PATIENT DETAILS ERROR:", error);
+  251: return res.status(500).json({ success: false, message: "Unable to update patient details. Please try again." });
+  273: await client.query("BEGIN");
+  275: const patientResult = await client.query(
+  276: `SELECT id, patient_code
+  281: FOR UPDATE`,
+  286: await client.query("ROLLBACK");
+  290: const existingDraft = await client.query(
+  291: `SELECT id, current_step, version
+  302: await client.query("ROLLBACK");
+  310: const latestAssessment = await client.query(
+  311: `SELECT patient_data
+  329: const created = await client.query(
+  330: `INSERT INTO assessments
+  337: await client.query("COMMIT");
+  345: await client.query("ROLLBACK");
+  411: const result = await pool.query(
+  412: `INSERT INTO assessment_amendments (
+  419: SELECT
+  426: JOIN assessments a
+  488: const result = await pool.query(
+  489: `SELECT id, patient_id, professional_id, status, current_step, version, patient_data, updated_at
+  516: const result = await pool.query(
+  517: `SELECT
+  534: LEFT JOIN assessments a
+  538: LEFT JOIN LATERAL (
+  539: SELECT
+  573: const summaryResult = await pool.query(
+  574: `SELECT
+  644: const result = await pool.query(
+  645: `UPDATE assessments
+  731: const result = await pool.query(
+  732: `UPDATE assessments
+  818: const result = await pool.query(
+  819: `UPDATE assessments
+  892: await client.query("BEGIN");
+  895: const existing = await client.query(
+  896: `SELECT id, patient_id, status, patient_data, version
+  900: FOR UPDATE`,
+  905: await client.query("ROLLBACK");
+  913: await client.query("ROLLBACK");
+  921: await client.query("ROLLBACK");
+  932: await client.query("ROLLBACK");
+  941: const result = await client.query(
+  942: `UPDATE assessments
+  955: await client.query("ROLLBACK");
+  962: await client.query("COMMIT");
+  970: await client.query("ROLLBACK");
+  998: const patientResult = await pool.query(
+  999: `SELECT
+ 1018: const assessmentResult = await pool.query(
+ 1019: `SELECT
+ 1033: const correctionResult = await pool.query(
+ 1034: `SELECT id, source_assessment_id, reason, correction_data, created_at
+
+========== tests\adminDecisionConnection.test.cjs ==========
+   22: select: 0,
+   23: update: 0,
+   64: if (typeof sql === "string" && sql.includes("FOR UPDATE")) {
+   66: counters.select++;
+   78: if (typeof sql === "string" && sql.includes("UPDATE healthcare_professionals")) {
+   79: counters.update++;
+   86: if (typeof sql === "string" && sql.includes("INSERT INTO account_verification_audit")) {
+  203: assert.equal(counters.select, 1);
+  217: assert.equal(counters.select, 1);
+  218: assert.equal(counters.update, 1);
+
+========== tests\authCookieRoutesIntegration.test.cjs ==========
+   99: sql.includes("SELECT id, full_name, professional_email, username") &&
+  138: sql.includes("UPDATE healthcare_professionals") &&
+  157: if (sql.includes("INSERT INTO healthcare_professionals")) {
+
+========== tests\cookieCsrfRouterIntegration.test.cjs ==========
+   23: /SELECT id, account_status, token_version FROM healthcare_professionals WHERE id = \$1 LIMIT 1/i.test(normalized)
+   80: return parts.join("; ");
+
+========== tests\drugSearchAuthenticated.test.cjs ==========
+   15: const originalQuery = pool.query;
+   18: pool.query = async () => ({
+  199: pool.query = originalQuery;
+
+========== validation\assessmentCompletion.js ==========
+   72: errors.push("Select a supported clinical indication (NVAF, DVT, PE or LVT).");
+   94: errors.push("Select the NOAC under assessment.");
+  111: errors.push("Select the current anticoagulant for a switching assessment.");
+  114: errors.push("Select the intended new NOAC for a switching assessment.");

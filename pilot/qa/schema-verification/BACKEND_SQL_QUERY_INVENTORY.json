@@ -1,0 +1,319 @@
+{
+  "scope": [
+    "backend/server.js",
+    "backend/routes/auth.js",
+    "backend/routes/adminAccounts.js",
+    "backend/routes/patients.js",
+    "backend/routes/drugSearch.js",
+    "backend/middleware/authMiddleware.js"
+  ],
+  "extraction": "Static query literals in active route, middleware and server files. Includes separate transaction-control calls.",
+  "queryCount": 61,
+  "statements": [
+    {
+      "file": "backend/server.js",
+      "line": 111,
+      "sql": "SELECT NOW() AS server_time"
+    },
+    {
+      "file": "backend/server.js",
+      "line": 165,
+      "sql": "SELECT 1"
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 121,
+      "sql": "SELECT id, full_name, professional_email, username,\n              professional_role, country, account_status\n       FROM healthcare_professionals\n       WHERE id = $1 AND account_status = 'active'\n       LIMIT 1"
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 318,
+      "sql": "SELECT id\n       FROM healthcare_professionals\n       WHERE LOWER(username) = $1\n          OR LOWER(professional_email) = $2\n       LIMIT 1"
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 341,
+      "sql": "INSERT INTO healthcare_professionals (\n        full_name,\n        professional_email,\n        username,\n        password_hash,\n        professional_role,\n        hospital_or_organization,\n        registration_number,\n        country,\n        terms_accepted,\n        privacy_accepted,\n        professional_declaration,\n        account_status,\n        created_at\n      )\n      VALUES (\n        $1, $2, $3, $4, $5, $6, $7, $8,\n        $9, $10, $11, $12, NOW()\n      )\n      RETURNING\n        id,\n        full_name,\n        professional_email,\n        username,\n        professional_role,\n        country,\n        account_status,\n        created_at"
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 448,
+      "sql": "SELECT\n        id,\n        full_name,\n        professional_email,\n        username,\n        password_hash,\n        professional_role,\n         country,\n        account_status,\n        token_version\n       FROM healthcare_professionals\n       WHERE LOWER(username) = $1\n          OR LOWER(professional_email) = $1\n       LIMIT 1"
+    },
+    {
+      "file": "backend/routes/auth.js",
+      "line": 577,
+      "sql": "UPDATE healthcare_professionals\n       SET token_version = token_version + 1\n       WHERE id = $1 AND account_status = 'active'\n       RETURNING id"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 38,
+      "sql": "SELECT\n         id,\n         full_name,\n         professional_email,\n         username,\n         professional_role,\n         hospital_or_organization,\n         registration_number,\n         country,\n         account_status,\n         created_at\n       FROM healthcare_professionals\n       WHERE account_status = 'pending'\n       ORDER BY created_at ASC, id ASC\n       LIMIT $1 OFFSET $2"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 99,
+      "sql": "BEGIN"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 102,
+      "sql": "SELECT id, account_status\n       FROM healthcare_professionals\n       WHERE id = $1\n       FOR UPDATE"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 110,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 119,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 129,
+      "sql": "UPDATE healthcare_professionals\n       SET account_status = $1,\n           token_version = COALESCE(token_version, 0) + 1\n       WHERE id = $2 AND account_status = 'pending'\n       RETURNING id, account_status"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 138,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 147,
+      "sql": "INSERT INTO account_verification_audit\n         (account_id, administrator_id, decision, reason, previous_status, new_status)\n       VALUES ($1, $2, $3, $4, 'pending', $5)"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 153,
+      "sql": "COMMIT"
+    },
+    {
+      "file": "backend/routes/adminAccounts.js",
+      "line": 166,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 68,
+      "sql": "BEGIN"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 72,
+      "sql": "INSERT INTO patients (\n        professional_id,\n        patient_code\n      )\n      VALUES ($1, $2)\n      RETURNING id, patient_code, created_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 85,
+      "sql": "INSERT INTO assessments (\n        patient_id,\n        professional_id,\n        status,\n        current_step,\n        patient_data\n      )\n      VALUES ($1, $2, 'draft', 1, $3::jsonb)\n      RETURNING id, patient_id, status, current_step, version, patient_data, created_at, updated_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 101,
+      "sql": "COMMIT"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 115,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 181,
+      "sql": "BEGIN"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 187,
+      "sql": "SELECT p.id AS patient_id, a.id AS assessment_id, a.status, a.version\n       FROM patients p\n       JOIN assessments a\n         ON a.patient_id = p.id\n        AND a.professional_id = p.professional_id\n       WHERE p.id = $1\n         AND a.id = $2\n         AND p.professional_id = $3\n         AND p.archived_at IS NULL\n       FOR UPDATE OF p, a"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 201,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 206,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 215,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 220,
+      "sql": "UPDATE patients\n       SET patient_code = $1, updated_at = NOW()\n       WHERE id = $2 AND professional_id = $3\n       RETURNING id, patient_code, updated_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 228,
+      "sql": "UPDATE assessments\n       SET patient_data = COALESCE(patient_data, '{}'::jsonb) || $1::jsonb,\n           version = version + 1,\n           updated_at = NOW()\n       WHERE id = $2 AND patient_id = $3 AND professional_id = $4\n         AND status = 'draft' AND version = $5\n       RETURNING id, status, current_step, version, updated_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 238,
+      "sql": "COMMIT"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 246,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 273,
+      "sql": "BEGIN"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 276,
+      "sql": "SELECT id, patient_code\n       FROM patients\n       WHERE id = $1\n         AND professional_id = $2\n         AND archived_at IS NULL\n       FOR UPDATE"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 286,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 291,
+      "sql": "SELECT id, current_step, version\n       FROM assessments\n       WHERE patient_id = $1\n         AND professional_id = $2\n         AND status = 'draft'\n       ORDER BY updated_at DESC, id DESC\n       LIMIT 1"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 302,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 311,
+      "sql": "SELECT patient_data\n       FROM assessments\n       WHERE patient_id = $1 AND professional_id = $2\n       ORDER BY updated_at DESC, id DESC\n       LIMIT 1"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 330,
+      "sql": "INSERT INTO assessments\n         (patient_id, professional_id, status, current_step, patient_data)\n       VALUES ($1, $2, 'draft', 1, $3::jsonb)\n       RETURNING id, patient_id, status, current_step, version, patient_data, created_at, updated_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 337,
+      "sql": "COMMIT"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 345,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 412,
+      "sql": "INSERT INTO assessment_amendments (\n         patient_id,\n         source_assessment_id,\n         professional_id,\n         reason,\n         correction_data\n       )\n       SELECT\n         p.id,\n         a.id,\n         p.professional_id,\n         $3,\n         $4::jsonb\n       FROM patients p\n       JOIN assessments a\n         ON a.patient_id = p.id\n        AND a.professional_id = p.professional_id\n       WHERE p.id = $1\n         AND a.id = $2\n         AND p.professional_id = $5\n         AND a.professional_id = $5\n         AND a.status = 'completed'\n         AND p.archived_at IS NULL\n       RETURNING\n         id,\n         patient_id,\n         source_assessment_id,\n         reason,\n         correction_data,\n         created_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 489,
+      "sql": "SELECT id, patient_id, professional_id, status, current_step, version, patient_data, updated_at\n       FROM assessments\n       WHERE id = $1 AND professional_id = $2"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 517,
+      "sql": "SELECT\n        p.id,\n        p.patient_code,\n        p.created_at,\n        p.updated_at,\n\n        COUNT(a.id)::INTEGER AS assessment_count,\n\n        latest.id AS latest_assessment_id,\n        latest.status AS latest_assessment_status,\n        latest.current_step AS latest_assessment_step,\n        latest.version AS latest_assessment_version,\n        latest.updated_at AS latest_assessment_updated_at,\n        latest.patient_data\n\n      FROM patients p\n\n      LEFT JOIN assessments a\n        ON a.patient_id = p.id\n        AND a.professional_id = p.professional_id\n\n      LEFT JOIN LATERAL (\n        SELECT\n          id,\n          status,\n          current_step,\n          version,\n          updated_at,\n          patient_data\n        FROM assessments\n        WHERE patient_id = p.id\n          AND professional_id = p.professional_id\n        ORDER BY updated_at DESC, id DESC\n        LIMIT 1\n      ) latest ON TRUE\n\n      WHERE p.professional_id = $1\n        AND p.archived_at IS NULL\n\n      GROUP BY\n        p.id,\n        p.patient_code,\n        p.created_at,\n        p.updated_at,\n        latest.id,\n        latest.status,\n        latest.current_step,\n        latest.version,\n        latest.updated_at,\n        latest.patient_data\n\n      ORDER BY p.created_at DESC"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 574,
+      "sql": "SELECT\n     COUNT(*) FILTER (WHERE status = 'draft')::INTEGER\n       AS draft_assessments,\n     COUNT(*) FILTER (WHERE status = 'completed')::INTEGER\n       AS completed_assessments,\n     COUNT(*)::INTEGER AS total_assessments\n   FROM assessments\n   WHERE professional_id = $1"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 645,
+      "sql": "UPDATE assessments\n       SET\n         patient_data = COALESCE(patient_data, '{}'::jsonb)\n           || jsonb_build_object('clinicalInfo', $1::jsonb)\n           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,\n         current_step = 3,\n         version = version + 1,\n         updated_at = NOW()\n       WHERE id = $3\n         AND professional_id = $4\n         AND status = 'draft'\n         AND version = $5\n       RETURNING id, status, current_step, version, updated_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 732,
+      "sql": "UPDATE assessments\n       SET\n         patient_data = COALESCE(patient_data, '{}'::jsonb)\n           || jsonb_build_object('laboratoryVitals', $1::jsonb)\n           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,\n         current_step = 4,\n         version = version + 1,\n         updated_at = NOW()\n       WHERE id = $3\n         AND professional_id = $4\n         AND status = 'draft'\n         AND version = $5\n       RETURNING id, status, current_step, version, updated_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 819,
+      "sql": "UPDATE assessments\n       SET\n         patient_data = COALESCE(patient_data, '{}'::jsonb)\n           || jsonb_build_object('medicationDetails', $1::jsonb)\n           || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END,\n         current_step = 5,\n         version = version + 1,\n         updated_at = NOW()\n       WHERE id = $3\n         AND professional_id = $4\n         AND status = 'draft'\n         AND version = $5\n       RETURNING id, status, current_step, version, updated_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 892,
+      "sql": "BEGIN"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 896,
+      "sql": "SELECT id, patient_id, status, patient_data, version\n       FROM assessments\n       WHERE id = $1\n         AND professional_id = $2\n       FOR UPDATE"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 905,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 913,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 921,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 932,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 942,
+      "sql": "UPDATE assessments\n       SET status = 'completed',\n           current_step = 5,\n           version = version + 1,\n           updated_at = NOW()\n       WHERE id = $1\n         AND professional_id = $2\n         AND status = 'draft'\n       RETURNING id, patient_id, status, current_step, version, updated_at"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 955,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 962,
+      "sql": "COMMIT"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 970,
+      "sql": "ROLLBACK"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 999,
+      "sql": "SELECT\n         id,\n         patient_code,\n         created_at,\n         updated_at\n       FROM patients\n       WHERE id = $1\n         AND professional_id = $2\n         AND archived_at IS NULL"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1019,
+      "sql": "SELECT\n         id,\n         status,\n         current_step,\n         patient_data,\n         created_at,\n         updated_at\n       FROM assessments\n       WHERE patient_id = $1\n         AND professional_id = $2\n       ORDER BY created_at DESC, id DESC"
+    },
+    {
+      "file": "backend/routes/patients.js",
+      "line": 1034,
+      "sql": "SELECT id, source_assessment_id, reason, correction_data, created_at\n       FROM assessment_amendments\n       WHERE patient_id = $1 AND professional_id = $2\n       ORDER BY created_at DESC, id DESC"
+    },
+    {
+      "file": "backend/middleware/authMiddleware.js",
+      "line": 76,
+      "sql": "SELECT id, account_status, token_version\n       FROM healthcare_professionals\n       WHERE id = $1\n       LIMIT 1"
+    }
+  ]
+}

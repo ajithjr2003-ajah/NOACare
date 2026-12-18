@@ -1,0 +1,22 @@
+NOACare QA report — India-focused rule integration review candidate
+Generated: 03-Dec-2026
+
+Node test files executed: 21
+Passed: 21
+Failed: 0
+
+JavaScript/MJS syntax files checked: 33
+Syntax errors: 0
+
+Not run:
+- src/components/test-noacClinicalRuleAdapter.mjs (imports Vite; dependency installation unavailable)
+- npm run build (Vite dependencies unavailable)
+
+npm install attempt did not complete within the execution window.
+
+Clinical source limitations:
+- India Xarelto-named PDF is an FDA US label, not an Indian PI.
+- Actual Indian Rivaxa PI is not present in current evidence upload.
+- No Indian edoxaban PI supplied.
+- India Pradaxa PI revision 03-Jan-2020; current product/authorisation status requires verification.
+- This package is not a clinically validated release.

@@ -1,0 +1,26 @@
+{
+  "Original DDI backlog groups": 17,
+  "Original groups with passing scoped software tests": 17,
+  "Software-verified original groups including fail-closed policy": 15,
+  "External product-label blockers": 2,
+  "Primary-label-backed scoped units": 76,
+  "Units by original row": {
+    "DDI-001": 2,
+    "DDI-002": 3,
+    "DDI-003": 10,
+    "DDI-004": 1,
+    "DDI-008": 5,
+    "DDI-009": 3,
+    "DDI-010": 30,
+    "DDI-011": 3,
+    "DDI-012": 8,
+    "DDI-013": 2,
+    "DDI-014": 2,
+    "DDI-015": 1,
+    "DDI-016": 3,
+    "DDI-017": 3
+  },
+  "Counting boundary": "Separate exact regional product/ingredient or product/class/indication scopes. Synonyms do not duplicate a unit. Incomplete reconciliation and external evidence holds do not enter the positive label-based denominator. These original-row scopes are not all governing-label or possible interaction rules.",
+  "Independent clinical approval": "Pending",
+  "Browser evidence": "Medication Details integration is through the existing surface; the 17 audit groups are adapter tests, not 17 browser workflows."
+}
