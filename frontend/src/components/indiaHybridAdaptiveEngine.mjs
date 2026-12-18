@@ -25,12 +25,20 @@ import {
   evaluateDabigatranIndiaHybrid,
   evaluateEdoxabanIndiaHybrid,
 } from '../clinicalRules/indiaIngredientEngines.mjs';
-import { HOLD_TAXONOMY, MISSING_INFO_IMPACT, HYBRID_ENGINE_VERSION } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
-import { normalizeIndiaHybridDdi } from './indiaHybridDdiRegistry.mjs';
+import {
+  HOLD_TAXONOMY,
+  MISSING_INFO_IMPACT,
+  HYBRID_ENGINE_VERSION,
+  HYBRID_RESULT_SUBTYPES,
+} from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
+import { normalizeIndiaHybridDdi, normalizeMedicationBrandName } from './indiaHybridDdiRegistry.mjs';
 import { evaluateIndiaHybridSwitching } from './indiaHybridSwitching.mjs';
 import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
 import { normalizeCreatinine } from './renalMeasurement.mjs';
 import { calculateCockcroftGault } from './cockcroftGault.mjs';
+import { validateIndiaHybridConsistency, buildCardOutputFlags } from './indiaClinicalConsistencyValidator.mjs';
+import { buildIndiaAdaptiveQuestionnaire } from './indiaAdaptiveQuestionnaire.mjs';
+import { buildTreatmentDurationAndAdminGuidance, buildSpecialPopulationProfile } from './indiaTreatmentDurationAndAdmin.mjs';
 
 const clean = (v) => String(v ?? '').trim();
 const upper = (v) => clean(v).toUpperCase();
@@ -187,7 +195,7 @@ function buildNormalizedPatientContext(input = {}) {
     severeHypersensitivity: explicitBool(safety.severeHypersensitivity),
     renalCautionConfirmed: explicitBool(input.renalCautionConfirmed) === true,
     medications,
-    medNames: getMedicationNames(medications).map((m) => String(m).toLowerCase()),
+    medNames: getMedicationNames(medications).map((m) => normalizeMedicationBrandName(m)),
     medicationReconciliationStatus: medsReconStatus,
     unresolvedMedCount: countUnresolvedMedicationEntries(medications),
     products: productSelections,
@@ -380,10 +388,12 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
       clinicalRegion: 'INDIA',
       treatmentPhase: ctx.clinicalInfo?.treatmentPhase || ctx.indication || 'UNSPECIFIED',
       status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      subtype: HYBRID_RESULT_SUBTYPES.CONTRAINDICATED,
       holdCategory: HOLD_TAXONOMY.CONTRAINDICATION,
       dose: null,
       frequency: null,
       administrationInstructions: [`${displayName} blocked or not recommended under clinical safety / DDI safeguards.`],
+      treatmentGuidance: buildTreatmentDurationAndAdminGuidance({ ingredient: displayName, indication: ctx.indication, treatmentPhase: ctx.clinicalInfo?.treatmentPhase, dose: null, crcl: ctx.crcl, ctx }),
       clinicalReasoning: reasons,
       doseAdjustmentCriteria: [],
       missingInformation: [],
@@ -410,9 +420,10 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
         sourceRevisionDate: productCtx?.provenance?.sourceRevisionDate || null,
         evidenceVerificationStatus: productCtx?.provenance?.evidenceVerificationStatus || null,
         clinicalApprovalStatus: 'CLINICAL_RELEASE_REVIEW_PENDING',
-        ruleVersion: '1.0.0-india-hybrid',
+        ruleVersion: HYBRID_ENGINE_VERSION,
         executable: false,
       },
+      outputFlags: buildCardOutputFlags({ status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED, dose: null, frequency: null, conditionalRegimens: [] }),
       requiresClinicianApproval: true,
       automatedPrescribing: false,
       notAnOrder: true,
@@ -428,10 +439,12 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     return {
       ...evalOut,
       status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      subtype: HYBRID_RESULT_SUBTYPES.SPECIALIST_REVIEW_REQUIRED,
       holdCategory: HOLD_TAXONOMY.UNSUPPORTED_INDICATION,
       dose: null,
       frequency: null,
       conditionalRegimens: [],
+      outputFlags: buildCardOutputFlags({ status: HYBRID_RESULT_STATES.REFERENCE_ONLY, dose: null, frequency: null, conditionalRegimens: [] }),
       clinicalReasoning: [refMsg, ...evalOut.clinicalReasoning],
       alerts: [refMsg, UNIVERSAL_CDSS_DISCLAIMER],
       ddiSummary: hybridDdi,
@@ -453,10 +466,12 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     return {
       ...ingredientResult,
       status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      subtype: HYBRID_RESULT_SUBTYPES.CONTRAINDICATED,
       holdCategory: HOLD_TAXONOMY.CONTRAINDICATION,
       dose: null,
       frequency: null,
       conditionalRegimens: [],
+      outputFlags: buildCardOutputFlags({ status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED, dose: null, frequency: null, conditionalRegimens: [] }),
       clinicalReasoning: [
         ...legacyRuleReview.flags.filter((f) => ['BLOCK', 'HIGH', 'CRITICAL', 'CONTRAINDICATED'].includes(upper(f?.severity))).map((f) => f.message),
       ],
@@ -472,21 +487,24 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
   }
 
   if (ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED && safetyMissing.length > 0) {
+    const condReg = [
+      {
+        dose: ingredientResult.dose,
+        frequency: ingredientResult.frequency,
+        condition: 'Provisional dose pending confirmation of missing safety/reconciliation criteria.',
+      },
+    ];
     return {
       ...ingredientResult,
       status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      subtype: HYBRID_RESULT_SUBTYPES.MISSING_ESSENTIAL_CLINICAL_INFORMATION,
       holdCategory: HOLD_TAXONOMY.MISSING_PATIENT_INFORMATION,
       dose: null,
       frequency: null,
       missingInformation: [...ingredientResult.missingInformation, ...safetyMissing],
       followUpQuestions: [...ingredientResult.missingInformation, ...safetyMissing].map((m) => `Verify: ${m}`),
-      conditionalRegimens: [
-        {
-          dose: ingredientResult.dose,
-          frequency: ingredientResult.frequency,
-          condition: 'Provisional dose pending confirmation of missing safety/reconciliation criteria.',
-        },
-      ],
+      conditionalRegimens: condReg,
+      outputFlags: buildCardOutputFlags({ status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING, dose: null, frequency: null, conditionalRegimens: condReg, missingInformation: safetyMissing }),
       clinicalReasoning: [
         ...ingredientResult.clinicalReasoning,
         'Definitive patient-specific recommendation held because safety confirmations or medication reconciliation are incomplete (unknown bleeding is never assumed absent).',
@@ -512,21 +530,24 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     );
 
   if (hasUnaddressedDoseAdjDdi && ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED) {
+    const condDdiReg = [
+      {
+        dose: ingredientResult.dose,
+        frequency: ingredientResult.frequency,
+        condition: 'Verify concomitant inhibitor/inducer dose-adjustment requirement before prescribing.',
+      },
+    ];
     return {
       ...ingredientResult,
       status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      subtype: HYBRID_RESULT_SUBTYPES.CONDITIONAL_NUMERICAL_REGIMEN,
       holdCategory: HOLD_TAXONOMY.CLINICALLY_NECESSARY_SPECIALIST_REVIEW,
       dose: null,
       frequency: null,
       missingInformation: ['Clinician DDI dose-adjustment adjudication required'],
       followUpQuestions: ['Verify whether DDI dose reduction is indicated for the concomitant interacting drug.'],
-      conditionalRegimens: [
-        {
-          dose: ingredientResult.dose,
-          frequency: ingredientResult.frequency,
-          condition: 'Verify concomitant inhibitor/inducer dose-adjustment requirement before prescribing.',
-        },
-      ],
+      conditionalRegimens: condDdiReg,
+      outputFlags: buildCardOutputFlags({ status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING, dose: null, frequency: null, conditionalRegimens: condDdiReg, missingInformation: ['DDI'] }),
       alerts: [
         CONDITIONAL_ALERT_TEXT,
         ...hybridDdi.entries.filter((e) => e.classification === 'DOSE_ADJUSTMENT_REQUIRED').map((e) => `${e.medicationName}: ${e.reason}`),
@@ -573,12 +594,16 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
     ],
   });
 
-  const cards = [
+  const rawCards = [
     attachMonitoring(evaluateSingleNoacHybrid('apixaban', evaluateApixabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing)),
     attachMonitoring(evaluateSingleNoacHybrid('rivaroxaban', evaluateRivaroxabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing)),
     attachMonitoring(evaluateSingleNoacHybrid('dabigatran', evaluateDabigatranIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing)),
     attachMonitoring(evaluateSingleNoacHybrid('edoxaban', evaluateEdoxabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing)),
   ];
+
+  const { auditedCards, consistencyValidation } = validateIndiaHybridConsistency(rawCards, ctx, universalBlocks);
+  const adaptiveQuestionnaire = buildIndiaAdaptiveQuestionnaire(ctx, auditedCards);
+  const specialPopulations = buildSpecialPopulationProfile(ctx);
 
   return {
     engineVersion: HYBRID_ENGINE_VERSION,
@@ -595,7 +620,10 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
     missingInfoClassification,
     universalBlocks,
     safetyMissing,
-    cards,
+    adaptiveQuestionnaire,
+    specialPopulations,
+    consistencyValidation,
+    cards: auditedCards,
     universalDisclaimer: UNIVERSAL_CDSS_DISCLAIMER,
     requiresClinicianApproval: true,
     automatedPrescribing: false,

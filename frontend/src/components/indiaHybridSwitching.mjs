@@ -6,6 +6,12 @@
  * refusing to invent overlap schedules or unverified transition windows.
  */
 
+export const SWITCHING_SUPPORT_TIERS = Object.freeze({
+  EXECUTABLE_INDIA_PI: 'EXECUTABLE_INDIA_PI',
+  PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE: 'PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE',
+  REFERENCE_ONLY_EVIDENCE_GAP: 'REFERENCE_ONLY_EVIDENCE_GAP',
+});
+
 const SWITCHING_MATRIX = Object.freeze({
   'warfarin->apixaban': {
     verificationStatus: 'VERIFIED_INDIAN_PI_PROTOTYPE',
@@ -172,6 +178,7 @@ export function evaluateIndiaHybridSwitching({
       direction: key,
       indication,
       treatmentPhase,
+      evidenceTier: SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP,
       status: 'REFERENCE_ONLY_EVIDENCE_GAP',
       verificationStatus: 'EVIDENCE_GAP_MANUAL_REVIEW_ONLY',
       inrThreshold: 'Supexa OD reference states INR <=2.5 when transitioning from VKA, pending controlled PI verification',
@@ -182,26 +189,38 @@ export function evaluateIndiaHybridSwitching({
   }
 
   if (ORAL_AGENTS.has(source) && ORAL_AGENTS.has(target)) {
+    const crclWarn = target === 'dabigatran' && crcl !== null && crcl < 30;
     return {
       requested: true,
       direction: key,
       indication,
       treatmentPhase,
-      status: 'EXPERT_GUIDANCE_NEXT_SCHEDULED_DOSE',
+      evidenceTier: crclWarn
+        ? SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP
+        : SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE,
+      status: crclWarn ? 'CONTRAINDICATED_CRCL_LT_30' : 'EXPERT_GUIDANCE_NEXT_SCHEDULED_DOSE',
       verificationStatus: 'EXPERT_GUIDANCE_REFERENCE_ONLY',
       inrThreshold: 'N/A (no VKA overlap)',
-      timingRule: `Discontinue ${source} and start ${target} at the time the next scheduled dose of ${source} would have been due (except where renal impairment prolongs exposure — individualize if CrCl < 50 mL/min). Never administer concurrently.`,
+      timingRule: crclWarn
+        ? 'Transition to dabigatran is contraindicated in India when CrCl < 30 mL/min.'
+        : `Discontinue ${source} and start ${target} at the time the next scheduled dose of ${source} would have been due (except where renal impairment prolongs exposure — individualize if CrCl < 50 mL/min). Never administer concurrently.`,
       source: 'Singh et al., Cardiol Ther 2022;11:49-79, Table 11 (Indian expert consensus reference)',
       requiredChecks,
     };
   }
 
   if (spec) {
+    const executableIndiaPi =
+      spec.verificationStatus === 'VERIFIED_INDIAN_PI_PROTOTYPE' ||
+      spec.verificationStatus === 'VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA';
     return {
       requested: true,
       direction: key,
       indication,
       treatmentPhase,
+      evidenceTier: executableIndiaPi
+        ? SWITCHING_SUPPORT_TIERS.EXECUTABLE_INDIA_PI
+        : SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE,
       status: 'EVIDENCE_MAPPED_REQUIRES_CLINICIAN_CONFIRMATION',
       ...spec,
       requiredChecks,
@@ -211,10 +230,52 @@ export function evaluateIndiaHybridSwitching({
   return {
     requested: true,
     direction: key,
+    evidenceTier: SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP,
     status: 'UNSUPPORTED_MANUAL_SPECIALIST_SWITCH',
     verificationStatus: 'EVIDENCE_GAP_MANUAL_REVIEW_ONLY',
     timingRule: 'No verified India product timing encoded for this transition; obtain specialist pharmacist/hematology switching plan.',
     source: null,
     requiredChecks,
+  };
+}
+
+/**
+ * Generates the complete Indian switching coverage matrix across Warfarin, UFH,
+ * LMWH, and all 4 NOACs separated by evidence tier.
+ */
+export function getIndiaSwitchingCoverageMatrix() {
+  const nonOral = ['warfarin', 'ufh', 'lmwh'];
+  const noacs = ['apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban'];
+  const rows = [];
+  for (const s of nonOral) {
+    for (const t of noacs) {
+      rows.push(evaluateIndiaHybridSwitching({ ingredient: t, currentAnticoagulant: s, isSwitching: 'Yes', crcl: 70, inr: s === 'warfarin' ? '1.8' : null, lastDoseDate: '2026-12-18', lastDoseTime: '08:00' }));
+      rows.push(evaluateIndiaHybridSwitching({ ingredient: s, currentAnticoagulant: t, isSwitching: 'Yes', crcl: 70, inr: '2.1', lastDoseDate: '2026-12-18', lastDoseTime: '08:00' }));
+    }
+  }
+  for (const s of noacs) {
+    for (const t of noacs) {
+      if (s === t) continue;
+      rows.push(evaluateIndiaHybridSwitching({ ingredient: t, currentAnticoagulant: s, isSwitching: 'Yes', crcl: 70, lastDoseDate: '2026-12-18', lastDoseTime: '08:00' }));
+    }
+  }
+  // Explicitly normalize non-oral targets via SWITCHING_MATRIX keys
+  const matrixEntries = Object.entries(SWITCHING_MATRIX).map(([direction, spec]) => ({
+    direction,
+    evidenceTier:
+      spec.verificationStatus === 'VERIFIED_INDIAN_PI_PROTOTYPE' ||
+      spec.verificationStatus === 'VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA'
+        ? SWITCHING_SUPPORT_TIERS.EXECUTABLE_INDIA_PI
+        : SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE,
+    ...spec,
+  }));
+  return {
+    totalEvaluatedPairs: rows.length,
+    piMappedCount: matrixEntries.length,
+    executableIndiaPiCount: matrixEntries.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.EXECUTABLE_INDIA_PI).length,
+    partiallySupportedCount: matrixEntries.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE).length + rows.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE).length,
+    referenceOnlyGapCount: rows.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP).length,
+    matrixEntries,
+    noacTransitionsSample: rows,
   };
 }

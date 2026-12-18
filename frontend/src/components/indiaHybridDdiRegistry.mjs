@@ -39,6 +39,32 @@ const KNOWN_SAFE_CO_MEDS = new Set([
   'rabeprazole', 'furosemide', 'torsemide', 'paracetamol', 'acetaminophen',
 ]);
 
+export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
+  ecosprin: 'aspirin',
+  loprin: 'aspirin',
+  plavix: 'clopidogrel',
+  clopilet: 'clopidogrel',
+  deplatt: 'clopidogrel',
+  brilinta: 'ticagrelor',
+  axcer: 'ticagrelor',
+  effient: 'prasugrel',
+  cordarone: 'amiodarone',
+  calaptin: 'verapamil',
+  lanoxin: 'digoxin',
+  brufen: 'ibuprofen',
+  voveran: 'diclofenac',
+  combiflam: 'ibuprofen',
+  dolo: 'paracetamol',
+  crocin: 'paracetamol',
+  lasix: 'furosemide',
+  pantocid: 'pantoprazole',
+  glycomet: 'metformin',
+  acitrom: 'acenocoumarol',
+  coumadin: 'warfarin',
+  clexane: 'enoxaparin',
+  multaq: 'dronedarone',
+});
+
 const DDI_EVIDENCE_DB = Object.freeze({
   ketoconazole: { mechanism: 'Strong combined P-gp & CYP3A4 inhibitor', affects: { apixaban: 'AVOID_OR_NOT_RECOMMENDED', rivaroxaban: 'AVOID_OR_NOT_RECOMMENDED', dabigatran: 'CONTRAINDICATED', edoxaban: 'DOSE_ADJUSTMENT_REQUIRED' } },
   itraconazole: { mechanism: 'Strong combined P-gp & CYP3A4 inhibitor', affects: { apixaban: 'AVOID_OR_NOT_RECOMMENDED', rivaroxaban: 'AVOID_OR_NOT_RECOMMENDED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
@@ -50,6 +76,17 @@ const DDI_EVIDENCE_DB = Object.freeze({
   atazanavir: { mechanism: 'HIV protease inhibitor (strong CYP3A4/P-gp inhibitor; Edoxaban HIV PI wording conflict)', affects: { apixaban: 'AVOID_OR_NOT_RECOMMENDED', rivaroxaban: 'AVOID_OR_NOT_RECOMMENDED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
   efavirenz: { mechanism: 'CYP3A4/P-gp inducer (NNRTI antiretroviral — potential exposure reduction)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
   nevirapine: { mechanism: 'CYP3A4 inducer (NNRTI antiretroviral — potential exposure reduction)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
+  isavuconazole: { mechanism: 'Moderate CYP3A4 / mild P-gp inhibitor (azole antifungal)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
+  levofloxacin: { mechanism: 'Fluoroquinolone antibiotic (monitor renal stability/bleeding during acute illness)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  moxifloxacin: { mechanism: 'Fluoroquinolone antibiotic (monitor bleeding/acute infection renal shift)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  metronidazole: { mechanism: 'Antibiotic/antiprotozoal (monitor closely if acute infection alters GI/renal status)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  topiramate: { mechanism: 'Antiepileptic (mild CYP3A4/P-gp uncertainty at high doses)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  venlafaxine: { mechanism: 'SNRI antidepressant (additive serotonin-mediated GI/platelet bleeding risk)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  duloxetine: { mechanism: 'SNRI antidepressant (additive GI/platelet bleeding risk)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  citalopram: { mechanism: 'SSRI antidepressant (additive GI/platelet bleeding risk)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  paroxetine: { mechanism: 'SSRI antidepressant (additive bleeding monitoring)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  'garlic extract': { mechanism: 'Herbal supplement with potential antiplatelet activity', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  ginseng: { mechanism: 'Herbal supplement with reported anticoagulant/platelet modulation uncertainty', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
   diltiazem: { mechanism: 'Moderate CYP3A4 / P-gp inhibitor (PK AUC ~1.4x apixaban)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
   digoxin: { mechanism: 'P-gp substrate (narrow therapeutic index cardiac glycoside)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
   azithromycin: { mechanism: 'Weak/short-term macrolide P-gp modulator', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
@@ -107,6 +144,14 @@ const normalizeName = (item) => {
   ).trim();
 };
 
+export function normalizeMedicationBrandName(name) {
+  const rawLower = String(name || '').trim().toLowerCase();
+  const synonymTarget = Object.keys(MEDICATION_BRAND_SYNONYMS).find(
+    (b) => rawLower === b || rawLower.startsWith(`${b} `)
+  );
+  return synonymTarget ? MEDICATION_BRAND_SYNONYMS[synonymTarget] : rawLower;
+}
+
 export function normalizeIndiaHybridDdi({
   ingredient,
   medications = [],
@@ -138,7 +183,10 @@ export function normalizeIndiaHybridDdi({
 
   for (const med of Array.isArray(medications) ? medications : []) {
     const rawName = normalizeName(med);
-    const key = rawName.toLowerCase();
+    const rawLower = rawName.toLowerCase();
+    const synonymTarget = Object.keys(MEDICATION_BRAND_SYNONYMS).find((b) => rawLower === b || rawLower.startsWith(`${b} `));
+    const key = synonymTarget ? MEDICATION_BRAND_SYNONYMS[synonymTarget] : rawLower;
+    const normalizedDisplay = synonymTarget ? `${rawName} -> ${key}` : rawName;
     const route = typeof med === 'object' && med?.route ? String(med.route).trim().toLowerCase() : 'unspecified';
     const isLocal = LOCAL_ROUTES.has(route);
     const isUnresolved = typeof med === 'object' && (
@@ -161,7 +209,8 @@ export function normalizeIndiaHybridDdi({
     if (!matchKey) {
       if (KNOWN_SAFE_CO_MEDS.has(key)) {
         entries.push({
-          medicationName: rawName,
+          medicationName: normalizedDisplay,
+          normalizedIngredient: key,
           classification: DDI_CLASSIFICATIONS.NO_SIGNIFICANT_INTERACTION_IDENTIFIED,
           mechanism: 'No major CYP3A4/P-gp or hemostatic interaction in evaluated evidence',
           reason: 'No clinically significant interaction identified within evaluated evidence.',
@@ -169,7 +218,8 @@ export function normalizeIndiaHybridDdi({
       } else {
         elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
         entries.push({
-          medicationName: rawName,
+          medicationName: normalizedDisplay,
+          normalizedIngredient: null,
           classification: DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED,
           mechanism: 'Not present in local India hybrid DDI catalog',
           reason: 'Drug not present in curated local DDI database; perform independent pharmacy/Lexicomp check (never assume safe).',
@@ -204,7 +254,8 @@ export function normalizeIndiaHybridDdi({
 
     elevate(cls);
     entries.push({
-      medicationName: rawName,
+      medicationName: normalizedDisplay,
+      normalizedIngredient: matchKey,
       classification: cls,
       mechanism: spec.mechanism,
       route,

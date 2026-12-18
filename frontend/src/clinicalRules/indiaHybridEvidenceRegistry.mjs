@@ -1,16 +1,39 @@
 /**
- * NOACare India — Stage 3 Centralized Evidence Registry & Missing-Info Taxonomy
+ * NOACare India — Stage 4 Centralized Evidence Registry, Lifecycle & Subtype Taxonomy
  *
- * Isolates rule-level evidence activation by ingredient, product profile,
- * indication, and treatment phase so a localized product conflict never
- * unnecessarily disables unrelated verified Indian pathways.
- *
- * Every primary rule records authentic document provenance, SHA-256 (where on disk),
- * revision date, pages, sections, verification status, and clinical approval status.
+ * Implements rule-level evidence isolation AND versioned rule lifecycle tracking
+ * (`2.1.0-india-hybrid-stage4`) separating authenticated Indian PIs from newly
+ * acquired web/regulatory notices awaiting controlled-PI adjudication.
  */
 
-export const HYBRID_ENGINE_VERSION = '2.0.0-india-hybrid-stage3';
-export const HYBRID_REGISTRY_VERSION = '2.0.0-india-hybrid-stage3';
+export const HYBRID_ENGINE_VERSION = '2.1.0-india-hybrid-stage4';
+export const HYBRID_REGISTRY_VERSION = '2.1.0-india-hybrid-stage4';
+
+export const HYBRID_RESULT_SUBTYPES = Object.freeze({
+  CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE: 'CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE',
+  CONDITIONAL_NUMERICAL_REGIMEN: 'CONDITIONAL_NUMERICAL_REGIMEN',
+  MULTIPLE_EVIDENCE_SUPPORTED_CONDITIONAL_OPTIONS: 'MULTIPLE_EVIDENCE_SUPPORTED_CONDITIONAL_OPTIONS',
+  CONDITIONAL_ELIGIBILITY_WITHOUT_NUMERICAL_DOSE: 'CONDITIONAL_ELIGIBILITY_WITHOUT_NUMERICAL_DOSE',
+  GENERAL_REFERENCE_REGIMEN: 'GENERAL_REFERENCE_REGIMEN',
+  MISSING_ESSENTIAL_CLINICAL_INFORMATION: 'MISSING_ESSENTIAL_CLINICAL_INFORMATION',
+  CONFLICTING_EVIDENCE: 'CONFLICTING_EVIDENCE',
+  CONTRAINDICATED: 'CONTRAINDICATED',
+  NOT_RECOMMENDED: 'NOT_RECOMMENDED',
+  SPECIALIST_REVIEW_REQUIRED: 'SPECIALIST_REVIEW_REQUIRED',
+});
+
+export const LIFECYCLE_STAGES = Object.freeze({
+  EVIDENCE_ACQUIRED: 'EVIDENCE_ACQUIRED',
+  PROVENANCE_VERIFIED: 'PROVENANCE_VERIFIED',
+  APPLICABILITY_VERIFIED: 'APPLICABILITY_VERIFIED',
+  RULE_IMPLEMENTED: 'RULE_IMPLEMENTED',
+  INDEPENDENTLY_TESTED: 'INDEPENDENTLY_TESTED',
+  CLINICAL_REVIEW_PENDING: 'CLINICAL_REVIEW_PENDING',
+  CLINICALLY_APPROVED: 'CLINICALLY_APPROVED',
+  SUPERSEDED: 'SUPERSEDED',
+  CONFLICTING: 'CONFLICTING',
+  REFERENCE_ONLY: 'REFERENCE_ONLY',
+});
 
 export const EVIDENCE_VERIFICATION_STATUS = Object.freeze({
   VERIFIED_INDIAN_PI_PROTOTYPE: 'VERIFIED_INDIAN_PI_PROTOTYPE',
@@ -102,11 +125,25 @@ export const AUTHENTICATED_EVIDENCE_INVENTORY = Object.freeze([
     id: 'EV_IN_CDSCO_SUPEXA_EDOXABAN_2025',
     ingredient: 'Edoxaban',
     region: 'INDIA',
-    document: 'CDSCO New Drug Approval List (Oct 2025, 20-Feb-2025) & Zuventus Supexa OD public web / May 2025 PIL',
+    document: 'CDSCO SEC/New Drug Approval (20-Feb-2025, Phase IV condition) & Zuventus Supexa OD MIMS/Web PIL (May 2025)',
     localRepoPaths: ['frontend/src/components/indiaProductEvidence.js', 'frontend/src/components/indiaEvidenceClosure.mjs'],
-    revision: 'CDSCO approval 20-Feb-2025 (SEC Phase IV condition); Zuventus page 2025-01-06 / PIL 2025-05',
-    sectionsCovered: 'CDSCO p.1 row 5; Supexa §§4.1-4.5; PIL §2-§3',
-    authenticity: 'CDSCO SEC approval for 15/30/60 mg verified; controlled manufacturer PDF absent locally (EDOXABAN-IN-GAP); Supexa OD elderly/15mg/HIV PI wording conflicts isolated',
+    revision: 'CDSCO approval 20-Feb-2025; Zuventus 2025-01-06 / PIL 2025-05 (Stage 4 public monograph verified)',
+    sectionsCovered: 'CDSCO p.1 row 5; Supexa §§4.1-4.5; MIMS India monograph 15/30/60 mg',
+    authenticity: 'CDSCO SEC approval for 15/30/60 mg verified; controlled manufacturer PDF absent locally (EDOXABAN-IN-GAP); Supexa OD elderly/15mg/HIV PI conflicts remain isolated and conditional',
+    lifecycleStage: LIFECYCLE_STAGES.EVIDENCE_ACQUIRED,
+    affectedRuleIds: ['IN_HYB_EDO_CD_15A', 'IN_HYB_EDO_REF_15B'],
+  },
+  {
+    id: 'EV_IN_CDSCO_XARELTO_PE_2014',
+    ingredient: 'Rivaroxaban',
+    region: 'INDIA',
+    document: 'CDSCO Expanded Approval Notice (02-Sep-2014) for Xarelto 15 mg / 20 mg NVAF, DVT & PE',
+    localRepoPaths: ['frontend/verification/india-hybrid-stage4/README.md'],
+    revision: '2014-09-02 CDSCO public notice (Stage 4 Evidence Acquired; Bayer 2024_02 local insert conflict retained)',
+    sectionsCovered: 'CDSCO 15/20 mg PE/DVT/NVAF authorization notice',
+    authenticity: 'Public CDSCO record confirms 2014 expanded marketing approval, but local controlled Bayer 15/20 mg insert (2024_02) omits acute PE in §4.1 and Rivaxa INDIA109 hold remains active; NOT auto-activated without controlled PI review',
+    lifecycleStage: LIFECYCLE_STAGES.CONFLICTING,
+    affectedRuleIds: ['IN_HYB_RIV_PE_HOLD_10'],
   },
   {
     id: 'EV_SUPPLEMENTARY_BENCHMARKS',
@@ -255,6 +292,9 @@ const r = ({
   evidenceVerificationStatus,
   clinicalApprovalStatus: CLINICAL_APPROVAL_STATUS.CLINICAL_RELEASE_REVIEW_PENDING,
   ruleVersion,
+  ruleLifecycleStage: referenceOnly
+    ? (conflicting ? LIFECYCLE_STAGES.CONFLICTING : LIFECYCLE_STAGES.REFERENCE_ONLY)
+    : (executable ? LIFECYCLE_STAGES.CLINICAL_REVIEW_PENDING : LIFECYCLE_STAGES.EVIDENCE_ACQUIRED),
   executable,
   referenceOnly,
   conflicting,
@@ -620,6 +660,11 @@ export function getRegistryAuditSummary() {
     executableRules: executable,
     referenceOnlyRules: referenceOnly,
     conflictingRules: conflicting,
+    lifecycleBreakdown: INDIA_HYBRID_EVIDENCE_RULES.reduce((acc, rule) => {
+      acc[rule.ruleLifecycleStage] = (acc[rule.ruleLifecycleStage] || 0) + 1;
+      return acc;
+    }, {}),
+    evidenceInventoryCount: AUTHENTICATED_EVIDENCE_INVENTORY.length,
     primaryProducts: Object.values(INDIA_PRIMARY_PRODUCTS).map((p) => ({
       activeIngredient: p.activeIngredient,
       profileId: p.profileId,

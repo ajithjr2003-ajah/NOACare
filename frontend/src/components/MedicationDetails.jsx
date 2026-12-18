@@ -1096,6 +1096,32 @@ const baseInteractionReview = useMemo(() => ({
     brandName: '',
     clinicianConfirmedIngredient: false,
   });
+  const [hybridFollowUpOverrides, setHybridFollowUpOverrides] = useState({
+    patient: {},
+    clinicalInfo: {},
+    laboratoryVitals: {},
+    topLevel: {},
+  });
+
+  const handleHybridFollowUpChange = (fieldPath, rawValue) => {
+    setHybridFollowUpOverrides((prev) => {
+      const next = {
+        patient: { ...prev.patient },
+        clinicalInfo: { ...prev.clinicalInfo },
+        laboratoryVitals: { ...prev.laboratoryVitals },
+        topLevel: { ...prev.topLevel },
+      };
+      const [section, key] = String(fieldPath || '').split('.');
+      if (section && key && next[section]) {
+        if (rawValue === '') delete next[section][key];
+        else next[section][key] = rawValue;
+      } else if (fieldPath) {
+        if (rawValue === '') delete next.topLevel[fieldPath];
+        else next.topLevel[fieldPath] = rawValue;
+      }
+      return next;
+    });
+  };
 
   const hybridAdaptiveReview = useMemo(() => {
     if (!hybridEngineActive) return null;
@@ -1110,15 +1136,15 @@ const baseInteractionReview = useMemo(() => ({
           },
         };
     return evaluateAllIndiaHybridNoacs({
-      patient,
-      clinicalInfo,
-      laboratoryVitals,
+      patient: { ...(patient || {}), ...hybridFollowUpOverrides.patient },
+      clinicalInfo: { ...(clinicalInfo || {}), ...hybridFollowUpOverrides.clinicalInfo },
+      laboratoryVitals: { ...(laboratoryVitals || {}), ...hybridFollowUpOverrides.laboratoryVitals },
       medications,
-      medicationReconciliationStatus: effectiveMedicationReconciliationStatus,
+      medicationReconciliationStatus: hybridFollowUpOverrides.topLevel.medicationReconciliationStatus || effectiveMedicationReconciliationStatus,
       currentAnticoagulant,
       isSwitching,
-      inr,
-      lastDoseDate,
+      inr: hybridFollowUpOverrides.topLevel.inr || inr,
+      lastDoseDate: hybridFollowUpOverrides.topLevel.lastDoseDate || lastDoseDate,
       lastDoseTime,
       productSelections: overrides,
       medicationDetails: { apixabanProfile },
@@ -1130,7 +1156,7 @@ const baseInteractionReview = useMemo(() => ({
       },
     });
   }, [
-    hybridEngineActive, hybridProductSelection, patient, clinicalInfo, laboratoryVitals,
+    hybridEngineActive, hybridProductSelection, hybridFollowUpOverrides, patient, clinicalInfo, laboratoryVitals,
     medications, effectiveMedicationReconciliationStatus, currentAnticoagulant, isSwitching,
     inr, lastDoseDate, lastDoseTime, apixabanProfile, severeHypersensitivity,
     hepaticCoagulopathy, triplePositiveAPS, breastfeeding
@@ -2531,6 +2557,8 @@ const baseInteractionReview = useMemo(() => ({
               evaluation={hybridAdaptiveReview}
               productSelectionState={hybridProductSelection}
               onProductSelectionChange={setHybridProductSelection}
+              followUpOverrides={hybridFollowUpOverrides}
+              onFollowUpOverride={handleHybridFollowUpChange}
             />
           )}
 

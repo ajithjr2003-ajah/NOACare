@@ -13,7 +13,12 @@ import {
   CLINICAL_APPROVAL_STATUS,
   HOLD_TAXONOMY,
   HYBRID_ENGINE_VERSION,
+  HYBRID_RESULT_SUBTYPES,
 } from './indiaHybridEvidenceRegistry.mjs';
+import { buildCardOutputFlags } from '../components/indiaClinicalConsistencyValidator.mjs';
+import { buildTreatmentDurationAndAdminGuidance } from '../components/indiaTreatmentDurationAndAdmin.mjs';
+
+export { HYBRID_RESULT_SUBTYPES };
 
 export const HYBRID_RESULT_STATES = Object.freeze({
   EVIDENCE_SUPPORTED: 'EVIDENCE_SUPPORTED',
@@ -229,9 +234,40 @@ function findRule(ruleId) {
   return INDIA_HYBRID_EVIDENCE_RULES.find((r) => r.ruleId === ruleId) || null;
 }
 
+function deriveCardSubtype({ status, holdCategory, conditionalRegimens }) {
+  if (status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED) {
+    return HYBRID_RESULT_SUBTYPES.CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE;
+  }
+  if (status === HYBRID_RESULT_STATES.CONDITIONAL_DOSING) {
+    if (Array.isArray(conditionalRegimens) && conditionalRegimens.length > 1) {
+      return HYBRID_RESULT_SUBTYPES.MULTIPLE_EVIDENCE_SUPPORTED_CONDITIONAL_OPTIONS;
+    }
+    if (Array.isArray(conditionalRegimens) && conditionalRegimens.length === 1) {
+      return HYBRID_RESULT_SUBTYPES.CONDITIONAL_NUMERICAL_REGIMEN;
+    }
+    return HYBRID_RESULT_SUBTYPES.CONDITIONAL_ELIGIBILITY_WITHOUT_NUMERICAL_DOSE;
+  }
+  if (status === HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED) {
+    return holdCategory === HOLD_TAXONOMY.CLINICALLY_NECESSARY_SPECIALIST_REVIEW
+      ? HYBRID_RESULT_SUBTYPES.NOT_RECOMMENDED
+      : HYBRID_RESULT_SUBTYPES.CONTRAINDICATED;
+  }
+  if (holdCategory === HOLD_TAXONOMY.CONFLICTING_PRESCRIBING_INFORMATION || holdCategory === HOLD_TAXONOMY.BRAND_VERIFICATION_ISSUE) {
+    return HYBRID_RESULT_SUBTYPES.CONFLICTING_EVIDENCE;
+  }
+  if (holdCategory === HOLD_TAXONOMY.UNSUPPORTED_INDICATION || holdCategory === HOLD_TAXONOMY.CLINICALLY_NECESSARY_SPECIALIST_REVIEW) {
+    return HYBRID_RESULT_SUBTYPES.SPECIALIST_REVIEW_REQUIRED;
+  }
+  if (holdCategory === HOLD_TAXONOMY.MISSING_PATIENT_INFORMATION) {
+    return HYBRID_RESULT_SUBTYPES.MISSING_ESSENTIAL_CLINICAL_INFORMATION;
+  }
+  return HYBRID_RESULT_SUBTYPES.GENERAL_REFERENCE_REGIMEN;
+}
+
 function buildOutcome({
   ingredient,
   status,
+  subtype = null,
   treatmentPhase = null,
   dose = null,
   frequency = null,
@@ -246,6 +282,8 @@ function buildOutcome({
   productSelection,
   verificationOverride = null,
   holdCategory = null,
+  crcl = null,
+  indication = null,
 }) {
   const safeAlerts = [...alerts];
   if (status === HYBRID_RESULT_STATES.CONDITIONAL_DOSING && !safeAlerts.includes(CONDITIONAL_ALERT_TEXT)) {
@@ -265,21 +303,33 @@ function buildOutcome({
             ? HOLD_TAXONOMY.MISSING_PATIENT_INFORMATION
             : HOLD_TAXONOMY.MISSING_EVIDENCE);
 
-  return {
+  const normalizedConditional = status === HYBRID_RESULT_STATES.CONDITIONAL_DOSING ? conditionalRegimens : [];
+  const resolvedSubtype = subtype || deriveCardSubtype({ status, holdCategory: resolvedHoldCategory, conditionalRegimens: normalizedConditional });
+  const resolvedPhase = treatmentPhase || rule?.treatmentPhase || 'UNSPECIFIED';
+
+  const outcome = {
     drug: ingredient,
     activeIngredient: productSelection?.activeIngredient || ingredient,
     clinicalRegion: 'INDIA',
     status,
-    treatmentPhase: treatmentPhase || rule?.treatmentPhase || 'UNSPECIFIED',
+    subtype: resolvedSubtype,
+    treatmentPhase: resolvedPhase,
     holdCategory: resolvedHoldCategory,
     dose: status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED ? dose : null,
     frequency: status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED ? frequency : null,
     administrationInstructions,
+    treatmentGuidance: buildTreatmentDurationAndAdminGuidance({
+      ingredient,
+      indication: indication || rule?.indication || '',
+      treatmentPhase: resolvedPhase,
+      dose: status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED ? dose : null,
+      crcl,
+    }),
     clinicalReasoning,
     doseAdjustmentCriteria,
     missingInformation,
     followUpQuestions: followUpQuestions.length ? followUpQuestions : missingInformation.map((m) => `Verify: ${m}`),
-    conditionalRegimens: status === HYBRID_RESULT_STATES.CONDITIONAL_DOSING ? conditionalRegimens : [],
+    conditionalRegimens: normalizedConditional,
     alerts: safeAlerts,
     productContext: {
       brandName: productSelection?.brandName || null,
@@ -296,7 +346,7 @@ function buildOutcome({
       clinicalRegion: 'INDIA',
       applicableProductProfile: rule?.applicableProductProfile || productSelection?.productProfile || null,
       indication: rule?.indication || null,
-      treatmentPhase: treatmentPhase || rule?.treatmentPhase || null,
+      treatmentPhase: resolvedPhase,
       eligibilityConditions: rule?.eligibilityConditions || [],
       contraindications: rule?.contraindications || [],
       sourceDocument: rule?.sourceDocument || productSelection?.provenance?.sourceDocument || null,
@@ -310,12 +360,15 @@ function buildOutcome({
         EVIDENCE_VERIFICATION_STATUS.EVIDENCE_GAP_MANUAL_REVIEW_ONLY,
       clinicalApprovalStatus: rule?.clinicalApprovalStatus || CLINICAL_APPROVAL_STATUS.CLINICAL_RELEASE_REVIEW_PENDING,
       ruleVersion: rule?.ruleVersion || HYBRID_ENGINE_VERSION,
+      ruleLifecycleStage: rule?.ruleLifecycleStage || 'REFERENCE_ONLY',
       executable: Boolean(rule?.executable) && status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
     },
     requiresClinicianApproval: true,
     automatedPrescribing: false,
     notAnOrder: true,
   };
+  outcome.outputFlags = buildCardOutputFlags(outcome);
+  return outcome;
 }
 
 function resolveVtePhase(clinicalInfo = {}, ingredient) {
@@ -903,10 +956,26 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
     (ctx.age !== null && ctx.age >= 75 && ctx.age < 80) ||
     Boolean(ctx.additionalSafety?.euPradaxaGiCondition || ctx.clinicalInfo?.hasbledBleeding === 'Yes');
 
+  const bleedSelection = upper(ctx.clinicalInfo?.dabigatranBleedSelection);
+  const explicitSelectionResolved =
+    missing.length === 0 &&
+    needsIndividualChoice &&
+    ['PREFER_110', 'PREFER_150'].includes(bleedSelection);
+
   const sourceNotice = 'Guided by authenticated Boehringer Ingelheim Pradaxa India PI (revision 03-Jan-2020); confirm current marketed pack currency before dispensing.';
 
-  if (missing.length === 0 && !needsIndividualChoice && crcl > 50) {
-    const isReduced = ctx.age >= 80 || hasVerapamil;
+  if (missing.length === 0 && (!needsIndividualChoice || explicitSelectionResolved) && crcl >= 30) {
+    const isReduced =
+      ctx.age >= 80 ||
+      hasVerapamil ||
+      (explicitSelectionResolved && bleedSelection === 'PREFER_110');
+    const resolvedRule = findRule(
+      isVte
+        ? 'IN_HYB_DAB_VTE_STD_14'
+        : isReduced
+          ? 'IN_HYB_DAB_NVAF_RED_13'
+          : 'IN_HYB_DAB_NVAF_STD_12'
+    );
     return buildOutcome({
       ingredient: 'Dabigatran',
       status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
@@ -915,18 +984,20 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
       administrationInstructions: admin,
       clinicalReasoning: [
         isReduced
-          ? `Pradaxa India PI §4.2 mandatory 110 mg BID reduction (${ctx.age >= 80 ? 'age >=80 years' : 'concomitant verapamil'}; CrCl ${crcl.toFixed(1)} mL/min).`
-          : `Pradaxa India PI §4.2 standard 150 mg BID supported (age ${ctx.age} <75, CrCl ${crcl.toFixed(1)} >50 mL/min${isAcuteVte ? `, ${leadDays}-day parenteral lead-in verified` : ''}).`,
+          ? `Pradaxa India PI §4.2 110 mg BID supported (${ctx.age >= 80 ? 'age >=80 years' : hasVerapamil ? 'concomitant verapamil' : 'clinician individualized high-bleed/GI selection at CrCl ' + crcl.toFixed(1) + ' mL/min'}; CrCl ${crcl.toFixed(1)} mL/min).`
+          : `Pradaxa India PI §4.2 standard 150 mg BID supported (${explicitSelectionResolved ? 'clinician individualized low-bleed confirmation, ' : `age ${ctx.age} <75, `}CrCl ${crcl.toFixed(1)} mL/min${isAcuteVte ? `, ${leadDays}-day parenteral lead-in verified` : ''}).`,
         sourceNotice,
       ],
       doseAdjustmentCriteria: [
         '150 mg BID: adult <75 yr, CrCl >50, no verapamil.',
-        '110 mg BID: age >=80 yr or verapamil (CrCl >50).',
+        '110 mg BID: age >=80 yr or verapamil (or individualized CrCl 30-50 / age 75-79 bleeding selection).',
         'Contraindicated if CrCl <30 mL/min.',
       ],
       alerts: [sourceNotice],
-      rule,
+      rule: resolvedRule,
       productSelection: product,
+      crcl,
+      indication: ctx.indication,
     });
   }
 

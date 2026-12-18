@@ -12,15 +12,24 @@ export default function IndiaHybridCardsPanel({
   heading = 'India Hybrid Adaptive NOAC Overview (Opt-In Preview)',
   productSelectionState = null,
   onProductSelectionChange = null,
+  followUpOverrides = null,
+  onFollowUpOverride = null,
   readOnly = false,
 }) {
   if (!evaluation || !Array.isArray(evaluation.cards)) return null;
+
+  const readOverrideValue = (fieldPath) => {
+    if (!followUpOverrides) return '';
+    const [section, key] = String(fieldPath || '').split('.');
+    if (section && key && followUpOverrides[section]) return followUpOverrides[section][key] || '';
+    return followUpOverrides.topLevel?.[fieldPath] || '';
+  };
 
   return (
     <section className="hybrid-panel" aria-label="India Hybrid Adaptive Clinical Engine">
       <div className="hybrid-panel-header">
         <div>
-          <span className="hybrid-panel-eyebrow">INDIA HYBRID ADAPTIVE ENGINE · OPT-IN PREVIEW</span>
+          <span className="hybrid-panel-eyebrow">INDIA HYBRID ADAPTIVE ENGINE · {evaluation.engineVersion || 'STAGE 4'} · OPT-IN PREVIEW</span>
           <h3>{heading}</h3>
           <p className="hybrid-panel-sub">
             Normalized CrCl:{' '}
@@ -29,6 +38,9 @@ export default function IndiaHybridCardsPanel({
               : 'Not computed (eGFR is never substituted for CrCl)'}
             {evaluation.normalizedUnits?.weightKg != null
               ? ` · Weight: ${Number(evaluation.normalizedUnits.weightKg).toFixed(1)} kg`
+              : ''}
+            {evaluation.consistencyValidation
+              ? ` · Consistency Audit: ${evaluation.consistencyValidation.passed ? 'PASSED' : 'QUARANTINED'}`
               : ''}
           </p>
         </div>
@@ -98,6 +110,40 @@ export default function IndiaHybridCardsPanel({
         </div>
       )}
 
+      {!readOnly && onFollowUpOverride && evaluation.adaptiveQuestionnaire?.needed && (
+        <div className="hybrid-product-toolbar" aria-label="Adaptive clinical follow-up questionnaire">
+          <strong>Focused Clinical Follow-Up ({evaluation.adaptiveQuestionnaire.totalQuestions} minimal check(s) for unresolved pathways)</strong>
+          <div className="hybrid-product-grid">
+            {evaluation.adaptiveQuestionnaire.questions.map((q) => (
+              <div className="hybrid-field" key={q.id}>
+                <label htmlFor={`hybrid-q-${q.id}`}>{q.label} ({q.affectsDrugs?.join(', ')})</label>
+                {q.inputType === 'select' ? (
+                  <select
+                    id={`hybrid-q-${q.id}`}
+                    value={readOverrideValue(q.fieldPath)}
+                    onChange={(e) => onFollowUpOverride(q.fieldPath, e.target.value)}
+                  >
+                    <option value="">-- Select to resolve --</option>
+                    {q.options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id={`hybrid-q-${q.id}`}
+                    type={q.inputType === 'number' ? 'number' : 'text'}
+                    step="any"
+                    value={readOverrideValue(q.fieldPath)}
+                    placeholder={q.unitHint || 'Enter value'}
+                    onChange={(e) => onFollowUpOverride(q.fieldPath, e.target.value)}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="hybrid-cards-grid">
         {evaluation.cards.map((card) => {
           const slug = String(card.status || 'REFERENCE_ONLY').toLowerCase();
@@ -117,6 +163,7 @@ export default function IndiaHybridCardsPanel({
 
               <small style={{ color: '#475569' }}>
                 {card.productContext?.brandName} ({card.activeIngredient}) · Phase: {card.treatmentPhase || card.evidenceTraceability?.treatmentPhase || 'N/A'}
+                {card.subtype ? ` · ${card.subtype.replaceAll('_', ' ')}` : ''}
                 {card.productContext?.isGenericInherited ? ' · Generic inheritance' : ''}
               </small>
 
@@ -211,8 +258,26 @@ export default function IndiaHybridCardsPanel({
                 <div><strong>Revision:</strong> {card.evidenceTraceability?.sourceRevisionDate || 'N/A'}</div>
                 <div><strong>Section:</strong> {card.evidenceTraceability?.exactSourceSection || 'N/A'}</div>
                 <div><strong>Verification:</strong> {card.evidenceTraceability?.evidenceVerificationStatus}</div>
+                <div><strong>Lifecycle stage:</strong> {card.evidenceTraceability?.ruleLifecycleStage || 'REFERENCE_ONLY'}</div>
                 <div><strong>Clinical approval:</strong> {card.evidenceTraceability?.clinicalApprovalStatus}</div>
               </details>
+
+              {card.treatmentGuidance && (
+                <details className="hybrid-details">
+                  <summary>Duration, missed-dose &amp; special population guidance</summary>
+                  <div><strong>Label duration:</strong> {card.treatmentGuidance.labelFixedDuration}</div>
+                  <div><strong>Reassessment:</strong> {card.treatmentGuidance.reassessmentCheckpoint}</div>
+                  <div><strong>Food rule:</strong> {card.treatmentGuidance.foodRequirement}</div>
+                  <div><strong>Missed dose:</strong> {card.treatmentGuidance.missedDoseProtocol}</div>
+                  {evaluation.specialPopulations?.activeFlags?.length > 0 && (
+                    <ul>
+                      {evaluation.specialPopulations.activeFlags.map((sp) => (
+                        <li key={sp.population}><strong>{sp.population}:</strong> {sp.guidance}</li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              )}
 
               <details className="hybrid-details">
                 <summary>DDI details ({card.ddiSummary?.highestSeverity?.replaceAll('_', ' ') || 'NOT RUN'})</summary>
