@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 
 const { Pool } = require("pg");
 
@@ -55,6 +55,14 @@ if (isProduction) {
   // node-postgres does not enforce channel_binding=require from the URL.
   // enableChannelBinding prefers SCRAM-SHA-256-PLUS when the server offers it;
   // the installed driver can still fall back to ordinary SCRAM.
+  poolConfig = {
+    connectionString: process.env.DATABASE_URL,
+    enableChannelBinding: true,
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000
+  };
+} else if (!isTestMode && !isIsolatedTestMode && process.env.DATABASE_URL?.trim()) {
   poolConfig = {
     connectionString: process.env.DATABASE_URL,
     enableChannelBinding: true,
