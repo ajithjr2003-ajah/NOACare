@@ -44,14 +44,18 @@ function App() {
     try { return await action(...args); }
     finally { saving.current = false; setSavingStep(false); }
   };
-  const [currentUser, setCurrentUser] = useState(null);
-  const [page, setPage] = useState(() => {
+  const hasStoredAccessConfirmation = () => {
     try {
-      return sessionStorage.getItem('noacare_access_confirmed') === 'true' ? 'login' : 'access';
+      return sessionStorage.getItem('noacare_access_confirmed') === 'true';
     } catch {
-      return 'access';
+      return false;
     }
-  });
+  };
+
+  const [currentUser, setCurrentUser] = useState(null);
+  const [page, setPage] = useState(() => (
+    hasStoredAccessConfirmation() ? 'login' : 'access'
+  ));
   const [sessionReady, setSessionReady] = useState(false);
 
   const [terms, setTerms] = useState(false);
@@ -693,21 +697,22 @@ setCurrentUser(user);
     }
 
     // The three professional confirmations are collected on the
-    // Professional Access Confirmation page. That page stores a single
-    // confirmation marker so the checks remain valid after a page reload.
-    let accessConfirmed = false;
-    try {
-      accessConfirmed =
-        sessionStorage.getItem('noacare_access_confirmed') === 'true';
-    } catch (storageError) {
-      console.error('Unable to read access confirmation:', storageError);
-    }
+    // Professional Access Confirmation page (or inline if this tab skipped it).
+    const accessConfirmed = hasStoredAccessConfirmation();
 
     if (!accessConfirmed && !(terms && privacy && professional)) {
       setError(
         'Please complete the Professional Access Confirmation before creating an account.'
       );
       return;
+    }
+
+    if (!accessConfirmed) {
+      try {
+        sessionStorage.setItem('noacare_access_confirmed', 'true');
+      } catch (storageError) {
+        console.error('Unable to save access confirmation:', storageError);
+      }
     }
 
     setLoading(true);
@@ -812,7 +817,7 @@ setCurrentUser(user);
     setError('');
     setSuccess('');
     await bootstrapCsrf(API_BASE_URL).catch(() => clearCsrfToken());
-    setPage('login');
+    setPage(hasStoredAccessConfirmation() ? 'login' : 'access');
   };
 
   // =====================================
@@ -1329,6 +1334,42 @@ setCurrentUser(user);
               placeholder="Confirm password"
               required
             />
+
+            {!hasStoredAccessConfirmation() && (
+              <div className="confirmation-options">
+                <label className="confirmation-option">
+                  <input
+                    type="checkbox"
+                    checked={terms}
+                    onChange={e => setTerms(e.target.checked)}
+                    required
+                  />
+                  <span>I accept the Terms and Conditions.</span>
+                </label>
+                <label className="confirmation-option">
+                  <input
+                    type="checkbox"
+                    checked={privacy}
+                    onChange={e => setPrivacy(e.target.checked)}
+                    required
+                  />
+                  <span>I accept the Privacy Policy.</span>
+                </label>
+                <label className="confirmation-option">
+                  <input
+                    type="checkbox"
+                    checked={professional}
+                    onChange={e => setProfessional(e.target.checked)}
+                    required
+                  />
+                  <span>
+                    {PILOT_MODE
+                      ? "I am authorized to access this workspace. I will use synthetic cases only and will not use results for clinical care."
+                      : "I confirm that I am an eligible healthcare professional or authorized trainee."}
+                  </span>
+                </label>
+              </div>
+            )}
 
             <button
               className="login-button"
