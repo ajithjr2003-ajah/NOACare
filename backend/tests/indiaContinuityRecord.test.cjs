@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {newContinuityRecord}=require('../../frontend/src/components/indiaContinuityRecord.mjs');
+const {continuityIssue,continuityReview}=require('../validation/indiaContinuityRecord.cjs');
+const {validateAssessmentForCompletion}=require('../validation/assessmentCompletion.js');
+const {validateIndiaCandidateRecomputation}=require('../validation/indiaCandidateRecompute.cjs');
+function data(){const d={regulatoryRegion:'India',clinicalInfo:{indication:'NVAF',treatmentStatus:'Already on NOAC',currentAnticoagulant:'Apixaban',activeMajorBleeding:'No'},laboratoryVitals:{activeBleeding:'No'},medicationDetails:{noacUnderAssessment:'Apixaban',currentAnticoagulant:'Apixaban',currentDose:'5 mg',currentFrequency:'Twice daily',isSwitching:'No',adherence:'Good',missedDoses:'No'}};d.medicationDetails.indiaContinuityRecord=newContinuityRecord({region:d.regulatoryRegion,...d},{food:'WITH_FOOD',form:'WHOLE',extra:'Yes',interruption:'No',reviewPlan:'Yes'});return d;}
+test('server recomputes urgent from raw saved observation and no authorization',()=>{const d=JSON.parse(JSON.stringify(data()));assert.equal(continuityIssue(d),null);const r=continuityReview(d);assert.equal(r.status,'URGENT_CLINICIAN_REVIEW');assert.equal(r.actionable,false);assert.equal(r.clinicalClearance,false);});
+for(const change of [d=>d.medicationDetails.indiaContinuityRecord.actionable=true,d=>d.medicationDetails.indiaContinuityRecord.observations.extra='false',d=>d.medicationDetails.currentDose='10 mg',d=>d.clinicalInfo.indication='PE',d=>d.regulatoryRegion='USA'])test(`server rejects forged/stale record before completion and replay ${change}`,async()=>{const d=data();change(d);const issue=continuityIssue(d);assert.ok(issue);assert.ok(validateAssessmentForCompletion(d).errors.includes(issue));assert.deepEqual(await validateIndiaCandidateRecomputation(d),{valid:false,errors:[issue]});});
+test('legacy and null sections do not crash validation',()=>{assert.equal(continuityIssue({medicationDetails:null}),null);assert.equal(continuityReview({medicationDetails:null}).status,'NOT_APPLICABLE');});

@@ -1,5 +1,6 @@
+import IndiaRegimenReconciliationPanel from './IndiaRegimenReconciliationPanel.jsx';
 import { indiaDoseOutcome } from './indiaDoseOutcome.mjs';
-export default function IndiaDoseOutcomePanel({ assessment }) {
+export default function IndiaDoseOutcomePanel({ assessment, regimenInput, continuityObservations }) {
   const outcome=indiaDoseOutcome(assessment);
   if(!outcome)return null;
   return <div className="md-candidate-callout" role="status">
@@ -18,6 +19,7 @@ export default function IndiaDoseOutcomePanel({ assessment }) {
       <p><a href="https://doi.org/10.25259/ANAMS_TFR_01_2024" target="_blank" rel="noreferrer">NAMS VTE task force (2024)</a>: confirm indication, treatment phase, renal function and interacting drugs. International references are supportive, not Indian product authorization.</p>
       <p>Uploaded Pradaxa evidence is dated 3 January 2020; Dablexa and the uploaded MSN dabigatran insert contain conflicting renal provisions. These do not activate new regimens. The local hospital switching protocol and independent clinical sign-off remain required.</p>
     </details>
+    {regimenInput&&assessment.profile&&<IndiaRegimenReconciliationPanel continuityObservations={continuityObservations} context={{input:regimenInput,mode:'exact',profile:assessment.profile,outcome}}/>}
     <small>Independent clinician approval and current Indian product verification are mandatory.</small>
   </div>;
 }

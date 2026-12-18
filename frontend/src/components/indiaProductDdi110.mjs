@@ -22,8 +22,10 @@ export function productDdiEvidence110({drug,profile,ingredient,route,verified,sy
  if(!Object.hasOwn(docs,profile)||docs[profile].drug!==drug||verified!==true||systemic!==true||!includes(['NVAF','VTE'],scope))return null;
  const doc=docs[profile];
  const oral=route==='oral';
- if(!oral&&!(route==='intravenous'&&indiaIvHaemostasis110(ingredient))&&!(['BAYER_XARELTO_INDIA','SANOXABAN_DOCUMENT_ONLY'].includes(profile)&&route==='subcutaneous'&&ingredient==='enoxaparin'))return null;
+ const exactIvDual=route==='intravenous'&&['PFIZER_INDIA_PI','RIVAXA','BAYER_XARELTO_INDIA'].includes(profile)&&includes(strong,ingredient);
+ if(!oral&&!exactIvDual&&!(route==='intravenous'&&indiaIvHaemostasis110(ingredient))&&!(['BAYER_XARELTO_INDIA','SANOXABAN_DOCUMENT_ONLY'].includes(profile)&&route==='subcutaneous'&&ingredient==='enoxaparin'))return null;
  const make=(code,disposition,detail,section,page,observations=[])=>({version:'INDIA-PRODUCT-DDI-110',code,disposition,detail,source:{region:'INDIA',document:doc.name,revision:doc.revision,section,url:doc.url?doc.url+(page?'#page='+page:''):null,type:doc.type,...(doc.sha256?{sha256:doc.sha256}: {})},observations,independentReviewRequired:true,referenceOnly:true,actionable:false});
+ if(exactIvDual)return make('INDIA_SYSTEMIC_IV_DUAL_INHIBITOR','NOT_RECOMMENDED_REVIEW','The exact product insert advises against systemic strong dual inhibition. IV exposure is systemic; do not extrapolate oral study exposure ratios or generate a dose change.','4.5',profile==='PFIZER_INDIA_PI'?9:profile==='RIVAXA'?7:1);
  const obs=(a,c,context,direction='CO_MEDICINE_ON_NOAC')=>({direction,aucRatio:a,cmaxRatio:c,context});
  const study=(map,context='Reported study mean versus comparator; not a patient-level prediction.')=>Object.hasOwn(map,ingredient)?[obs(...map[ingredient],context)]:[];
  if(profile==='PRADAXA'&&oral){

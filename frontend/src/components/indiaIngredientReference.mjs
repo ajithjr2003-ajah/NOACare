@@ -1,3 +1,4 @@
+import { indiaMaintenanceContext, compareIndiaMaintenanceReference } from './indiaMaintenanceReference.mjs';
 import { NAMED105_SOURCES, namedDose105 } from './indiaNamedDose105.mjs';
 import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
 // A separate, hypothetical Indian reference-product calculation. Never an actual brand authorization.
@@ -47,7 +48,7 @@ export function knownIndiaBrandIngredient(brand){
  if(typeof brand!=='string')return null;
  const normalized=norm(brand).replace(/[™®]/g,'').replace(/\s+/g,' ').trim();
  const bare=normalized.replace(/(?:\s+|[-–]\s*)\d{1,4}(?:\.\d{1,3})?(?:\s*mg)?$/i,'').trim();
- const extra=Object.freeze({xarelto:'rivaroxaban',eliquis:'apixaban',dablexa:'dabigatran',apixaban:'apixaban',rivaroxaban:'rivaroxaban',dabigatran:'dabigatran',sanoxaban:'apixaban',rivaxa:'rivaroxaban',afogatran:'dabigatran',pradaxa:'dabigatran',supexa:'edoxaban','supexa od':'edoxaban','supexa-od':'edoxaban',edoxaban:'edoxaban'});
+ const extra=Object.freeze({xarelto:'rivaroxaban','bayer xarelto':'rivaroxaban',eliquis:'apixaban',dablexa:'dabigatran',apixaban:'apixaban',rivaroxaban:'rivaroxaban',dabigatran:'dabigatran',sanoxaban:'apixaban',rivaxa:'rivaroxaban',afogatran:'dabigatran',pradaxa:'dabigatran',supexa:'edoxaban','supexa od':'edoxaban','supexa-od':'edoxaban',edoxaban:'edoxaban'});
  return findIndiaHospitalMedicine(normalized)?.ingredient??findIndiaHospitalMedicine(bare)?.ingredient??(Object.hasOwn(extra,bare)?extra[bare]:null);
 }
 // Named documentary products may use the existing hypothetical reference engine
@@ -79,8 +80,11 @@ export function validIndiaPack(pack,drug){
  if(bareStrength&&Number(bareStrength[1])!==Number(pack.strength))return false;
  // Pfizer's exact Indian Eliquis document identifies 2.5 and 5 mg tablets.
  // This check does not verify the pack's authorization or convert strength to dose.
- const bareName=norm(name).replace(/(?:\s+|[-–]\s*)\d{1,4}(?:\.\d{1,3})?(?:\s*mg)?$/i,'').trim();
- if(bareName==='eliquis'&&![2.5,5].includes(Number(pack.strength)))return false;
+ const bareName=norm(name).replace(/\s+/g,' ').replace(/(?:\s+|[-–]\s*)\d{1,4}(?:\.\d{1,3})?(?:\s*mg)?$/i,'').trim();
+ const documentedStrengths={eliquis:[2.5,5],xarelto:[2.5,10,15,20],'bayer xarelto':[2.5,10,15,20],afogatran:[75,110,150],dabigat:[75,110,150],supexa:[30,60],'supexa od':[30,60],'supexa-od':[30,60]};
+ if(Object.hasOwn(documentedStrengths,bareName)&&!documentedStrengths[bareName].includes(Number(pack.strength)))return false;
+ // The unresolved 15 mg edoxaban monotherapy provision is excluded even through a generic/custom pathway.
+ if(ingredient==='edoxaban'&&Number(pack?.strength)===15)return false;
  if(name&&(/\d\s*mg\s*(?:\/|\+)|\d\s*(?:mcg|µg|g)\b/i.test(name)||(/\d\s*mg\b/i.test(name)&&!namedStrength)))return false;
  if(namedStrength&&Number(namedStrength[1])!==Number(pack.strength))return false;
  return Boolean(pack && ingredients.includes(ingredient) && norm(pack.ingredient)===ingredient &&
@@ -119,6 +123,15 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  if(input.isSwitching!=='No'||(!noCurrent&&!sameCurrent))return result('TRANSITION_HELD','No reference calculation during a switch or inconsistent treatment history.');
  // No procedural loading regimen for a hypothetical, unverified actual product.
  if(clinical.indication==='NVAF' && clinical.cardioversionRequested != null && !['No','Unknown',''].includes(clinical.cardioversionRequested))return result('PROCEDURE_HELD','Cardioversion requires the exact-product pathway and a clinician-verified procedural plan; no generic reference regimen is displayed.');
+ const ongoingNvaf=['AFOGATRAN','SUPEXA_OD_INDIA_PI'].includes(source.profile)&&clinical.indication==='NVAF'&&!noCurrent;
+ const maintenance=ongoingNvaf?indiaMaintenanceContext(input,pack,extendedReview?.maintenanceConfirmed):null;
+ if(maintenance&&!maintenance.eligible)return result('MAINTENANCE_REVIEW_REQUIRED',maintenance.reason);
+ const attachMaintenance=r=>{
+  if(!maintenance)return r;
+  const comparison=compareIndiaMaintenanceReference(maintenance,r.reference,input.patient,input.laboratoryVitals);
+  if(!comparison)return result('MAINTENANCE_REVIEW_REQUIRED','The existing regimen could not be compared within the verified documentary scope.');
+  return {...r,maintenanceComparison:comparison};
+ };
  const labs=input.laboratoryVitals;
  // The existing shared gate permits legacy records without raw measurement metadata.
  // For a hypothetical reference calculation require the reproducible, unit-bearing record.
@@ -143,7 +156,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   // dose candidate gate or represents authorization of the entered product.
   const held=reason=>result('SAFETY_HELD',reason);
   if(afogatranReviewConfirmed!==true)return held('Complete the AFOGATRAN-specific eligibility and bleeding-risk review before displaying a hypothetical reference.');
-  if(!noCurrent)return held('This reference is restricted to newly diagnosed NVAF with no existing anticoagulant.');
+  if(!noCurrent&&!maintenance?.eligible)return held('Confirm newly diagnosed NVAF or the separately verified same-drug maintenance comparison.');
   const numeric=v=>['string','number'].includes(typeof v)&&/^\d+(?:\.\d+)?$/.test(String(v).trim())?Number(v):NaN;
   const age=numeric(input.patient?.age),weight=numeric(input.patient?.weight),crcl=numeric(labs.crcl);
   if(!Number.isInteger(age)||age<18||age>120||!Number.isFinite(weight)||weight<50||!Number.isFinite(crcl)||crcl<30||crcl>250||((crcl<=50||age>=75&&age<80)&&extendedReview?.individualizedConfirmed!==true))return held('This conservative reference requires adult age, weight at least 50 kg and stable CrCl above 50 mL/min. Other cases need individualized review.');
@@ -169,7 +182,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   if(!base||(base.ddiScreeningStatus!=='COMPLETED'&&!emptyDocumentary)||!Array.isArray(base.flags)||!Array.isArray(base.ddiAlerts)||base.ddiAlerts.some(a=>a.code!=='INDIA_LABEL_CONFIRMATION_REQUIRED')||!['INFO','REVIEW'].includes(base.clinicalStatus)||base.flags.some(f=>!['INFO','INFORMATIONAL'].includes(f.severity)&&!(f.severity==='REVIEW'&&sourceOnly.has(f.code))))return held('Shared clinical or interaction findings remain unresolved.');
   if(individualized&&comparisonFlags(base,sourceOnly,[]))return {...held('Individualized selection required; no single reference regimen is selected.'),labelComparison:{kind:'INDIVIDUALIZED_OPTIONS',text:'AFOGATRAN NVAF label lists 150 mg or 110 mg twice daily for individual thromboembolic and bleeding-risk assessment in this age/renal context. The clinician must select; NOACare does not choose.',sourceSection:'4.2, pp. 2 and 5'}};
   if(individualized)return held('Individualized findings remain unresolved.');
-  return result('REFERENCE_REGIMEN_ONLY','Hypothetical AFOGATRAN NVAF label comparison only. Main candidate remains held; no actual product or regimen is approved.',{dose:age>=80?'110 mg':'150 mg',frequency:'Twice daily',ruleId:age>=80?'IN_AFOGATRAN_NVAF_REFERENCE_AGE80':'IN_AFOGATRAN_NVAF_REFERENCE_STANDARD',indication:'NVAF',treatmentPhase:'Reference only',instructions:['Verify actual marketed presentation, current label, ability to swallow capsules whole, renal monitoring and prescriber assessment. No prescription or administration order.']});
+  return attachMaintenance(result('REFERENCE_REGIMEN_ONLY','Hypothetical AFOGATRAN NVAF label comparison only. Main candidate remains held; no actual product or regimen is approved.',{dose:age>=80?'110 mg':'150 mg',frequency:'Twice daily',ruleId:age>=80?'IN_AFOGATRAN_NVAF_REFERENCE_AGE80':'IN_AFOGATRAN_NVAF_REFERENCE_STANDARD',indication:'NVAF',treatmentPhase:'Reference only',instructions:['Verify actual marketed presentation, current label, ability to swallow capsules whole, renal monitoring and prescriber assessment. No prescription or administration order.']}));
  }
  if(drug==='edoxaban'){
   // Deliberately narrow, transient hypothetical reference. Never clears the main
@@ -181,7 +194,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   if(extendedVte&&clinical.indication==='PE'&&(clinical.hestiaInstability!=='No'||clinical.hestiaThrombolysis!=='No'))return held('Document haemodynamic stability and absence of reperfusion requirements for the extended PE reference.');
   if(supexaVte){
    if(!sameCurrent||clinicalCurrent!==drug||(clinical.treatmentPhase!=='TREATMENT'&&!extendedVte)||!['number','string'].includes(typeof clinical.initialParenteralDays)||!/^\d+$/.test(String(clinical.initialParenteralDays??''))||Number(clinical.initialParenteralDays)<5||Number(clinical.initialParenteralDays)>365||![clinical.activeCancer,clinical.anemia,clinical.bleedingHistory].every(v=>v==='No'))return held('VTE continuation or separately verified extended prevention only: confirm current edoxaban, original therapeutic parenteral course, no active cancer, anaemia or bleeding history. No initiation or switch.');
-  }else if(!noCurrent)return held('This reference is restricted to newly diagnosed NVAF with no existing anticoagulant.');
+  }else if(!noCurrent&&!maintenance?.eligible)return held('Confirm newly diagnosed NVAF or the separately verified same-drug maintenance comparison.');
   const numeric=v=>['string','number'].includes(typeof v)&&/^\d+(?:\.\d+)?$/.test(String(v).trim())?Number(v):NaN;
   const age=numeric(input.patient?.age),weight=numeric(input.patient?.weight),crcl=numeric(labs.crcl);
   if(!Number.isInteger(age)||age<18||age>=80||!Number.isFinite(weight)||weight<50||!Number.isFinite(crcl)||crcl<30||crcl>80)return held('This conservative reference requires adult age below 80, weight at least 50 kg and stable CrCl 30 through 80 mL/min. Other cases need individualized review.');
@@ -207,7 +220,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   const emptyDocumentary=emptyDocumentaryScreen(input,source,base);
   if(emptyDocumentary)sourceOnly.add('DDI_SCREENING_INCOMPLETE');
   if(!base||(base.ddiScreeningStatus!=='COMPLETED'&&!emptyDocumentary)||!Array.isArray(base.flags)||!Array.isArray(base.ddiAlerts)||base.ddiAlerts.some(a=>a.code!=='INDIA_LABEL_CONFIRMATION_REQUIRED')||!['INFO','REVIEW'].includes(base.clinicalStatus)||base.flags.some(f=>!f||(!['INFO','INFORMATIONAL'].includes(f.severity)&&!(f.severity==='REVIEW'&&sourceOnly.has(f.code)))||(f.clinicalSeverity!=null&&!['INFO','INFORMATIONAL'].includes(f.clinicalSeverity))))return held('Shared clinical or interaction findings remain unresolved.');
-  return result('REFERENCE_REGIMEN_ONLY','Hypothetical Supexa OD comparison using concordant PI and patient leaflet instructions only. Main candidate remains held; no actual product or regimen is approved.',{dose:crcl<=50||weight<=60?'30 mg':'60 mg',frequency:'Once daily',ruleId:extendedVte?(crcl<=50?'IN_SUPEXA_EXTENDED_REFERENCE_RENAL105':weight<=60?'IN_SUPEXA_EXTENDED_REFERENCE_LOW_WEIGHT105':'IN_SUPEXA_EXTENDED_REFERENCE_STANDARD105'):supexaVte?(crcl<=50?'IN_SUPEXA_VTE_REFERENCE_RENAL':weight<=60?'IN_SUPEXA_VTE_REFERENCE_LOW_WEIGHT':'IN_SUPEXA_VTE_REFERENCE_STANDARD'):crcl<=50?'IN_SUPEXA_NVAF_REFERENCE_RENAL':weight<=60?'IN_SUPEXA_NVAF_REFERENCE_LOW_WEIGHT':'IN_SUPEXA_NVAF_REFERENCE_STANDARD',indication:clinical.indication,treatmentPhase:extendedVte?'Extended prevention reference only':supexaVte?'Ongoing treatment reference only':'Reference only',instructions:['Verify actual marketed presentation, current label, renal monitoring and prescriber assessment. No prescription or administration order.']});
+  return attachMaintenance(result('REFERENCE_REGIMEN_ONLY','Hypothetical Supexa OD comparison using concordant PI and patient leaflet instructions only. Main candidate remains held; no actual product or regimen is approved.',{dose:crcl<=50||weight<=60?'30 mg':'60 mg',frequency:'Once daily',ruleId:extendedVte?(crcl<=50?'IN_SUPEXA_EXTENDED_REFERENCE_RENAL105':weight<=60?'IN_SUPEXA_EXTENDED_REFERENCE_LOW_WEIGHT105':'IN_SUPEXA_EXTENDED_REFERENCE_STANDARD105'):supexaVte?(crcl<=50?'IN_SUPEXA_VTE_REFERENCE_RENAL':weight<=60?'IN_SUPEXA_VTE_REFERENCE_LOW_WEIGHT':'IN_SUPEXA_VTE_REFERENCE_STANDARD'):crcl<=50?'IN_SUPEXA_NVAF_REFERENCE_RENAL':weight<=60?'IN_SUPEXA_NVAF_REFERENCE_LOW_WEIGHT':'IN_SUPEXA_NVAF_REFERENCE_STANDARD',indication:clinical.indication,treatmentPhase:extendedVte?'Extended prevention reference only':supexaVte?'Ongoing treatment reference only':'Reference only',instructions:['Verify actual marketed presentation, current label, renal monitoring and prescriber assessment. No prescription or administration order.']}));
  }
  const c=getDisplayableDoseCandidate(review);
  if(!c)return {...result('SAFETY_HELD','Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.'),

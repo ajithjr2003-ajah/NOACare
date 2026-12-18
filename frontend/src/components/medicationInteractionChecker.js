@@ -8,7 +8,7 @@ import {buildIndiaDdiManagement106} from './indiaDdiManagement106.js';
 import {indiaDdiEvidence94} from './indiaDdiEvidence94.mjs';
 import {indiaInteraction93} from './indiaDdiEvidence93.mjs';
 import {dablexaInteraction92,indiaBleedingStudy92} from './indiaDdiEvidence92.mjs';
-import {indiaRouteIssue, verifiedIndiaInteraction} from './indiaDdiEvidence91.mjs';
+import {indiaRouteIssue, verifiedIndiaInteraction, indiaEliquisInducerPhase, indiaSystemicDualInhibitor} from './indiaDdiEvidence91.mjs';
 import {bayerSignal} from './bayerInteraction89.mjs';
 import {BAYER_XARELTO_SOURCES} from './indiaBayerXareltoReview.mjs';
 import { findIndiaHospitalMedicine } from '../clinicalRules/indiaHospitalFormulary.js';
@@ -176,6 +176,7 @@ export function analyzeNoacInteractions({
   medicationReconciliationStatus = 'NOT_PERFORMED',
   crcl = null,
   indication = '',
+  treatmentPhase, priorVteTreatmentCompleted, completedTreatmentMonths,
   regulatoryRegion = '',
   anticoagulantDose = '',
   anticoagulantFrequency = '',
@@ -193,6 +194,7 @@ export function analyzeNoacInteractions({
   const isRivaroxaban = noac === 'rivaroxaban';
   const hasNoac = NOAC_NAMES.includes(noac);
   const indicationKey = typeof indication === 'string' ? normalize(indication) : '';
+  const phaseContext={treatmentPhase,priorVteTreatmentCompleted,completedTreatmentMonths};
   const isNvaf = ['nvaf', 'af', 'atrialfibrillation', 'nonvalvularaf'].includes(indicationKey);
   const isVte = ['dvt', 'pe', 'vte', 'dvtpe'].includes(indicationKey);
   const hasValidCrcl = isDecimalMeasurement(crcl);
@@ -430,13 +432,13 @@ export function analyzeNoacInteractions({
       if (region === 'INDIA') {
         const route=typeof medication?.route==='string'?medication.route.trim().toLowerCase():'';
         const parenteral=['heparin','unfractionatedheparin','enoxaparin','dalteparin','fondaparinux'].includes(ingredientKey);
-        const systemic=medication?.routeConfirmed===true&&(parenteral?(['heparin','unfractionatedheparin'].includes(ingredientKey)?['intravenous','subcutaneous'].includes(route):route==='subcutaneous'):indiaIvHaemostasis110(ingredientKey)?route==='intravenous':route==='oral');
+        const systemic=indiaSystemicDualInhibitor(ingredientKey,medication?.route,medication?.routeConfirmed)||medication?.routeConfirmed===true&&(parenteral?(['heparin','unfractionatedheparin'].includes(ingredientKey)?['intravenous','subcutaneous'].includes(route):route==='subcutaneous'):indiaIvHaemostasis110(ingredientKey)?route==='intravenous':route==='oral');
         managementEntries.push({name,medicationIndex,route,systemic,verified:!identityConflict&&!malformedIdentity&&!malformedRoute&&(!hasStructuredIngredients||ingredientsVerified)});
         const issue = indiaRouteIssue(ingredientKey, medication?.route, medication?.routeConfirmed);
         if (issue) markCoverageIncomplete(issue);
         if(indiaIvHaemostasis110(ingredientKey)&&route!=='intravenous')markCoverageIncomplete('INDIA_EXPOSURE_ROUTE_CONFLICT');
         const finding = confirmedIndiaProduct && verifiedIndiaInteraction(
-          indiaProduct.profile, ingredientKey, isConfirmedOral(medication), indicationKey
+          indiaProduct.profile, ingredientKey, isConfirmedOral(medication), indicationKey, phaseContext
         );
         if (finding) {
           const evidence = finding.source;
@@ -822,7 +824,7 @@ export function analyzeNoacInteractions({
           } else if (isApixaban) {
             section = region === 'EU' ? '4.4–4.5' : '4.5';
             anchor = region === 'EU' ? '#page=10' : '#page=9';
-            if (isNvaf || ['extendedvte', 'orthovtep', 'orthopaedicvteprophylaxis'].includes(indicationKey)) {
+            if (isNvaf || ['extendedvte', 'orthovtep', 'orthopaedicvteprophylaxis'].includes(indicationKey) || (region==='INDIA'&&indiaEliquisInducerPhase(indicationKey,phaseContext)==='EXTENDED')) {
               disposition = 'CAUTION_REVIEW_REQUIRED';
             }
             instruction = 'The applicable label advises caution for prevention of stroke/systemic embolism in NVAF, elective hip or knee VTE prophylaxis and prevention of recurrent DVT/PE. Apixaban should not be used for active DVT/PE treatment with a strong combined inducer. Verify the indication and phase.';
@@ -985,7 +987,7 @@ export function analyzeNoacInteractions({
         'Verify route and any sedation or procedural anticoagulation requirements. This observation does not clear the entire regimen.',
         'INDIA_RIVAXA_MIDAZOLAM_REVIEW',{...source('INDIA',productLabel.document,'4.5, p. 8'),version:productLabel.version,url:productLabel.url,verificationStatus:'primary_label_checked'}));
     }
-    const avoidConfirmed=confirmedIndiaProduct&&confirmedOral&&matchesAny(name,[
+    const avoidConfirmed=confirmedIndiaProduct&&(confirmedOral||indiaSystemicDualInhibitor(ingredientKey,medication?.route,medication?.routeConfirmed))&&matchesAny(name,[
       'ketoconazole','itraconazole','voriconazole','posaconazole','ritonavir'
     ]);
     const productSpecificScreened = confirmedIndiaProduct && confirmedOral && matchesAny(name, productLabel.medicines);

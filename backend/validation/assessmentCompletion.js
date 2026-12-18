@@ -111,6 +111,8 @@ function validateAssessmentForCompletion(patientData) {
   const clinicalInfo = patientData.clinicalInfo;
   const laboratoryVitals = patientData.laboratoryVitals;
   const medicationDetails = patientData.medicationDetails;
+  const continuityIssue = require("./indiaContinuityRecord.cjs").continuityIssue(patientData);
+  if (continuityIssue) errors.push(continuityIssue);
 
   if (!isPlainObject(clinicalInfo) || Object.keys(clinicalInfo).length === 0) {
     errors.push("Clinical information section is missing.");

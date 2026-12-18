@@ -12,7 +12,19 @@ const inducers = new Set(['rifampicin','rifampin','phenytoin','carbamazepine','p
 const antidepressants = new Set(['sertraline','citalopram','escitalopram','fluoxetine','paroxetine','fluvoxamine','duloxetine','venlafaxine','desvenlafaxine']);
 const products = new Map([['PFIZER_INDIA_PI',eli],['RIVAXA',riv]]);
 
-export function verifiedIndiaInteraction(profile, ingredient, oral, indication) {
+// A phase label alone is not proof of completed initial treatment. Keep all
+// strong-induction findings non-informational, including recurrence prevention.
+export function indiaEliquisInducerPhase(indication, context={}) {
+  const vte = ['dvt','pe','vte','dvt/pe','dvt_pe','dvtpe'].includes(indication);
+  if (!vte) return ['nvaf','af','atrialfibrillation','nonvalvularaf'].includes(indication) ? 'NVAF' : 'UNRESOLVED';
+  const months = context.completedTreatmentMonths;
+  const validMonths = (typeof months==='number'||typeof months==='string'&&/^\d+(?:\.\d+)?$/.test(months.trim())) && Number.isFinite(Number(months)) && Number(months)>=6 && Number(months)<=120;
+  if (context.treatmentPhase==='EXTENDED' && context.priorVteTreatmentCompleted==='Yes' && validMonths) return 'EXTENDED';
+  if (context.treatmentPhase==='TREATMENT') return 'TREATMENT';
+  return 'UNRESOLVED';
+}
+export const indiaSystemicDualInhibitor = (ingredient, route, confirmed) => confirmed===true && typeof route==='string' && ['oral','intravenous'].includes(route.trim().toLowerCase()) && ['ketoconazole','itraconazole','voriconazole','posaconazole','ritonavir'].includes(ingredient);
+export function verifiedIndiaInteraction(profile, ingredient, oral, indication, context={}) {
   const product = products.get(profile);
   if (!product || !oral) return null;
   const isEliquis = product === eli;
@@ -21,11 +33,15 @@ export function verifiedIndiaInteraction(profile, ingredient, oral, indication) 
     source: { ...product, section: '4.5, p. '+page, url: product.url+'#page='+page }
   });
   if (inducers.has(ingredient)) {
-    const vte = ['dvt','pe','vte','dvt/pe','dvt_pe'].includes(indication);
+    const vte = ['dvt','pe','vte','dvt/pe','dvt_pe','dvtpe'].includes(indication);
+    const phase=indiaEliquisInducerPhase(indication,context);
+    if(isEliquis&&phase==='EXTENDED')return finding('INDIA91_INDUCER','CAUTION_EXTENDED_PREVENTION_REVIEW','high',9,
+      'Strong induction may lower apixaban exposure; the Indian label distinguishes recurrence prevention from active treatment.',
+      'Review recurrence and bleeding risk, exact product, exposure and alternatives with the prescriber. No compensatory dose increase or combination clearance.');
     return finding('INDIA91_INDUCER', isEliquis&&vte?'AVOID_DURING_VTE_TREATMENT':'REVIEW_REDUCED_EXPOSURE',
       isEliquis&&vte?'high':'review', isEliquis?9:8,
       'Induction of drug elimination can lower anticoagulant exposure and increase thrombotic risk.',
-      isEliquis&&vte?'The insert advises against systemic strong inducers during DVT/PE treatment. Verify treatment phase and contact the prescriber.'
+      isEliquis&&vte?'The insert advises against systemic strong inducers during DVT/PE treatment. If phase is unverified, retain this precaution until independently reconciled.'
         :'Review alternatives and thrombosis monitoring with the prescriber. No compensatory dose increase.');
   }
   if (!isEliquis && ingredient === 'clarithromycin') return finding(

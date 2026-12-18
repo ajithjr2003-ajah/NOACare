@@ -645,6 +645,7 @@ export function evaluateNoacClinicalRules({
       medicationReconciliationStatus: reconStatus,
       crcl: laboratoryVitals.crcl ?? null,
       indication,
+      treatmentPhase: clinicalInfo.treatmentPhase, priorVteTreatmentCompleted: clinicalInfo.priorVteTreatmentCompleted, completedTreatmentMonths: clinicalInfo.completedTreatmentMonths,
       regulatoryRegion: region,
       indiaProduct: additionalSafety.indiaProduct,
       anticoagulantDose: usApixabanInteractionBaseDose(raw.doseRuleId) || '',

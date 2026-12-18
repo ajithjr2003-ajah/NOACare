@@ -1,3 +1,5 @@
+import IndiaContinuityRecordPanel from './IndiaContinuityRecordPanel.jsx';
+import {continuityRecordIssue, UNKNOWN_CONTINUITY} from './indiaContinuityRecord.mjs';
 import IndiaProductDdiEvidence110 from './IndiaProductDdiEvidence110.jsx';
 import {buildIndiaSwitchManagement107} from './indiaSwitchManagement107.mjs';
 import { indiaCivilDate } from './indiaSwitchClock.mjs';
@@ -346,11 +348,11 @@ function MedicationDetails({
       : null
   );
   const [adherence, setAdherence] = useState(
-    initialData.adherence || 'Good'
+    initialData.adherence || 'Unknown'
   );
 
   const [missedDoses, setMissedDoses] = useState(
-    initialData.missedDoses || 'No'
+    initialData.missedDoses || 'Unknown'
   );
 
   const [otherMedicationNotes, setOtherMedicationNotes] = useState(
@@ -360,6 +362,7 @@ function MedicationDetails({
   // Explicit confirmations required by selected product-information pathways.
   const [apixabanProfile, setApixabanProfile] = useState(initialData.apixabanProfile || '');
   const [indiaProductVerification, setIndiaProductVerification] = useState(null);
+  const [indiaContinuityRecord, setIndiaContinuityRecord] = useState(() => initialData.indiaContinuityRecord ?? null);
   const [indiaPackMode, setIndiaPackMode] = useState(indiaPackModes.includes(initialData.indiaPackMode) ? initialData.indiaPackMode : '');
   const [pradaxaVerification, setPradaxaVerification] = useState({});
   const [severeHypersensitivity, setSevereHypersensitivity] = useState(initialData.severeHypersensitivity || 'Unknown');
@@ -662,6 +665,7 @@ const rawInteractionReview = useMemo(() => analyzeNoacInteractions({
   medicationReconciliationStatus: effectiveMedicationReconciliationStatus,
   crcl: laboratoryVitals?.crcl,
   indication: clinicalInfo?.indication || clinicalInfo?.primaryIndication || clinicalInfo?.condition,
+  treatmentPhase: clinicalInfo?.treatmentPhase, priorVteTreatmentCompleted: clinicalInfo?.priorVteTreatmentCompleted, completedTreatmentMonths: clinicalInfo?.completedTreatmentMonths,
   regulatoryRegion,
   indiaProduct: confirmedIndiaProfile ? { profile: confirmedIndiaProfile, currentLabelAndAuthorizationConfirmed: true } : indiaDocumentaryProduct(indiaPackMode,anticoagulantForReview),
   anticoagulantDose:
@@ -671,7 +675,7 @@ const rawInteractionReview = useMemo(() => analyzeNoacInteractions({
 }), [
   anticoagulantForReview, medications, laboratoryVitals?.crcl,
   clinicalInfo?.indication, clinicalInfo?.primaryIndication,
-  clinicalInfo?.condition, regulatoryRegion, currentAnticoagulant,
+  clinicalInfo?.condition, clinicalInfo?.treatmentPhase, clinicalInfo?.priorVteTreatmentCompleted, clinicalInfo?.completedTreatmentMonths, regulatoryRegion, currentAnticoagulant,
   currentDose, currentFrequency, effectiveMedicationReconciliationStatus, confirmedIndiaProfile, indiaPackMode
 ]);
 
@@ -1062,6 +1066,9 @@ const baseInteractionReview = useMemo(() => ({
     severeHypersensitivity, hepaticCoagulopathy, triplePositiveAPS,
     breastfeeding, adherence, missedDoses, otherMedicationNotes
   };
+  const continuityInput = {region:regulatoryRegion,clinicalInfo,laboratoryVitals,medicationDetails:reviewInputMedicationData};
+  const continuityIssue = continuityRecordIssue(continuityInput,indiaContinuityRecord);
+  const continuityObservations = indiaContinuityRecord && !continuityIssue ? indiaContinuityRecord.observations : UNKNOWN_CONTINUITY;
   const reviewInputBinding = makeReviewInputBinding({
     patient, clinicalInfo, laboratoryVitals,
     medicationDetails: reviewInputMedicationData
@@ -1187,6 +1194,7 @@ const baseInteractionReview = useMemo(() => ({
         orthopaedicPradaxaCapsuleStrength, orthopaedicPradaxaPlanConfirmed,
       confirmedIndiaProfile,
       ...(normalizedRegulatoryRegion === 'INDIA' ? { indiaPackMode, indiaIntegrationVersion: 'INDIA-108' } : {}),
+      ...(indiaContinuityRecord != null ? { indiaContinuityRecord } : {}),
       ...(normalizedRegulatoryRegion === 'INDIA' ? { apixabanSevereRenalConfirmed } : {}),
       rivaroxabanRenalContinuationConfirmed, rivaroxabanRenalStandardConfirmed, rivaroxabanRegionalSevereContinuationConfirmed, rivaroxabanRegionalSevereInitialOrStandardExtended, usRivaroxabanVteSevereRenalConfirmed, rivaroxabanNvafSevereRenalConfirmed, usRivaroxabanVascularOrOrthoSevereRenalConfirmed, rivaroxabanRegionalOrthoSevereRenalConfirmed,
       rivaroxabanExtendedHighRiskSelected, rivaroxabanExtendedModerateRiskBalanced,
@@ -1207,7 +1215,7 @@ const baseInteractionReview = useMemo(() => ({
     switchSourceRevisionVerified, switchIndicationMappingVerified, ufhInfusionStopConfirmed, confirmedLastSourceDose,
     scheduledSourceDate, scheduledSourceTime, confirmedSourceSchedule,
     medications, medicationEntry, selectedRxNormId, reviewingWarfarinPlan, warfarinPlanInputs, verifiesSubmittedPlan, submittedPlanInputs, submittedPlanConfirmed, warfarinPlanConfirmed,
-    selectedDrugDetails, adherence, missedDoses,
+    selectedDrugDetails, adherence, missedDoses, indiaContinuityRecord,
     medicationReconciliationStatus, effectiveMedicationReconciliationStatus,
     doseCandidateReview,
     otherMedicationNotes,
@@ -1350,6 +1358,8 @@ const baseInteractionReview = useMemo(() => ({
     event.preventDefault();
     setError('');
 
+    if (continuityIssue) { setError(continuityIssue); return; }
+
     if (!switchingIntentAgrees(clinicalInfo, isSwitching)) {
       setError('The switching status in Medication Details must agree with the treatment status in Clinical Information. Review both steps before continuing.');
       return;
@@ -1462,6 +1472,7 @@ const baseInteractionReview = useMemo(() => ({
         orthopaedicPradaxaCapsuleStrength, orthopaedicPradaxaPlanConfirmed,
       confirmedIndiaProfile,
       ...(normalizedRegulatoryRegion === 'INDIA' ? { indiaPackMode, indiaIntegrationVersion: 'INDIA-108' } : {}),
+      ...(indiaContinuityRecord != null ? { indiaContinuityRecord } : {}),
       ...(normalizedRegulatoryRegion === 'INDIA' ? { apixabanSevereRenalConfirmed } : {}),
       rivaroxabanRenalContinuationConfirmed, rivaroxabanRenalStandardConfirmed, rivaroxabanRegionalSevereContinuationConfirmed, rivaroxabanRegionalSevereInitialOrStandardExtended, usRivaroxabanVteSevereRenalConfirmed, rivaroxabanNvafSevereRenalConfirmed, usRivaroxabanVascularOrOrthoSevereRenalConfirmed, rivaroxabanRegionalOrthoSevereRenalConfirmed,
       rivaroxabanExtendedHighRiskSelected, rivaroxabanExtendedModerateRiskBalanced,
@@ -1768,8 +1779,8 @@ const baseInteractionReview = useMemo(() => ({
                   {indiaPackMode === 'bayer' && noacUnderAssessment === 'Rivaroxaban' && <IndiaBayerXareltoPanel />}
                   {indiaDocumentaryProduct(indiaPackMode,noacUnderAssessment) && <p>Named source-review selection only; no pack verification or therapeutic activation. Reconcile medicines and obtain independent product review.</p>}
                   {indiaPackMode === 'dablexa' && noacUnderAssessment === 'Dabigatran' && <p>Review-only pathway: <a href="https://abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf" target="_blank" rel="noopener noreferrer">Dablexa PI v4.0</a>. Renal and P-gp instructions conflict with contraindications. Reconcile medicines below; no numerical candidate is authorized.</p>}
-                  {((indiaPackMode === 'other' || indiaPackMode === 'generic') || (indiaPackMode === 'afogatran' && noacUnderAssessment === 'Dabigatran') || (indiaPackMode === 'supexa' && noacUnderAssessment === 'Edoxaban') || (indiaPackMode === 'dablexa' && noacUnderAssessment === 'Dabigatran') || (indiaPackMode === 'bayer' && noacUnderAssessment === 'Rivaroxaban') || (indiaPackMode === 'sanoxaban' && noacUnderAssessment === 'Apixaban')) && <IndiaIngredientReferencePanel key={`${noacUnderAssessment}-${indiaPackMode}`} mode={indiaPackMode} input={{
-                    drug:noacUnderAssessment,region:regulatoryRegion,currentAnticoagulant,isSwitching,patient,clinicalInfo,laboratoryVitals,medications,
+                  {((indiaPackMode === 'other' || indiaPackMode === 'generic') || (indiaPackMode === 'afogatran' && noacUnderAssessment === 'Dabigatran') || (indiaPackMode === 'supexa' && noacUnderAssessment === 'Edoxaban') || (indiaPackMode === 'dablexa' && noacUnderAssessment === 'Dabigatran') || (indiaPackMode === 'bayer' && noacUnderAssessment === 'Rivaroxaban') || (indiaPackMode === 'sanoxaban' && noacUnderAssessment === 'Apixaban')) && <IndiaIngredientReferencePanel key={`${noacUnderAssessment}-${indiaPackMode}`} mode={indiaPackMode} continuityObservations={continuityObservations} input={{
+                    drug:noacUnderAssessment,region:regulatoryRegion,currentAnticoagulant,currentDose,currentFrequency,isSwitching,patient,clinicalInfo,laboratoryVitals,medications,adherence,missedDoses,
                     medicationReconciliationStatus:effectiveMedicationReconciliationStatus,medicationEntry,selectedRxNormId,selectedDrugDetails,
                     additionalSafety:{severeHypersensitivity,hepaticCoagulopathy,triplePositiveAPS,breastfeeding}
                   }} />}
@@ -2958,7 +2969,9 @@ const baseInteractionReview = useMemo(() => ({
             region:regulatoryRegion, indication:clinicalInfo?.indication, drug:anticoagulantForReview,
             profile:confirmedIndiaProfile, doseReview:doseCandidateReview, ddi:boundInteractionReview,
             switching:switchingReview, isSwitching, target:newAnticoagulant
-          }} />}
+          }} continuityObservations={continuityObservations} regimenInput={{region:regulatoryRegion,drug:anticoagulantForReview,currentAnticoagulant,currentDose,currentFrequency,isSwitching,clinicalInfo,patient,laboratoryVitals,medications,adherence,missedDoses,medicationReconciliationStatus:effectiveMedicationReconciliationStatus}} />}
+
+          <IndiaContinuityRecordPanel context={continuityInput} record={indiaContinuityRecord} onRecord={setIndiaContinuityRecord}/>
 
           {/* ADHERENCE */}
 

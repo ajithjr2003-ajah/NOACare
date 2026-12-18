@@ -53,6 +53,8 @@ async function doseProjectionAgrees(data, result, transition){
 }
 async function validateIndiaCandidateRecomputation(data){
  const m=data?.medicationDetails, saved=m?.doseCandidateReview;
+ const continuity=require('./indiaContinuityRecord.cjs').continuityReview(data);
+ if(continuity.issue)return fail(continuity.issue);
  if(normalizeRegulatoryRegion(data?.regulatoryRegion)!=='India')return pass();
  if(saved?.assessmentProjectionVersion==='INDIA-108'||m?.indiaIntegrationVersion==='INDIA-108'){
   const issues=require('./indiaCurrentReview104.cjs').currentIndiaReviewIssues(data);
@@ -95,7 +97,7 @@ async function validateIndiaCandidateRecomputation(data){
    const [{analyzeNoacInteractions},{calculateCockcroftGault}]=await Promise.all([import('../../frontend/src/components/medicationInteractionChecker.js'),import('../../frontend/src/components/cockcroftGault.mjs')]);
    const c=data.clinicalInfo,stored=m.interactionReview,l=data.laboratoryVitals;
    const indiaProduct=confirmed?{profile:expectedProfile,currentLabelAndAuthorizationConfirmed:true}:documentaryProduct;
-   const ddi=analyzeNoacInteractions({anticoagulant:m.noacUnderAssessment,medications:m.medications,medicationReconciliationStatus:m.medicationReconciliationStatus,crcl:l?.crcl,indication:c?.indication||c?.primaryIndication||c?.condition,regulatoryRegion:data.regulatoryRegion,indiaProduct,anticoagulantDose:m.noacUnderAssessment===m.currentAnticoagulant?m.currentDose:'',anticoagulantFrequency:m.noacUnderAssessment===m.currentAnticoagulant?m.currentFrequency:''});
+   const ddi=analyzeNoacInteractions({anticoagulant:m.noacUnderAssessment,medications:m.medications,medicationReconciliationStatus:m.medicationReconciliationStatus,crcl:l?.crcl,indication:c?.indication||c?.primaryIndication||c?.condition,treatmentPhase:c?.treatmentPhase,priorVteTreatmentCompleted:c?.priorVteTreatmentCompleted,completedTreatmentMonths:c?.completedTreatmentMonths,regulatoryRegion:data.regulatoryRegion,indiaProduct,anticoagulantDose:m.noacUnderAssessment===m.currentAnticoagulant?m.currentDose:'',anticoagulantFrequency:m.noacUnderAssessment===m.currentAnticoagulant?m.currentFrequency:''});
    const fields=['checkedAnticoagulant','regulatoryRegion','indication','indicationScope','alertCount','coverageIssues','coverageIncomplete','screeningStatus','screeningCompleted','ruleVersion','crcl','reviewStatus','disclaimer','evidencePolicy'];
    if((stored.managementReview!==undefined&&!equal(ddi.managementReview,stored.managementReview))||!fields.every(k=>equal(ddi[k],stored[k]))||!await alertsAgree(data,ddi,stored,confirmed?indiaProduct:null))return fail('Saved Indian interaction evidence or review hold differs from server recomputation. Repeat reconciliation.');
    // A completed screen requires reproducible renal input. Held documentary records with
@@ -146,7 +148,7 @@ async function validateIndiaCandidateRecomputation(data){
   const candidate=getDisplayableDoseCandidate(result);
   if(!candidate)return fail('Server clinical engine did not reproduce an eligible numerical candidate. Repeat assessment or document manual review.');
   if(!isDeepStrictEqual(JSONValue(candidate),JSONValue(saved.candidate))||saved.status!==result.status||!isDeepStrictEqual(JSONValue(result.flags),JSONValue(saved.flags)))return fail('Saved dose, frequency, instructions, provenance or safety findings differ from server recomputation. Repeat assessment.');
-  const ddi=analyzeNoacInteractions({anticoagulant:m.noacUnderAssessment,medications:m.medications,medicationReconciliationStatus:m.medicationReconciliationStatus,crcl:labs.crcl,indication:clinicalInfo?.indication||clinicalInfo?.primaryIndication||clinicalInfo?.condition,regulatoryRegion:data.regulatoryRegion,indiaProduct,anticoagulantDose:m.noacUnderAssessment===m.currentAnticoagulant?m.currentDose:'',anticoagulantFrequency:m.noacUnderAssessment===m.currentAnticoagulant?m.currentFrequency:''});
+  const ddi=analyzeNoacInteractions({anticoagulant:m.noacUnderAssessment,medications:m.medications,medicationReconciliationStatus:m.medicationReconciliationStatus,crcl:labs.crcl,indication:clinicalInfo?.indication||clinicalInfo?.primaryIndication||clinicalInfo?.condition,treatmentPhase:clinicalInfo?.treatmentPhase,priorVteTreatmentCompleted:clinicalInfo?.priorVteTreatmentCompleted,completedTreatmentMonths:clinicalInfo?.completedTreatmentMonths,regulatoryRegion:data.regulatoryRegion,indiaProduct,anticoagulantDose:m.noacUnderAssessment===m.currentAnticoagulant?m.currentDose:'',anticoagulantFrequency:m.noacUnderAssessment===m.currentAnticoagulant?m.currentFrequency:''});
   const stored=m.interactionReview;
   if((stored?.managementReview!==undefined&&!equal(ddi.managementReview,stored.managementReview))||ddi.screeningStatus!=='COMPLETED'||ddi.screeningCompleted!==true||stored?.screeningStatus!=='COMPLETED'||stored?.screeningCompleted!==true||!['checkedAnticoagulant','regulatoryRegion','indication','indicationScope','alertCount','coverageIssues','coverageIncomplete','ruleVersion','crcl','reviewStatus','disclaimer','evidencePolicy'].every(k=>equal(ddi[k],stored[k]))||!await alertsAgree(data,ddi,stored,indiaProduct,result))return fail('Saved interaction findings differ from server recomputation or screening remains incomplete. Repeat medication assessment.');
   let reproducedTransition=null;
