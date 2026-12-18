@@ -272,8 +272,8 @@ export function getIndiaSwitchingCoverageMatrix() {
   return {
     totalEvaluatedPairs: rows.length,
     piMappedCount: matrixEntries.length,
-    executableIndiaPiCount: matrixEntries.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.EXECUTABLE_INDIA_PI).length,
-    partiallySupportedCount: matrixEntries.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE).length + rows.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE).length,
+    executableIndiaPiCount: rows.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.EXECUTABLE_INDIA_PI).length,
+    partiallySupportedCount: rows.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE).length,
     referenceOnlyGapCount: rows.filter((r) => r.evidenceTier === SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP).length,
     matrixEntries,
     noacTransitionsSample: rows,

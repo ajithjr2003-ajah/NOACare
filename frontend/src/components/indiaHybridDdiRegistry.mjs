@@ -34,13 +34,18 @@ const SEVERITY_ORDER = Object.freeze({
 const LOCAL_ROUTES = new Set(['topical', 'ophthalmic', 'otic', 'dermal', 'inhaled', 'nasal']);
 
 const KNOWN_SAFE_CO_MEDS = new Set([
-  'metformin', 'atorvastatin', 'rosuvastatin', 'amlodipine', 'telmisartan',
+  'metformin', 'glimepiride', 'sitagliptin', 'levothyroxine',
+  'atorvastatin', 'rosuvastatin', 'amlodipine', 'telmisartan',
   'losartan', 'metoprolol', 'bisoprolol', 'pantoprazole', 'omeprazole',
   'rabeprazole', 'furosemide', 'torsemide', 'paracetamol', 'acetaminophen',
+  'amoxicillin', 'ceftriaxone',
 ]);
 
 export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   ecosprin: 'aspirin',
+  'ecosprin gold': 'aspirin_clopidogrel_combo',
+  'ecosprin av': 'aspirin',
+  'clopitab a': 'aspirin_clopidogrel_combo',
   loprin: 'aspirin',
   plavix: 'clopidogrel',
   clopilet: 'clopidogrel',
@@ -58,11 +63,29 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   crocin: 'paracetamol',
   lasix: 'furosemide',
   pantocid: 'pantoprazole',
+  pan: 'pantoprazole',
   glycomet: 'metformin',
+  atorva: 'atorvastatin',
+  tonact: 'atorvastatin',
+  rosuvas: 'rosuvastatin',
+  telma: 'telmisartan',
+  telmikind: 'telmisartan',
+  concor: 'bisoprolol',
+  thyronorm: 'levothyroxine',
   acitrom: 'acenocoumarol',
   coumadin: 'warfarin',
   clexane: 'enoxaparin',
   multaq: 'dronedarone',
+  claribid: 'clarithromycin',
+  nizral: 'ketoconazole',
+  ketocip: 'ketoconazole',
+  sporanox: 'itraconazole',
+  canditral: 'itraconazole',
+  akurit: 'rifampicin',
+  'r-cinex': 'rifampicin',
+  rifater: 'rifampicin',
+  azithral: 'azithromycin',
+  monocef: 'ceftriaxone',
 });
 
 const DDI_EVIDENCE_DB = Object.freeze({
@@ -120,6 +143,7 @@ const DDI_EVIDENCE_DB = Object.freeze({
   phenobarbitone: { mechanism: 'Strong CYP3A4 & P-gp inducer', affects: { apixaban: 'AVOID_OR_NOT_RECOMMENDED', rivaroxaban: 'AVOID_OR_NOT_RECOMMENDED', dabigatran: 'AVOID_OR_NOT_RECOMMENDED', edoxaban: 'AVOID_OR_NOT_RECOMMENDED' } },
   "st. john's wort": { mechanism: 'Strong CYP3A4 & P-gp inducer', affects: { apixaban: 'AVOID_OR_NOT_RECOMMENDED', rivaroxaban: 'AVOID_OR_NOT_RECOMMENDED', dabigatran: 'AVOID_OR_NOT_RECOMMENDED', edoxaban: 'AVOID_OR_NOT_RECOMMENDED' } },
   aspirin: { mechanism: 'Antiplatelet agent (additive bleeding risk)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
+  aspirin_clopidogrel_combo: { mechanism: 'Fixed-dose dual antiplatelet combination (aspirin + clopidogrel — major additive bleeding hazard)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
   clopidogrel: { mechanism: 'P2Y12 antiplatelet agent (additive bleeding risk)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
   prasugrel: { mechanism: 'Potent P2Y12 antiplatelet (high bleeding risk)', affects: { apixaban: 'AVOID_OR_NOT_RECOMMENDED', rivaroxaban: 'AVOID_OR_NOT_RECOMMENDED', dabigatran: 'AVOID_OR_NOT_RECOMMENDED', edoxaban: 'AVOID_OR_NOT_RECOMMENDED' } },
   ticagrelor: { mechanism: 'Potent P2Y12 antiplatelet (high bleeding risk)', affects: { apixaban: 'AVOID_OR_NOT_RECOMMENDED', rivaroxaban: 'AVOID_OR_NOT_RECOMMENDED', dabigatran: 'AVOID_OR_NOT_RECOMMENDED', edoxaban: 'AVOID_OR_NOT_RECOMMENDED' } },
@@ -146,7 +170,8 @@ const normalizeName = (item) => {
 
 export function normalizeMedicationBrandName(name) {
   const rawLower = String(name || '').trim().toLowerCase();
-  const synonymTarget = Object.keys(MEDICATION_BRAND_SYNONYMS).find(
+  const keys = Object.keys(MEDICATION_BRAND_SYNONYMS).sort((a, b) => b.length - a.length);
+  const synonymTarget = keys.find(
     (b) => rawLower === b || rawLower.startsWith(`${b} `)
   );
   return synonymTarget ? MEDICATION_BRAND_SYNONYMS[synonymTarget] : rawLower;
@@ -184,9 +209,8 @@ export function normalizeIndiaHybridDdi({
   for (const med of Array.isArray(medications) ? medications : []) {
     const rawName = normalizeName(med);
     const rawLower = rawName.toLowerCase();
-    const synonymTarget = Object.keys(MEDICATION_BRAND_SYNONYMS).find((b) => rawLower === b || rawLower.startsWith(`${b} `));
-    const key = synonymTarget ? MEDICATION_BRAND_SYNONYMS[synonymTarget] : rawLower;
-    const normalizedDisplay = synonymTarget ? `${rawName} -> ${key}` : rawName;
+    const key = normalizeMedicationBrandName(rawName);
+    const normalizedDisplay = key !== rawLower ? `${rawName} -> ${key}` : rawName;
     const route = typeof med === 'object' && med?.route ? String(med.route).trim().toLowerCase() : 'unspecified';
     const isLocal = LOCAL_ROUTES.has(route);
     const isUnresolved = typeof med === 'object' && (
@@ -205,7 +229,8 @@ export function normalizeIndiaHybridDdi({
       continue;
     }
 
-    const matchKey = Object.keys(DDI_EVIDENCE_DB).find((k) => key === k || key.includes(k));
+    const ddiKeys = Object.keys(DDI_EVIDENCE_DB).sort((a, b) => b.length - a.length);
+    const matchKey = ddiKeys.find((k) => key === k || key.includes(k));
     if (!matchKey) {
       if (KNOWN_SAFE_CO_MEDS.has(key)) {
         entries.push({

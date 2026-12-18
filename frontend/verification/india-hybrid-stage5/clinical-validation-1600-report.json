@@ -1,0 +1,83 @@
+{
+  "totalScenarios": 1600,
+  "totalNoacEvaluations": 6400,
+  "routineEligibleScenarios": 880,
+  "routineEvidenceBackedDosingCoveragePct": 100,
+  "patientLevel": {
+    "scenariosWithAtLeastOneSupportedNoac": 1060,
+    "scenariosWithAllThreePiNoacsSupported": 650
+  },
+  "drugLevelCounts": {
+    "evidenceSupported": 2710,
+    "conditionalDosing": 1750,
+    "referenceOnly": 860,
+    "contraindicated": 1080
+  },
+  "byDrug": {
+    "apixaban": {
+      "EVIDENCE_SUPPORTED": 1000,
+      "CONDITIONAL_DOSING": 180,
+      "REFERENCE_ONLY": 120,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 300
+    },
+    "rivaroxaban": {
+      "EVIDENCE_SUPPORTED": 960,
+      "CONDITIONAL_DOSING": 180,
+      "REFERENCE_ONLY": 160,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 300
+    },
+    "dabigatran": {
+      "EVIDENCE_SUPPORTED": 750,
+      "CONDITIONAL_DOSING": 490,
+      "REFERENCE_ONLY": 120,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 240
+    },
+    "edoxaban": {
+      "EVIDENCE_SUPPORTED": 0,
+      "CONDITIONAL_DOSING": 900,
+      "REFERENCE_ONLY": 460,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 240
+    }
+  },
+  "byIndication": {
+    "NVAF": {
+      "cases": 1140,
+      "EVIDENCE_SUPPORTED": 1660,
+      "CONDITIONAL_DOSING": 1300,
+      "REFERENCE_ONLY": 520,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 1080
+    },
+    "DVT": {
+      "cases": 200,
+      "EVIDENCE_SUPPORTED": 550,
+      "CONDITIONAL_DOSING": 250,
+      "REFERENCE_ONLY": 0,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 0
+    },
+    "PE": {
+      "cases": 100,
+      "EVIDENCE_SUPPORTED": 200,
+      "CONDITIONAL_DOSING": 100,
+      "REFERENCE_ONLY": 100,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 0
+    },
+    "EXTENDED_VTE": {
+      "cases": 100,
+      "EVIDENCE_SUPPORTED": 300,
+      "CONDITIONAL_DOSING": 100,
+      "REFERENCE_ONLY": 0,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 0
+    },
+    "LVT": {
+      "cases": 60,
+      "EVIDENCE_SUPPORTED": 0,
+      "CONDITIONAL_DOSING": 0,
+      "REFERENCE_ONLY": 240,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 0
+    }
+  },
+  "incorrectDoseOrFrequency": 0,
+  "unsafeRecommendationLeakage": 0,
+  "evidenceTraceabilityCoverage": "16/16",
+  "clinicalRelease": "CLINICAL_RELEASE_REVIEW_PENDING"
+}

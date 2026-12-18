@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 5,
+  "baselineVersion": "2.2.0-india-hybrid-stage5",
+  "historicalLocksPreserved": [
+    "frontend/verification/master30/engine-source-lock.json",
+    "frontend/verification/india-hybrid-stage3/review-source-lock.json",
+    "frontend/verification/india-hybrid-stage4/review-source-lock.json"
+  ],
+  "manifestSha256": "d400d26cd839bfbd34c63db9da8755e9d7d1bd3b9b32e8e51ef1d5ff107f0653",
+  "files": [
+    {
+      "path": "frontend/package.json",
+      "sha256": "f6475588b302310b3179359d83b16e3f5827e6bed476dd7888b123e3bc8b88af",
+      "bytes": 763
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "sha256": "8f0f3c199088fd31384671aa48ed96b961f8147a80d556017e59728b07401994",
+      "bytes": 155141
+    },
+    {
+      "path": "frontend/src/config/hybridEngineFlag.mjs",
+      "sha256": "6c027f9c135a591d53ea257e6dc2c670220842456e1c8108a41699bac44fb3b6",
+      "bytes": 477
+    },
+    {
+      "path": "frontend/src/clinicalRules/indiaBrandRegistry.mjs",
+      "sha256": "3e73b3ded96ab47b37f2aa601864157468ae7e17c1032a501bb941c26e2bbafd",
+      "bytes": 11094
+    },
+    {
+      "path": "frontend/src/clinicalRules/indiaHybridEvidenceRegistry.mjs",
+      "sha256": "823a94a06d4b1ff59befae587b5168671e429a4fcbae36888abefe7268b22157",
+      "bytes": 35879
+    },
+    {
+      "path": "frontend/src/clinicalRules/indiaIngredientEngines.mjs",
+      "sha256": "86939b536e52758e20455a361461364e92313a4bbee2e87eef958c2db6d4d836",
+      "bytes": 54453
+    },
+    {
+      "path": "frontend/src/components/indiaHybridDdiRegistry.mjs",
+      "sha256": "205215a968a567fd129f6a2d9ca2eeee2d460a4f09f4a7a007e2e57b6cc25a4c",
+      "bytes": 25635
+    },
+    {
+      "path": "frontend/src/components/indiaHybridSwitching.mjs",
+      "sha256": "ecb5ce7e4a246c7686a6b6ddc464a1912b7c4e6f36d6dc0860ef1f9f5358c556",
+      "bytes": 13216
+    },
+    {
+      "path": "frontend/src/components/indiaClinicalConsistencyValidator.mjs",
+      "sha256": "47bbf1e18ac90ec4e27e493edc9e7f03a28b6fe2b8643de678940c46fe8935bc",
+      "bytes": 8916
+    },
+    {
+      "path": "frontend/src/components/indiaAdaptiveQuestionnaire.mjs",
+      "sha256": "6b936a81395115d1f2378aba8c541ea823a72f27109bf228711ea790d2a4196b",
+      "bytes": 10587
+    },
+    {
+      "path": "frontend/src/components/indiaTreatmentDurationAndAdmin.mjs",
+      "sha256": "0486d9c18cfe97a0f5f23a938dcd5df55679a243429805bccdbd10de6115e073",
+      "bytes": 8689
+    },
+    {
+      "path": "frontend/src/components/indiaHybridAdaptiveEngine.mjs",
+      "sha256": "57a3e13c6b85df89aa0380d0bf45004d297a5645d1a3c6610a3c13e2382e25fb",
+      "bytes": 30791
+    },
+    {
+      "path": "frontend/src/components/clinicalUnits.mjs",
+      "sha256": "68632b9bfa1b19aa5b98d23349a556b25376d404f5853556df9e22da9d401bb2",
+      "bytes": 2185
+    },
+    {
+      "path": "frontend/src/components/clinicalRiskScores.js",
+      "sha256": "0ec6d6e6a1af1796b91e98ebc77c2844306175ed83261685846e7fbf994f9d18",
+      "bytes": 5947
+    },
+    {
+      "path": "frontend/src/components/cockcroftGault.mjs",
+      "sha256": "d5c7f77853f3d0180f1792ea1aaa6442522506a105279bd202f5bf42dc5bf6db",
+      "bytes": 1049
+    },
+    {
+      "path": "frontend/src/components/IndiaHybridCardsPanel.jsx",
+      "sha256": "4b759576d38904e2bff296eac885a4102386a5d7fbad17737b3ffc84ed355b94",
+      "bytes": 15973
+    },
+    {
+      "path": "frontend/src/components/MedicationDetails.jsx",
+      "sha256": "f9498236a1bf3c80ad456292c7e2cb0b5a02aa8fa065583a6fba391afb50a534",
+      "bytes": 176495
+    },
+    {
+      "path": "frontend/src/Dashboard.jsx",
+      "sha256": "9b1a16c7f09a2b82fe047fbc40ace674e232561c8365cf711701f4a10d596d1e",
+      "bytes": 59928
+    },
+    {
+      "path": "frontend/src/App.jsx",
+      "sha256": "3951dc1d38c3d5681c326fbb0663641afce7d0c0ba1530912c4ee1813fc50b3b",
+      "bytes": 66520
+    },
+    {
+      "path": "frontend/scripts/india-hybrid-comparator.mjs",
+      "sha256": "5661d1610831e55122133a95a172ba4306eb75881bc96d268928841ed4975539",
+      "bytes": 16473
+    },
+    {
+      "path": "frontend/scripts/india-hybrid-500-matrix.mjs",
+      "sha256": "03794468191140d9e575d0b2679b44f70c141e8af61355417a003b705aab825b",
+      "bytes": 23775
+    },
+    {
+      "path": "frontend/scripts/india-hybrid-1500-matrix.mjs",
+      "sha256": "4a2f15d450bcfb0cf6e5f47eb69be4c8ef3f017f812ac8f2d5521ee7945dd013",
+      "bytes": 20250
+    },
+    {
+      "path": "frontend/scripts/india-hybrid-3000-matrix.mjs",
+      "sha256": "6a877e9d983d21425c5fd399271d937c4b2f08a49bc5eddc727cbd9c00b63236",
+      "bytes": 23972
+    },
+    {
+      "path": "frontend/scripts/india-hybrid-reconciliation-report.mjs",
+      "sha256": "b68a235d62a9c60c14fada35a3fa7110a35a81e9bc6a0cdd93a3294bc97f3cb7",
+      "bytes": 5635
+    },
+    {
+      "path": "backend/validation/indiaHybridServerVerifier.cjs",
+      "sha256": "8178c529afd0f4a2a9137a83551d7fa949509b2bd994f96e95e94a0fbcc2e682",
+      "bytes": 8512
+    },
+    {
+      "path": "backend/validation/indiaCandidateRecompute.cjs",
+      "sha256": "1b194c4acdb99e68061bf912c65c09aff7a40e9acc4f37bf0c235a47aca80c6e",
+      "bytes": 18694
+    },
+    {
+      "path": "backend/routes/patients.js",
+      "sha256": "9bda292cd568e9b669c88da93b3089c3add17e5e22a11c2f051b46de419cf7c0",
+      "bytes": 59187
+    }
+  ]
+}

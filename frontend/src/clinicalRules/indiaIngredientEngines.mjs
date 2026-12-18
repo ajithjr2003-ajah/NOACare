@@ -17,6 +17,7 @@ import {
 } from './indiaHybridEvidenceRegistry.mjs';
 import { buildCardOutputFlags } from '../components/indiaClinicalConsistencyValidator.mjs';
 import { buildTreatmentDurationAndAdminGuidance } from '../components/indiaTreatmentDurationAndAdmin.mjs';
+import { findBrandEntryByAlias, findBrandRestrictionsByProfile } from './indiaBrandRegistry.mjs';
 
 export { HYBRID_RESULT_SUBTYPES };
 
@@ -32,71 +33,6 @@ export const CONDITIONAL_ALERT_TEXT =
 
 export const UNIVERSAL_CDSS_DISCLAIMER =
   'This is a clinical decision support tool, not a prescribing order or clinical approval. Verify patient-specific eligibility and treatment decisions before prescribing.';
-
-const KNOWN_BRAND_MAP = Object.freeze({
-  eliquis: 'apixaban',
-  'pfizer eliquis': 'apixaban',
-  elixaban: 'apixaban',
-  sanoxaban: 'apixaban',
-  apigy: 'apixaban',
-  xarelto: 'rivaroxaban',
-  'bayer xarelto': 'rivaroxaban',
-  rivaxa: 'rivaroxaban',
-  rovor: 'rivaroxaban',
-  ixarola: 'rivaroxaban',
-  rivaban: 'rivaroxaban',
-  pradaxa: 'dabigatran',
-  dablexa: 'dabigatran',
-  afogatran: 'dabigatran',
-  dabigat: 'dabigatran',
-  'supexa od': 'edoxaban',
-  'supexa-od': 'edoxaban',
-  supexa: 'edoxaban',
-});
-
-const PRODUCT_RESTRICTIONS_MAP = Object.freeze({
-  PFIZER_INDIA_PI: Object.freeze({
-    overrideMode: null,
-    restrictions: INDIA_PRIMARY_PRODUCTS.apixaban.productRestrictions,
-  }),
-  SANOXABAN_DOCUMENT_ONLY: Object.freeze({
-    overrideMode: 'HOLD_RENAL_CONFLICT',
-    restrictions: Object.freeze([
-      'Sanoxaban public insert carries dialysis-related renal wording differing from Pfizer India Eliquis; requires controlled PI reconciliation before definitive dosing.',
-    ]),
-  }),
-  BAYER_XARELTO_INDIA: Object.freeze({
-    overrideMode: 'BAYER_SCOPE_RESTRICTIONS',
-    restrictions: INDIA_PRIMARY_PRODUCTS.rivaroxaban.productRestrictions,
-  }),
-  RIVAXA: Object.freeze({
-    overrideMode: 'RIVAXA_ACUTE_PE_HOLD',
-    restrictions: Object.freeze([
-      'Abbott Rivaxa is held for acute PE initial treatment under CDSCO 2014 scope check (INDIA109_RIVAXA_PE_INDICATION_HOLD).',
-      '15 mg and 20 mg doses must be taken with food.',
-    ]),
-  }),
-  PRADAXA_INDIA_PI: Object.freeze({
-    overrideMode: 'HISTORICAL_CURRENCY_CHECK',
-    restrictions: INDIA_PRIMARY_PRODUCTS.dabigatran.productRestrictions,
-  }),
-  DABLEXA: Object.freeze({
-    overrideMode: 'HOLD_PRODUCT_CONFLICT',
-    restrictions: Object.freeze([
-      'Abbott Dablexa v4.0 contains §§4.2 vs 4.3 renal and P-gp contradictions (IN_DABLEXA_RENAL_CONFLICT, IN_DABLEXA_PGP_CONFLICT).',
-    ]),
-  }),
-  AFOGATRAN: Object.freeze({
-    overrideMode: 'AFOGATRAN_VTE_HOLD_NVAF_CONDITIONAL',
-    restrictions: Object.freeze([
-      'Torrent Afogatran §§4.1 vs 4.2 contains VTE/pediatric scope conflict (VTE held as REFERENCE_ONLY; adult AF isolated as CONDITIONAL_DOSING pending permission verification).',
-    ]),
-  }),
-  SUPEXA_OD_INDIA_PI: Object.freeze({
-    overrideMode: 'HOLD_EDOXABAN_EVIDENCE_GAP',
-    restrictions: INDIA_PRIMARY_PRODUCTS.edoxaban.productRestrictions,
-  }),
-});
 
 const clean = (v) => String(v ?? '').trim();
 const lower = (v) => clean(v).toLowerCase();
@@ -159,7 +95,8 @@ export function resolveIndiaProductSelection({
   const bareBrand = normalizedBrand.replace(/(?:\s+|[-–]\s*)\d+(?:\.\d+)?(?:\s*mg)?$/i, '').trim();
 
   if (selectionMode === 'custom_brand') {
-    const knownMappedIngredient = KNOWN_BRAND_MAP[bareBrand] || null;
+    const knownBrandEntry = findBrandEntryByAlias(bareBrand);
+    const knownMappedIngredient = knownBrandEntry ? knownBrandEntry.ingredientKey : null;
     if (knownMappedIngredient && knownMappedIngredient !== canonicalIngredient) {
       return {
         resolved: false,
@@ -203,7 +140,7 @@ export function resolveIndiaProductSelection({
 
   const isGeneric = selectionMode === 'generic' || selectionMode === 'custom_brand';
   const resolvedProfile = productProfile || (isGeneric ? `${canonicalIngredient.toUpperCase()}_GENERIC_INHERITED` : primary.profileId);
-  const restrictionEntry = PRODUCT_RESTRICTIONS_MAP[resolvedProfile] || null;
+  const restrictionEntry = findBrandRestrictionsByProfile(resolvedProfile);
   const parsedStrength = num(strengthMg);
 
   return {
@@ -303,9 +240,29 @@ function buildOutcome({
             ? HOLD_TAXONOMY.MISSING_PATIENT_INFORMATION
             : HOLD_TAXONOMY.MISSING_EVIDENCE);
 
-  const normalizedConditional = status === HYBRID_RESULT_STATES.CONDITIONAL_DOSING ? conditionalRegimens : [];
-  const resolvedSubtype = subtype || deriveCardSubtype({ status, holdCategory: resolvedHoldCategory, conditionalRegimens: normalizedConditional });
+  const rawCond = status === HYBRID_RESULT_STATES.CONDITIONAL_DOSING ? conditionalRegimens : [];
   const resolvedPhase = treatmentPhase || rule?.treatmentPhase || 'UNSPECIFIED';
+  const resolvedInd = indication || rule?.indication || 'UNSPECIFIED';
+  const resolvedSourceDoc = rule?.sourceDocument || productSelection?.provenance?.sourceDocument || 'Indian prescribing evidence';
+  const normalizedConditional = rawCond.map((opt) => {
+    const matchMg = String(opt?.dose || '').match(/(\d+(?:\.\d+)?)\s*mg/i);
+    return {
+      dose: opt?.dose || null,
+      doseMg: matchMg ? Number(matchMg[1]) : null,
+      unit: matchMg ? 'mg' : null,
+      frequency: opt?.frequency || null,
+      indication: opt?.indication || resolvedInd,
+      treatmentPhase: opt?.treatmentPhase || resolvedPhase,
+      evidenceReference: opt?.evidenceReference || resolvedSourceDoc,
+      condition: opt?.condition || '',
+      eligibilityConditions: Array.isArray(opt?.eligibilityConditions)
+        ? opt.eligibilityConditions
+        : opt?.condition
+          ? [opt.condition]
+          : [],
+    };
+  });
+  const resolvedSubtype = subtype || deriveCardSubtype({ status, holdCategory: resolvedHoldCategory, conditionalRegimens: normalizedConditional });
 
   const outcome = {
     drug: ingredient,
@@ -951,18 +908,32 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
         : 'IN_HYB_DAB_NVAF_STD_12'
   );
 
+  const hasExplicitBleedRisk = Boolean(
+    ctx.additionalSafety?.euPradaxaGiCondition ||
+    ctx.clinicalInfo?.hasbledBleeding === 'Yes' ||
+    ctx.priorBleedingHistory
+  );
   const needsIndividualChoice =
     (crcl !== null && crcl >= 30 && crcl <= 50) ||
     (ctx.age !== null && ctx.age >= 75 && ctx.age < 80) ||
-    Boolean(ctx.additionalSafety?.euPradaxaGiCondition || ctx.clinicalInfo?.hasbledBleeding === 'Yes');
+    hasExplicitBleedRisk;
 
   const bleedSelection = upper(ctx.clinicalInfo?.dabigatranBleedSelection);
+  // Clinician preference cannot override mandatory 110 mg safety triggers (age >=80, verapamil)
+  // or explicit high bleeding/GI risk when attempting PREFER_150.
+  const preferenceConflictsSafety =
+    bleedSelection === 'PREFER_150' &&
+    (ctx.age >= 80 || hasVerapamil || hasExplicitBleedRisk);
   const explicitSelectionResolved =
     missing.length === 0 &&
     needsIndividualChoice &&
-    ['PREFER_110', 'PREFER_150'].includes(bleedSelection);
+    ['PREFER_110', 'PREFER_150'].includes(bleedSelection) &&
+    !preferenceConflictsSafety;
 
   const sourceNotice = 'Guided by authenticated Boehringer Ingelheim Pradaxa India PI (revision 03-Jan-2020); confirm current marketed pack currency before dispensing.';
+  const preferenceAlerts = preferenceConflictsSafety
+    ? ['Clinician PREFER_150 preference rejected: cannot override mandatory 110 mg safety criteria (age >=80, verapamil) or documented GI/bleeding risk.']
+    : [];
 
   if (missing.length === 0 && (!needsIndividualChoice || explicitSelectionResolved) && crcl >= 30) {
     const isReduced =
@@ -993,7 +964,7 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
         '110 mg BID: age >=80 yr or verapamil (or individualized CrCl 30-50 / age 75-79 bleeding selection).',
         'Contraindicated if CrCl <30 mL/min.',
       ],
-      alerts: [sourceNotice],
+      alerts: [sourceNotice, ...preferenceAlerts],
       rule: resolvedRule,
       productSelection: product,
       crcl,
@@ -1007,6 +978,7 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
     holdCategory: needsIndividualChoice ? HOLD_TAXONOMY.CLINICALLY_NECESSARY_SPECIALIST_REVIEW : HOLD_TAXONOMY.MISSING_PATIENT_INFORMATION,
     administrationInstructions: admin,
     clinicalReasoning: [
+      ...(preferenceAlerts),
       needsIndividualChoice
         ? 'Moderate renal impairment (CrCl 30-50 mL/min), age 75-79 years, or GI/bleeding risk requires individualized thromboembolic vs bleeding choice between 150 mg BID and 110 mg BID (India Pradaxa §4.2).'
         : 'Missing clinical prerequisite (CrCl >=30, age, or acute VTE >=5-day parenteral lead-in) prevents unique regimen selection.',
@@ -1023,9 +995,11 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
       { dose: '150 mg', frequency: 'Twice daily (capsule)', condition: 'If CrCl >50, age <75 (or low bleeding risk in 75-79 / CrCl 30-50), no verapamil, and VTE >=5d parenteral lead-in complete.' },
       { dose: '110 mg', frequency: 'Twice daily (capsule)', condition: 'If age >=80, concomitant verapamil, or elevated bleeding/GI risk in age 75-79 / CrCl 30-50.' },
     ],
-    alerts: [sourceNotice],
+    alerts: [sourceNotice, ...preferenceAlerts],
     rule,
     productSelection: product,
+    crcl,
+    indication: ctx.indication,
   });
 }
 
@@ -1110,26 +1084,24 @@ export function evaluateEdoxabanIndiaHybrid(ctx) {
   return buildOutcome({
     ingredient: 'Edoxaban',
     status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+    subtype: HYBRID_RESULT_SUBTYPES.CONDITIONAL_ELIGIBILITY_WITHOUT_NUMERICAL_DOSE,
     holdCategory: HOLD_TAXONOMY.MISSING_EVIDENCE,
     administrationInstructions: admin,
     clinicalReasoning: [
       `Isolated non-conflicted adult CDSCO Feb 2025 pathway (age ${ctx.age} <80, CrCl ${crcl.toFixed(1)} mL/min, weight ${ctx.weightKg.toFixed(1)} kg, no HIV PI${isVte && !['EXTENDED_VTE'].includes(ctx.indication) ? `, ${parenteralDays}d parenteral lead-in verified` : ''}).`,
-      'Separated from unrelated Supexa OD elderly age-80, 15 mg monotherapy, and HIV PI conflicts, while kept CONDITIONAL_DOSING because controlled manufacturer PI PDF verification remains required before autonomous recommendation.',
+      `Patient eligibility falls in the ${isReducedBand ? '30 mg OD documentary band (CrCl 15-50, weight <=60 kg, or specified P-gp inhibitor)' : '60 mg OD documentary band'}, kept strictly without autonomous or conditional numerical recommendation until controlled Supexa OD PI PDF verification is completed.`,
     ],
     doseAdjustmentCriteria: [
-      'Standard baseline: 60 mg OD.',
-      'Reduction triggers: CrCl 15-50 mL/min, weight <=60 kg, or specified P-gp inhibitor (ciclosporin, dronedarone, erythromycin, ketoconazole) -> 30 mg OD.',
+      'Documentary Indian monograph note (NOT executable numerical recommendation until controlled PI verified): 60 mg OD baseline; 30 mg OD documented for CrCl 15-50 mL/min, weight <=60 kg, or ciclosporin/dronedarone/erythromycin/ketoconazole.',
     ],
-    missingInformation: ['Controlled Indian Supexa OD manufacturer PI PDF verification (CDSCO Feb 2025 approval already recorded)'],
-    conditionalRegimens: [
-      isReducedBand
-        ? { dose: '30 mg', frequency: 'Once daily', condition: 'CrCl 15-50, weight <=60 kg, or specified P-gp inhibitor — confirm controlled Indian PI.' }
-        : { dose: '60 mg', frequency: 'Once daily', condition: 'CrCl 50.1-95 (NVAF) or >50 (VTE), weight >60 kg, no listed P-gp — confirm controlled Indian PI.' },
-    ],
-    alerts: ['Controlled Indian manufacturer PI verification pending; verify eligibility against approved Supexa OD insert before prescribing.'],
+    missingInformation: ['Controlled Indian Supexa OD manufacturer PI PDF verification (CDSCO Feb 2025 approval recorded)'],
+    conditionalRegimens: [],
+    alerts: ['Controlled Indian manufacturer PI verification pending; verify eligibility against approved Supexa OD insert before prescribing (no numerical dose issued).'],
     rule: findRule('IN_HYB_EDO_CD_15A'),
     productSelection: product,
     verificationOverride: EVIDENCE_VERIFICATION_STATUS.CDSCO_APPROVED_CONTROLLED_PI_VERIFICATION_PENDING,
+    crcl,
+    indication: ctx.indication,
   });
 }
 

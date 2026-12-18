@@ -290,6 +290,25 @@ function classifyMissingParameters(ctx) {
   };
 }
 
+function formatConditionalOption(opt, card) {
+  const m = String(opt?.dose || '').match(/(\d+(?:\.\d+)?)\s*mg/i);
+  return {
+    dose: opt?.dose || null,
+    doseMg: m ? Number(m[1]) : null,
+    unit: m ? 'mg' : null,
+    frequency: opt?.frequency || null,
+    indication: opt?.indication || card?.evidenceTraceability?.indication || 'UNSPECIFIED',
+    treatmentPhase: opt?.treatmentPhase || card?.treatmentPhase || 'UNSPECIFIED',
+    evidenceReference: opt?.evidenceReference || card?.evidenceTraceability?.sourceDocument || 'Indian prescribing evidence',
+    condition: opt?.condition || '',
+    eligibilityConditions: Array.isArray(opt?.eligibilityConditions)
+      ? opt.eligibilityConditions
+      : opt?.condition
+        ? [opt.condition]
+        : [],
+  };
+}
+
 function buildIncompleteSafetyMissing(ctx) {
   const missing = [];
   // Unknown active bleeding MUST never be interpreted as absence of bleeding.
@@ -488,11 +507,14 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
 
   if (ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED && safetyMissing.length > 0) {
     const condReg = [
-      {
-        dose: ingredientResult.dose,
-        frequency: ingredientResult.frequency,
-        condition: 'Provisional dose pending confirmation of missing safety/reconciliation criteria.',
-      },
+      formatConditionalOption(
+        {
+          dose: ingredientResult.dose,
+          frequency: ingredientResult.frequency,
+          condition: 'Provisional dose pending confirmation of missing safety/reconciliation criteria.',
+        },
+        ingredientResult
+      ),
     ];
     return {
       ...ingredientResult,
@@ -531,11 +553,14 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
 
   if (hasUnaddressedDoseAdjDdi && ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED) {
     const condDdiReg = [
-      {
-        dose: ingredientResult.dose,
-        frequency: ingredientResult.frequency,
-        condition: 'Verify concomitant inhibitor/inducer dose-adjustment requirement before prescribing.',
-      },
+      formatConditionalOption(
+        {
+          dose: ingredientResult.dose,
+          frequency: ingredientResult.frequency,
+          condition: 'Verify concomitant inhibitor/inducer dose-adjustment requirement before prescribing.',
+        },
+        ingredientResult
+      ),
     ];
     return {
       ...ingredientResult,
@@ -623,6 +648,10 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
     adaptiveQuestionnaire,
     specialPopulations,
     consistencyValidation,
+    appliedInputMeta: {
+      productSelections: rawInput.productSelections || {},
+      followUpOverrides: rawInput.hybridFollowUpOverrides || null,
+    },
     cards: auditedCards,
     universalDisclaimer: UNIVERSAL_CDSS_DISCLAIMER,
     requiresClinicianApproval: true,

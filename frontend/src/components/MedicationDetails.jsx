@@ -1147,6 +1147,7 @@ const baseInteractionReview = useMemo(() => ({
       lastDoseDate: hybridFollowUpOverrides.topLevel.lastDoseDate || lastDoseDate,
       lastDoseTime,
       productSelections: overrides,
+      hybridFollowUpOverrides,
       medicationDetails: { apixabanProfile },
       additionalSafety: {
         severeHypersensitivity,

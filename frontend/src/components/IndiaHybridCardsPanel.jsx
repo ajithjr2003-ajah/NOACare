@@ -29,7 +29,7 @@ export default function IndiaHybridCardsPanel({
     <section className="hybrid-panel" aria-label="India Hybrid Adaptive Clinical Engine">
       <div className="hybrid-panel-header">
         <div>
-          <span className="hybrid-panel-eyebrow">INDIA HYBRID ADAPTIVE ENGINE · {evaluation.engineVersion || 'STAGE 4'} · OPT-IN PREVIEW</span>
+          <span className="hybrid-panel-eyebrow">INDIA HYBRID ADAPTIVE ENGINE · OPT-IN PREVIEW</span>
           <h3>{heading}</h3>
           <p className="hybrid-panel-sub">
             Normalized CrCl:{' '}
@@ -38,9 +38,6 @@ export default function IndiaHybridCardsPanel({
               : 'Not computed (eGFR is never substituted for CrCl)'}
             {evaluation.normalizedUnits?.weightKg != null
               ? ` · Weight: ${Number(evaluation.normalizedUnits.weightKg).toFixed(1)} kg`
-              : ''}
-            {evaluation.consistencyValidation
-              ? ` · Consistency Audit: ${evaluation.consistencyValidation.passed ? 'PASSED' : 'QUARANTINED'}`
               : ''}
           </p>
         </div>
@@ -162,8 +159,7 @@ export default function IndiaHybridCardsPanel({
               </div>
 
               <small style={{ color: '#475569' }}>
-                {card.productContext?.brandName} ({card.activeIngredient}) · Phase: {card.treatmentPhase || card.evidenceTraceability?.treatmentPhase || 'N/A'}
-                {card.subtype ? ` · ${card.subtype.replaceAll('_', ' ')}` : ''}
+                {card.productContext?.brandName} ({card.activeIngredient}) · Phase: {card.treatmentPhase || card.evidenceTraceability?.treatmentPhase || 'N/A'} · Clinician verification required
                 {card.productContext?.isGenericInherited ? ' · Generic inheritance' : ''}
               </small>
 
@@ -183,7 +179,7 @@ export default function IndiaHybridCardsPanel({
                   <div className="hybrid-regimen-main">
                     Conditional Dosing Options (Verify Criteria Before Prescribing)
                   </div>
-                  {card.conditionalRegimens?.length > 0 && (
+                  {card.conditionalRegimens?.length > 0 ? (
                     <ul style={{ margin: '0.35rem 0 0.2rem', paddingLeft: '1.1rem', fontSize: '0.84rem' }}>
                       {card.conditionalRegimens.map((reg, i) => (
                         <li key={`cond-top-${i}`}>
@@ -191,6 +187,10 @@ export default function IndiaHybridCardsPanel({
                         </li>
                       ))}
                     </ul>
+                  ) : (
+                    <div style={{ marginTop: '0.25rem', fontSize: '0.84rem', color: '#78350f' }}>
+                      No patient-specific numerical dose issued; verify controlled Indian prescribing evidence and required clinical gates.
+                    </div>
                   )}
                   {(card.followUpQuestions?.length > 0 || card.missingInformation?.length > 0) && (
                     <div style={{ marginTop: '0.35rem', fontSize: '0.82rem', color: '#78350f' }}>
@@ -253,6 +253,8 @@ export default function IndiaHybridCardsPanel({
 
               <details className="hybrid-details">
                 <summary>Evidence references &amp; provenance</summary>
+                <div><strong>Engine version:</strong> {evaluation.engineVersion || 'N/A'} · Consistency audit: {card.consistencyCheck?.passed ? 'PASSED' : 'QUARANTINED'}</div>
+                <div><strong>Subtype:</strong> {card.subtype || 'N/A'}</div>
                 <div><strong>Rule ID:</strong> {card.evidenceTraceability?.ruleId || 'N/A (general hold/reference)'}</div>
                 <div><strong>Source:</strong> {card.evidenceTraceability?.sourceDocument || 'Unverified'}</div>
                 <div><strong>Revision:</strong> {card.evidenceTraceability?.sourceRevisionDate || 'N/A'}</div>

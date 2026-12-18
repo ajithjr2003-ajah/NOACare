@@ -44,11 +44,11 @@ function cleanBase(overrides = {}) {
 
 test('Stage 4 evidence registry exposes lifecycle stages and all 10 clinical subtypes', () => {
   const summary = getRegistryAuditSummary();
-  assert.equal(summary.version, '2.1.0-india-hybrid-stage4');
-  assert.equal(HYBRID_ENGINE_VERSION, '2.1.0-india-hybrid-stage4');
+  assert.equal(summary.version, '2.2.0-india-hybrid-stage5');
+  assert.equal(HYBRID_ENGINE_VERSION, '2.2.0-india-hybrid-stage5');
   assert.equal(Object.keys(HYBRID_RESULT_SUBTYPES).length, 10);
   assert.equal(Object.keys(LIFECYCLE_STAGES).length, 10);
-  assert.ok(summary.evidenceInventoryCount >= 8);
+  assert.ok(summary.evidenceInventoryCount >= 9);
 });
 
 test('Structured subtypes & outputFlags distinguish confirmed numerical doses from conditional null doses', () => {
@@ -76,13 +76,14 @@ test('Structured subtypes & outputFlags distinguish confirmed numerical doses fr
     }
   );
 
-  // Edoxaban conditional never counts dose:null as a numerical prediction
+  // Edoxaban conditional never counts dose:null or unverified Supexa PI options as numerical dosing coverage
   const edo = res.cards.find((c) => c.drug === 'Edoxaban');
   assert.equal(edo.status, 'CONDITIONAL_DOSING');
+  assert.equal(edo.subtype, HYBRID_RESULT_SUBTYPES.CONDITIONAL_ELIGIBILITY_WITHOUT_NUMERICAL_DOSE);
   assert.equal(edo.dose, null);
   assert.equal(edo.outputFlags.hasNumericalDose, false);
   assert.equal(edo.outputFlags.isPatientSpecific, false);
-  assert.ok(edo.outputFlags.conditionalNumericalOptionCount >= 1);
+  assert.equal(edo.outputFlags.conditionalNumericalOptionCount, 0);
 });
 
 test('Mutation tests: Consistency Validator fails closed against leaked doses, threshold bypasses & contradictory states', () => {

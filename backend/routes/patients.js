@@ -8,6 +8,7 @@ const { createCookieCsrfProtection } = require("../security/csrfProtection");
 const { validateAssessmentForCompletion } = require("../validation/assessmentCompletion");
 const { currentIndiaReviewIssues } = require("../validation/indiaCurrentReview104.cjs");
 const { validateIndiaCandidateRecomputation } = require("../validation/indiaCandidateRecompute.cjs");
+const { validateIndiaHybridPayload } = require("../validation/indiaHybridServerVerifier.cjs");
 const { signAssessmentSnapshot, signCorrectionSnapshot } = require("../security/assessmentSnapshot");
 const { indiaIndicationAllowed, INDIA_SCOPE_MESSAGE, draftScopeAllowed, stepScopeSql, historicalIndiaApprovalAllowed, resolveDraftRegion, indiaRegionBoundaryAllowed, sectionRegionAgrees, INDIA_REGION_MESSAGE } = require("../validation/indiaScope.cjs");
 const { indiaOnly, deploymentRegionAllowed, deploymentStoredSql, DEPLOYMENT_SCOPE_MESSAGE } = require("../validation/deploymentScope.cjs");
@@ -951,6 +952,32 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
   }
 
   try {
+    if (medicationDetails.hybridAdaptiveReview != null) {
+      const existingDraft = await pool.query(
+        `SELECT a.patient_data
+         FROM assessments a
+         JOIN patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id
+         WHERE a.id = $1 AND a.professional_id = $2 AND p.archived_at IS NULL`,
+        [assessmentId, req.user.id]
+      );
+      if (existingDraft.rowCount > 0) {
+        const mergedData = {
+          ...(existingDraft.rows[0].patient_data || {}),
+          regulatoryRegion: normalizedRegion ?? existingDraft.rows[0].patient_data?.regulatoryRegion,
+          medicationDetails,
+        };
+        const hybridCheck = await validateIndiaHybridPayload(mergedData);
+        if (!hybridCheck.valid) {
+          return res.status(400).json({
+            success: false,
+            code: "HYBRID_CLINICAL_VERIFICATION_FAILED",
+            message: "Saved hybrid clinical assessment failed independent server verification.",
+            errors: hybridCheck.errors,
+          });
+        }
+      }
+    }
+
     const result = await pool.query(
       `UPDATE assessments
        SET

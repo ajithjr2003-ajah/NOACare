@@ -52,6 +52,9 @@ async function doseProjectionAgrees(data, result, transition){
  return equal(expected,actual);
 }
 async function validateIndiaCandidateRecomputation(data){
+ const { validateIndiaHybridPayload } = require('./indiaHybridServerVerifier.cjs');
+ const hybridCheck = await validateIndiaHybridPayload(data);
+ if (!hybridCheck.valid) return { valid: false, errors: hybridCheck.errors };
  const m=data?.medicationDetails, saved=m?.doseCandidateReview;
  const continuity=require('./indiaContinuityRecord.cjs').continuityReview(data);
  if(continuity.issue)return fail(continuity.issue);

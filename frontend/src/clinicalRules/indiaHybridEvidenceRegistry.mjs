@@ -1,13 +1,13 @@
 /**
- * NOACare India — Stage 4 Centralized Evidence Registry, Lifecycle & Subtype Taxonomy
+ * NOACare India — Stage 5 Centralized Evidence Registry, Lifecycle & Subtype Taxonomy
  *
  * Implements rule-level evidence isolation AND versioned rule lifecycle tracking
- * (`2.1.0-india-hybrid-stage4`) separating authenticated Indian PIs from newly
+ * (`2.2.0-india-hybrid-stage5`) separating authenticated Indian PIs from newly
  * acquired web/regulatory notices awaiting controlled-PI adjudication.
  */
 
-export const HYBRID_ENGINE_VERSION = '2.1.0-india-hybrid-stage4';
-export const HYBRID_REGISTRY_VERSION = '2.1.0-india-hybrid-stage4';
+export const HYBRID_ENGINE_VERSION = '2.2.0-india-hybrid-stage5';
+export const HYBRID_REGISTRY_VERSION = '2.2.0-india-hybrid-stage5';
 
 export const HYBRID_RESULT_SUBTYPES = Object.freeze({
   CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE: 'CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE',
@@ -144,6 +144,18 @@ export const AUTHENTICATED_EVIDENCE_INVENTORY = Object.freeze([
     authenticity: 'Public CDSCO record confirms 2014 expanded marketing approval, but local controlled Bayer 15/20 mg insert (2024_02) omits acute PE in §4.1 and Rivaxa INDIA109 hold remains active; NOT auto-activated without controlled PI review',
     lifecycleStage: LIFECYCLE_STAGES.CONFLICTING,
     affectedRuleIds: ['IN_HYB_RIV_PE_HOLD_10'],
+  },
+  {
+    id: 'EV_IN_AUDIT_2026_CLINICAL_ENGINE',
+    ingredient: 'All four NOACs',
+    region: 'INDIA / USA / EU AUDIT',
+    document: 'NOACare_Regional_Clinical_Dose_Evidence_Update.md & NOACare_EVIDENCE_SOURCE_AUDIT_2026-12-03.md',
+    localRepoPaths: ['frontend/NOACare_EVIDENCE_SOURCE_AUDIT_2026-12-03.md', 'clinical engine/backend/docs/NOACare_Regional_Clinical_Dose_Evidence_Update.md'],
+    revision: '03-Dec-2026 audit verified in Stage 5',
+    sectionsCovered: 'Source deduplication & mislabeled-PDF exclusion ledger',
+    authenticity: 'Confirms duplicate PDFs across clinical engine/ and frontend/NOACare_Evidence_References/, explicitly quarantines mislabeled USA FDA files (4299056, 5309425), and prevents EU/US dose transfer',
+    lifecycleStage: LIFECYCLE_STAGES.PROVENANCE_VERIFIED,
+    affectedRuleIds: ['IN_HYB_API_NVAF_STD_01', 'IN_HYB_RIV_NVAF_STD_06', 'IN_HYB_DAB_NVAF_STD_12', 'IN_HYB_EDO_REF_15B'],
   },
   {
     id: 'EV_SUPPLEMENTARY_BENCHMARKS',
@@ -600,10 +612,10 @@ export const INDIA_HYBRID_EVIDENCE_RULES = Object.freeze([
     eligibilityConditions: [
       'CDSCO Feb 2025 approves 15/30/60 mg tablets for NVAF and VTE',
       'Rule-level isolation excludes elderly age >=80 conflict, 15 mg monotherapy PIL restriction, HIV protease inhibitors, and NVAF CrCl >95 review',
-      'VTE requires >=5 days initial parenteral anticoagulation; controlled manufacturer PI verification still required before clinical activation',
+      'VTE requires >=5 days initial parenteral anticoagulation; controlled manufacturer PI verification required before autonomous or conditional numerical dosing',
     ],
-    dose: '60 mg (or 30 mg conditional for CrCl 15-50 / weight <=60 kg / P-gp)',
-    frequency: 'Once daily',
+    dose: null,
+    frequency: null,
     contraindications: ['CrCl <15 or dialysis', 'Active bleeding', 'Child-Pugh B-C'],
     interactionRestrictions: ['HIV protease inhibitor wording conflicted (Supexa §4.2-4.5 vs PIL §3 -> held)'],
     sourceDocument: 'CDSCO New Drug List (2025-02-20, p.1 row 5) & Zuventus Supexa OD public reference',
