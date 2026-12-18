@@ -79,3 +79,52 @@ export function calculateBmi(heightCm, weightKg) {
   const bmi = weightKg / ((heightCm / 100) ** 2);
   return Number.isFinite(bmi) ? bmi : null;
 }
+
+/**
+ * Deterministic VTE-BLEED risk score calculator.
+ * Uses explicit renal dysfunction response (GFR <60 mL/min) without silently
+ * substituting Cockcroft-Gault CrCl for GFR.
+ */
+export function calculateVteBleed(form = {}, age, sex, patientSBP) {
+  const hasValidSBP = Number.isFinite(patientSBP) && patientSBP > 0;
+  const sexNormalized = typeof sex === 'string' ? sex.trim().toLowerCase() : '';
+  const sexComplete = ['male', 'female'].includes(sexNormalized);
+  const maleHTNComplete =
+    sexNormalized !== 'male' ||
+    hasValidSBP ||
+    ['Yes', 'No'].includes(form?.uncontrolledHypertension);
+  const renalComplete = ['Yes', 'No'].includes(form?.renalDysfunction);
+  const complete =
+    ['Yes', 'No'].includes(form?.activeCancer) &&
+    ['Yes', 'No'].includes(form?.anemia) &&
+    ['Yes', 'No'].includes(form?.bleedingHistory) &&
+    sexComplete &&
+    maleHTNComplete &&
+    renalComplete &&
+    Number.isInteger(age) &&
+    age >= 18 &&
+    age <= 120;
+
+  if (!complete) {
+    return { score: null, status: 'Incomplete', complete: false, components: null };
+  }
+
+  const hypertensionPositive =
+    sexNormalized === 'male' &&
+    (hasValidSBP ? patientSBP >= 140 : form.uncontrolledHypertension === 'Yes');
+  const components = {
+    activeCancer: form.activeCancer === 'Yes' ? 2 : 0,
+    maleWithUncontrolledHypertension: hypertensionPositive ? 1 : 0,
+    anemia: form.anemia === 'Yes' ? 1.5 : 0,
+    historyOfBleeding: form.bleedingHistory === 'Yes' ? 1.5 : 0,
+    age60OrOlder: age >= 60 ? 1.5 : 0,
+    renalDysfunction: form.renalDysfunction === 'Yes' ? 1.5 : 0,
+  };
+  const score = Number(Object.values(components).reduce((sum, v) => sum + v, 0).toFixed(1));
+  return {
+    score,
+    status: score >= 2 ? 'High' : 'Low',
+    complete: true,
+    components,
+  };
+}

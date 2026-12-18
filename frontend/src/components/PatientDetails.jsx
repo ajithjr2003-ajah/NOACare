@@ -1,4 +1,5 @@
 import { measurement, restoreMeasurement } from './renalMeasurement.mjs';
+import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
 import { calculateBmi } from './clinicalRiskScores.js';
 
 import { useMemo, useState } from 'react';
@@ -10,7 +11,12 @@ const initialPatient = {
   age: '',
   sex: '',
   height: '',
+  heightRaw: '',
+  heightInches: '',
+  heightUnit: 'cm',
   weight: '',
+  weightRaw: '',
+  weightUnit: 'kg',
   creatinine: '',
   liverStatus: 'Unknown',
   sbp: '',
@@ -35,11 +41,42 @@ function PatientDetails({ initialData = {}, onBack, onNext, onDraftChange }) {
       console.error('Patient details could not be restored:', restoreError);
     }
   }
+const normalizeBodyDraft = (draft) => {
+  const heightUnit = draft.heightUnit || 'cm';
+  const heightRaw = draft.heightRaw ?? (heightUnit === 'cm' ? draft.height : '');
+  const normHeight = normalizeHeightToCm(heightRaw, heightUnit, draft.heightInches);
+  const weightUnit = draft.weightUnit || 'kg';
+  const weightRaw = draft.weightRaw ?? (weightUnit === 'kg' ? draft.weight : '');
+  const normWeight = normalizeWeightToKg(weightRaw, weightUnit);
+  return {
+    ...draft,
+    heightUnit,
+    heightRaw: heightRaw ?? '',
+    height: normHeight ? String(normHeight.cm) : '',
+    weightUnit,
+    weightRaw: weightRaw ?? '',
+    weight: normWeight ? String(normWeight.kg) : '',
+  };
+};
+
 const update = (e) => {
     const { name, value } = e.target;
-    const updatedPatient = name === 'creatinine' || name === 'creatinineUnit'
-      ? { ...patient, ...measurement(name === 'creatinine' ? value : '', name === 'creatinineUnit' ? value : patient.creatinineUnit, 'creatinine') }
-      : { ...patient, [name]: value };
+    let updatedPatient;
+    if (name === 'creatinine' || name === 'creatinineUnit') {
+      updatedPatient = { ...patient, ...measurement(name === 'creatinine' ? value : '', name === 'creatinineUnit' ? value : patient.creatinineUnit, 'creatinine') };
+    } else if (name === 'weightUnit') {
+      updatedPatient = normalizeBodyDraft({ ...patient, weightUnit: value, weightRaw: '', weight: '' });
+    } else if (name === 'weight') {
+      updatedPatient = normalizeBodyDraft({ ...patient, weightRaw: value });
+    } else if (name === 'heightUnit') {
+      updatedPatient = normalizeBodyDraft({ ...patient, heightUnit: value, heightRaw: '', heightInches: '', height: '' });
+    } else if (name === 'height') {
+      updatedPatient = normalizeBodyDraft({ ...patient, heightRaw: value });
+    } else if (name === 'heightInches') {
+      updatedPatient = normalizeBodyDraft({ ...patient, heightInches: value });
+    } else {
+      updatedPatient = { ...patient, [name]: value };
+    }
     setPatient(updatedPatient);
     onDraftChange?.(updatedPatient);
     setError('');
@@ -210,32 +247,59 @@ const update = (e) => {
 
               <div className="patient-field">
                 <label htmlFor="patient-height">Height <b>*</b></label>
+                <select aria-label="Height unit" name="heightUnit" value={patient.heightUnit || 'cm'} onChange={update}>
+                  <option value="cm">cm</option>
+                  <option value="m">m</option>
+                  <option value="in">inches</option>
+                  <option value="ft_in">feet / inches</option>
+                </select>
                 <div className="input-unit">
                   <input
                     id="patient-height" name="height"
                     type="number"
-                    min="1"
-                    value={patient.height}
+                    min={patient.heightUnit === 'ft_in' ? '0' : '0.1'}
+                    step="any"
+                    value={patient.heightRaw ?? patient.height}
                     onChange={update}
-                    placeholder="170"
+                    placeholder={patient.heightUnit === 'm' ? '1.70' : patient.heightUnit === 'in' ? '67' : patient.heightUnit === 'ft_in' ? '5' : '170'}
                   />
-                  <span>cm</span>
+                  <span>{patient.heightUnit === 'ft_in' ? 'ft' : (patient.heightUnit || 'cm')}</span>
+                  {patient.heightUnit === 'ft_in' && (
+                    <>
+                      <input
+                        id="patient-height-inches" name="heightInches"
+                        type="number"
+                        min="0"
+                        max="11.99"
+                        step="any"
+                        aria-label="Height inches"
+                        value={patient.heightInches ?? ''}
+                        onChange={update}
+                        placeholder="7"
+                      />
+                      <span>in</span>
+                    </>
+                  )}
                 </div>
               </div>
 
               <div className="patient-field">
                 <label htmlFor="patient-weight">Weight <b>*</b></label>
+                <select aria-label="Weight unit" name="weightUnit" value={patient.weightUnit || 'kg'} onChange={update}>
+                  <option value="kg">kg</option>
+                  <option value="lb">lb</option>
+                </select>
                 <div className="input-unit">
                   <input
                     id="patient-weight" name="weight"
                     type="number"
                     min="0.1"
-                    step="0.1"
-                    value={patient.weight}
+                    step="any"
+                    value={patient.weightRaw ?? patient.weight}
                     onChange={update}
-                    placeholder="71.5"
+                    placeholder={patient.weightUnit === 'lb' ? '157.6' : '71.5'}
                   />
-                  <span>kg</span>
+                  <span>{patient.weightUnit || 'kg'}</span>
                 </div>
               </div>
 

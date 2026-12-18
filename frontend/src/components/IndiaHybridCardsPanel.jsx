@@ -1,0 +1,247 @@
+import './IndiaHybridCardsPanel.css';
+
+const STATUS_LABELS = Object.freeze({
+  EVIDENCE_SUPPORTED: 'Evidence Supported',
+  CONDITIONAL_DOSING: 'Conditional Dosing',
+  REFERENCE_ONLY: 'Reference Only',
+  CONTRAINDICATED_OR_NOT_RECOMMENDED: 'Contraindicated / Not Recommended',
+});
+
+export default function IndiaHybridCardsPanel({
+  evaluation,
+  heading = 'India Hybrid Adaptive NOAC Overview (Opt-In Preview)',
+  productSelectionState = null,
+  onProductSelectionChange = null,
+  readOnly = false,
+}) {
+  if (!evaluation || !Array.isArray(evaluation.cards)) return null;
+
+  return (
+    <section className="hybrid-panel" aria-label="India Hybrid Adaptive Clinical Engine">
+      <div className="hybrid-panel-header">
+        <div>
+          <span className="hybrid-panel-eyebrow">INDIA HYBRID ADAPTIVE ENGINE · OPT-IN PREVIEW</span>
+          <h3>{heading}</h3>
+          <p className="hybrid-panel-sub">
+            Normalized CrCl:{' '}
+            {evaluation.normalizedUnits?.crclMlMin != null
+              ? `${evaluation.normalizedUnits.crclMlMin.toFixed(1)} mL/min (${evaluation.normalizedUnits.crclMethod || 'Cockcroft-Gault'})`
+              : 'Not computed (eGFR is never substituted for CrCl)'}
+            {evaluation.normalizedUnits?.weightKg != null
+              ? ` · Weight: ${Number(evaluation.normalizedUnits.weightKg).toFixed(1)} kg`
+              : ''}
+          </p>
+        </div>
+      </div>
+
+      {!readOnly && onProductSelectionChange && productSelectionState && (
+        <div className="hybrid-product-toolbar">
+          <strong>Ingredient / Indian Brand or Generic Selection (Optional Inheritance)</strong>
+          <div className="hybrid-product-grid">
+            <div className="hybrid-field">
+              <label htmlFor="hybrid-brand-target">Ingredient for product selector</label>
+              <select
+                id="hybrid-brand-target"
+                value={productSelectionState.activeIngredient || 'apixaban'}
+                onChange={(e) => onProductSelectionChange({ ...productSelectionState, activeIngredient: e.target.value })}
+              >
+                <option value="apixaban">Apixaban</option>
+                <option value="rivaroxaban">Rivaroxaban</option>
+                <option value="dabigatran">Dabigatran</option>
+                <option value="edoxaban">Edoxaban</option>
+              </select>
+            </div>
+            <div className="hybrid-field">
+              <label htmlFor="hybrid-selection-mode">Product pathway</label>
+              <select
+                id="hybrid-selection-mode"
+                value={productSelectionState.selectionMode || 'primary'}
+                onChange={(e) => onProductSelectionChange({ ...productSelectionState, selectionMode: e.target.value })}
+              >
+                <option value="primary">Primary reference brand</option>
+                <option value="generic">Confirmed Indian generic (inherits ingredient rules)</option>
+                <option value="custom_brand">Custom brand entry (requires ingredient confirmation)</option>
+              </select>
+            </div>
+            {productSelectionState.selectionMode !== 'primary' && (
+              <>
+                <div className="hybrid-field">
+                  <label htmlFor="hybrid-brand-name">Brand / generic label name</label>
+                  <input
+                    id="hybrid-brand-name"
+                    type="text"
+                    value={productSelectionState.brandName || ''}
+                    onChange={(e) => onProductSelectionChange({ ...productSelectionState, brandName: e.target.value })}
+                    placeholder="e.g. Verified generic pack"
+                  />
+                </div>
+                <div className="hybrid-field">
+                  <label htmlFor="hybrid-confirm-ing">
+                    <input
+                      id="hybrid-confirm-ing"
+                      type="checkbox"
+                      style={{ width: 'auto', marginRight: '0.4rem' }}
+                      checked={Boolean(productSelectionState.clinicianConfirmedIngredient)}
+                      onChange={(e) =>
+                        onProductSelectionChange({
+                          ...productSelectionState,
+                          clinicianConfirmedIngredient: e.target.checked,
+                        })
+                      }
+                    />
+                    Clinician confirmed active ingredient
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="hybrid-cards-grid">
+        {evaluation.cards.map((card) => {
+          const slug = String(card.status || 'REFERENCE_ONLY').toLowerCase();
+          const immediateAlerts = (card.alerts || []).filter(
+            (a) => a !== evaluation.universalDisclaimer
+          );
+          const ddiEntries = card.ddiSummary?.entries || [];
+
+          return (
+            <article className={`hybrid-card hybrid-card--${slug}`} key={card.drug}>
+              <div className="hybrid-card-top">
+                <h4>{card.drug}</h4>
+                <span className={`hybrid-status-badge hybrid-status-badge--${slug}`}>
+                  {STATUS_LABELS[card.status] || card.status}
+                </span>
+              </div>
+
+              <small style={{ color: '#475569' }}>
+                {card.productContext?.brandName} ({card.activeIngredient})
+                {card.productContext?.isGenericInherited ? ' · Generic inheritance' : ''}
+              </small>
+
+              <div className="hybrid-regimen-box">
+                <div className="hybrid-regimen-main">
+                  {card.status === 'EVIDENCE_SUPPORTED' && card.dose && card.frequency
+                    ? `${card.dose} — ${card.frequency}`
+                    : card.status === 'CONDITIONAL_DOSING'
+                      ? 'Conditional regimens (verify criteria below)'
+                      : card.status === 'CONTRAINDICATED_OR_NOT_RECOMMENDED'
+                        ? 'Dose suppressed (Contraindicated / Held)'
+                        : 'Reference only (No patient-specific dose)'}
+                </div>
+                {Array.isArray(card.administrationInstructions) && card.administrationInstructions.length > 0 && (
+                  <div className="hybrid-regimen-admin">
+                    <strong>Administration:</strong> {card.administrationInstructions.join(' ')}
+                  </div>
+                )}
+              </div>
+
+              {immediateAlerts.length > 0 && (
+                <div
+                  className={
+                    card.status === 'CONTRAINDICATED_OR_NOT_RECOMMENDED'
+                      ? 'hybrid-alert-critical'
+                      : 'hybrid-alert-warning'
+                  }
+                  role="alert"
+                >
+                  {immediateAlerts.map((msg, i) => (
+                    <div key={`${card.drug}-alert-${i}`}>{msg}</div>
+                  ))}
+                </div>
+              )}
+
+              <details className="hybrid-details">
+                <summary>Clinical reasoning &amp; dose adjustment criteria</summary>
+                <ul>
+                  {(card.clinicalReasoning || []).map((item, i) => (
+                    <li key={`reason-${i}`}>{item}</li>
+                  ))}
+                </ul>
+                {card.doseAdjustmentCriteria?.length > 0 && (
+                  <>
+                    <strong>Dose adjustment criteria:</strong>
+                    <ul>
+                      {card.doseAdjustmentCriteria.map((item, i) => (
+                        <li key={`adj-${i}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {card.missingInformation?.length > 0 && (
+                  <>
+                    <strong>Missing eligibility information:</strong>
+                    <ul>
+                      {card.missingInformation.map((item, i) => (
+                        <li key={`miss-${i}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {card.conditionalRegimens?.length > 0 && (
+                  <>
+                    <strong>Possible evidence-supported regimens:</strong>
+                    <ul>
+                      {card.conditionalRegimens.map((reg, i) => (
+                        <li key={`cond-${i}`}>
+                          <strong>{reg.dose} ({reg.frequency}):</strong> {reg.condition}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </details>
+
+              <details className="hybrid-details">
+                <summary>Evidence references &amp; provenance</summary>
+                <div><strong>Rule ID:</strong> {card.evidenceTraceability?.ruleId || 'N/A (general hold/reference)'}</div>
+                <div><strong>Source:</strong> {card.evidenceTraceability?.sourceDocument || 'Unverified'}</div>
+                <div><strong>Revision:</strong> {card.evidenceTraceability?.sourceRevisionDate || 'N/A'}</div>
+                <div><strong>Section:</strong> {card.evidenceTraceability?.exactSourceSection || 'N/A'}</div>
+                <div><strong>Verification:</strong> {card.evidenceTraceability?.evidenceVerificationStatus}</div>
+                <div><strong>Clinical approval:</strong> {card.evidenceTraceability?.clinicalApprovalStatus}</div>
+              </details>
+
+              <details className="hybrid-details">
+                <summary>DDI details ({card.ddiSummary?.highestSeverity?.replaceAll('_', ' ') || 'NOT RUN'})</summary>
+                {ddiEntries.length === 0 ? (
+                  <p>No concomitant interacting medications identified in evaluated evidence.</p>
+                ) : (
+                  <ul>
+                    {ddiEntries.map((entry, i) => (
+                      <li key={`ddi-${i}`}>
+                        <strong>{entry.medicationName}</strong> [{entry.classification}]: {entry.reason}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+
+              <details className="hybrid-details">
+                <summary>Switching &amp; monitoring instructions</summary>
+                <div>
+                  <strong>Switching:</strong>{' '}
+                  {card.switchingSummary?.requested
+                    ? `${card.switchingSummary.direction} — ${card.switchingSummary.timingRule} (${card.switchingSummary.inrThreshold})`
+                    : 'No anticoagulant switch requested.'}
+                </div>
+                {card.monitoringRecommendations?.length > 0 && (
+                  <ul>
+                    {card.monitoringRecommendations.map((m, i) => (
+                      <li key={`mon-${i}`}>{m}</li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+            </article>
+          );
+        })}
+      </div>
+
+      <p className="hybrid-disclaimer">
+        <strong>Notice:</strong> {evaluation.universalDisclaimer}
+      </p>
+    </section>
+  );
+}

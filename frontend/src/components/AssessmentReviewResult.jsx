@@ -1,4 +1,6 @@
 import {IndiaContinuitySummary} from './IndiaContinuityRecordPanel.jsx';
+import IndiaHybridCardsPanel from './IndiaHybridCardsPanel.jsx';
+import { isHybridEngineEnabled } from '../config/hybridEngineFlag.mjs';
 import IndiaProductDdiEvidence110 from './IndiaProductDdiEvidence110.jsx';
 import { indiaIntegratedReview108 } from './indiaIntegratedReview108.mjs';
 import {buildIndiaSwitchManagement107} from './indiaSwitchManagement107.mjs';
@@ -28,7 +30,7 @@ const INTERNAL_KEYS = new Set([
   'additionalclinicalrulereview',
   'rivaroxabanreview',
   'dosecandidatereview', 'auxiliaryreviewcontext', 'switchingreview', 'switchingsourceprofile', 'reviewinputbinding',
-  'indiacontinuityrecord', 'switchingmanagement107', 'switch107inrtime', 'switch107confirmed', 'indiaintegrationversion',
+  'indiacontinuityrecord', 'hybridadaptivereview', 'switchingmanagement107', 'switch107inrtime', 'switch107confirmed', 'indiaintegrationversion',
   'serumcreatinine', 'serumcreatinineunit', 'serumcreatinineraw', 'creatinineunit', 'creatinineraw',
   'creatinine',
   'crcl',
@@ -879,6 +881,13 @@ export default function AssessmentReviewResult({
       <div className="review-main-grid">
         <main className="review-sections">
           <IndiaContinuitySummary context={{region:assessmentData.regulatoryRegion,clinicalInfo:clinical,laboratoryVitals:labs,medicationDetails:medication}} record={medication.indiaContinuityRecord}/>
+          {isHybridEngineEnabled() && isIndiaRegion(assessmentData.regulatoryRegion) && medication.hybridAdaptiveReview && (
+            <IndiaHybridCardsPanel
+              evaluation={medication.hybridAdaptiveReview}
+              heading="Saved India Hybrid Adaptive NOAC Overview (Opt-In Preview)"
+              readOnly
+            />
+          )}
           {integrated108 && <section className="review-rule-panel" aria-label="Integrated clinical engine status">
             <h3>Five-engine clinical assessment</h3>
             <p>{integrated108.currentWorkflowRecorded ? 'Current review records are present. Server verification is required at completion.' : 'Repeat Medication Details to record the current integrated clinical review.'}</p>

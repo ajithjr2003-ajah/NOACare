@@ -1,0 +1,883 @@
+/**
+ * NOACare India — Ingredient-Based Clinical Dosing Engines
+ *
+ * Separates active ingredient rules from brand/manufacturer presentation,
+ * enables clinician-confirmed generic inheritance with product-specific
+ * restriction overrides, and classifies dosing using actual Indian evidence.
+ */
+
+import {
+  INDIA_PRIMARY_PRODUCTS,
+  INDIA_HYBRID_EVIDENCE_RULES,
+  EVIDENCE_VERIFICATION_STATUS,
+  CLINICAL_APPROVAL_STATUS,
+} from './indiaHybridEvidenceRegistry.mjs';
+
+export const HYBRID_RESULT_STATES = Object.freeze({
+  EVIDENCE_SUPPORTED: 'EVIDENCE_SUPPORTED',
+  CONDITIONAL_DOSING: 'CONDITIONAL_DOSING',
+  REFERENCE_ONLY: 'REFERENCE_ONLY',
+  CONTRAINDICATED_OR_NOT_RECOMMENDED: 'CONTRAINDICATED_OR_NOT_RECOMMENDED',
+});
+
+export const CONDITIONAL_ALERT_TEXT =
+  'Insufficient clinical information for a definitive patient-specific dose. Verify the stated eligibility criteria before prescribing.';
+
+export const UNIVERSAL_CDSS_DISCLAIMER =
+  'This is a clinical decision support tool, not a prescribing order or clinical approval. Final therapeutic decisions must be made by a qualified healthcare professional.';
+
+const KNOWN_BRAND_MAP = Object.freeze({
+  eliquis: 'apixaban',
+  'pfizer eliquis': 'apixaban',
+  sanoxaban: 'apixaban',
+  apigy: 'apixaban',
+  xarelto: 'rivaroxaban',
+  'bayer xarelto': 'rivaroxaban',
+  rivaxa: 'rivaroxaban',
+  pradaxa: 'dabigatran',
+  dablexa: 'dabigatran',
+  afogatran: 'dabigatran',
+  'supexa od': 'edoxaban',
+  'supexa-od': 'edoxaban',
+  supexa: 'edoxaban',
+});
+
+const PRODUCT_RESTRICTIONS_MAP = Object.freeze({
+  PFIZER_INDIA_PI: Object.freeze({
+    overrideMode: null,
+    restrictions: INDIA_PRIMARY_PRODUCTS.apixaban.productRestrictions,
+  }),
+  SANOXABAN_DOCUMENT_ONLY: Object.freeze({
+    overrideMode: 'HOLD_RENAL_CONFLICT',
+    restrictions: Object.freeze([
+      'Sanoxaban public insert carries dialysis-related renal wording differing from Pfizer India Eliquis; requires controlled PI reconciliation before definitive dosing.',
+    ]),
+  }),
+  BAYER_XARELTO_INDIA: Object.freeze({
+    overrideMode: 'BAYER_SCOPE_RESTRICTIONS',
+    restrictions: INDIA_PRIMARY_PRODUCTS.rivaroxaban.productRestrictions,
+  }),
+  RIVAXA: Object.freeze({
+    overrideMode: 'RIVAXA_ACUTE_PE_HOLD',
+    restrictions: Object.freeze([
+      'Abbott Rivaxa is held for acute PE initial treatment under CDSCO 2014 scope check (INDIA109_RIVAXA_PE_INDICATION_HOLD).',
+      '15 mg and 20 mg doses must be taken with food.',
+    ]),
+  }),
+  PRADAXA_INDIA_PI: Object.freeze({
+    overrideMode: 'HISTORICAL_CURRENCY_CHECK',
+    restrictions: INDIA_PRIMARY_PRODUCTS.dabigatran.productRestrictions,
+  }),
+  DABLEXA: Object.freeze({
+    overrideMode: 'HOLD_PRODUCT_CONFLICT',
+    restrictions: Object.freeze([
+      'Abbott Dablexa v4.0 contains §§4.2 vs 4.3 renal and P-gp contradictions (IN_DABLEXA_RENAL_CONFLICT, IN_DABLEXA_PGP_CONFLICT).',
+    ]),
+  }),
+  AFOGATRAN: Object.freeze({
+    overrideMode: 'HOLD_PRODUCT_CONFLICT',
+    restrictions: Object.freeze([
+      'Torrent Afogatran §§4.1 vs 4.2 contains unresolved VTE/pediatric scope conflicts (IN_AFOGATRAN_INDICATION_SCOPE).',
+    ]),
+  }),
+  SUPEXA_OD_INDIA_PI: Object.freeze({
+    overrideMode: 'HOLD_EDOXABAN_EVIDENCE_GAP',
+    restrictions: INDIA_PRIMARY_PRODUCTS.edoxaban.productRestrictions,
+  }),
+});
+
+const clean = (v) => String(v ?? '').trim();
+const lower = (v) => clean(v).toLowerCase();
+const upper = (v) => clean(v).toUpperCase();
+
+function num(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const s = clean(value);
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function explicitBool(value) {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  const u = upper(value);
+  if (['YES', 'TRUE', '1'].includes(u)) return true;
+  if (['NO', 'FALSE', '0'].includes(u)) return false;
+  return null;
+}
+
+/**
+ * Separates ingredient from brand/manufacturer/formulation and resolves generic
+ * inheritance without ever guessing an active ingredient from an unknown brand name.
+ */
+export function resolveIndiaProductSelection({
+  ingredient,
+  selectionMode = 'primary',
+  productProfile = null,
+  brandName = '',
+  manufacturer = '',
+  formulation = '',
+  strengthMg = null,
+  clinicianConfirmedIngredient = false,
+} = {}) {
+  const canonicalIngredient = lower(ingredient);
+  const primary = INDIA_PRIMARY_PRODUCTS[canonicalIngredient] || null;
+
+  if (!primary) {
+    return {
+      resolved: false,
+      activeIngredient: null,
+      brandName: clean(brandName) || null,
+      manufacturer: clean(manufacturer) || null,
+      formulation: clean(formulation) || null,
+      availableStrengthsMg: [],
+      approvedIndications: [],
+      productProfile: null,
+      selectionMode,
+      isGenericInherited: false,
+      productRestrictions: ['Unknown active ingredient. Select Apixaban, Rivaroxaban, Dabigatran, or Edoxaban explicitly.'],
+      provenance: null,
+      reason: 'UNRECOGNIZED_ACTIVE_INGREDIENT',
+    };
+  }
+
+  const normalizedBrand = lower(brandName).replace(/[™®]/g, '').replace(/\s+/g, ' ');
+  const bareBrand = normalizedBrand.replace(/(?:\s+|[-–]\s*)\d+(?:\.\d+)?(?:\s*mg)?$/i, '').trim();
+
+  if (selectionMode === 'custom_brand') {
+    const knownMappedIngredient = KNOWN_BRAND_MAP[bareBrand] || null;
+    if (knownMappedIngredient && knownMappedIngredient !== canonicalIngredient) {
+      return {
+        resolved: false,
+        activeIngredient: canonicalIngredient,
+        brandName: clean(brandName),
+        manufacturer: clean(manufacturer) || 'Unspecified',
+        formulation: clean(formulation) || primary.formulation,
+        availableStrengthsMg: primary.availableStrengthsMg,
+        approvedIndications: primary.approvedIndications,
+        productProfile: null,
+        selectionMode,
+        isGenericInherited: false,
+        productRestrictions: [
+          `Brand "${clean(brandName)}" maps to ${knownMappedIngredient}, contradicting selected ingredient ${primary.activeIngredient}.`,
+        ],
+        provenance: primary.sourceDocument,
+        reason: 'BRAND_INGREDIENT_MISMATCH',
+      };
+    }
+
+    if (!clinicianConfirmedIngredient || !clean(brandName)) {
+      return {
+        resolved: false,
+        activeIngredient: canonicalIngredient,
+        brandName: clean(brandName) || null,
+        manufacturer: clean(manufacturer) || 'Clinician-entered',
+        formulation: clean(formulation) || primary.formulation,
+        availableStrengthsMg: primary.availableStrengthsMg,
+        approvedIndications: primary.approvedIndications,
+        productProfile: null,
+        selectionMode,
+        isGenericInherited: false,
+        productRestrictions: [
+          'Never infer active ingredient from an unrecognized brand name alone. Clinician confirmation of active ingredient, formulation, and strength is required.',
+        ],
+        provenance: primary.sourceDocument,
+        reason: 'UNRECOGNIZED_BRAND_ACTIVE_INGREDIENT_CONFIRMATION_REQUIRED',
+      };
+    }
+  }
+
+  const isGeneric = selectionMode === 'generic' || selectionMode === 'custom_brand';
+  const resolvedProfile = productProfile || (isGeneric ? `${canonicalIngredient.toUpperCase()}_GENERIC_INHERITED` : primary.profileId);
+  const restrictionEntry = PRODUCT_RESTRICTIONS_MAP[resolvedProfile] || null;
+  const parsedStrength = num(strengthMg);
+
+  return {
+    resolved: true,
+    activeIngredient: primary.activeIngredient,
+    brandName: isGeneric ? (clean(brandName) || `Generic ${primary.activeIngredient}`) : primary.brandName,
+    manufacturer: isGeneric ? (clean(manufacturer) || 'Clinician-confirmed Indian manufacturer') : primary.manufacturer,
+    formulation: clean(formulation) || primary.formulation,
+    availableStrengthsMg: parsedStrength ? [parsedStrength] : primary.availableStrengthsMg,
+    approvedIndications: primary.approvedIndications,
+    productProfile: resolvedProfile,
+    selectionMode,
+    isGenericInherited: isGeneric,
+    genericInheritanceAllowed: primary.genericInheritanceAllowed,
+    overrideMode: restrictionEntry?.overrideMode || null,
+    productRestrictions: restrictionEntry?.restrictions || primary.productRestrictions,
+    provenance: {
+      sourceDocument: primary.sourceDocument,
+      sourceRevisionDate: primary.sourceRevisionDate,
+      documentAuthenticated: primary.documentAuthenticated,
+      evidenceVerificationStatus: primary.evidenceVerificationStatus,
+    },
+    reason: null,
+  };
+}
+
+function findRule(ruleId) {
+  return INDIA_HYBRID_EVIDENCE_RULES.find((r) => r.ruleId === ruleId) || null;
+}
+
+function buildOutcome({
+  ingredient,
+  status,
+  dose = null,
+  frequency = null,
+  administrationInstructions = [],
+  clinicalReasoning = [],
+  doseAdjustmentCriteria = [],
+  missingInformation = [],
+  conditionalRegimens = [],
+  alerts = [],
+  rule = null,
+  productSelection,
+  verificationOverride = null,
+}) {
+  const safeAlerts = [...alerts];
+  if (status === HYBRID_RESULT_STATES.CONDITIONAL_DOSING && !safeAlerts.includes(CONDITIONAL_ALERT_TEXT)) {
+    safeAlerts.unshift(CONDITIONAL_ALERT_TEXT);
+  }
+  if (!safeAlerts.includes(UNIVERSAL_CDSS_DISCLAIMER)) {
+    safeAlerts.push(UNIVERSAL_CDSS_DISCLAIMER);
+  }
+
+  return {
+    drug: ingredient,
+    activeIngredient: productSelection?.activeIngredient || ingredient,
+    clinicalRegion: 'INDIA',
+    status,
+    dose: status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED ? dose : null,
+    frequency: status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED ? frequency : null,
+    administrationInstructions,
+    clinicalReasoning,
+    doseAdjustmentCriteria,
+    missingInformation,
+    conditionalRegimens: status === HYBRID_RESULT_STATES.CONDITIONAL_DOSING ? conditionalRegimens : [],
+    alerts: safeAlerts,
+    productContext: {
+      brandName: productSelection?.brandName || null,
+      manufacturer: productSelection?.manufacturer || null,
+      formulation: productSelection?.formulation || null,
+      availableStrengthsMg: productSelection?.availableStrengthsMg || [],
+      productProfile: productSelection?.productProfile || null,
+      isGenericInherited: Boolean(productSelection?.isGenericInherited),
+      restrictions: productSelection?.productRestrictions || [],
+    },
+    evidenceTraceability: {
+      ruleId: rule?.ruleId || null,
+      activeIngredient: rule?.activeIngredient || productSelection?.activeIngredient || ingredient,
+      clinicalRegion: 'INDIA',
+      applicableProductProfile: rule?.applicableProductProfile || productSelection?.productProfile || null,
+      indication: rule?.indication || null,
+      treatmentPhase: rule?.treatmentPhase || null,
+      eligibilityConditions: rule?.eligibilityConditions || [],
+      contraindications: rule?.contraindications || [],
+      sourceDocument: rule?.sourceDocument || productSelection?.provenance?.sourceDocument || null,
+      sourceRevisionDate: rule?.sourceRevisionDate || productSelection?.provenance?.sourceRevisionDate || null,
+      exactSourceSection: rule?.exactSourceSection || null,
+      evidenceVerificationStatus:
+        verificationOverride ||
+        rule?.evidenceVerificationStatus ||
+        productSelection?.provenance?.evidenceVerificationStatus ||
+        EVIDENCE_VERIFICATION_STATUS.EVIDENCE_GAP_MANUAL_REVIEW_ONLY,
+      clinicalApprovalStatus: rule?.clinicalApprovalStatus || CLINICAL_APPROVAL_STATUS.CLINICAL_RELEASE_REVIEW_PENDING,
+      ruleVersion: rule?.ruleVersion || '1.0.0-india-hybrid',
+      executable: Boolean(rule?.executable) && status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+    },
+    requiresClinicianApproval: true,
+    automatedPrescribing: false,
+    notAnOrder: true,
+  };
+}
+
+function resolveVtePhase(clinicalInfo = {}, ingredient) {
+  const rawPhase = upper(clinicalInfo.treatmentPhase);
+  if (rawPhase === 'EXTENDED' || explicitBool(clinicalInfo.priorVteTreatmentCompleted) === true) {
+    const months = num(clinicalInfo.completedTreatmentMonths);
+    if (months !== null && months >= 6) return 'EXTENDED';
+  }
+  if (ingredient === 'apixaban') {
+    const day = num(clinicalInfo.apixabanTreatmentDay);
+    if (day !== null && day >= 1) return day <= 7 ? 'INITIAL' : 'CONTINUATION';
+    if (rawPhase === 'INITIAL') return 'INITIAL';
+    if (rawPhase === 'CONTINUATION') return 'CONTINUATION';
+    return 'UNSPECIFIED';
+  }
+  if (ingredient === 'rivaroxaban') {
+    const day = num(clinicalInfo.rivaroxabanTreatmentDay);
+    if (day !== null && day >= 1) return day <= 21 ? 'INITIAL' : 'CONTINUATION';
+    if (rawPhase === 'INITIAL') return 'INITIAL';
+    if (rawPhase === 'CONTINUATION') return 'CONTINUATION';
+    return 'UNSPECIFIED';
+  }
+  return rawPhase || 'UNSPECIFIED';
+}
+
+export function evaluateApixabanIndiaHybrid(ctx) {
+  const product = ctx.products.apixaban;
+  const admin = ['Swallow 2.5 mg or 5 mg tablets with or without food. Do not double missed dose.'];
+
+  if (product.overrideMode === 'HOLD_RENAL_CONFLICT' || !product.resolved) {
+    return buildOutcome({
+      ingredient: 'Apixaban',
+      status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      administrationInstructions: admin,
+      clinicalReasoning: product.productRestrictions,
+      alerts: ['Apixaban generic/product identity conflict must be reconciled before definitive dosing.'],
+      productSelection: product,
+      verificationOverride: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
+    });
+  }
+
+  if (product.isGenericInherited && !product.genericInheritanceAllowed) {
+    return buildOutcome({
+      ingredient: 'Apixaban',
+      status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      administrationInstructions: admin,
+      clinicalReasoning: ['Generic inheritance requires confirmed Indian generic status.'],
+      productSelection: product,
+    });
+  }
+
+  const crcl = ctx.crcl;
+  if (ctx.dialysis === true || (crcl !== null && crcl < 15)) {
+    return buildOutcome({
+      ingredient: 'Apixaban',
+      status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      administrationInstructions: admin,
+      clinicalReasoning: ['Pfizer India Eliquis PI does not recommend routine use when CrCl <15 mL/min or on dialysis.'],
+      alerts: ['Renal exclusion triggered: CrCl <15 mL/min or dialysis requires specialist nephrology/anticoagulation review.'],
+      rule: findRule('IN_HYB_API_NVAF_STD_01'),
+      productSelection: product,
+    });
+  }
+
+  if (ctx.indication === 'NVAF') {
+    const missing = [];
+    if (ctx.age === null) missing.push('Patient age (to verify >=80 years criterion)');
+    if (ctx.weightKg === null) missing.push('Body weight in kg (to verify <=60 kg criterion)');
+    if (ctx.creatinineMgDl === null) missing.push('Serum creatinine in mg/dL (to verify >=1.5 mg/dL criterion)');
+    if (crcl === null) missing.push('Cockcroft-Gault CrCl (to verify >=15 mL/min threshold)');
+
+    if (crcl !== null && crcl < 30 && crcl >= 15 && !ctx.renalCautionConfirmed) {
+      missing.push('CrCl 15-29 mL/min caution confirmation for NVAF (Pfizer India §4.2)');
+    }
+
+    if (missing.length > 0) {
+      // Check if 2-of-3 reduction is already mathematically certain even with missing values:
+      const metCount = [
+        ctx.age !== null && ctx.age >= 80,
+        ctx.weightKg !== null && ctx.weightKg <= 60,
+        ctx.creatinineMgDl !== null && ctx.creatinineMgDl >= 1.5,
+      ].filter(Boolean).length;
+
+      return buildOutcome({
+        ingredient: 'Apixaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: admin,
+        clinicalReasoning: [
+          `Confirmed ${metCount} of 3 NVAF reduction criteria so far (age >=80, weight <=60 kg, SCr >=1.5 mg/dL).`,
+          'Missing parameters prevent confirming either CrCl >=15 mL/min or the final 2-of-3 threshold.',
+        ],
+        doseAdjustmentCriteria: ['2 of 3 required for 2.5 mg BID: Age >=80 years, Weight <=60 kg, SCr >=1.5 mg/dL.'],
+        missingInformation: missing,
+        conditionalRegimens: [
+          { dose: '5 mg', frequency: 'Twice daily', condition: 'If fewer than 2 of 3 reduction criteria apply AND CrCl >=15 mL/min (non-dialysis).' },
+          { dose: '2.5 mg', frequency: 'Twice daily', condition: 'If >=2 of 3 reduction criteria apply (or CrCl 15-29 mL/min per India PI severe renal caution review).' },
+        ],
+        alerts: ['Verify missing renal/anthropometric inputs before selecting 5 mg BID vs 2.5 mg BID.'],
+        rule: findRule('IN_HYB_API_NVAF_STD_01'),
+        productSelection: product,
+      });
+    }
+
+    const criteriaMet = [ctx.age >= 80, ctx.weightKg <= 60, ctx.creatinineMgDl >= 1.5];
+    const metCount = criteriaMet.filter(Boolean).length;
+    const isReduced = metCount >= 2 || (crcl >= 15 && crcl < 30);
+    const rule = findRule(isReduced ? 'IN_HYB_API_NVAF_RED_02' : 'IN_HYB_API_NVAF_STD_01');
+    return buildOutcome({
+      ingredient: 'Apixaban',
+      status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+      dose: isReduced ? '2.5 mg' : '5 mg',
+      frequency: 'Twice daily',
+      administrationInstructions: admin,
+      clinicalReasoning: [
+        isReduced
+          ? `Reduced dose triggered (${metCount}/3 NVAF criteria met; CrCl ${crcl.toFixed(1)} mL/min).`
+          : `Standard NVAF dose supported (${metCount}/3 NVAF criteria met; CrCl ${crcl.toFixed(1)} mL/min).`,
+        product.isGenericInherited ? 'Applied via clinician-confirmed generic ingredient inheritance.' : 'Applied using Pfizer India Eliquis PI (LPDELI042025).',
+      ],
+      doseAdjustmentCriteria: ['Age >=80 yr', 'Weight <=60 kg', 'SCr >=1.5 mg/dL (requires >=2 of 3 for 2.5 mg BID).'],
+      alerts: crcl < 30 ? ['CrCl 15-29 mL/min: limited clinical experience in Pfizer India PI; monitor closely for bleeding.'] : [],
+      rule,
+      productSelection: product,
+    });
+  }
+
+  if (['DVT', 'PE', 'EXTENDED_VTE'].includes(ctx.indication)) {
+    const phase = ctx.indication === 'EXTENDED_VTE' ? 'EXTENDED' : resolveVtePhase(ctx.clinicalInfo, 'apixaban');
+    if (crcl === null) {
+      return buildOutcome({
+        ingredient: 'Apixaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: admin,
+        clinicalReasoning: ['Cockcroft-Gault CrCl is missing; cannot rule out CrCl <15 mL/min exclusion.'],
+        missingInformation: ['Serum creatinine / weight / age for Cockcroft-Gault CrCl >=15 mL/min verification'],
+        conditionalRegimens: [
+          { dose: '10 mg', frequency: 'Twice daily (days 1-7)', condition: 'If acute DVT/PE days 1-7 and CrCl >=15 mL/min.' },
+          { dose: '5 mg', frequency: 'Twice daily (day 8+)', condition: 'If acute DVT/PE day >=8 and CrCl >=15 mL/min.' },
+          { dose: '2.5 mg', frequency: 'Twice daily', condition: 'If extended prevention after >=6 months of prior VTE therapy.' },
+        ],
+        rule: findRule('IN_HYB_API_VTE_INIT_03'),
+        productSelection: product,
+      });
+    }
+
+    if (phase === 'UNSPECIFIED') {
+      return buildOutcome({
+        ingredient: 'Apixaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: admin,
+        clinicalReasoning: ['Acute VTE treatment day / phase is not specified. NVAF reduction criteria are never applied to acute VTE.'],
+        doseAdjustmentCriteria: ['Days 1-7: 10 mg BID; after day 7: 5 mg BID; after >=6 months completed therapy: 2.5 mg BID.'],
+        missingInformation: ['Acute VTE treatment day (days 1-7 vs >7) or >=6 months completed treatment confirmation'],
+        conditionalRegimens: [
+          { dose: '10 mg', frequency: 'Twice daily', condition: 'Acute DVT/PE days 1-7.' },
+          { dose: '5 mg', frequency: 'Twice daily', condition: 'Acute DVT/PE after day 7.' },
+          { dose: '2.5 mg', frequency: 'Twice daily', condition: 'Extended recurrent VTE prevention after >=6 months therapy.' },
+        ],
+        rule: findRule('IN_HYB_API_VTE_INIT_03'),
+        productSelection: product,
+      });
+    }
+
+    if (phase === 'INITIAL') {
+      return buildOutcome({
+        ingredient: 'Apixaban',
+        status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+        dose: '10 mg',
+        frequency: 'Twice daily (for 7 days)',
+        administrationInstructions: admin,
+        clinicalReasoning: [`Acute ${ctx.indication} initial phase (days 1-7); CrCl ${crcl.toFixed(1)} mL/min.`],
+        doseAdjustmentCriteria: ['Transition to 5 mg twice daily on day 8.'],
+        alerts: crcl < 30 ? ['CrCl 15-29 mL/min: monitor closely under specialist oversight.'] : [],
+        rule: findRule('IN_HYB_API_VTE_INIT_03'),
+        productSelection: product,
+      });
+    }
+
+    if (phase === 'CONTINUATION') {
+      return buildOutcome({
+        ingredient: 'Apixaban',
+        status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+        dose: '5 mg',
+        frequency: 'Twice daily',
+        administrationInstructions: admin,
+        clinicalReasoning: [`${ctx.indication} continuation phase (after day 7); CrCl ${crcl.toFixed(1)} mL/min.`],
+        doseAdjustmentCriteria: ['Re-assess after 6 months for extended prevention (2.5 mg twice daily).'],
+        rule: findRule('IN_HYB_API_VTE_CONT_04'),
+        productSelection: product,
+      });
+    }
+
+    return buildOutcome({
+      ingredient: 'Apixaban',
+      status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+      dose: '2.5 mg',
+      frequency: 'Twice daily',
+      administrationInstructions: admin,
+      clinicalReasoning: ['Extended recurrent VTE prevention after >=6 completed months of prior therapy.'],
+      doseAdjustmentCriteria: ['Standard 2.5 mg BID extended VTE dose (Pfizer India §4.2).'],
+      rule: findRule('IN_HYB_API_VTE_EXT_05'),
+      productSelection: product,
+    });
+  }
+
+  return buildOutcome({
+    ingredient: 'Apixaban',
+    status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+    administrationInstructions: admin,
+    clinicalReasoning: ['Indication requires verified adult pathway (NVAF, DVT, PE, or Extended VTE).'],
+    productSelection: product,
+  });
+}
+
+export function evaluateRivaroxabanIndiaHybrid(ctx) {
+  const product = ctx.products.rivaroxaban;
+  const admin = ['15 mg and 20 mg tablets MUST be taken with food. Never double a once-daily dose.'];
+
+  if (!product.resolved) {
+    return buildOutcome({
+      ingredient: 'Rivaroxaban',
+      status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      administrationInstructions: admin,
+      clinicalReasoning: product.productRestrictions,
+      alerts: ['Unrecognized brand/product identity; clinician ingredient confirmation required.'],
+      productSelection: product,
+    });
+  }
+
+  const crcl = ctx.crcl;
+  if (ctx.dialysis === true || (crcl !== null && crcl < 15)) {
+    return buildOutcome({
+      ingredient: 'Rivaroxaban',
+      status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      administrationInstructions: admin,
+      clinicalReasoning: ['Bayer India Xarelto and Abbott Rivaxa both do not recommend use when CrCl <15 mL/min.'],
+      alerts: ['Renal exclusion: CrCl <15 mL/min is not recommended for rivaroxaban in Indian prescribing information.'],
+      rule: findRule('IN_HYB_RIV_NVAF_STD_06'),
+      productSelection: product,
+    });
+  }
+
+  if (ctx.indication === 'PE' || product.overrideMode === 'RIVAXA_ACUTE_PE_HOLD') {
+    if (ctx.indication === 'PE') {
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+        administrationInstructions: admin,
+        clinicalReasoning: [
+          'Acute PE authorization gap: Bayer Xarelto 15/20 mg Indian insert §4.1 names DVT treatment and recurrence prevention without verified acute PE authorization, and Abbott Rivaxa has CDSCO acute PE hold (INDIA109_RIVAXA_PE_INDICATION_HOLD).',
+        ],
+        alerts: ['Acute PE regimen suppressed under Indian product scope controls; requires clinician review of controlled label authorization.'],
+        rule: findRule('IN_HYB_RIV_PE_HOLD_10'),
+        productSelection: product,
+        verificationOverride: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
+      });
+    }
+  }
+
+  if (ctx.indication === 'NVAF') {
+    if (crcl === null) {
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: admin,
+        clinicalReasoning: ['Cockcroft-Gault CrCl is required to select 20 mg OD (>=50 mL/min) vs 15 mg OD (30-49 mL/min).'],
+        doseAdjustmentCriteria: ['CrCl >=50 mL/min -> 20 mg OD with food; CrCl 30-49 mL/min -> 15 mg OD with food; CrCl 15-29 requires specialist caution; CrCl <15 contraindicated/not recommended.'],
+        missingInformation: ['Cockcroft-Gault CrCl (age, actual body weight, sex, serum creatinine)'],
+        conditionalRegimens: [
+          { dose: '20 mg', frequency: 'Once daily with food', condition: 'If CrCl >=50 mL/min.' },
+          { dose: '15 mg', frequency: 'Once daily with food', condition: 'If CrCl 30-49 mL/min (or 15-29 under specialist caution).' },
+        ],
+        rule: findRule('IN_HYB_RIV_NVAF_STD_06'),
+        productSelection: product,
+      });
+    }
+
+    if (crcl >= 50) {
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+        dose: '20 mg',
+        frequency: 'Once daily with food',
+        administrationInstructions: admin,
+        clinicalReasoning: [`NVAF with CrCl ${crcl.toFixed(1)} mL/min (>=50 mL/min) supports Bayer India Xarelto 20 mg OD.`],
+        doseAdjustmentCriteria: ['Take 20 mg with food; reduce to 15 mg OD if CrCl declines to 30-49 mL/min.'],
+        rule: findRule('IN_HYB_RIV_NVAF_STD_06'),
+        productSelection: product,
+      });
+    }
+
+    if (crcl >= 30) {
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+        dose: '15 mg',
+        frequency: 'Once daily with food',
+        administrationInstructions: admin,
+        clinicalReasoning: [`NVAF with moderate renal impairment (CrCl ${crcl.toFixed(1)} mL/min in 30-49 range) triggers 15 mg OD.`],
+        doseAdjustmentCriteria: ['Bayer India §4.2 & Rivaxa PI v5.0 renal adjustment for CrCl 30-49 mL/min.'],
+        rule: findRule('IN_HYB_RIV_NVAF_RED_07'),
+        productSelection: product,
+      });
+    }
+
+    return buildOutcome({
+      ingredient: 'Rivaroxaban',
+      status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      administrationInstructions: admin,
+      clinicalReasoning: [`CrCl ${crcl.toFixed(1)} mL/min (15-29 range): limited clinical data; Bayer India and Rivaxa require specialist caution.`],
+      doseAdjustmentCriteria: ['CrCl 15-29 mL/min is not routinely standardized in Indian PI NVAF dosing; consider 15 mg OD only after specialist bleeding-risk adjudication.'],
+      missingInformation: ['Specialist severe-renal clinical review confirmation for CrCl 15-29 mL/min'],
+      conditionalRegimens: [{ dose: '15 mg', frequency: 'Once daily with food', condition: 'Only after specialist bleeding vs stroke risk approval (CrCl 15-29 caution).' }],
+      alerts: ['Severe renal impairment (CrCl 15-29 mL/min): use with caution; specialist review required.'],
+      rule: findRule('IN_HYB_RIV_NVAF_RED_07'),
+      productSelection: product,
+    });
+  }
+
+  if (ctx.indication === 'DVT' || ctx.indication === 'EXTENDED_VTE') {
+    const phase = ctx.indication === 'EXTENDED_VTE' ? 'EXTENDED' : resolveVtePhase(ctx.clinicalInfo, 'rivaroxaban');
+    if (phase === 'EXTENDED') {
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: ['10 mg may be taken with or without food; 20 mg must be taken with food.'],
+        clinicalReasoning: [
+          'Extended recurrent DVT/PE prevention after >=6 months depends on individual recurrence risk (10 mg OD vs 20 mg OD), and Bayer India 10 mg insert vs 15/20 mg insert scope requires presentation reconciliation.',
+        ],
+        doseAdjustmentCriteria: ['Standard extended prevention: 10 mg OD; high recurrence risk: 20 mg OD; confirm 10 mg tablet presentation permission.'],
+        missingInformation: ['Individualized recurrence risk classification (10 mg vs 20 mg) & Bayer 10 mg presentation scope confirmation'],
+        conditionalRegimens: [
+          { dose: '10 mg', frequency: 'Once daily', condition: 'Routine extended prevention after >=6 months (reconcile 10 mg insert indication).' },
+          { dose: '20 mg', frequency: 'Once daily with food', condition: 'Patients at high risk for recurrent DVT/PE after individualized assessment.' },
+        ],
+        rule: findRule('IN_HYB_RIV_VTE_EXT_11'),
+        productSelection: product,
+        verificationOverride: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
+      });
+    }
+
+    if (crcl === null) {
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: admin,
+        clinicalReasoning: ['DVT phase and CrCl are required to determine 15 mg BID (days 1-21) vs 20 mg OD (day 22+).'],
+        missingInformation: ['Cockcroft-Gault CrCl >=15 mL/min and DVT treatment day (1-21 vs >=22)'],
+        conditionalRegimens: [
+          { dose: '15 mg', frequency: 'Twice daily with food', condition: 'Acute DVT days 1-21 (CrCl >=30; caution 15-29).' },
+          { dose: '20 mg', frequency: 'Once daily with food', condition: 'Acute DVT day >=22 with CrCl >=50.' },
+        ],
+        rule: findRule('IN_HYB_RIV_DVT_INIT_08'),
+        productSelection: product,
+      });
+    }
+
+    if (phase === 'UNSPECIFIED') {
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: admin,
+        clinicalReasoning: ['DVT treatment day is missing (days 1-21 initial phase vs day >=22 continuation).'],
+        missingInformation: ['DVT treatment day (days 1-21 vs >=22)'],
+        conditionalRegimens: [
+          { dose: '15 mg', frequency: 'Twice daily with food', condition: 'Days 1-21.' },
+          { dose: '20 mg', frequency: 'Once daily with food', condition: 'From day 22 (CrCl >=50; CrCl 15-49 requires label reconciliation).' },
+        ],
+        rule: findRule('IN_HYB_RIV_DVT_INIT_08'),
+        productSelection: product,
+      });
+    }
+
+    if (phase === 'INITIAL') {
+      if (crcl < 30) {
+        return buildOutcome({
+          ingredient: 'Rivaroxaban',
+          status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+          administrationInstructions: admin,
+          clinicalReasoning: [`CrCl ${crcl.toFixed(1)} mL/min (15-29): initial 15 mg BID requires specialist caution in Indian inserts.`],
+          missingInformation: ['Specialist severe-renal clinical approval for CrCl 15-29 mL/min'],
+          conditionalRegimens: [{ dose: '15 mg', frequency: 'Twice daily with food (days 1-21)', condition: 'With specialist severe-renal surveillance.' }],
+          rule: findRule('IN_HYB_RIV_DVT_INIT_08'),
+          productSelection: product,
+        });
+      }
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+        dose: '15 mg',
+        frequency: 'Twice daily with food (days 1-21)',
+        administrationInstructions: admin,
+        clinicalReasoning: [`Acute DVT initial phase (days 1-21) with CrCl ${crcl.toFixed(1)} mL/min.`],
+        doseAdjustmentCriteria: ['Switch to once-daily continuation dosing on day 22.'],
+        rule: findRule('IN_HYB_RIV_DVT_INIT_08'),
+        productSelection: product,
+      });
+    }
+
+    // CONTINUATION
+    if (crcl < 50) {
+      return buildOutcome({
+        ingredient: 'Rivaroxaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: admin,
+        clinicalReasoning: [
+          `Conflicting Indian PI guidance at CrCl ${crcl.toFixed(1)} mL/min (15-49 range): Abbott Rivaxa §4.2 considers PK-based 15 mg OD if bleeding risk exceeds recurrence risk, whereas Bayer India Xarelto 15/20 mg insert does not state a 15 mg DVT continuation reduction.`,
+        ],
+        doseAdjustmentCriteria: ['Reconcile exact marketed brand insert (Bayer Xarelto vs Rivaxa) and bleeding vs recurrence risk balance.'],
+        missingInformation: ['Brand-specific PK 15 mg vs 20 mg reconciliation confirmation for CrCl 15-49 mL/min'],
+        conditionalRegimens: [
+          { dose: '20 mg', frequency: 'Once daily with food', condition: 'Bayer India insert continuation (or Rivaxa if recurrence risk outweighs bleeding risk).' },
+          { dose: '15 mg', frequency: 'Once daily with food', condition: 'Abbott Rivaxa PK-modelled alternative only when bleeding risk outweighs recurrence risk.' },
+        ],
+        alerts: ['Evidence discrepancy between Bayer India and Rivaxa inserts in CrCl 15-49 mL/min DVT continuation.'],
+        rule: findRule('IN_HYB_RIV_DVT_CONT_09'),
+        productSelection: product,
+        verificationOverride: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
+      });
+    }
+
+    return buildOutcome({
+      ingredient: 'Rivaroxaban',
+      status: HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED,
+      dose: '20 mg',
+      frequency: 'Once daily with food (from day 22)',
+      administrationInstructions: admin,
+      clinicalReasoning: [`DVT continuation (day >=22) with CrCl ${crcl.toFixed(1)} mL/min >=50 mL/min.`],
+      doseAdjustmentCriteria: ['Confirm ongoing VTE duration; review at >=6 months for extended prevention.'],
+      rule: findRule('IN_HYB_RIV_DVT_CONT_09'),
+      productSelection: product,
+    });
+  }
+
+  return buildOutcome({
+    ingredient: 'Rivaroxaban',
+    status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+    administrationInstructions: admin,
+    clinicalReasoning: ['Outside India NVAF / DVT executable pathways.'],
+    productSelection: product,
+  });
+}
+
+export function evaluateDabigatranIndiaHybrid(ctx) {
+  const product = ctx.products.dabigatran;
+  const admin = ['Swallow hard capsules whole with a full glass of water. NEVER open, chew, or crush capsules (increases bioavailability ~75%).'];
+
+  if (product.overrideMode === 'HOLD_PRODUCT_CONFLICT' || !product.resolved) {
+    return buildOutcome({
+      ingredient: 'Dabigatran',
+      status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      administrationInstructions: admin,
+      clinicalReasoning: product.productRestrictions,
+      alerts: ['Dablexa / Afogatran label conflicts require reconciliation before conditional or patient-specific dosing.'],
+      productSelection: product,
+      verificationOverride: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
+    });
+  }
+
+  const crcl = ctx.crcl;
+  if (ctx.dialysis === true || (crcl !== null && crcl < 30)) {
+    return buildOutcome({
+      ingredient: 'Dabigatran',
+      status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      administrationInstructions: admin,
+      clinicalReasoning: [
+        'Indian Pradaxa PI §4.3 strictly contraindicates dabigatran when CrCl <30 mL/min. US FDA 75 mg BID (CrCl 15-30) is NOT authorized for automatic Indian use.',
+      ],
+      alerts: ['Contraindicated in India: CrCl <30 mL/min or dialysis (India Pradaxa §4.3).'],
+      rule: findRule('IN_HYB_DAB_NVAF_RED_13'),
+      productSelection: product,
+    });
+  }
+
+  if (!['NVAF', 'DVT', 'PE', 'EXTENDED_VTE'].includes(ctx.indication)) {
+    return buildOutcome({
+      ingredient: 'Dabigatran',
+      status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      administrationInstructions: admin,
+      clinicalReasoning: ['Select an adult NVAF, DVT, PE, or Extended VTE pathway.'],
+      productSelection: product,
+    });
+  }
+
+  const missing = [];
+  if (crcl === null) missing.push('Cockcroft-Gault CrCl >=30 mL/min verification');
+  if (ctx.age === null) missing.push('Patient age (checks >=80 mandatory reduction & 75-79 bleeding assessment)');
+
+  if (['DVT', 'PE'].includes(ctx.indication)) {
+    const leadDays = num(ctx.clinicalInfo?.initialParenteralDays);
+    if (leadDays === null || leadDays < 5) {
+      missing.push('Completion of >=5 days initial parenteral anticoagulation (Pradaxa India VTE requirement)');
+    }
+  }
+
+  const hasVerapamil = ctx.medNames.some((n) => n.includes('verapamil'));
+  const isVte = ['DVT', 'PE', 'EXTENDED_VTE'].includes(ctx.indication);
+  const rule = findRule(
+    isVte
+      ? 'IN_HYB_DAB_VTE_STD_14'
+      : (ctx.age >= 80 || hasVerapamil)
+        ? 'IN_HYB_DAB_NVAF_RED_13'
+        : 'IN_HYB_DAB_NVAF_STD_12'
+  );
+
+  // Historical Indian Pradaxa PI currency requires confirmation; therefore Pradaxa stays
+  // CONDITIONAL_DOSING / REFERENCE_ONLY until clinical currency review is confirmed, never pretending silent approval.
+  const needsIndividualChoice =
+    (crcl !== null && crcl >= 30 && crcl <= 50) ||
+    (ctx.age !== null && ctx.age >= 75 && ctx.age < 80);
+
+  if (ctx.age >= 80 || hasVerapamil) {
+    return buildOutcome({
+      ingredient: 'Dabigatran',
+      status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      administrationInstructions: admin,
+      clinicalReasoning: [
+        'Indian Pradaxa §4.2 specifies 110 mg twice daily for age >=80 years or concomitant verapamil (when CrCl >=30 mL/min).',
+        'Remains conditional on confirming current Indian Pradaxa marketing authorization/insert currency (supplied file is 03-Jan-2020) and any VTE >=5-day parenteral lead-in.',
+      ],
+      doseAdjustmentCriteria: ['110 mg BID: age >=80 yr or verapamil.', 'Contraindicated if CrCl <30 mL/min.'],
+      missingInformation: [...missing, 'Confirmation of current Indian Pradaxa PI/pack currency (supplied PI rev 03-Jan-2020)'],
+      conditionalRegimens: [{ dose: '110 mg', frequency: 'Twice daily (swallow capsule whole)', condition: 'If CrCl >=30 mL/min and current Indian Pradaxa insert + VTE lead-in (if VTE) are confirmed.' }],
+      rule,
+      productSelection: product,
+    });
+  }
+
+  return buildOutcome({
+    ingredient: 'Dabigatran',
+    status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+    administrationInstructions: admin,
+    clinicalReasoning: [
+      needsIndividualChoice
+        ? 'Moderate renal impairment (CrCl 30-50 mL/min) or age 75-79 years requires clinician bleeding vs thromboembolic choice between 150 mg BID and 110 mg BID (India Pradaxa §4.2).'
+        : 'Historical India Pradaxa §4.2 standard adult regimen is 150 mg BID (requires GI/bleeding review, CrCl >=30, and VTE >=5-day parenteral lead-in where applicable).',
+    ],
+    doseAdjustmentCriteria: [
+      '150 mg BID: standard adult (<75 yr, CrCl >50, no verapamil).',
+      '110 mg BID: age >=80 or verapamil; consider 110 mg BID if age 75-79, CrCl 30-50, gastritis/esophagitis/GERD, or high bleeding risk.',
+    ],
+    missingInformation: [
+      ...missing,
+      ...(needsIndividualChoice ? ['Clinician individualized bleeding-risk selection (150 mg BID vs 110 mg BID)'] : []),
+      'Confirmation of current Indian Pradaxa PI/pack currency (supplied PI rev 03-Jan-2020)',
+    ],
+    conditionalRegimens: [
+      { dose: '150 mg', frequency: 'Twice daily (capsule)', condition: 'If CrCl >50, age <75 (or low bleeding risk in 75-79 / CrCl 30-50), no verapamil.' },
+      { dose: '110 mg', frequency: 'Twice daily (capsule)', condition: 'If age >=80, concomitant verapamil, or elevated bleeding/GI risk in age 75-79 / CrCl 30-50.' },
+    ],
+    rule,
+    productSelection: product,
+  });
+}
+
+export function evaluateEdoxabanIndiaHybrid(ctx) {
+  const product = ctx.products.edoxaban;
+  const admin = ['Oral film-coated tablet (Supexa OD / CDSCO reference). Controlled Indian PI confirmation required before prescribing.'];
+  const rule = findRule('IN_HYB_EDO_REF_15');
+
+  if (ctx.dialysis === true || (ctx.crcl !== null && ctx.crcl < 15)) {
+    return buildOutcome({
+      ingredient: 'Edoxaban',
+      status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      administrationInstructions: admin,
+      clinicalReasoning: ['CrCl <15 mL/min or dialysis is not recommended in CDSCO / Supexa OD / international edoxaban references.'],
+      alerts: ['Renal exclusion: CrCl <15 mL/min or dialysis.'],
+      rule,
+      productSelection: product,
+    });
+  }
+
+  return buildOutcome({
+    ingredient: 'Edoxaban',
+    status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+    administrationInstructions: admin,
+    clinicalReasoning: [
+      'Indian controlled Edoxaban PI PDF is absent from the verified repository (EDOXABAN-IN-GAP). CDSCO Feb 2025 approves 15/30/60 mg tablets for NVAF and VTE, but Zuventus Supexa OD public text has unresolved elderly age-80, 15 mg monotherapy, and HIV protease inhibitor wording conflicts.',
+      'General documentary reference only (no patient-specific dose/frequency generated; US Savaysa CrCl >95 exclusion and EU Lixiana are NOT automatically activated in India).',
+    ],
+    doseAdjustmentCriteria: [
+      'Documentary reference only: 60 mg OD standard; 30 mg OD documented for CrCl 15-50 mL/min, weight <=60 kg, or specific P-gp inhibitors (verify controlled Indian PI before clinical use).',
+    ],
+    alerts: ['Reference-only output: controlled Indian Edoxaban PI must be verified before generating patient-specific doses.'],
+    rule,
+    productSelection: product,
+    verificationOverride: EVIDENCE_VERIFICATION_STATUS.EVIDENCE_GAP_MANUAL_REVIEW_ONLY,
+  });
+}

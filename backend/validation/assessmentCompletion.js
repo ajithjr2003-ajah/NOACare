@@ -239,6 +239,12 @@ function validateAssessmentForCompletion(patientData) {
       if (productIssue) errors.push(productIssue);
       // Matching input binding is not a clinical signature. Preserve manual-review documentation.
       const expectedProfile = context.drug === "Apixaban" ? "PFIZER_INDIA_PI" : context.drug === "Rivaroxaban" ? "RIVAXA" : null;
+      if (isPlainObject(medicationDetails.hybridAdaptiveReview)) {
+        const hyb = medicationDetails.hybridAdaptiveReview;
+        if (hyb.requiresClinicianApproval !== true || hyb.automatedPrescribing !== false) {
+          errors.push("Hybrid clinical engine outputs must preserve clinician approval and non-automated prescribing safeguards.");
+        }
+      }
       const info = value => typeof value === "string" && ["INFO", "INFORMATIONAL"].includes(value.trim().toUpperCase());
       const ddi = medicationDetails.interactionReview;
       if (doseReview?.reference != null || doseReview?.referenceOnly === true || savedCandidate?.referenceOnly === true) {

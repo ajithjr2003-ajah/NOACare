@@ -1,0 +1,208 @@
+.hybrid-panel {
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.hybrid-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.hybrid-panel-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1e3a8a;
+}
+
+.hybrid-panel-header h2,
+.hybrid-panel-header h3 {
+  margin: 0.2rem 0;
+  color: #0f172a;
+}
+
+.hybrid-panel-sub {
+  margin: 0;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.hybrid-product-toolbar {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.hybrid-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.hybrid-field label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.25rem;
+}
+
+.hybrid-field input,
+.hybrid-field select {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  background: #ffffff;
+}
+
+.hybrid-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.9rem;
+}
+
+.hybrid-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-top: 4px solid #1e3a8a;
+  border-radius: 10px;
+  padding: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.hybrid-card--evidence_supported {
+  border-top-color: #0f766e;
+}
+
+.hybrid-card--conditional_dosing {
+  border-top-color: #b45309;
+}
+
+.hybrid-card--reference_only {
+  border-top-color: #475569;
+}
+
+.hybrid-card--contraindicated_or_not_recommended {
+  border-top-color: #b91c1c;
+  background: #fef2f2;
+}
+
+.hybrid-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hybrid-card-top h4 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #0f172a;
+}
+
+.hybrid-status-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.hybrid-status-badge--evidence_supported {
+  background: #ccfbf1;
+  color: #115e59;
+}
+
+.hybrid-status-badge--conditional_dosing {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.hybrid-status-badge--reference_only {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.hybrid-status-badge--contraindicated_or_not_recommended {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.hybrid-regimen-box {
+  background: #f1f5f9;
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+}
+
+.hybrid-regimen-main {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.hybrid-regimen-admin {
+  font-size: 0.84rem;
+  color: #334155;
+  margin-top: 0.25rem;
+}
+
+.hybrid-alert-critical {
+  border-left: 3px solid #b91c1c;
+  background: #fff1f2;
+  color: #881337;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.82rem;
+  border-radius: 4px;
+}
+
+.hybrid-alert-warning {
+  border-left: 3px solid #b45309;
+  background: #fffbeb;
+  color: #78350f;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.82rem;
+  border-radius: 4px;
+}
+
+.hybrid-details {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 0.4rem;
+  font-size: 0.83rem;
+  color: #334155;
+}
+
+.hybrid-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #1e3a8a;
+  padding: 0.2rem 0;
+}
+
+.hybrid-details ul {
+  margin: 0.35rem 0 0.2rem;
+  padding-left: 1.1rem;
+}
+
+.hybrid-disclaimer {
+  margin-top: 0.9rem;
+  font-size: 0.82rem;
+  color: #475569;
+  border-top: 1px solid #cbd5e1;
+  padding-top: 0.6rem;
+}

@@ -1,0 +1,501 @@
+/**
+ * NOACare India — Hybrid Adaptive Clinical Engine Orchestrator
+ *
+ * Evaluates all four NOACs (Apixaban, Rivaroxaban, Dabigatran, Edoxaban) using
+ * existing hard safety gates (`evaluateNoacClinicalRules`, `analyzeNoacInteractions`,
+ * `buildAdvancedRenalFlag`, unit-normalized measurements, and explicit bleeding/age stops)
+ * plus centralized ingredient-level evidence classification.
+ */
+
+import {
+  evaluateNoacClinicalRules,
+  resolveActiveBleeding,
+  resolveMajorBleedingLesion,
+  countUnresolvedMedicationEntries,
+  getMedicationNames,
+} from './noacClinicalRuleAdapter.js';
+import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
+import {
+  HYBRID_RESULT_STATES,
+  CONDITIONAL_ALERT_TEXT,
+  UNIVERSAL_CDSS_DISCLAIMER,
+  resolveIndiaProductSelection,
+  evaluateApixabanIndiaHybrid,
+  evaluateRivaroxabanIndiaHybrid,
+  evaluateDabigatranIndiaHybrid,
+  evaluateEdoxabanIndiaHybrid,
+} from '../clinicalRules/indiaIngredientEngines.mjs';
+import { normalizeIndiaHybridDdi } from './indiaHybridDdiRegistry.mjs';
+import { evaluateIndiaHybridSwitching } from './indiaHybridSwitching.mjs';
+import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
+import { normalizeCreatinine } from './renalMeasurement.mjs';
+import { calculateCockcroftGault } from './cockcroftGault.mjs';
+
+const clean = (v) => String(v ?? '').trim();
+const upper = (v) => clean(v).toUpperCase();
+
+function num(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const s = clean(v);
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function explicitBool(v) {
+  if (v === true || v === 1) return true;
+  if (v === false || v === 0) return false;
+  const u = upper(v);
+  if (['YES', 'TRUE', '1'].includes(u)) return true;
+  if (['NO', 'FALSE', '0'].includes(u)) return false;
+  return null;
+}
+
+function normalizeIndication(raw) {
+  const u = upper(raw).replace(/[\s-]+/g, '_');
+  if (['NVAF', 'AF', 'ATRIAL_FIBRILLATION', 'NON_VALVULAR_AF'].includes(u)) return 'NVAF';
+  if (u === 'DVT') return 'DVT';
+  if (u === 'PE') return 'PE';
+  if (['EXTENDED_VTE', 'VTE_EXTENDED'].includes(u)) return 'EXTENDED_VTE';
+  if (['DVT_PE', 'VTE'].includes(u)) return 'DVT';
+  if (['LVT', 'LV_THROMBUS', 'LEFT_VENTRICULAR_THROMBUS'].includes(u)) return 'LVT';
+  return u || '';
+}
+
+function normalizeChildPugh(lab = {}, safety = {}) {
+  const cp = clean(lab?.childPugh?.category || lab?.childPughCategory || lab?.childPugh || safety?.childPughCategory).toUpperCase();
+  return cp;
+}
+
+function buildNormalizedPatientContext(input = {}) {
+  const patient = input.patient || {};
+  const clinicalInfo = input.clinicalInfo || {};
+  const labs = input.laboratoryVitals || {};
+  const safety = input.additionalSafety || {};
+  const medDetails = input.medicationDetails || {};
+
+  const age = num(patient.age);
+  const weightKg = normalizeWeightToKg(
+    patient.weightRaw ?? patient.weight,
+    patient.weightUnit || 'kg'
+  )?.kg ?? num(patient.weight);
+
+  const heightCm = normalizeHeightToCm(
+    patient.heightRaw ?? patient.height,
+    patient.heightUnit || 'cm',
+    patient.heightInches
+  )?.cm ?? num(patient.height);
+
+  const scrRaw = labs.serumCreatinineRaw ?? labs.serumCreatinine ?? patient.creatinineRaw ?? patient.creatinine;
+  const scrUnit = labs.serumCreatinineUnit ?? patient.creatinineUnit ?? 'mg/dL';
+  const normalizedScrStr = normalizeCreatinine(scrRaw, scrUnit);
+  const creatinineMgDl = normalizedScrStr ? Number(normalizedScrStr) : num(labs.serumCreatinine ?? patient.creatinine);
+
+  const computedCrCl = calculateCockcroftGault({
+    ageYears: age,
+    weightKg,
+    sex: patient.sex,
+    creatinineMgDl,
+  });
+
+  // Never silently substitute eGFR for Cockcroft-Gault CrCl when dosing evidence requires CrCl.
+  const crcl = computedCrCl ?? num(labs.crcl ?? patient.crcl);
+
+  const indication = normalizeIndication(
+    clinicalInfo.indication || clinicalInfo.primaryIndication || clinicalInfo.condition
+  );
+  const activeBleedingResolution = resolveActiveBleeding([
+    clinicalInfo.activeMajorBleeding,
+    labs.activeBleeding,
+  ]);
+  const activeBleeding = activeBleedingResolution.active
+    ? true
+    : activeBleedingResolution.known
+      ? false
+      : null;
+  const majorBleedingLesion = resolveMajorBleedingLesion(clinicalInfo, safety);
+  const medications = Array.isArray(input.medications)
+    ? input.medications
+    : Array.isArray(medDetails.medications)
+      ? medDetails.medications
+      : [];
+
+  const medsReconStatus = upper(
+    input.medicationReconciliationStatus || medDetails.medicationReconciliationStatus || ''
+  );
+
+  const dialysis = ['HD', 'PD', 'DIALYSIS', 'YES'].includes(upper(labs.renalReplacementStatus)) ||
+    explicitBool(labs.onDialysis) === true;
+
+  const childPugh = normalizeChildPugh(labs, safety);
+  const hepaticSevere = childPugh === 'C' ||
+    childPugh === 'B' ||
+    explicitBool(labs.cirrhosis) === true ||
+    explicitBool(safety.hepaticCoagulopathy) === true ||
+    upper(patient.liverStatus) === 'SEVERE' ||
+    upper(patient.liverStatus) === 'MODERATE';
+
+  const productSelections = {
+    apixaban: resolveIndiaProductSelection({ ingredient: 'apixaban', ...(input.productSelections?.apixaban || { selectionMode: 'primary', productProfile: medDetails.apixabanProfile || 'PFIZER_INDIA_PI' }) }),
+    rivaroxaban: resolveIndiaProductSelection({ ingredient: 'rivaroxaban', ...(input.productSelections?.rivaroxaban || { selectionMode: 'primary', productProfile: input.rivaroxabanProfile || 'BAYER_XARELTO_INDIA' }) }),
+    dabigatran: resolveIndiaProductSelection({ ingredient: 'dabigatran', ...(input.productSelections?.dabigatran || { selectionMode: 'primary', productProfile: 'PRADAXA_INDIA_PI' }) }),
+    edoxaban: resolveIndiaProductSelection({ ingredient: 'edoxaban', ...(input.productSelections?.edoxaban || { selectionMode: 'primary', productProfile: 'SUPEXA_OD_INDIA_PI' }) }),
+  };
+
+  return {
+    age,
+    sex: clean(patient.sex).toLowerCase(),
+    weightKg,
+    heightCm,
+    creatinineMgDl,
+    crcl,
+    crclMethod: computedCrCl !== null ? 'Cockcroft-Gault' : (labs.egfr && crcl === null ? 'EGFR_UNSUBSTITUTED' : null),
+    egfr: num(labs.egfr),
+    egfrSubstituted: false,
+    indication,
+    activeBleeding,
+    majorBleedingLesion,
+    dialysis,
+    hepaticSevere,
+    childPugh,
+    mechanicalValve: explicitBool(clinicalInfo.mechanicalValve),
+    rheumaticMitralStenosis: explicitBool(clinicalInfo.rheumaticMitralStenosis),
+    triplePositiveAPS: explicitBool(safety.triplePositiveAPS) ?? explicitBool(clinicalInfo.antiphospholipidSyndrome),
+    pregnancy: explicitBool(clinicalInfo.pregnancy),
+    breastfeeding: explicitBool(safety.breastfeeding),
+    severeHypersensitivity: explicitBool(safety.severeHypersensitivity),
+    renalCautionConfirmed: explicitBool(input.renalCautionConfirmed) === true,
+    medications,
+    medNames: getMedicationNames(medications).map((m) => String(m).toLowerCase()),
+    medicationReconciliationStatus: medsReconStatus,
+    unresolvedMedCount: countUnresolvedMedicationEntries(medications),
+    products: productSelections,
+    clinicalInfo,
+    patient,
+    laboratoryVitals: labs,
+    additionalSafety: safety,
+    medicationDetails: medDetails,
+  };
+}
+
+function buildUniversalSafetyBlocks(ctx) {
+  const blocks = [];
+  if (ctx.age !== null && ctx.age < 18) {
+    blocks.push({ code: 'PEDIATRIC_HOLD', message: 'Pediatric patient (<18 years): NOACare India adult CDSS suppresses dosing; manage under pediatric hematology/cardiology.' });
+  }
+  if (ctx.activeBleeding === true) {
+    blocks.push({ code: 'ACTIVE_BLEEDING_CONTRAINDICATED', message: 'Active clinically significant bleeding recorded: all NOACs are contraindicated.' });
+  }
+  if (ctx.mechanicalValve === true) {
+    blocks.push({ code: 'MECHANICAL_VALVE_CONTRAINDICATED', message: 'Mechanical heart valve: DOACs are contraindicated.' });
+  }
+  if (ctx.rheumaticMitralStenosis === true) {
+    blocks.push({ code: 'MODERATE_SEVERE_MITRAL_STENOSIS', message: 'Rheumatic mitral stenosis: DOACs are contraindicated / outside NVAF indication.' });
+  }
+  if (ctx.triplePositiveAPS === true) {
+    blocks.push({ code: 'TRIPLE_POSITIVE_APS_CONTRAINDICATED', message: 'Antiphospholipid syndrome / triple-positive APS: DOACs are not recommended.' });
+  }
+  if (ctx.pregnancy === true || ctx.breastfeeding === true) {
+    blocks.push({ code: 'PREGNANCY_OR_LACTATION_HOLD', message: 'Pregnancy or breastfeeding recorded: DOACs are contraindicated / avoided.' });
+  }
+  if (ctx.hepaticSevere) {
+    blocks.push({ code: 'HEPATIC_COAGULOPATHY_HOLD', message: 'Hepatic impairment with coagulopathy / Child-Pugh B-C: NOAC therapy is contraindicated or not recommended.' });
+  }
+  if (ctx.severeHypersensitivity === true) {
+    blocks.push({ code: 'SEVERE_HYPERSENSITIVITY', message: 'Severe drug hypersensitivity recorded.' });
+  }
+  return blocks;
+}
+
+function buildIncompleteSafetyMissing(ctx) {
+  const missing = [];
+  // Unknown active bleeding MUST never be interpreted as absence of bleeding.
+  if (ctx.activeBleeding !== false) {
+    missing.push('Dual explicit negative active bleeding confirmation (Clinical Info & Laboratory Vitals)');
+  }
+  if (ctx.mechanicalValve !== false) missing.push('Mechanical heart valve status confirmed No');
+  if (ctx.pregnancy !== false && ctx.sex === 'female') missing.push('Pregnancy status confirmed No');
+  if (ctx.hepaticSevere === false && ctx.laboratoryVitals?.cirrhosis == null && ctx.additionalSafety?.hepaticCoagulopathy == null && upper(ctx.patient?.liverStatus) === 'UNKNOWN') {
+    missing.push('Hepatic status / coagulopathy evaluation');
+  }
+  if (ctx.medicationReconciliationStatus !== 'COMPLETE' && ctx.medicationReconciliationStatus !== 'EMPTY_CONFIRMED') {
+    missing.push('Explicit medication reconciliation confirmation');
+  }
+  if (ctx.unresolvedMedCount > 0) {
+    missing.push(`Resolution of ${ctx.unresolvedMedCount} unrecognized or unconfirmed concomitant medication entry(ies)`);
+  }
+  if (ctx.egfr !== null && ctx.crcl === null) {
+    missing.push('Cockcroft-Gault CrCl inputs (eGFR is never silently substituted for CrCl)');
+  }
+  return missing;
+}
+
+function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, universalBlocks, safetyMissing) {
+  const displayName = ingredientKey.charAt(0).toUpperCase() + ingredientKey.slice(1);
+
+  // Retain existing validated adapter & DDI engine checks without weakening any rule.
+  const productCtx = ctx.products[ingredientKey];
+  const legacyRuleReview = evaluateNoacClinicalRules({
+    ...rawInput,
+    drug: displayName,
+    region: 'India',
+    apixabanProfile: ingredientKey === 'apixaban' ? (productCtx?.productProfile || 'PFIZER_INDIA_PI') : undefined,
+    indiaProduct: productCtx?.resolved
+      ? { profile: productCtx.productProfile, currentLabelAndAuthorizationConfirmed: true }
+      : null,
+    patient: {
+      ...ctx.patient,
+      weight: ctx.weightKg ?? ctx.patient?.weight,
+      height: ctx.heightCm ?? ctx.patient?.height,
+      creatinine: ctx.creatinineMgDl ?? ctx.patient?.creatinine,
+    },
+    laboratoryVitals: {
+      ...ctx.laboratoryVitals,
+      serumCreatinine: ctx.creatinineMgDl ?? ctx.laboratoryVitals?.serumCreatinine,
+      crcl: ctx.crcl,
+    },
+  });
+
+  const baseDdi = analyzeNoacInteractions({
+    anticoagulant: displayName,
+    medications: ctx.medications,
+    medicationReconciliationStatus: ctx.medicationReconciliationStatus,
+    crcl: ctx.crcl,
+    indication: ctx.indication,
+    treatmentPhase: ctx.clinicalInfo?.treatmentPhase,
+    regulatoryRegion: 'India',
+    indiaProduct: {
+      profile: ctx.products[ingredientKey]?.productProfile || null,
+      currentLabelAndAuthorizationConfirmed: true,
+    },
+  });
+
+  const hybridDdi = normalizeIndiaHybridDdi({
+    ingredient: displayName,
+    medications: ctx.medications,
+    medicationReconciliationStatus: ctx.medicationReconciliationStatus,
+    crcl: ctx.crcl,
+    indication: ctx.indication,
+    baseDdiResult: baseDdi,
+  });
+
+  const switchingPlan = evaluateIndiaHybridSwitching({
+    ingredient: displayName,
+    currentAnticoagulant: ctx.clinicalInfo?.currentAnticoagulant || rawInput.currentAnticoagulant,
+    isSwitching: rawInput.isSwitching || (ctx.clinicalInfo?.treatmentStatus === 'Switching anticoagulant' ? 'Yes' : 'No'),
+    crcl: ctx.crcl,
+    indication: ctx.indication,
+    treatmentPhase: ctx.clinicalInfo?.treatmentPhase,
+    inr: rawInput.inr,
+    lastDoseDate: rawInput.lastDoseDate,
+    lastDoseTime: rawInput.lastDoseTime,
+  });
+
+  // 1. Hard safety / universal blocks (pediatric, active bleeding, valve, pregnancy, liver B/C, APS, contraindicated DDI).
+  const hardDdiBlock = hybridDdi.highestSeverity === 'CONTRAINDICATED' || hybridDdi.highestSeverity === 'AVOID_OR_NOT_RECOMMENDED';
+  if (universalBlocks.length > 0 || hardDdiBlock) {
+    const productCtx = ctx.products[ingredientKey];
+    const reasons = [
+      ...universalBlocks.map((b) => b.message),
+      ...(hardDdiBlock ? hybridDdi.entries.filter((e) => ['CONTRAINDICATED', 'AVOID_OR_NOT_RECOMMENDED'].includes(e.classification)).map((e) => `${e.medicationName}: ${e.reason}`) : []),
+    ];
+    return {
+      drug: displayName,
+      activeIngredient: productCtx?.activeIngredient || displayName,
+      clinicalRegion: 'INDIA',
+      status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      dose: null,
+      frequency: null,
+      administrationInstructions: [`${displayName} blocked or not recommended under clinical safety / DDI safeguards.`],
+      clinicalReasoning: reasons,
+      doseAdjustmentCriteria: [],
+      missingInformation: [],
+      conditionalRegimens: [],
+      alerts: [...reasons, UNIVERSAL_CDSS_DISCLAIMER],
+      ddiSummary: hybridDdi,
+      switchingSummary: switchingPlan,
+      legacySafetyFlags: legacyRuleReview.flags,
+      monitoringRecommendations: hybridDdi.monitoringRecommendations,
+      productContext: {
+        brandName: productCtx?.brandName || null,
+        manufacturer: productCtx?.manufacturer || null,
+        formulation: productCtx?.formulation || null,
+        availableStrengthsMg: productCtx?.availableStrengthsMg || [],
+        productProfile: productCtx?.productProfile || null,
+        isGenericInherited: Boolean(productCtx?.isGenericInherited),
+        restrictions: productCtx?.productRestrictions || [],
+      },
+      evidenceTraceability: {
+        activeIngredient: productCtx?.activeIngredient || displayName,
+        clinicalRegion: 'INDIA',
+        applicableProductProfile: productCtx?.productProfile || null,
+        sourceDocument: productCtx?.provenance?.sourceDocument || null,
+        sourceRevisionDate: productCtx?.provenance?.sourceRevisionDate || null,
+        evidenceVerificationStatus: productCtx?.provenance?.evidenceVerificationStatus || null,
+        clinicalApprovalStatus: 'CLINICAL_RELEASE_REVIEW_PENDING',
+        ruleVersion: '1.0.0-india-hybrid',
+        executable: false,
+      },
+      requiresClinicianApproval: true,
+      automatedPrescribing: false,
+      notAnOrder: true,
+    };
+  }
+
+  // 2. Unsupported specialist indications (LVT, unknown indication) -> REFERENCE_ONLY (never invent a dose).
+  if (ctx.indication === 'LVT' || !['NVAF', 'DVT', 'PE', 'EXTENDED_VTE'].includes(ctx.indication)) {
+    const refMsg = ctx.indication === 'LVT'
+      ? 'Left ventricular thrombus (LVT) is not a label-authorized routine India NOAC pathway; retain under specialist cardiology review.'
+      : 'Indication is missing or outside supported adult NVAF / DVT / PE / Extended VTE pathways.';
+    const evalOut = evaluator(ctx);
+    return {
+      ...evalOut,
+      status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      dose: null,
+      frequency: null,
+      conditionalRegimens: [],
+      clinicalReasoning: [refMsg, ...evalOut.clinicalReasoning],
+      alerts: [refMsg, UNIVERSAL_CDSS_DISCLAIMER],
+      ddiSummary: hybridDdi,
+      switchingSummary: switchingPlan,
+      legacySafetyFlags: legacyRuleReview.flags,
+      monitoringRecommendations: hybridDdi.monitoringRecommendations,
+    };
+  }
+
+  // 3. Evaluate ingredient dosing rules.
+  const ingredientResult = evaluator(ctx);
+
+  // If unknown active bleeding or missing safety gates or unresolved DDI adjustment holds,
+  // suppress definitive dosing safely (never allow EVIDENCE_SUPPORTED when safety gates are incomplete).
+  const legacyHasBlockingFlag = Array.isArray(legacyRuleReview?.flags) &&
+    legacyRuleReview.flags.some((f) => ['BLOCK', 'HIGH', 'CRITICAL', 'CONTRAINDICATED'].includes(upper(f?.severity)));
+
+  if (legacyHasBlockingFlag) {
+    return {
+      ...ingredientResult,
+      status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      dose: null,
+      frequency: null,
+      conditionalRegimens: [],
+      clinicalReasoning: [
+        ...legacyRuleReview.flags.filter((f) => ['BLOCK', 'HIGH', 'CRITICAL', 'CONTRAINDICATED'].includes(upper(f?.severity))).map((f) => f.message),
+      ],
+      alerts: [
+        ...legacyRuleReview.flags.filter((f) => ['BLOCK', 'HIGH', 'CRITICAL', 'CONTRAINDICATED'].includes(upper(f?.severity))).map((f) => f.message),
+        UNIVERSAL_CDSS_DISCLAIMER,
+      ],
+      ddiSummary: hybridDdi,
+      switchingSummary: switchingPlan,
+      legacySafetyFlags: legacyRuleReview.flags,
+      monitoringRecommendations: hybridDdi.monitoringRecommendations,
+    };
+  }
+
+  if (ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED && safetyMissing.length > 0) {
+    return {
+      ...ingredientResult,
+      status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      dose: null,
+      frequency: null,
+      missingInformation: [...ingredientResult.missingInformation, ...safetyMissing],
+      conditionalRegimens: [
+        {
+          dose: ingredientResult.dose,
+          frequency: ingredientResult.frequency,
+          condition: 'Provisional dose pending confirmation of missing safety/reconciliation criteria.',
+        },
+      ],
+      clinicalReasoning: [
+        ...ingredientResult.clinicalReasoning,
+        'Definitive patient-specific recommendation held because safety confirmations or medication reconciliation are incomplete (unknown bleeding is never assumed absent).',
+      ],
+      alerts: [CONDITIONAL_ALERT_TEXT, UNIVERSAL_CDSS_DISCLAIMER],
+      ddiSummary: hybridDdi,
+      switchingSummary: switchingPlan,
+      legacySafetyFlags: legacyRuleReview.flags,
+      monitoringRecommendations: hybridDdi.monitoringRecommendations,
+      evidenceTraceability: {
+        ...ingredientResult.evidenceTraceability,
+        executable: false,
+      },
+    };
+  }
+
+  if (hybridDdi.highestSeverity === 'DOSE_ADJUSTMENT_REQUIRED' && ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED) {
+    return {
+      ...ingredientResult,
+      status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      dose: null,
+      frequency: null,
+      missingInformation: ['Clinician DDI dose-adjustment adjudication required'],
+      conditionalRegimens: [
+        {
+          dose: ingredientResult.dose,
+          frequency: ingredientResult.frequency,
+          condition: 'Verify concomitant inhibitor/inducer dose-adjustment requirement before prescribing.',
+        },
+      ],
+      alerts: [
+        CONDITIONAL_ALERT_TEXT,
+        ...hybridDdi.entries.filter((e) => e.classification === 'DOSE_ADJUSTMENT_REQUIRED').map((e) => `${e.medicationName}: ${e.reason}`),
+        UNIVERSAL_CDSS_DISCLAIMER,
+      ],
+      ddiSummary: hybridDdi,
+      switchingSummary: switchingPlan,
+      legacySafetyFlags: legacyRuleReview.flags,
+      monitoringRecommendations: hybridDdi.monitoringRecommendations,
+      evidenceTraceability: {
+        ...ingredientResult.evidenceTraceability,
+        executable: false,
+      },
+    };
+  }
+
+  return {
+    ...ingredientResult,
+    ddiSummary: hybridDdi,
+    switchingSummary: switchingPlan,
+    legacySafetyFlags: legacyRuleReview.flags,
+    monitoringRecommendations: [
+      ...(hybridDdi.monitoringRecommendations || []),
+      ...(ctx.crcl !== null && ctx.crcl < 50 ? ['Monitor renal function (Cockcroft-Gault CrCl) at least every 3-6 months.'] : []),
+    ],
+  };
+}
+
+/**
+ * Evaluate all four adult NOACs for an Indian clinical assessment.
+ */
+export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
+  const ctx = buildNormalizedPatientContext(rawInput);
+  const universalBlocks = buildUniversalSafetyBlocks(ctx);
+  const safetyMissing = buildIncompleteSafetyMissing(ctx);
+
+  const cards = [
+    evaluateSingleNoacHybrid('apixaban', evaluateApixabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing),
+    evaluateSingleNoacHybrid('rivaroxaban', evaluateRivaroxabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing),
+    evaluateSingleNoacHybrid('dabigatran', evaluateDabigatranIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing),
+    evaluateSingleNoacHybrid('edoxaban', evaluateEdoxabanIndiaHybrid, ctx, rawInput, universalBlocks, safetyMissing),
+  ];
+
+  return {
+    engineVersion: '1.0.0-india-hybrid',
+    region: 'INDIA',
+    normalizedUnits: {
+      weightKg: ctx.weightKg,
+      heightCm: ctx.heightCm,
+      creatinineMgDl: ctx.creatinineMgDl,
+      crclMlMin: ctx.crcl,
+      crclMethod: ctx.crclMethod,
+      egfrSubstituted: false,
+    },
+    universalBlocks,
+    safetyMissing,
+    cards,
+    universalDisclaimer: UNIVERSAL_CDSS_DISCLAIMER,
+    requiresClinicianApproval: true,
+    automatedPrescribing: false,
+  };
+}

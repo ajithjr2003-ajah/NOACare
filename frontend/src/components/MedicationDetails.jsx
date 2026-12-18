@@ -1,4 +1,7 @@
 import IndiaContinuityRecordPanel from './IndiaContinuityRecordPanel.jsx';
+import IndiaHybridCardsPanel from './IndiaHybridCardsPanel.jsx';
+import { evaluateAllIndiaHybridNoacs } from './indiaHybridAdaptiveEngine.mjs';
+import { isHybridEngineEnabled } from '../config/hybridEngineFlag.mjs';
 import {continuityRecordIssue, UNKNOWN_CONTINUITY} from './indiaContinuityRecord.mjs';
 import IndiaProductDdiEvidence110 from './IndiaProductDdiEvidence110.jsx';
 import {buildIndiaSwitchManagement107} from './indiaSwitchManagement107.mjs';
@@ -1086,6 +1089,53 @@ const baseInteractionReview = useMemo(() => ({
     screeningCompleted: pendingMedicationIssue ? false : interactionReview.screeningCompleted,
     reviewStatus: pendingMedicationIssue ? 'INCOMPLETE' : interactionReview.reviewStatus
   }), [interactionReview, reviewInputBinding, pendingMedicationIssue]);
+  const hybridEngineActive = isHybridEngineEnabled() && normalizedRegulatoryRegion === 'INDIA';
+  const [hybridProductSelection, setHybridProductSelection] = useState({
+    activeIngredient: 'apixaban',
+    selectionMode: 'primary',
+    brandName: '',
+    clinicianConfirmedIngredient: false,
+  });
+
+  const hybridAdaptiveReview = useMemo(() => {
+    if (!hybridEngineActive) return null;
+    const targetIng = String(hybridProductSelection.activeIngredient || 'apixaban').toLowerCase();
+    const overrides = hybridProductSelection.selectionMode === 'primary'
+      ? {}
+      : {
+          [targetIng]: {
+            selectionMode: hybridProductSelection.selectionMode,
+            brandName: hybridProductSelection.brandName,
+            clinicianConfirmedIngredient: hybridProductSelection.clinicianConfirmedIngredient,
+          },
+        };
+    return evaluateAllIndiaHybridNoacs({
+      patient,
+      clinicalInfo,
+      laboratoryVitals,
+      medications,
+      medicationReconciliationStatus: effectiveMedicationReconciliationStatus,
+      currentAnticoagulant,
+      isSwitching,
+      inr,
+      lastDoseDate,
+      lastDoseTime,
+      productSelections: overrides,
+      medicationDetails: { apixabanProfile },
+      additionalSafety: {
+        severeHypersensitivity,
+        hepaticCoagulopathy,
+        triplePositiveAPS,
+        breastfeeding,
+      },
+    });
+  }, [
+    hybridEngineActive, hybridProductSelection, patient, clinicalInfo, laboratoryVitals,
+    medications, effectiveMedicationReconciliationStatus, currentAnticoagulant, isSwitching,
+    inr, lastDoseDate, lastDoseTime, apixabanProfile, severeHypersensitivity,
+    hepaticCoagulopathy, triplePositiveAPS, breastfeeding
+  ]);
+
   const boundDoseCandidateReview = useMemo(() => ({ ...doseCandidateReview, reviewInputBinding,
     ...(normalizedRegulatoryRegion === 'INDIA' ? { assessmentProjectionVersion: 'INDIA-108' } : {}) }),
     [doseCandidateReview, reviewInputBinding, normalizedRegulatoryRegion]);
@@ -1141,6 +1191,7 @@ const baseInteractionReview = useMemo(() => ({
   const rivaroxabanReviewRef = useRef(rivaroxabanReview);
   const additionalClinicalRuleReviewRef = useRef(additionalClinicalRuleReview);
   const doseCandidateReviewRef = useRef(boundDoseCandidateReview);
+  const hybridAdaptiveReviewRef = useRef(hybridAdaptiveReview);
 
   useEffect(() => {
     onDraftChangeRef.current = onDraftChange;
@@ -1148,7 +1199,8 @@ const baseInteractionReview = useMemo(() => ({
     rivaroxabanReviewRef.current = rivaroxabanReview;
     additionalClinicalRuleReviewRef.current = additionalClinicalRuleReview;
     doseCandidateReviewRef.current = boundDoseCandidateReview;
-  }, [onDraftChange, boundInteractionReview, combinedInteractionAlerts, rivaroxabanReview, additionalClinicalRuleReview, boundDoseCandidateReview]);
+    hybridAdaptiveReviewRef.current = hybridAdaptiveReview;
+  }, [onDraftChange, boundInteractionReview, combinedInteractionAlerts, rivaroxabanReview, additionalClinicalRuleReview, boundDoseCandidateReview, hybridAdaptiveReview]);
   useEffect(() => {
     onDraftChangeRef.current?.({
       noacUnderAssessment,
@@ -1196,6 +1248,7 @@ const baseInteractionReview = useMemo(() => ({
       ...(normalizedRegulatoryRegion === 'INDIA' ? { indiaPackMode, indiaIntegrationVersion: 'INDIA-108' } : {}),
       ...(indiaContinuityRecord != null ? { indiaContinuityRecord } : {}),
       ...(normalizedRegulatoryRegion === 'INDIA' ? { apixabanSevereRenalConfirmed } : {}),
+      ...(hybridAdaptiveReviewRef.current ? { hybridAdaptiveReview: hybridAdaptiveReviewRef.current } : {}),
       rivaroxabanRenalContinuationConfirmed, rivaroxabanRenalStandardConfirmed, rivaroxabanRegionalSevereContinuationConfirmed, rivaroxabanRegionalSevereInitialOrStandardExtended, usRivaroxabanVteSevereRenalConfirmed, rivaroxabanNvafSevereRenalConfirmed, usRivaroxabanVascularOrOrthoSevereRenalConfirmed, rivaroxabanRegionalOrthoSevereRenalConfirmed,
       rivaroxabanExtendedHighRiskSelected, rivaroxabanExtendedModerateRiskBalanced,
       severeHypersensitivity,
@@ -1474,6 +1527,7 @@ const baseInteractionReview = useMemo(() => ({
       ...(normalizedRegulatoryRegion === 'INDIA' ? { indiaPackMode, indiaIntegrationVersion: 'INDIA-108' } : {}),
       ...(indiaContinuityRecord != null ? { indiaContinuityRecord } : {}),
       ...(normalizedRegulatoryRegion === 'INDIA' ? { apixabanSevereRenalConfirmed } : {}),
+      ...(hybridAdaptiveReviewRef.current ? { hybridAdaptiveReview: hybridAdaptiveReviewRef.current } : {}),
       rivaroxabanRenalContinuationConfirmed, rivaroxabanRenalStandardConfirmed, rivaroxabanRegionalSevereContinuationConfirmed, rivaroxabanRegionalSevereInitialOrStandardExtended, usRivaroxabanVteSevereRenalConfirmed, rivaroxabanNvafSevereRenalConfirmed, usRivaroxabanVascularOrOrthoSevereRenalConfirmed, rivaroxabanRegionalOrthoSevereRenalConfirmed,
       rivaroxabanExtendedHighRiskSelected, rivaroxabanExtendedModerateRiskBalanced,
       severeHypersensitivity,
@@ -2470,6 +2524,15 @@ const baseInteractionReview = useMemo(() => ({
               </small>
             </div>
           </section>
+
+          {/* INDIA HYBRID ADAPTIVE ENGINE CARDS (OPT-IN) */}
+          {hybridEngineActive && hybridAdaptiveReview && (
+            <IndiaHybridCardsPanel
+              evaluation={hybridAdaptiveReview}
+              productSelectionState={hybridProductSelection}
+              onProductSelectionChange={setHybridProductSelection}
+            />
+          )}
 
           {/* LIVE MEDICATION SAFETY REVIEW */}
 
