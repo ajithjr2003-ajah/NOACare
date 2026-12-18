@@ -1,12 +1,36 @@
 /**
- * NOACare India — Consolidated Indian Brand, Formulation & Equivalence Registry (Stage 5)
+ * NOACare India — Consolidated Indian Brand, Formulation & Equivalence Registry (Stage 7)
  *
  * Maintains explicit active-ingredient, brand, manufacturer, strength, formulation,
  * route, approved indications, evidence provenance, and product-specific restrictions.
  * Never infers an active ingredient solely from an unrecognized brand name.
+ * Sanoxaban is excluded from active selectable brand lists and preserved solely as a
+ * non-selectable historical document/record reference (`INDIA_HISTORICAL_BRAND_DOCUMENT_REFERENCES`).
  */
 
 import { EVIDENCE_VERIFICATION_STATUS } from './indiaHybridEvidenceRegistry.mjs';
+
+export const INDIA_HISTORICAL_BRAND_DOCUMENT_REFERENCES = Object.freeze([
+  Object.freeze({
+    id: 'BR_IN_SANOXABAN',
+    activeIngredient: 'Apixaban',
+    ingredientKey: 'apixaban',
+    brandName: 'Sanoxaban',
+    aliases: ['sanoxaban'],
+    manufacturer: 'Sanofi Healthcare India',
+    strengthsMg: [2.5, 5],
+    formulation: 'Film-coated tablet',
+    route: 'Oral',
+    approvedIndications: ['NVAF', 'DVT', 'PE'],
+    applicableProfile: 'SANOXABAN_DOCUMENT_ONLY',
+    applicableEvidence: 'Sanoxaban public insert (May 2023) — isolated historical document reference (removed from selectable UI/brand lists)',
+    restrictions: ['Sanoxaban public insert carries dialysis-related renal wording differing from Pfizer India Eliquis; excluded from active selectable lists and preserved strictly for historical record/evidence traceability.'],
+    verificationStatus: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
+    genericInheritanceAllowed: false,
+    selectableInUi: false,
+    overrideMode: 'HOLD_RENAL_CONFLICT',
+  }),
+]);
 
 export const INDIA_BRAND_REGISTRY = Object.freeze([
   {
@@ -64,22 +88,22 @@ export const INDIA_BRAND_REGISTRY = Object.freeze([
     overrideMode: null,
   },
   {
-    id: 'BR_IN_SANOXABAN',
+    id: 'BR_IN_ABAXIS',
     activeIngredient: 'Apixaban',
     ingredientKey: 'apixaban',
-    brandName: 'Sanoxaban',
-    aliases: ['sanoxaban'],
-    manufacturer: 'Sanofi Healthcare India',
+    brandName: 'Abaxis',
+    aliases: ['abaxis'],
+    manufacturer: 'Intas Pharmaceuticals Limited India',
     strengthsMg: [2.5, 5],
     formulation: 'Film-coated tablet',
     route: 'Oral',
-    approvedIndications: ['NVAF', 'DVT', 'PE'],
-    applicableProfile: 'SANOXABAN_DOCUMENT_ONLY',
-    applicableEvidence: 'Sanoxaban public insert (May 2023) — isolated dialysis wording conflict',
-    restrictions: ['Sanoxaban public insert carries dialysis-related renal wording differing from Pfizer India Eliquis; requires controlled PI reconciliation before definitive dosing.'],
-    verificationStatus: EVIDENCE_VERIFICATION_STATUS.CONFLICT_REQUIRES_REVIEW,
-    genericInheritanceAllowed: false,
-    overrideMode: 'HOLD_RENAL_CONFLICT',
+    approvedIndications: ['NVAF', 'DVT', 'PE', 'EXTENDED_VTE'],
+    applicableProfile: 'PFIZER_INDIA_PI',
+    applicableEvidence: 'Intas Abaxis 2.5/5 mg Indian presentation inherits Pfizer India Eliquis ingredient rules when active ingredient and pack verified',
+    restrictions: ['Clinician confirmation of Indian approved pack and batch strength required.'],
+    verificationStatus: EVIDENCE_VERIFICATION_STATUS.VERIFIED_INDIAN_PI_PROTOTYPE,
+    genericInheritanceAllowed: true,
+    overrideMode: null,
   },
   {
     id: 'BR_IN_APIGY',
@@ -286,6 +310,24 @@ export const INDIA_BRAND_REGISTRY = Object.freeze([
     overrideMode: 'HOLD_PRODUCT_CONFLICT',
   },
   {
+    id: 'BR_IN_DABIGZA',
+    activeIngredient: 'Dabigatran etexilate',
+    ingredientKey: 'dabigatran',
+    brandName: 'Dabigza',
+    aliases: ['dabigza'],
+    manufacturer: 'Glenmark Pharmaceuticals Limited India',
+    strengthsMg: [110, 150],
+    formulation: 'Hard capsule (swallow whole)',
+    route: 'Oral',
+    approvedIndications: ['NVAF', 'DVT', 'PE', 'EXTENDED_VTE'],
+    applicableProfile: 'PRADAXA_INDIA_PI',
+    applicableEvidence: 'Glenmark Dabigza 110/150 mg Indian presentation inherits Pradaxa India rules when strength confirmed',
+    restrictions: ['CrCl <30 mL/min contraindicated; swallow capsule whole.'],
+    verificationStatus: EVIDENCE_VERIFICATION_STATUS.SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI,
+    genericInheritanceAllowed: true,
+    overrideMode: 'HISTORICAL_CURRENCY_CHECK',
+  },
+  {
     id: 'BR_IN_SUPEXA_OD',
     activeIngredient: 'Edoxaban',
     ingredientKey: 'edoxaban',
@@ -305,6 +347,10 @@ export const INDIA_BRAND_REGISTRY = Object.freeze([
   },
 ]);
 
+export function getSelectableIndiaBrandRegistry() {
+  return INDIA_BRAND_REGISTRY.filter((entry) => entry.selectableInUi !== false);
+}
+
 export function findBrandEntryByAlias(rawBrand) {
   const lowerBrand = String(rawBrand || '').trim().toLowerCase();
   if (!lowerBrand) return null;
@@ -313,6 +359,19 @@ export function findBrandEntryByAlias(rawBrand) {
   ) || null;
 }
 
+export function findHistoricalBrandDocumentReference(rawBrandOrProfile) {
+  const lowerKey = String(rawBrandOrProfile || '').trim().toLowerCase();
+  if (!lowerKey) return null;
+  return INDIA_HISTORICAL_BRAND_DOCUMENT_REFERENCES.find((entry) =>
+    entry.applicableProfile.toLowerCase() === lowerKey ||
+    entry.aliases.some((alias) => lowerKey === alias || lowerKey.includes(alias))
+  ) || null;
+}
+
 export function findBrandRestrictionsByProfile(profileId) {
-  return INDIA_BRAND_REGISTRY.find((entry) => entry.applicableProfile === profileId) || null;
+  return (
+    INDIA_BRAND_REGISTRY.find((entry) => entry.applicableProfile === profileId) ||
+    INDIA_HISTORICAL_BRAND_DOCUMENT_REFERENCES.find((entry) => entry.applicableProfile === profileId) ||
+    null
+  );
 }

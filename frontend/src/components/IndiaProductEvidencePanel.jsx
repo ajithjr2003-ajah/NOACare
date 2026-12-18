@@ -10,7 +10,7 @@ import { indiaEvidenceOptions, indiaEvidenceSelection } from './indiaEvidenceNav
 import { indiaEvidenceClosure } from './indiaEvidenceClosure.mjs';
 export default function IndiaProductEvidencePanel({drug, indication, packMode, confirmedProfile}) {
   const [selection, setSelection] = useState(confirmedProfile || indiaDocumentaryProduct(packMode,drug)?.profile || '');
-  const options = indiaEvidenceOptions('INDIA', drug);
+  const options = indiaEvidenceOptions('INDIA', drug).filter((item) => item.id !== 'SANOXABAN_DOCUMENT_ONLY' || selection === 'SANOXABAN_DOCUMENT_ONLY');
   const selected = indiaEvidenceSelection('INDIA', drug, selection);
   const closure = indiaEvidenceClosure('INDIA', drug, selected?.id);
   if (!options.length) return null;

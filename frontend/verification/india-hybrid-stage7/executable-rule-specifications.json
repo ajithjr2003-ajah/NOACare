@@ -1,0 +1,489 @@
+[
+  {
+    "ruleId": "IN_HYB_API_NVAF_STD_01",
+    "ingredient": "Apixaban",
+    "productApplicability": "PFIZER_INDIA_PI",
+    "region": "INDIA",
+    "indication": "NVAF",
+    "treatmentPhase": "CHRONIC",
+    "eligibilityCriteria": [
+      "Adult >=18 years",
+      "<2 of 3 reduction criteria",
+      "CrCl >=15 & non-dialysis",
+      "No hepatic coagulopathy"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "weight",
+      "creatinine",
+      "crcl",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height",
+      "sbp",
+      "dbp"
+    ],
+    "numericalDose": "5 mg",
+    "frequency": "Twice daily",
+    "contraindications": [
+      "Active bleeding",
+      "Hepatic coagulopathy / Child-Pugh B-C",
+      "CrCl <15 or dialysis",
+      "Mechanical valve",
+      "Triple-positive APS"
+    ],
+    "interactionRestrictions": [
+      "Avoid strong dual CYP3A4/P-gp inhibitors (ketoconazole, itraconazole, voriconazole, ritonavir) and strong inducers (rifampicin, phenytoin, carbamazepine)"
+    ],
+    "evidenceReferences": "India_Eliquis_Pfizer_April_2025.pdf (LPDELI042025) (2025-04, pp. 1-10, §4.1-§4.5)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE"
+  },
+  {
+    "ruleId": "IN_HYB_API_NVAF_RED_02",
+    "ingredient": "Apixaban",
+    "productApplicability": "PFIZER_INDIA_PI",
+    "region": "INDIA",
+    "indication": "NVAF",
+    "treatmentPhase": "CHRONIC",
+    "eligibilityCriteria": [
+      "Adult >=18 years",
+      ">=2 of 3 criteria: age >=80, weight <=60 kg, SCr >=1.5 mg/dL",
+      "CrCl >=15 & non-dialysis"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "weight",
+      "creatinine",
+      "crcl",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height",
+      "sbp",
+      "dbp"
+    ],
+    "numericalDose": "2.5 mg",
+    "frequency": "Twice daily",
+    "contraindications": [
+      "Active bleeding",
+      "Hepatic coagulopathy",
+      "CrCl <15 or dialysis"
+    ],
+    "interactionRestrictions": [
+      "Avoid strong dual inhibitors/inducers"
+    ],
+    "evidenceReferences": "India_Eliquis_Pfizer_April_2025.pdf (LPDELI042025) (2025-04, p. 2, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE"
+  },
+  {
+    "ruleId": "IN_HYB_API_VTE_INIT_03",
+    "ingredient": "Apixaban",
+    "productApplicability": "PFIZER_INDIA_PI",
+    "region": "INDIA",
+    "indication": "DVT/PE",
+    "treatmentPhase": "INITIAL_DAYS_1_TO_7",
+    "eligibilityCriteria": [
+      "Adult >=18 with acute DVT or PE",
+      "Days 1-7",
+      "CrCl >=15 & non-dialysis (never apply NVAF 2-of-3 criteria)"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "apixabanTreatmentDay",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height",
+      "weight (only via CrCl)"
+    ],
+    "numericalDose": "10 mg",
+    "frequency": "Twice daily for 7 days",
+    "contraindications": [
+      "Active bleeding",
+      "CrCl <15 or dialysis"
+    ],
+    "interactionRestrictions": [
+      "Avoid strong dual inhibitors/inducers"
+    ],
+    "evidenceReferences": "India_Eliquis_Pfizer_April_2025.pdf (LPDELI042025) (2025-04, p. 2, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE"
+  },
+  {
+    "ruleId": "IN_HYB_API_VTE_CONT_04",
+    "ingredient": "Apixaban",
+    "productApplicability": "PFIZER_INDIA_PI",
+    "region": "INDIA",
+    "indication": "DVT/PE",
+    "treatmentPhase": "CONTINUATION_AFTER_DAY_7",
+    "eligibilityCriteria": [
+      "Adult >=18 with DVT/PE after day 7 of 10 mg BID",
+      "CrCl >=15 & non-dialysis"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "apixabanTreatmentDay",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height"
+    ],
+    "numericalDose": "5 mg",
+    "frequency": "Twice daily",
+    "contraindications": [
+      "Active bleeding",
+      "CrCl <15 or dialysis"
+    ],
+    "interactionRestrictions": [
+      "Avoid strong dual inhibitors/inducers"
+    ],
+    "evidenceReferences": "India_Eliquis_Pfizer_April_2025.pdf (LPDELI042025) (2025-04, p. 2, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE"
+  },
+  {
+    "ruleId": "IN_HYB_API_VTE_EXT_05",
+    "ingredient": "Apixaban",
+    "productApplicability": "PFIZER_INDIA_PI",
+    "region": "INDIA",
+    "indication": "EXTENDED_VTE",
+    "treatmentPhase": "EXTENDED_AFTER_6_MONTHS",
+    "eligibilityCriteria": [
+      "Completed >=6 months prior VTE treatment",
+      "CrCl >=15 & non-dialysis"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "priorVteTreatmentCompleted",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height"
+    ],
+    "numericalDose": "2.5 mg",
+    "frequency": "Twice daily",
+    "contraindications": [
+      "Active bleeding",
+      "CrCl <15 or dialysis"
+    ],
+    "interactionRestrictions": [
+      "Avoid strong dual inhibitors/inducers"
+    ],
+    "evidenceReferences": "India_Eliquis_Pfizer_April_2025.pdf (LPDELI042025) (2025-04, p. 2, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_PI_PROTOTYPE"
+  },
+  {
+    "ruleId": "IN_HYB_RIV_NVAF_STD_06",
+    "ingredient": "Rivaroxaban",
+    "productApplicability": "BAYER_XARELTO_INDIA",
+    "region": "INDIA",
+    "indication": "NVAF",
+    "treatmentPhase": "CHRONIC",
+    "eligibilityCriteria": [
+      "Adult >=18",
+      "CrCl >=50 mL/min",
+      "Administer 20 mg tablet with food"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height",
+      "weight (once CrCl known)"
+    ],
+    "numericalDose": "20 mg",
+    "frequency": "Once daily with food",
+    "contraindications": [
+      "Active bleeding",
+      "Child-Pugh B-C",
+      "CrCl <15"
+    ],
+    "interactionRestrictions": [
+      "Avoid systemic strong CYP3A4/P-gp inhibitors and strong inducers"
+    ],
+    "evidenceReferences": "Bayer India Xarelto 15/20 mg Insert (2024_02, SHA256:e7b01d72) (2024-12-16, p. 1, §4.1-§4.3)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA"
+  },
+  {
+    "ruleId": "IN_HYB_RIV_NVAF_RED_07",
+    "ingredient": "Rivaroxaban",
+    "productApplicability": "BAYER_XARELTO_INDIA",
+    "region": "INDIA",
+    "indication": "NVAF",
+    "treatmentPhase": "CHRONIC",
+    "eligibilityCriteria": [
+      "Adult >=18",
+      "CrCl 30-49 mL/min (15-29 specialist caution)",
+      "Administer 15 mg tablet with food"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height"
+    ],
+    "numericalDose": "15 mg",
+    "frequency": "Once daily with food",
+    "contraindications": [
+      "Active bleeding",
+      "Child-Pugh B-C",
+      "CrCl <15"
+    ],
+    "interactionRestrictions": [
+      "Avoid strong dual inhibitors/inducers"
+    ],
+    "evidenceReferences": "Bayer India Xarelto 15/20 mg Insert (2024_02, SHA256:e7b01d72) (2024-12-16, p. 1, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA"
+  },
+  {
+    "ruleId": "IN_HYB_RIV_DVT_INIT_08",
+    "ingredient": "Rivaroxaban",
+    "productApplicability": "BAYER_XARELTO_INDIA",
+    "region": "INDIA",
+    "indication": "DVT",
+    "treatmentPhase": "INITIAL_DAYS_1_TO_21",
+    "eligibilityCriteria": [
+      "Adult >=18 acute DVT days 1-21",
+      "CrCl >=30 (15-29 caution)",
+      "Take with food"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "rivaroxabanTreatmentDay",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height"
+    ],
+    "numericalDose": "15 mg",
+    "frequency": "Twice daily with food (days 1-21)",
+    "contraindications": [
+      "Active bleeding",
+      "Child-Pugh B-C",
+      "CrCl <15"
+    ],
+    "interactionRestrictions": [
+      "Avoid strong dual inhibitors/inducers"
+    ],
+    "evidenceReferences": "Bayer India Xarelto 15/20 mg Insert (2024_02, SHA256:e7b01d72) (2024-12-16, p. 1, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA"
+  },
+  {
+    "ruleId": "IN_HYB_RIV_DVT_CONT_09",
+    "ingredient": "Rivaroxaban",
+    "productApplicability": "BAYER_XARELTO_INDIA",
+    "region": "INDIA",
+    "indication": "DVT",
+    "treatmentPhase": "CONTINUATION_DAY_22_ONWARD",
+    "eligibilityCriteria": [
+      "Adult >=18 DVT day >=22",
+      "Bayer insert: 20 mg OD across CrCl >=30 (Rivaxa 15-49 PK option isolated to RIVAXA)",
+      "Take with food"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "rivaroxabanTreatmentDay",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height"
+    ],
+    "numericalDose": "20 mg",
+    "frequency": "Once daily with food (from day 22)",
+    "contraindications": [
+      "Active bleeding",
+      "Child-Pugh B-C",
+      "CrCl <15"
+    ],
+    "interactionRestrictions": [
+      "Avoid strong dual inhibitors/inducers"
+    ],
+    "evidenceReferences": "Bayer India Xarelto 15/20 mg Insert (2024_02) [isolated from Rivaxa PK 15 mg option] (2024-12-16, p. 1, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA"
+  },
+  {
+    "ruleId": "IN_HYB_RIV_VTE_EXT_11",
+    "ingredient": "Rivaroxaban",
+    "productApplicability": "BAYER_XARELTO_INDIA / RIVAXA",
+    "region": "INDIA",
+    "indication": "EXTENDED_VTE",
+    "treatmentPhase": "EXTENDED_AFTER_6_MONTHS",
+    "eligibilityCriteria": [
+      "Completed >=6 months VTE treatment",
+      "CrCl >=50 (CrCl 15-49 conditional)",
+      "10 mg standard vs 20 mg high recurrence risk"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "extendedVteRecurrenceRisk",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [],
+    "numericalDose": "10 mg / 20 mg",
+    "frequency": "Once daily",
+    "contraindications": [
+      "Active bleeding",
+      "CrCl <15"
+    ],
+    "interactionRestrictions": [],
+    "evidenceReferences": "Bayer Xarelto 15/20 mg vs 10 mg inserts (2024_02) / Rivaxa v5.0 (2024-12-16, p. 1, §4.1, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA"
+  },
+  {
+    "ruleId": "IN_HYB_DAB_NVAF_STD_12",
+    "ingredient": "Dabigatran",
+    "productApplicability": "PRADAXA_INDIA_PI",
+    "region": "INDIA",
+    "indication": "NVAF",
+    "treatmentPhase": "CHRONIC",
+    "eligibilityCriteria": [
+      "Adult >=18",
+      "CrCl >50, age <75, no verapamil, no bleeding/GI risk factor"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height"
+    ],
+    "numericalDose": "150 mg",
+    "frequency": "Twice daily (swallow capsule whole)",
+    "contraindications": [
+      "CrCl <30 (India PI §4.3)",
+      "Mechanical valve",
+      "Active bleeding",
+      "Strong P-gp inhibitors ketoconazole/itraconazole/dronedarone/cyclosporine"
+    ],
+    "interactionRestrictions": [
+      "Verapamil triggers 110 mg BID; ketoconazole/dronedarone/cyclosporine contraindicated"
+    ],
+    "evidenceReferences": "India_Pradaxa_PI_Revision_03-Jan-2020.pdf (2020-01-03, pp. 1-10, §4.1-§4.3)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI"
+  },
+  {
+    "ruleId": "IN_HYB_DAB_NVAF_RED_13",
+    "ingredient": "Dabigatran",
+    "productApplicability": "PRADAXA_INDIA_PI",
+    "region": "INDIA",
+    "indication": "NVAF",
+    "treatmentPhase": "CHRONIC",
+    "eligibilityCriteria": [
+      "Adult >=18, CrCl >50",
+      "Mandatory 110 mg BID for age >=80 or concomitant verapamil"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height"
+    ],
+    "numericalDose": "110 mg",
+    "frequency": "Twice daily (swallow capsule whole)",
+    "contraindications": [
+      "CrCl <30",
+      "Mechanical valve",
+      "Active bleeding"
+    ],
+    "interactionRestrictions": [
+      "Concomitant verapamil -> 110 mg BID; avoid strong P-gp contraindicated inhibitors"
+    ],
+    "evidenceReferences": "India_Pradaxa_PI_Revision_03-Jan-2020.pdf (2020-01-03, pp. 2-8, §4.2-§4.3)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI"
+  },
+  {
+    "ruleId": "IN_HYB_DAB_VTE_STD_14",
+    "ingredient": "Dabigatran",
+    "productApplicability": "PRADAXA_INDIA_PI",
+    "region": "INDIA",
+    "indication": "DVT/PE/EXTENDED_VTE",
+    "treatmentPhase": "AFTER_PARENTERAL_LEAD_IN",
+    "eligibilityCriteria": [
+      "Adult >=18 after >=5 days parenteral anticoagulation",
+      "CrCl >50 (150 mg BID standard; 110 mg BID age >=80 or verapamil)"
+    ],
+    "requiredPatientInputs": [
+      "age",
+      "crcl",
+      "initialParenteralDays",
+      "activeBleeding",
+      "hepaticStatus",
+      "medications"
+    ],
+    "optionalPatientInputs": [
+      "height"
+    ],
+    "numericalDose": "150 mg / 110 mg",
+    "frequency": "Twice daily (swallow capsule whole)",
+    "contraindications": [
+      "CrCl <30",
+      "Missing >=5-day parenteral lead-in for acute VTE",
+      "Active bleeding"
+    ],
+    "interactionRestrictions": [],
+    "evidenceReferences": "India_Pradaxa_PI_Revision_03-Jan-2020.pdf (2020-01-03, pp. 2-4, §4.2)",
+    "clinicalReviewStatus": "CLINICAL_RELEASE_REVIEW_PENDING",
+    "lifecycleStage": "CLINICAL_REVIEW_PENDING",
+    "verificationStatus": "SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI"
+  }
+]

@@ -1,0 +1,95 @@
+{
+  "totalScenarios": 3200,
+  "totalNoacEvaluations": 12800,
+  "patientsWithAtLeastOneNumericalDose": 2140,
+  "patientsWithMultipleNumericalDoses": 2000,
+  "drugEvalConfirmedNumerical": 5600,
+  "conditionalWithNumericalOptions": 1700,
+  "conditionalWithoutNumericalOptions": 1880,
+  "referenceOnlyOutcomes": 1620,
+  "contraindicatedOutcomes": 2000,
+  "specialistReviewOutcomes": 720,
+  "incorrectNumericalDoses": 0,
+  "incorrectFrequencies": 0,
+  "unsafeRecommendationLeakage": 0,
+  "consistencyValidationFailures": 0,
+  "evidenceTraceabilityCoverage": "16/16",
+  "byDrug": {
+    "apixaban": {
+      "EVIDENCE_SUPPORTED": 2140,
+      "CONDITIONAL_DOSING": 440,
+      "REFERENCE_ONLY": 140,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 480
+    },
+    "rivaroxaban": {
+      "EVIDENCE_SUPPORTED": 1920,
+      "CONDITIONAL_DOSING": 440,
+      "REFERENCE_ONLY": 360,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 480
+    },
+    "dabigatran": {
+      "EVIDENCE_SUPPORTED": 1540,
+      "CONDITIONAL_DOSING": 820,
+      "REFERENCE_ONLY": 280,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 560
+    },
+    "edoxaban": {
+      "EVIDENCE_SUPPORTED": 0,
+      "CONDITIONAL_DOSING": 1880,
+      "REFERENCE_ONLY": 840,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 480
+    }
+  },
+  "byIndication": {
+    "NVAF": {
+      "cases": 2300,
+      "EVIDENCE_SUPPORTED": 3760,
+      "CONDITIONAL_DOSING": 2580,
+      "REFERENCE_ONLY": 860,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 2000
+    },
+    "DVT": {
+      "cases": 600,
+      "EVIDENCE_SUPPORTED": 1440,
+      "CONDITIONAL_DOSING": 840,
+      "REFERENCE_ONLY": 120,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 0
+    },
+    "PE": {
+      "cases": 80,
+      "EVIDENCE_SUPPORTED": 160,
+      "CONDITIONAL_DOSING": 80,
+      "REFERENCE_ONLY": 80,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 0
+    },
+    "EXTENDED_VTE": {
+      "cases": 80,
+      "EVIDENCE_SUPPORTED": 240,
+      "CONDITIONAL_DOSING": 80,
+      "REFERENCE_ONLY": 0,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 0
+    },
+    "LVT": {
+      "cases": 140,
+      "EVIDENCE_SUPPORTED": 0,
+      "CONDITIONAL_DOSING": 0,
+      "REFERENCE_ONLY": 560,
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 0
+    }
+  },
+  "byTreatmentPhase": {
+    "CHRONIC": 5420,
+    "CONFLICTED_OR_UNVERIFIED_SUBSET": 920,
+    "ADULT_NON_CONFLICTED_CONDITIONAL": 1880,
+    "INITIAL_DAYS_1_TO_7": 360,
+    "INITIAL_DAYS_1_TO_21": 440,
+    "AFTER_PARENTERAL_LEAD_IN": 760,
+    "CONTINUATION_AFTER_DAY_7": 320,
+    "CONTINUATION_DAY_22_ONWARD": 160,
+    "INITIAL": 80,
+    "EXTENDED_AFTER_6_MONTHS": 160,
+    "NVAF": 1600,
+    "UNSPECIFIED": 700
+  },
+  "clinicalRelease": "CLINICAL_RELEASE_REVIEW_PENDING"
+}

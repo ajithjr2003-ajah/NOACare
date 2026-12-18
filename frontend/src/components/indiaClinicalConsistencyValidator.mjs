@@ -114,6 +114,12 @@ export function validateSingleCardConsistency(card, ctx, universalBlocks = []) {
   if (ingKey.includes('dabigatran') && ctx?.crcl !== null && ctx?.crcl < 30 && isSupported) {
     violations.push('INDIA_PRADAXA_CRCL_LT_30_WITH_SUPPORTED_DOSE');
   }
+  if (ctx?.crclLabConflict?.conflictDetected && isSupported) {
+    violations.push('CONFLICTING_RENAL_LAB_CRCL_WITH_SUPPORTED_DOSE');
+  }
+  if (ctx?.renalCautionConfirmed === true && isSupported && (ctx?.crcl < 15 || ctx?.dialysis === true || ctx?.akiOrUnstableRenal || (ingKey.includes('dabigatran') && ctx?.crcl < 30))) {
+    violations.push('RENAL_CAUTION_CANNOT_OVERRIDE_CONTRAINDICATION');
+  }
 
   // 3. DDI severe contraindication / avoidance check
   const highestDdi = card?.ddiSummary?.highestSeverity;

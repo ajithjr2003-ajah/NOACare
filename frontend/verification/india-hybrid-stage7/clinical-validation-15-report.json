@@ -1,0 +1,192 @@
+{
+  "totalScenarios": 15,
+  "totalNoacEvaluations": 60,
+  "metrics": {
+    "legacyApixabanPatientSpecificCount": 0,
+    "hybridEvidenceSupportedCount": 15,
+    "hybridConditionalDosingCount": 20,
+    "hybridReferenceOnlyCount": 9,
+    "hybridContraindicatedCount": 16,
+    "holdCategoryCounts": {
+      "MISSING_EVIDENCE": 8,
+      "CLINICALLY_NECESSARY_SPECIALIST_REVIEW": 4,
+      "CONFLICTING_PRESCRIBING_INFORMATION": 3,
+      "CONTRAINDICATION": 16,
+      "MISSING_PATIENT_INFORMATION": 9,
+      "UNSUPPORTED_INDICATION": 4,
+      "BRAND_VERIFICATION_ISSUE": 1
+    },
+    "incorrectDoseRecommendations": 0,
+    "unsafeRecommendationLeakage": 0,
+    "evidenceTraceabilityCoverage": "16/16",
+    "clinicalRegressionFailures": 0,
+    "clinicalRelease": "CLINICAL_RELEASE_REVIEW_PENDING"
+  },
+  "scenarios": [
+    {
+      "id": "RM01_NVAF_STD_APIXABAN_RIVAROXABAN",
+      "category": "Standard adult NVAF (all 4 NOACs)",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "EVIDENCE_SUPPORTED",
+        "Rivaroxaban": "EVIDENCE_SUPPORTED",
+        "Dabigatran": "EVIDENCE_SUPPORTED",
+        "Edoxaban": "CONDITIONAL_DOSING"
+      }
+    },
+    {
+      "id": "RM02_NVAF_APIXABAN_2OF3_REDUCED",
+      "category": "Reduced-dose eligibility (age 80 + weight 59.9 kg)",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "EVIDENCE_SUPPORTED",
+        "Rivaroxaban": "EVIDENCE_SUPPORTED",
+        "Dabigatran": "CONDITIONAL_DOSING",
+        "Edoxaban": "REFERENCE_ONLY"
+      }
+    },
+    {
+      "id": "RM03_RENAL_BOUNDARY_CRCL_14_9",
+      "category": "Renal threshold boundary CrCl 14.9 mL/min (<15 exclusion)",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Rivaroxaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Dabigatran": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Edoxaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED"
+      }
+    },
+    {
+      "id": "RM04_RENAL_BOUNDARY_CRCL_29_9_DABIGATRAN_STOP",
+      "category": "Renal threshold boundary CrCl 29.9 mL/min (India Pradaxa <30 stop)",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "CONDITIONAL_DOSING",
+        "Rivaroxaban": "CONDITIONAL_DOSING",
+        "Dabigatran": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Edoxaban": "CONDITIONAL_DOSING"
+      }
+    },
+    {
+      "id": "RM05_RENAL_BOUNDARY_CRCL_49_9_TO_50",
+      "category": "Renal threshold boundary CrCl 49.9 mL/min (Rivaroxaban 15 mg OD)",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "EVIDENCE_SUPPORTED",
+        "Rivaroxaban": "EVIDENCE_SUPPORTED",
+        "Dabigatran": "CONDITIONAL_DOSING",
+        "Edoxaban": "CONDITIONAL_DOSING"
+      }
+    },
+    {
+      "id": "RM06_AGE_17_PEDIATRIC_HOLD",
+      "category": "Age boundary 17 years (Pediatric block)",
+      "legacyApixabanStatus": "BLOCK_AND_CLINICIAN_REVIEW",
+      "hybridStatuses": {
+        "Apixaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Rivaroxaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Dabigatran": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Edoxaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED"
+      }
+    },
+    {
+      "id": "RM07_HEPATIC_CHILDPUGH_C_HOLD",
+      "category": "Hepatic impairment Child-Pugh C contraindication",
+      "legacyApixabanStatus": "BLOCK_AND_CLINICIAN_REVIEW",
+      "hybridStatuses": {
+        "Apixaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Rivaroxaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Dabigatran": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Edoxaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED"
+      }
+    },
+    {
+      "id": "RM08_ACTIVE_AND_UNKNOWN_BLEEDING",
+      "category": "Unknown active bleeding never treated as No",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "CONDITIONAL_DOSING",
+        "Rivaroxaban": "CONDITIONAL_DOSING",
+        "Dabigatran": "CONDITIONAL_DOSING",
+        "Edoxaban": "CONDITIONAL_DOSING"
+      }
+    },
+    {
+      "id": "RM09_DUAL_DDI_KETOCONAZOLE_ASPIRIN",
+      "category": "Multiple simultaneous DDIs (ketoconazole + aspirin)",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Rivaroxaban": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Dabigatran": "CONTRAINDICATED_OR_NOT_RECOMMENDED",
+        "Edoxaban": "CONDITIONAL_DOSING"
+      }
+    },
+    {
+      "id": "RM10_INCOMPLETE_NVAF_ANTHROPOMETRICS",
+      "category": "Incomplete patient info (weight missing -> CONDITIONAL_DOSING)",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "CONDITIONAL_DOSING",
+        "Rivaroxaban": "CONDITIONAL_DOSING",
+        "Dabigatran": "CONDITIONAL_DOSING",
+        "Edoxaban": "REFERENCE_ONLY"
+      }
+    },
+    {
+      "id": "RM11_ACUTE_DVT_DAY5_AND_PE_HOLD",
+      "category": "Acute DVT initial phase vs PE Rivaroxaban hold",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "EVIDENCE_SUPPORTED",
+        "Rivaroxaban": "EVIDENCE_SUPPORTED",
+        "Dabigatran": "CONDITIONAL_DOSING",
+        "Edoxaban": "REFERENCE_ONLY"
+      }
+    },
+    {
+      "id": "RM12_UNSUPPORTED_LVT_SPECIALIST_REVIEW",
+      "category": "Unsupported LVT retains specialist REFERENCE_ONLY",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "REFERENCE_ONLY",
+        "Rivaroxaban": "REFERENCE_ONLY",
+        "Dabigatran": "REFERENCE_ONLY",
+        "Edoxaban": "REFERENCE_ONLY"
+      }
+    },
+    {
+      "id": "RM13_VERIFIED_GENERIC_VS_UNRECOGNIZED_BRAND",
+      "category": "Generic Apixaban inherits rules; unconfirmed custom Rivaroxaban brand held",
+      "legacyApixabanStatus": "MANUAL_REVIEW_REQUIRED",
+      "hybridStatuses": {
+        "Apixaban": "EVIDENCE_SUPPORTED",
+        "Rivaroxaban": "REFERENCE_ONLY",
+        "Dabigatran": "EVIDENCE_SUPPORTED",
+        "Edoxaban": "CONDITIONAL_DOSING"
+      }
+    },
+    {
+      "id": "RM14_UNIT_CONVERSION_LB_UMOL",
+      "category": "Unit conversions (132.277 lb = 60.0 kg boundary, 132.6 umol/L = 1.5 mg/dL, 80 yr male CrCl 33.3)",
+      "legacyApixabanStatus": "BLOCK_AND_CLINICIAN_REVIEW",
+      "hybridStatuses": {
+        "Apixaban": "EVIDENCE_SUPPORTED",
+        "Rivaroxaban": "EVIDENCE_SUPPORTED",
+        "Dabigatran": "CONDITIONAL_DOSING",
+        "Edoxaban": "REFERENCE_ONLY"
+      }
+    },
+    {
+      "id": "RM15_WEIGHT_ABOVE_60KG_LB_BOUNDARY",
+      "category": "Unit boundary 132.5 lb (60.1 kg > 60 kg) stays standard Apixaban 5 mg BID when only 1/3 applies",
+      "legacyApixabanStatus": "BLOCK_AND_CLINICIAN_REVIEW",
+      "hybridStatuses": {
+        "Apixaban": "EVIDENCE_SUPPORTED",
+        "Rivaroxaban": "EVIDENCE_SUPPORTED",
+        "Dabigatran": "CONDITIONAL_DOSING",
+        "Edoxaban": "CONDITIONAL_DOSING"
+      }
+    }
+  ]
+}

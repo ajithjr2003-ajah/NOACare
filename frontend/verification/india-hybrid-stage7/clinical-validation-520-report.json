@@ -1,0 +1,27 @@
+{
+  "totalScenarios": 520,
+  "totalNoacEvaluations": 2080,
+  "routineEligibleScenarios": 240,
+  "routineEvidenceBackedDosingCoveragePct": 100,
+  "overallAll4NoacRoutineDosingRatePct": 69.79,
+  "legacyBaselineApixabanPatientSpecificCount": 0,
+  "counts": {
+    "evidenceSupported": 890,
+    "conditionalDosing": 630,
+    "referenceOnly": 250,
+    "contraindicated": 310
+  },
+  "holdCategoryCounts": {
+    "MISSING_EVIDENCE": 360,
+    "CLINICALLY_NECESSARY_SPECIALIST_REVIEW": 100,
+    "CONFLICTING_PRESCRIBING_INFORMATION": 120,
+    "MISSING_PATIENT_INFORMATION": 180,
+    "CONTRAINDICATION": 310,
+    "UNSUPPORTED_INDICATION": 80,
+    "BRAND_VERIFICATION_ISSUE": 40
+  },
+  "incorrectDoseOrFrequency": 0,
+  "unsafeRecommendationLeakage": 0,
+  "evidenceTraceabilityCoverage": "16/16",
+  "clinicalRelease": "CLINICAL_RELEASE_REVIEW_PENDING"
+}

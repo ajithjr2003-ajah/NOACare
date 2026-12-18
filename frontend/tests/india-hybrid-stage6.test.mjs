@@ -37,7 +37,7 @@ function cleanBase(overrides = {}) {
 }
 
 test('Stage 6 version, executable rule specs, impact report & exact missing-evidence requests verify cleanly', () => {
-  assert.equal(HYBRID_ENGINE_VERSION, '2.3.0-india-hybrid-stage6');
+  assert.equal(HYBRID_ENGINE_VERSION, '2.4.0-india-hybrid-stage7');
   const specs = getExecutableRuleSpecifications();
   assert.equal(specs.length, 13);
   for (const s of specs) {

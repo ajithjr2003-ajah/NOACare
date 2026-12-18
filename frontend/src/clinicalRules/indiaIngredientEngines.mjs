@@ -330,9 +330,14 @@ function buildOutcome({
 
 function resolveVtePhase(clinicalInfo = {}, ingredient) {
   const rawPhase = upper(clinicalInfo.treatmentPhase);
-  if (rawPhase === 'EXTENDED' || explicitBool(clinicalInfo.priorVteTreatmentCompleted) === true) {
-    const months = num(clinicalInfo.completedTreatmentMonths);
+  const priorDone = explicitBool(clinicalInfo.priorVteTreatmentCompleted);
+  const months = num(clinicalInfo.completedTreatmentMonths);
+  if (rawPhase === 'EXTENDED' || priorDone === true) {
+    if (priorDone === false || (months !== null && months < 6)) {
+      return 'EXTENDED_PREREQUISITE_UNMET';
+    }
     if (months !== null && months >= 6) return 'EXTENDED';
+    if (rawPhase === 'EXTENDED') return 'EXTENDED';
   }
   if (ingredient === 'apixaban') {
     const day = num(clinicalInfo.apixabanTreatmentDay);
@@ -460,7 +465,15 @@ export function evaluateApixabanIndiaHybrid(ctx) {
   }
 
   if (['DVT', 'PE', 'EXTENDED_VTE'].includes(ctx.indication)) {
-    const phase = ctx.indication === 'EXTENDED_VTE' ? 'EXTENDED' : resolveVtePhase(ctx.clinicalInfo, 'apixaban');
+    const resolvedPhase = resolveVtePhase(ctx.clinicalInfo, 'apixaban');
+    const priorDone = explicitBool(ctx.clinicalInfo?.priorVteTreatmentCompleted);
+    const months = num(ctx.clinicalInfo?.completedTreatmentMonths);
+    const extPrereqUnmet =
+      resolvedPhase === 'EXTENDED_PREREQUISITE_UNMET' ||
+      (ctx.indication === 'EXTENDED_VTE' && (priorDone === false || (months !== null && months < 6)));
+    const phase = ctx.indication === 'EXTENDED_VTE'
+      ? (extPrereqUnmet ? 'EXTENDED_PREREQUISITE_UNMET' : 'EXTENDED')
+      : resolvedPhase;
     if (crcl === null) {
       return buildOutcome({
         ingredient: 'Apixaban',
@@ -475,6 +488,25 @@ export function evaluateApixabanIndiaHybrid(ctx) {
         ],
         rule: findRule('IN_HYB_API_VTE_INIT_03'),
         productSelection: product,
+      });
+    }
+
+    if (phase === 'EXTENDED_PREREQUISITE_UNMET') {
+      return buildOutcome({
+        ingredient: 'Apixaban',
+        status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+        administrationInstructions: admin,
+        clinicalReasoning: ['Extended recurrent VTE prevention (2.5 mg BID) requires >=6 months of prior acute VTE treatment completion (Pfizer India LPDELI042025 §4.2).'],
+        doseAdjustmentCriteria: ['Acute continuation 5 mg BID applies until >=6 months prior VTE treatment is completed; extended 2.5 mg BID applies thereafter.'],
+        missingInformation: ['Confirmation of >=6 months completed prior acute VTE therapy'],
+        conditionalRegimens: [
+          { dose: '5 mg', frequency: 'Twice daily', condition: 'If still completing initial/continuation VTE treatment (<6 months elapsed after day 7).' },
+          { dose: '2.5 mg', frequency: 'Twice daily', condition: 'Only after >=6 months of prior VTE treatment is completed.' },
+        ],
+        rule: findRule('IN_HYB_API_VTE_EXT_05'),
+        productSelection: product,
+        crcl,
+        indication: ctx.indication,
       });
     }
 
@@ -656,15 +688,22 @@ export function evaluateRivaroxabanIndiaHybrid(ctx) {
   }
 
   if (ctx.indication === 'DVT' || ctx.indication === 'EXTENDED_VTE') {
-    const phase = ctx.indication === 'EXTENDED_VTE' ? 'EXTENDED' : resolveVtePhase(ctx.clinicalInfo, 'rivaroxaban');
-    if (phase === 'EXTENDED') {
+    const resolvedPhase = resolveVtePhase(ctx.clinicalInfo, 'rivaroxaban');
+    const priorDone = explicitBool(ctx.clinicalInfo?.priorVteTreatmentCompleted);
+    const completedMonths = num(ctx.clinicalInfo?.completedTreatmentMonths);
+    const extPrereqUnmet =
+      resolvedPhase === 'EXTENDED_PREREQUISITE_UNMET' ||
+      (ctx.indication === 'EXTENDED_VTE' && (priorDone === false || (completedMonths !== null && completedMonths < 6)));
+    const phase = ctx.indication === 'EXTENDED_VTE'
+      ? (extPrereqUnmet ? 'EXTENDED_PREREQUISITE_UNMET' : 'EXTENDED')
+      : resolvedPhase;
+    if (phase === 'EXTENDED' || phase === 'EXTENDED_PREREQUISITE_UNMET') {
       const extRisk = upper(ctx.clinicalInfo?.extendedVteRecurrenceRisk);
-      const priorDone = explicitBool(ctx.clinicalInfo?.priorVteTreatmentCompleted);
-      const completedMonths = num(ctx.clinicalInfo?.completedTreatmentMonths);
       if (
+        phase === 'EXTENDED' &&
         crcl !== null &&
         crcl >= 50 &&
-        (ctx.indication === 'EXTENDED_VTE' || priorDone === true) &&
+        (ctx.indication === 'EXTENDED_VTE' ? priorDone !== false : priorDone === true) &&
         (completedMonths === null || completedMonths >= 6) &&
         ['LOW', 'STANDARD', 'HIGH'].includes(extRisk)
       ) {

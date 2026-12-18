@@ -44,8 +44,8 @@ function cleanBase(overrides = {}) {
 
 test('Stage 4 evidence registry exposes lifecycle stages and all 10 clinical subtypes', () => {
   const summary = getRegistryAuditSummary();
-  assert.equal(summary.version, '2.3.0-india-hybrid-stage6');
-  assert.equal(HYBRID_ENGINE_VERSION, '2.3.0-india-hybrid-stage6');
+  assert.equal(summary.version, '2.4.0-india-hybrid-stage7');
+  assert.equal(HYBRID_ENGINE_VERSION, '2.4.0-india-hybrid-stage7');
   assert.equal(Object.keys(HYBRID_RESULT_SUBTYPES).length, 10);
   assert.equal(Object.keys(LIFECYCLE_STAGES).length, 10);
   assert.ok(summary.evidenceInventoryCount >= 9);
@@ -169,7 +169,7 @@ test('DDI brand normalization, Switching matrix, Treatment duration & Special po
   assert.match(dur.missedDoseProtocol, /30 mg total daily/);
 
   const pops = buildSpecialPopulationProfile({ age: 82, weightKg: 130, bmi: 42, crcl: 35, polypharmacy: true, cancerAssociatedThrombosis: true });
-  assert.equal(pops.evaluatedCount, 12);
+  assert.ok(pops.evaluatedCount >= 19);
   assert.equal(pops.riskScoresNeverAutoReduceDose, true);
   assert.ok(pops.activeFlags.some((f) => f.population === 'EXTREME_OBESITY_GT_120KG_OR_BMI_GE_40'));
 

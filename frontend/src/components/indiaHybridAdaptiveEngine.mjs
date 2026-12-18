@@ -109,7 +109,52 @@ function buildNormalizedPatientContext(input = {}) {
   });
 
   // Never silently substitute eGFR for Cockcroft-Gault CrCl when dosing evidence requires CrCl.
-  const crcl = computedCrCl ?? num(labs.crcl ?? patient.crcl);
+  const reportedCrCl = num(labs.crcl ?? patient.crcl);
+  const crcl = computedCrCl ?? reportedCrCl;
+
+  const crclBand = (v) => {
+    if (v === null) return null;
+    if (v < 15) return 'LT15';
+    if (v < 30) return '15_29';
+    if (v < 50) return '30_49';
+    return 'GE50';
+  };
+  const crclDiff = computedCrCl !== null && reportedCrCl !== null ? Math.abs(computedCrCl - reportedCrCl) : 0;
+  const crclLabConflict = {
+    conflictDetected: Boolean(
+      computedCrCl !== null &&
+      reportedCrCl !== null &&
+      crclBand(computedCrCl) !== crclBand(reportedCrCl) &&
+      crclDiff >= 2
+    ),
+    sameBandDivergenceDetected: Boolean(
+      computedCrCl !== null &&
+      reportedCrCl !== null &&
+      crclBand(computedCrCl) === crclBand(reportedCrCl) &&
+      crclDiff >= 15
+    ),
+    computedCrCl,
+    reportedCrCl,
+    computedBand: crclBand(computedCrCl),
+    reportedBand: crclBand(reportedCrCl),
+  };
+
+  let idealBodyWeightKg = null;
+  let adjustedBodyWeightKg = null;
+  let crclAdjustedWeightMlMin = null;
+  if (heightCm !== null && heightCm >= 152.4 && ['male', 'female', 'm', 'f'].includes(clean(patient.sex).toLowerCase())) {
+    const isFemale = clean(patient.sex).toLowerCase().startsWith('f');
+    idealBodyWeightKg = (isFemale ? 45.5 : 50) + 0.9 * (heightCm - 152.4);
+    if (weightKg !== null && weightKg > idealBodyWeightKg) {
+      adjustedBodyWeightKg = idealBodyWeightKg + 0.4 * (weightKg - idealBodyWeightKg);
+      crclAdjustedWeightMlMin = calculateCockcroftGault({
+        ageYears: age,
+        weightKg: adjustedBodyWeightKg,
+        sex: patient.sex,
+        creatinineMgDl,
+      });
+    }
+  }
 
   const indication = normalizeIndication(
     clinicalInfo.indication || clinicalInfo.primaryIndication || clinicalInfo.condition
@@ -151,10 +196,10 @@ function buildNormalizedPatientContext(input = {}) {
   const cancerAssociatedThrombosis = explicitBool(clinicalInfo.activeCancer) === true;
   const priorBleedingHistory = explicitBool(clinicalInfo.bleedingHistory) === true || explicitBool(clinicalInfo.hasbledBleeding) === true;
   const recurrentVte = explicitBool(clinicalInfo.previousVTE) === true;
-  const onAntiplatelet = medications.some((m) => {
-    const nm = String(m?.genericName || m?.name || m || '').toLowerCase();
-    return ['aspirin', 'clopidogrel', 'prasugrel', 'ticagrelor'].some((a) => nm.includes(a));
-  });
+  const normalizedMedNames = getMedicationNames(medications).map((m) => normalizeMedicationBrandName(m));
+  const onAntiplatelet = normalizedMedNames.some((nm) =>
+    ['aspirin', 'clopidogrel', 'prasugrel', 'ticagrelor', 'aspirin_clopidogrel_combo'].some((a) => nm.includes(a))
+  );
 
   const productSelections = {
     apixaban: resolveIndiaProductSelection({ ingredient: 'apixaban', ...(input.productSelections?.apixaban || { selectionMode: 'primary', productProfile: medDetails.apixabanProfile || 'PFIZER_INDIA_PI' }) }),
@@ -171,6 +216,14 @@ function buildNormalizedPatientContext(input = {}) {
     creatinineMgDl,
     crcl,
     crclMethod: computedCrCl !== null ? 'Cockcroft-Gault' : (labs.egfr && crcl === null ? 'EGFR_UNSUBSTITUTED' : null),
+    crclLabConflict,
+    renalWeightMetrics: {
+      idealBodyWeightKg,
+      adjustedBodyWeightKg,
+      crclActualWeightMlMin: crcl,
+      crclAdjustedWeightMlMin,
+      methodology: 'Cockcroft-Gault actual body weight per Indian DOAC PI; AdjBW sensitivity reported for extreme obesity',
+    },
     egfr: num(labs.egfr),
     egfrSubstituted: false,
     indication,
@@ -195,7 +248,7 @@ function buildNormalizedPatientContext(input = {}) {
     severeHypersensitivity: explicitBool(safety.severeHypersensitivity),
     renalCautionConfirmed: explicitBool(input.renalCautionConfirmed ?? input.hybridFollowUpOverrides?.topLevel?.renalCautionConfirmed) === true,
     medications,
-    medNames: getMedicationNames(medications).map((m) => normalizeMedicationBrandName(m)),
+    medNames: normalizedMedNames,
     medicationReconciliationStatus: medsReconStatus,
     unresolvedMedCount: countUnresolvedMedicationEntries(medications),
     products: productSelections,
@@ -317,7 +370,13 @@ function buildIncompleteSafetyMissing(ctx) {
   }
   if (ctx.mechanicalValve !== false) missing.push('Mechanical heart valve status confirmed No');
   if (ctx.pregnancy !== false && ctx.sex === 'female') missing.push('Pregnancy status confirmed No');
-  if (ctx.hepaticSevere === false && ctx.laboratoryVitals?.cirrhosis == null && ctx.additionalSafety?.hepaticCoagulopathy == null && upper(ctx.patient?.liverStatus) === 'UNKNOWN') {
+  if (
+    ctx.hepaticSevere === false &&
+    ctx.laboratoryVitals?.cirrhosis == null &&
+    ctx.additionalSafety?.hepaticCoagulopathy == null &&
+    !ctx.childPugh &&
+    (!upper(ctx.patient?.liverStatus) || upper(ctx.patient?.liverStatus) === 'UNKNOWN')
+  ) {
     missing.push('Hepatic status / coagulopathy evaluation');
   }
   if (ctx.medicationReconciliationStatus !== 'COMPLETE' && ctx.medicationReconciliationStatus !== 'EMPTY_CONFIRMED') {
@@ -391,6 +450,7 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     inr: rawInput.inr,
     lastDoseDate: rawInput.lastDoseDate,
     lastDoseTime: rawInput.lastDoseTime,
+    initialParenteralDays: ctx.clinicalInfo?.initialParenteralDays,
   });
 
   // 1. Hard safety / universal blocks (pediatric, active bleeding, valve, pregnancy, liver B/C, APS, contraindicated DDI).
@@ -502,6 +562,47 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
       switchingSummary: switchingPlan,
       legacySafetyFlags: legacyRuleReview.flags,
       monitoringRecommendations: hybridDdi.monitoringRecommendations,
+    };
+  }
+
+  if (ctx.crclLabConflict?.conflictDetected && ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED) {
+    const labCondReg = [
+      {
+        dose: ingredientResult.dose,
+        doseMg: Number(String(ingredientResult.dose || '').match(/(\d+(?:\.\d+)?)/)?.[1] || 0) || null,
+        unit: 'mg',
+        frequency: ingredientResult.frequency,
+        indication: ctx.indication,
+        treatmentPhase: ingredientResult.treatmentPhase,
+        evidenceReference: ingredientResult.evidenceTraceability?.sourceDocument || 'Indian prescribing evidence',
+        condition: `Calculated Cockcroft-Gault CrCl (${ctx.crclLabConflict.computedCrCl.toFixed(1)} mL/min) conflicts with reported CrCl (${ctx.crclLabConflict.reportedCrCl.toFixed(1)} mL/min) across dosing threshold.`,
+        eligibilityConditions: ['Reconcile conflicting serum creatinine / CrCl measurements and confirm steady-state renal status.'],
+      },
+    ];
+    return {
+      ...ingredientResult,
+      status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      subtype: HYBRID_RESULT_SUBTYPES.CONDITIONAL_NUMERICAL_REGIMEN,
+      holdCategory: HOLD_TAXONOMY.CLINICALLY_NECESSARY_SPECIALIST_REVIEW,
+      dose: null,
+      frequency: null,
+      missingInformation: ['Reconcile conflicting calculated vs reported CrCl measurements'],
+      followUpQuestions: ['Confirm steady-state renal labs (calculated vs reported CrCl differ across a dosing threshold).'],
+      conditionalRegimens: labCondReg,
+      outputFlags: buildCardOutputFlags({ status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING, dose: null, frequency: null, conditionalRegimens: labCondReg, missingInformation: ['CrCl conflict'] }),
+      alerts: [
+        CONDITIONAL_ALERT_TEXT,
+        `Conflicting CrCl values (calculated ${ctx.crclLabConflict.computedCrCl.toFixed(1)} vs reported ${ctx.crclLabConflict.reportedCrCl.toFixed(1)} mL/min); verify labs before prescribing.`,
+        UNIVERSAL_CDSS_DISCLAIMER,
+      ],
+      ddiSummary: hybridDdi,
+      switchingSummary: switchingPlan,
+      legacySafetyFlags: legacyRuleReview.flags,
+      monitoringRecommendations: hybridDdi.monitoringRecommendations,
+      evidenceTraceability: {
+        ...ingredientResult.evidenceTraceability,
+        executable: false,
+      },
     };
   }
 
@@ -636,6 +737,8 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
     creatinineMgDl: ctx.creatinineMgDl,
     crclMlMin: ctx.crcl,
     crclMethod: ctx.crclMethod,
+    renalWeightMetrics: ctx.renalWeightMetrics,
+    crclLabConflict: ctx.crclLabConflict,
     egfrSubstituted: false,
   };
   const inputDigest = computeHybridInputDigest({

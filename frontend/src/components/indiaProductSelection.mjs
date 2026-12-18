@@ -12,7 +12,7 @@ function indiaDocumentaryProduct(mode,drug){
  const item=Object.hasOwn(documentary,mode)?documentary[mode]:null;
  return item&&item[0]===drug?{profile:item[1],currentLabelAndAuthorizationConfirmed:false}:null;
 }
-function indiaDocumentaryOptions(drug){return Object.entries(documentary).filter(([,v])=>v[0]===drug).map(([mode,v])=>({mode,profile:v[1],label:v[2]+' — source review only'}));}
+function indiaDocumentaryOptions(drug){return Object.entries(documentary).filter(([mode,v])=>v[0]===drug&&mode!=='sanoxaban').map(([mode,v])=>({mode,profile:v[1],label:v[2]+' — source review only'}));}
 function indiaDocumentaryLabel(mode){return Object.hasOwn(documentary,mode)?documentary[mode][2]+' — review only':null;}
 
 function indiaProductSelectionIssue(m={}) {

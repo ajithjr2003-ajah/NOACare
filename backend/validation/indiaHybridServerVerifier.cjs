@@ -18,7 +18,7 @@
 const { isDeepStrictEqual } = require('node:util');
 const { normalizeRegulatoryRegion } = require('./regulatoryRegion');
 
-const EXPECTED_HYBRID_VERSION = '2.3.0-india-hybrid-stage6';
+const EXPECTED_HYBRID_VERSION = '2.4.0-india-hybrid-stage7';
 
 function jsonClone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));

@@ -33,12 +33,27 @@ const SEVERITY_ORDER = Object.freeze({
 
 const LOCAL_ROUTES = new Set(['topical', 'ophthalmic', 'otic', 'dermal', 'inhaled', 'nasal']);
 
-const KNOWN_SAFE_CO_MEDS = new Set([
+// Scoped list: evaluated adult NOAC evidence shows no clinically significant direct PK/PD interaction.
+// Absence of documented interaction never implies blanket safety across all clinical contexts.
+const SCOPED_NO_KNOWN_SIGNIFICANT_INTERACTION_MEDS = new Set([
   'metformin', 'glimepiride', 'sitagliptin', 'empagliflozin', 'dapagliflozin',
   'levothyroxine', 'atorvastatin', 'rosuvastatin', 'amlodipine', 'telmisartan',
   'losartan', 'ramipril', 'enalapril', 'metoprolol', 'bisoprolol',
   'pantoprazole', 'omeprazole', 'rabeprazole', 'furosemide', 'torsemide',
   'paracetamol', 'acetaminophen', 'amoxicillin', 'ceftriaxone',
+]);
+const RENAL_HEMODYNAMIC_CAVEAT_MEDS = new Set(['furosemide', 'torsemide', 'ramipril', 'enalapril', 'losartan', 'telmisartan']);
+const NSAID_INGREDIENTS = new Set(['ibuprofen', 'naproxen', 'diclofenac', 'ketorolac', 'celecoxib', 'aceclofenac', 'piroxicam']);
+const ANTIPLATELET_INGREDIENTS = new Set(['aspirin', 'clopidogrel', 'prasugrel', 'ticagrelor', 'aspirin_clopidogrel_combo']);
+const SSRI_SNRI_INGREDIENTS = new Set(['venlafaxine', 'duloxetine', 'citalopram', 'paroxetine', 'sertraline', 'fluoxetine', 'escitalopram']);
+const ANTICOAGULANT_INGREDIENTS = new Set(['warfarin', 'acenocoumarol', 'enoxaparin', 'heparin', 'fondaparinux', 'apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban']);
+const PK_MODIFIER_INGREDIENTS = new Set([
+  'ketoconazole', 'itraconazole', 'voriconazole', 'posaconazole', 'ritonavir', 'cobicistat',
+  'lopinavir', 'atazanavir', 'dronedarone', 'ciclosporin', 'cyclosporine', 'tacrolimus',
+  'verapamil', 'amiodarone', 'quinidine', 'clarithromycin', 'erythromycin', 'fluconazole',
+  'diltiazem', 'isavuconazole', 'rifampicin', 'rifampin', 'rifabutin', 'carbamazepine',
+  'phenytoin', 'phenobarbital', 'phenobarbitone', "st. john's wort", 'efavirenz', 'nevirapine',
+  'oxcarbazepine', 'levetiracetam',
 ]);
 
 export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
@@ -47,6 +62,8 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   'ecosprin av': 'aspirin',
   'clopitab a': 'aspirin_clopidogrel_combo',
   'clopilet a': 'aspirin_clopidogrel_combo',
+  'deplatt a': 'aspirin_clopidogrel_combo',
+  'clopivas ap': 'aspirin_clopidogrel_combo',
   loprin: 'aspirin',
   plavix: 'clopidogrel',
   plagril: 'clopidogrel',
@@ -62,6 +79,9 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   voveran: 'diclofenac',
   diclomol: 'diclofenac',
   combiflam: 'ibuprofen',
+  zerodol: 'aceclofenac',
+  'zerodol sp': 'aceclofenac',
+  hifenac: 'aceclofenac',
   dolo: 'paracetamol',
   crocin: 'paracetamol',
   lasix: 'furosemide',
@@ -79,6 +99,16 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   acitrom: 'acenocoumarol',
   coumadin: 'warfarin',
   clexane: 'enoxaparin',
+  eliquis: 'apixaban',
+  apigat: 'apixaban',
+  abaxis: 'apixaban',
+  xarelto: 'rivaroxaban',
+  rivaxa: 'rivaroxaban',
+  pradaxa: 'dabigatran',
+  dablexa: 'dabigatran',
+  dabigza: 'dabigatran',
+  afogatran: 'dabigatran',
+  'supexa od': 'edoxaban',
   multaq: 'dronedarone',
   claribid: 'clarithromycin',
   nizral: 'ketoconazole',
@@ -161,6 +191,10 @@ const DDI_EVIDENCE_DB = Object.freeze({
   enoxaparin: { mechanism: 'Concomitant LMWH (contraindicated outside controlled switching)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
   heparin: { mechanism: 'Concomitant UFH (contraindicated outside controlled switching)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
   fondaparinux: { mechanism: 'Concomitant parenteral FXa inhibitor (contraindicated)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
+  apixaban: { mechanism: 'Concurrent oral Factor Xa NOAC (therapeutic duplication contraindicated)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
+  rivaroxaban: { mechanism: 'Concurrent oral Factor Xa NOAC (therapeutic duplication contraindicated)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
+  dabigatran: { mechanism: 'Concurrent direct thrombin inhibitor NOAC (therapeutic duplication contraindicated)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
+  edoxaban: { mechanism: 'Concurrent oral Factor Xa NOAC (therapeutic duplication contraindicated)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
 });
 
 const normalizeName = (item) => {
@@ -236,13 +270,16 @@ export function normalizeIndiaHybridDdi({
     const ddiKeys = Object.keys(DDI_EVIDENCE_DB).sort((a, b) => b.length - a.length);
     const matchKey = ddiKeys.find((k) => key === k || key.includes(k));
     if (!matchKey) {
-      if (KNOWN_SAFE_CO_MEDS.has(key)) {
+      if (SCOPED_NO_KNOWN_SIGNIFICANT_INTERACTION_MEDS.has(key)) {
+        const hasRenalCaveat = crcl !== null && crcl < 50 && RENAL_HEMODYNAMIC_CAVEAT_MEDS.has(key);
         entries.push({
           medicationName: normalizedDisplay,
           normalizedIngredient: key,
           classification: DDI_CLASSIFICATIONS.NO_SIGNIFICANT_INTERACTION_IDENTIFIED,
-          mechanism: 'No major CYP3A4/P-gp or hemostatic interaction in evaluated evidence',
-          reason: 'No clinically significant interaction identified within evaluated evidence.',
+          mechanism: 'No direct CYP3A4/P-gp or hemostatic interaction identified in evaluated adult NOAC evidence',
+          reason: hasRenalCaveat
+            ? `No direct PK DDI identified in evaluated evidence; with CrCl ${crcl.toFixed(1)} mL/min, monitor renal perfusion/dehydration risk.`
+            : 'No clinically significant PK/PD interaction identified within evaluated NOAC evidence (scoped finding; absence of interaction does not imply blanket safety).',
         });
       } else {
         elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
@@ -300,20 +337,84 @@ export function normalizeIndiaHybridDdi({
     else if (sev === 'HIGH') elevate(DDI_CLASSIFICATIONS.AVOID_OR_NOT_RECOMMENDED);
   }
 
+  // Stage 7: Evaluate concurrent multidrug interactions (duplication, combined PK + PD, renal stacks)
+  const systemicEntries = entries.filter((e) => !LOCAL_ROUTES.has(String(e.route || '').toLowerCase()));
+  const antiplatelets = systemicEntries.filter((e) => ANTIPLATELET_INGREDIENTS.has(e.normalizedIngredient));
+  const nsaids = systemicEntries.filter((e) => NSAID_INGREDIENTS.has(e.normalizedIngredient));
+  const ssris = systemicEntries.filter((e) => SSRI_SNRI_INGREDIENTS.has(e.normalizedIngredient));
+  const anticoagulants = systemicEntries.filter((e) => ANTICOAGULANT_INGREDIENTS.has(e.normalizedIngredient));
+  const pkModifiers = systemicEntries.filter((e) => PK_MODIFIER_INGREDIENTS.has(e.normalizedIngredient));
+  const renalHemodynamic = systemicEntries.filter((e) => RENAL_HEMODYNAMIC_CAVEAT_MEDS.has(e.normalizedIngredient));
+
+  const duplications = [];
+  if (anticoagulants.length >= 1) duplications.push('Concurrent anticoagulant therapy / duplication flagged');
+  if (nsaids.length >= 2) {
+    duplications.push(`Duplicate NSAID therapy (${nsaids.map((n) => n.normalizedIngredient).join(' + ')})`);
+    elevate(DDI_CLASSIFICATIONS.AVOID_OR_NOT_RECOMMENDED);
+  }
+  const hasFdcDapt = antiplatelets.some((a) => a.normalizedIngredient === 'aspirin_clopidogrel_combo');
+  if (antiplatelets.length >= 2 || (hasFdcDapt && (antiplatelets.length >= 2 || nsaids.length >= 1))) {
+    duplications.push('Multiple antiplatelets / dual antiplatelet FDC (triple antithrombotic or DAPT+NSAID GI bleed hazard)');
+    if (nsaids.length >= 1) elevate(DDI_CLASSIFICATIONS.AVOID_OR_NOT_RECOMMENDED);
+    else elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
+  }
+  if (ssris.length >= 2) {
+    duplications.push(`Duplicate SSRI/SNRI serotonergic antiplatelet therapy (${ssris.map((s) => s.normalizedIngredient).join(' + ')})`);
+    elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
+  }
+
+  const pkStacks = [];
+  if (pkModifiers.length >= 2) {
+    pkStacks.push(`Multiple concurrent CYP3A4/P-gp modifiers (${pkModifiers.map((p) => p.normalizedIngredient).join(' + ')}): compound exposure uncertain; apply strictest restriction without guessing dose scaling.`);
+    if (SEVERITY_ORDER[highest] < SEVERITY_ORDER.CLINICAL_REVIEW_REQUIRED) {
+      elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
+    }
+  }
+
+  const pdCount = antiplatelets.length + nsaids.length + ssris.length;
+  const pkPlusPdStacks = [];
+  if (pkModifiers.length >= 1 && pdCount >= 1) {
+    pkPlusPdStacks.push(`Combined PK modifier (${pkModifiers.map((p) => p.normalizedIngredient).join(', ')}) + bleeding-potentiating PD therapy: compounded hemorrhagic risk; review PPI gastroprotection.`);
+    if (SEVERITY_ORDER[highest] < SEVERITY_ORDER.CLINICAL_REVIEW_REQUIRED) {
+      elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
+    }
+  }
+
+  const renalStacks = [];
+  if (crcl !== null && crcl < 50 && renalHemodynamic.length >= 1 && nsaids.length >= 1) {
+    renalStacks.push(`Renal hemodynamic stack at CrCl ${crcl.toFixed(1)} mL/min (NSAID + diuretic/RAAS blocker): acute GFR drop hazard risking NOAC accumulation.`);
+    elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
+  }
+
+  const summaryAlerts = [...duplications, ...pkStacks, ...pkPlusPdStacks, ...renalStacks];
+  for (const a of summaryAlerts) {
+    if (!monitoringRecommendations.includes(a)) monitoringRecommendations.push(a);
+  }
+
   return {
     ingredient,
     highestSeverity: highest,
     entries,
     legacyAlertCount: legacyAlerts.length,
     monitoringRecommendations,
+    compoundAnalysis: {
+      multidrugEvaluated: true,
+      duplications,
+      pkStacks,
+      pkPlusPdStacks,
+      renalStacks,
+      summaryAlerts,
+    },
   };
 }
 
 export function getIndiaDdiCatalogSummary() {
   return {
     curatedInteractingCount: Object.keys(DDI_EVIDENCE_DB).length,
-    curatedSafeCoMedCount: KNOWN_SAFE_CO_MEDS.size,
+    curatedSafeCoMedCount: SCOPED_NO_KNOWN_SIGNIFICANT_INTERACTION_MEDS.size,
+    scopedNoKnownInteractionCount: SCOPED_NO_KNOWN_SIGNIFICANT_INTERACTION_MEDS.size,
     brandSynonymCount: Object.keys(MEDICATION_BRAND_SYNONYMS).length,
     unknownDrugPolicy: 'NEVER_CLASSIFIED_AS_SAFE_CLINICAL_REVIEW_REQUIRED',
+    compoundAnalysisSupported: true,
   };
 }

@@ -78,21 +78,28 @@ export function buildTreatmentDurationAndAdminGuidance({ ingredient, indication,
 
 export function buildSpecialPopulationProfile(ctx = {}) {
   const flags = [];
-  if (ctx.age !== null && ctx.age >= 75) flags.push({ population: 'ELDERLY_GE_75', guidance: 'Monitor renal decline more frequently; check age-tiered Dabigatran (75-79 individualized vs >=80 110 mg BID) and Apixaban 2-of-3 (>=80 yr) thresholds.' });
-  if (ctx.weightKg !== null && ctx.weightKg <= 60) flags.push({ population: 'LOW_BODY_WEIGHT_LE_60KG', guidance: 'Contributes to Apixaban 2-of-3 criteria and Edoxaban 30 mg conditional threshold; monitor closely for bleeding.' });
-  if (ctx.weightKg !== null && (ctx.weightKg > 120 || (ctx.bmi !== null && ctx.bmi >= 40))) flags.push({ population: 'EXTREME_OBESITY_GT_120KG_OR_BMI_GE_40', guidance: 'BMI alone never reduces dose; verify adherence and consider hematology/anti-Xa review at weight >120 kg or post-bariatric states.' });
-  if (ctx.crcl !== null && ctx.crcl < 50 && ctx.crcl >= 15 && !ctx.akiOrUnstableRenal) flags.push({ population: 'CHRONIC_KIDNEY_DISEASE_CRCL_15_49', guidance: 'Renal dosing rules and 3-6 month CrCl surveillance apply; CrCl <30 contraindicates Dabigatran in India.' });
-  if (ctx.akiOrUnstableRenal) flags.push({ population: 'ACUTE_KIDNEY_INJURY_UNSTABLE_RENAL', guidance: 'Cockcroft-Gault non-steady-state: autonomous DOAC dosing blocked pending stabilization and nephrology review.' });
-  if (ctx.dialysis === true) flags.push({ population: 'DIALYSIS_OR_ESRD', guidance: 'Dialysis/CrCl <15 contraindicated or not recommended across routine Indian NOAC PIs.' });
-  if (ctx.hepaticSevere || ['B', 'C'].includes(String(ctx.childPugh || '').toUpperCase())) flags.push({ population: 'HEPATIC_IMPAIRMENT', guidance: 'Hepatic coagulopathy or Child-Pugh B/C blocks routine autonomous DOAC dosing.' });
-  if (ctx.polypharmacy) flags.push({ population: 'POLYPHARMACY_GE_5_MEDS', guidance: 'Structured medication reconciliation required for P-gp/CYP3A4 and antiplatelet/NSAID interactions.' });
-  if (ctx.cancerAssociatedThrombosis) flags.push({ population: 'CANCER_ASSOCIATED_THROMBOSIS', guidance: 'Oncology-thrombosis specialist review advised (GI/GU mucosal lesion bleeding risk & cytotoxic/targeted therapy DDIs).' });
-  if (ctx.recurrentVte) flags.push({ population: 'RECURRENT_VTE', guidance: 'Investigate adherence, occult thrombophilia/APS, malignancy, and extended anticoagulation plan.' });
-  if (ctx.priorBleedingHistory) flags.push({ population: 'PREVIOUS_MAJOR_BLEEDING', guidance: 'Address modifiable bleeding factors and gastroprotection; bleeding risk scores never auto-reduce DOAC doses.' });
-  if (ctx.onAntiplatelet) flags.push({ population: 'CONCOMITANT_ANTIPLATELET', guidance: 'Verify dual/triple antithrombotic necessity, shortest justified duration, and PPI gastroprotection.' });
+  if (ctx.mechanicalValve === true) flags.push({ population: 'MECHANICAL_PROSTHETIC_HEART_VALVES', tier: 'CONTRAINDICATED_CLASS', guidance: 'Contraindicated across all DOACs (RE-ALIGN / label class contraindication).' });
+  if (ctx.rheumaticMitralStenosis === true) flags.push({ population: 'MODERATE_SEVERE_RHEUMATIC_MITRAL_STENOSIS', tier: 'CONTRAINDICATED_CLASS', guidance: 'Contraindicated / excluded from routine adult DOAC NVAF pathways (INVICTUS trial; VKA indicated).' });
+  if (ctx.triplePositiveAPS === true) flags.push({ population: 'ANTIPHOSPHOLIPID_SYNDROME', tier: 'CONTRAINDICATED_CLASS', guidance: 'Triple-positive APS / high-risk APS: DOACs not recommended due to recurrent arterial/venous thrombosis risk.' });
+  if (ctx.pregnancy === true || ctx.breastfeeding === true) flags.push({ population: 'PREGNANCY_AND_BREASTFEEDING', tier: 'CONTRAINDICATED_CLASS', guidance: 'Contraindicated or avoided across DOACs in pregnancy and lactation.' });
+  if (ctx.age !== null && ctx.age < 18) flags.push({ population: 'PEDIATRIC_PATIENTS', tier: 'SPECIALIST_OVERSIGHT_REQUIRED', guidance: 'Patient <18 years: excluded from adult NOACare India rules; pediatric thrombosis specialist required.' });
+  if (ctx.activeBleeding === true) flags.push({ population: 'ACTIVE_CLINICALLY_SIGNIFICANT_BLEEDING', tier: 'CONTRAINDICATED_CLASS', guidance: 'Absolute contraindication across all anticoagulants until source controlled.' });
+  if (ctx.majorBleedingLesion === true || ctx.priorBleedingHistory) flags.push({ population: 'RECENT_MAJOR_BLEEDING_OR_LESION', tier: 'SPECIALIST_OVERSIGHT_REQUIRED', guidance: 'Major bleeding lesion or recent bleeding history requires specialist bleeding-source evaluation and gastroprotection.' });
+  if (ctx.indication === 'LVT') flags.push({ population: 'LEFT_VENTRICULAR_THROMBUS', tier: 'SPECIALIST_OVERSIGHT_REQUIRED', guidance: 'Off-label routine adult India DOAC pathway; keep under specialist cardiology review.' });
+  if (ctx.age !== null && ctx.age >= 75) flags.push({ population: 'ELDERLY_GE_75', tier: 'DOSE_MODIFICATION_OR_MONITORING', guidance: 'Monitor renal decline more frequently; check age-tiered Dabigatran (75-79 individualized vs >=80 110 mg BID) and Apixaban 2-of-3 (>=80 yr) thresholds.' });
+  if (ctx.weightKg !== null && ctx.weightKg <= 60) flags.push({ population: 'LOW_BODY_WEIGHT_LE_60KG', tier: 'DOSE_MODIFICATION_OR_MONITORING', guidance: 'Contributes to Apixaban 2-of-3 criteria and Edoxaban 30 mg conditional threshold; monitor closely for bleeding.' });
+  if (ctx.weightKg !== null && (ctx.weightKg > 120 || (ctx.bmi !== null && ctx.bmi >= 40))) flags.push({ population: 'EXTREME_OBESITY_GT_120KG_OR_BMI_GE_40', tier: 'DOSE_MODIFICATION_OR_MONITORING', guidance: 'BMI alone never reduces dose; verify adherence and weight-selection sensitivity (actual vs adjusted body weight) at >120 kg or BMI >=40.' });
+  if (ctx.crcl !== null && ctx.crcl < 50 && ctx.crcl >= 15 && !ctx.akiOrUnstableRenal) flags.push({ population: 'CHRONIC_KIDNEY_DISEASE_CRCL_15_49', tier: 'DOSE_MODIFICATION_OR_MONITORING', guidance: 'Renal dosing rules and 3-6 month CrCl surveillance apply; CrCl <30 contraindicates Dabigatran in India.' });
+  if (ctx.akiOrUnstableRenal) flags.push({ population: 'ACUTE_KIDNEY_INJURY_UNSTABLE_RENAL', tier: 'CONTRAINDICATED_CLASS', guidance: 'Cockcroft-Gault non-steady-state: autonomous DOAC dosing blocked pending stabilization and nephrology review.' });
+  if (ctx.dialysis === true) flags.push({ population: 'DIALYSIS_OR_ESRD', tier: 'CONTRAINDICATED_CLASS', guidance: 'Dialysis/CrCl <15 contraindicated or not recommended across routine Indian NOAC PIs.' });
+  if (ctx.hepaticSevere || ['B', 'C'].includes(String(ctx.childPugh || '').toUpperCase())) flags.push({ population: 'HEPATIC_IMPAIRMENT', tier: 'CONTRAINDICATED_CLASS', guidance: 'Hepatic coagulopathy or Child-Pugh B/C blocks routine autonomous DOAC dosing.' });
+  if (ctx.polypharmacy) flags.push({ population: 'POLYPHARMACY_GE_5_MEDS', tier: 'DOSE_MODIFICATION_OR_MONITORING', guidance: 'Structured medication reconciliation required for P-gp/CYP3A4 and antiplatelet/NSAID interactions.' });
+  if (ctx.cancerAssociatedThrombosis) flags.push({ population: 'CANCER_ASSOCIATED_THROMBOSIS', tier: 'SPECIALIST_OVERSIGHT_REQUIRED', guidance: 'Oncology-thrombosis specialist review advised (GI/GU mucosal lesion bleeding risk & cytotoxic/targeted therapy DDIs).' });
+  if (ctx.recurrentVte) flags.push({ population: 'RECURRENT_VTE', tier: 'DOSE_MODIFICATION_OR_MONITORING', guidance: 'Investigate adherence, occult thrombophilia/APS, malignancy, and extended anticoagulation plan.' });
+  if (ctx.onAntiplatelet) flags.push({ population: 'CONCOMITANT_ANTIPLATELET', tier: 'DOSE_MODIFICATION_OR_MONITORING', guidance: 'Verify dual/triple antithrombotic necessity, shortest justified duration, and PPI gastroprotection.' });
 
   return {
-    evaluatedCount: 12,
+    evaluatedCount: 19,
     activeFlags: flags,
     riskScoresNeverAutoReduceDose: true,
   };

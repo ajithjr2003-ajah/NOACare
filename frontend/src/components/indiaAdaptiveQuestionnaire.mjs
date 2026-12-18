@@ -150,6 +150,19 @@ const QUESTIONS_CATALOG = Object.freeze({
     priority: 'CRITICAL_SAFETY',
     clinicalRationale: 'Child-Pugh B/C and coagulopathy alter NOAC eligibility across India PIs.',
   },
+  renalLabConflict: {
+    id: 'Q_RENAL_LAB_CONFLICT',
+    fieldPath: 'laboratoryVitals.renalFunctionStability',
+    label: 'Conflicting CrCl measurements (Calculated vs Reported)',
+    prompt: 'Calculated Cockcroft-Gault CrCl conflicts materially with reported CrCl across a dosing threshold. Verify steady-state labs or mark UNSTABLE.',
+    inputType: 'select',
+    options: [
+      { value: 'STABLE', label: 'Labs reconciled — steady-state Cockcroft-Gault confirmed' },
+      { value: 'UNSTABLE', label: 'Unstable / discordant labs (hold dosing for specialist review)' },
+    ],
+    priority: 'CRITICAL_SAFETY',
+    clinicalRationale: 'Conflicting renal measurements crossing dosing cutoffs prevent safe autonomous dose selection.',
+  },
   medicationReconciliation: {
     id: 'Q_MED_RECON',
     fieldPath: 'medicationReconciliationStatus',
@@ -200,9 +213,14 @@ export function buildIndiaAdaptiveQuestionnaire(ctx = {}, cards = []) {
   if (
     ctx.hepaticSevere === false &&
     ctx.laboratoryVitals?.cirrhosis == null &&
-    String(ctx.patient?.liverStatus || '').toUpperCase() === 'UNKNOWN'
+    !ctx.childPugh &&
+    ctx.additionalSafety?.hepaticCoagulopathy == null &&
+    (!ctx.patient?.liverStatus || ['UNKNOWN', ''].includes(String(ctx.patient.liverStatus).trim().toUpperCase()))
   ) {
     pushQ(QUESTIONS_CATALOG.hepaticChildPugh, unresolvedNames);
+  }
+  if (ctx.crclLabConflict?.conflictDetected) {
+    pushQ(QUESTIONS_CATALOG.renalLabConflict, unresolvedNames);
   }
 
   if (['DVT', 'PE'].includes(ctx.indication)) {

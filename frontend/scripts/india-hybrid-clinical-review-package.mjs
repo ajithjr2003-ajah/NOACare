@@ -37,6 +37,10 @@ export function buildClinicalReviewPackage() {
     packageType: 'INDEPENDENT_CLINICAL_RELEASE_QUALIFICATION_PACKAGE',
     engineVersion: HYBRID_ENGINE_VERSION,
     generatedDate: '2026-12-18',
+    developmentFreezeStatus: {
+      freezeRecommended: true,
+      rationale: 'No additional controlled Indian manufacturer PDFs are publicly obtainable for REQ_IN_EDOXABAN_01, REQ_IN_RIVAROXABAN_PE_02, or REQ_IN_PRADAXA_CURRENCY_03; all actionable Stage 7 rule discrepancies, multidrug DDI rules, renal/hepatic edge checks, Sanoxaban UI removal, and backend security gates are complete. Await incoming manufacturer evidence or independent clinical reviewer feedback before further engine changes.',
+    },
     engineeringVsClinicalSeparationNotice:
       'Automated software engineering validation verifies deterministic code execution only. Clinical accuracy and production prescribing activation require independent qualified physician/clinical pharmacist adjudication and signed release authorization.',
     executableRulesCount: executableRuleSpecs.length,
@@ -102,8 +106,8 @@ export function buildClinicalReviewPackage() {
 
 if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
   const pkg = buildClinicalReviewPackage();
-  const outPath = path.join(FRONTEND_ROOT, 'verification', 'india-hybrid-stage6', 'clinical-release-qualification-package.json');
+  const outPath = path.join(FRONTEND_ROOT, 'verification', 'india-hybrid-stage7', 'clinical-release-qualification-package.json');
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
-  console.log(JSON.stringify({ written: true, path: 'verification/india-hybrid-stage6/clinical-release-qualification-package.json', executableRules: pkg.executableRulesCount, missingEvidenceRequests: pkg.missingEvidenceRequests.length, clinicalReleaseAuthorized: pkg.clinicalReviewerApproval.clinicalReleaseAuthorized }, null, 2));
+  console.log(JSON.stringify({ written: true, path: 'verification/india-hybrid-stage7/clinical-release-qualification-package.json', executableRules: pkg.executableRulesCount, missingEvidenceRequests: pkg.missingEvidenceRequests.length, clinicalReleaseAuthorized: pkg.clinicalReviewerApproval.clinicalReleaseAuthorized }, null, 2));
 }

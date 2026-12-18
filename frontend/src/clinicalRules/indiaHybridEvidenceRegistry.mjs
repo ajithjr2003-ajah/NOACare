@@ -1,13 +1,13 @@
 /**
- * NOACare India — Stage 6 Centralized Evidence Registry, Lifecycle, Rule Specs & Missing-Evidence Requests
+ * NOACare India — Stage 7 Centralized Evidence Registry, Lifecycle, Rule Specs & Evidence Maintenance
  *
  * Implements rule-level evidence isolation, versioned rule lifecycle tracking,
- * human/machine-readable rule specifications, and exact missing-evidence request
- * artifacts (`2.3.0-india-hybrid-stage6`).
+ * human/machine-readable rule specifications, exact missing-evidence request
+ * artifacts, and controlled document ingestion impact checks (`2.4.0-india-hybrid-stage7`).
  */
 
-export const HYBRID_ENGINE_VERSION = '2.3.0-india-hybrid-stage6';
-export const HYBRID_REGISTRY_VERSION = '2.3.0-india-hybrid-stage6';
+export const HYBRID_ENGINE_VERSION = '2.4.0-india-hybrid-stage7';
+export const HYBRID_REGISTRY_VERSION = '2.4.0-india-hybrid-stage7';
 
 export const HYBRID_RESULT_SUBTYPES = Object.freeze({
   CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE: 'CONFIRMED_PATIENT_SPECIFIC_NUMERICAL_DOSE',
@@ -166,6 +166,18 @@ export const AUTHENTICATED_EVIDENCE_INVENTORY = Object.freeze([
     revision: '2022-2025',
     sectionsCovered: 'Guideline & switching consensus benchmarks',
     authenticity: 'Secondary clinical references only; never auto-activate EU/US dosing rules in India without Indian PI support',
+  },
+  {
+    id: 'EV_IN_WEB_SEARCH_STAGE7_2026_12',
+    ingredient: 'Edoxaban / Rivaroxaban / Dabigatran',
+    region: 'INDIA',
+    document: 'Stage 7 Authoritative Web Recovery Log (CDSCO, Zuventus, MIMS, Bayer, Boehringer Ingelheim India)',
+    localRepoPaths: ['frontend/verification/india-hybrid-stage7/evidence-acquisition-report.json'],
+    revision: '18-Dec-2026 web audit',
+    sectionsCovered: 'REQ_IN_EDOXABAN_01, REQ_IN_RIVAROXABAN_PE_02, REQ_IN_PRADAXA_CURRENCY_03',
+    authenticity: 'Confirmed Supexa OD 15/30/60 mg CDSCO SEC approval (mid-2024/Feb 2025, Phase IV condition), Xarelto CDSCO 02-Sep-2014 approval, and Pradaxa/Dablexa/Afogatran/Dabigza India market presence; NO freely downloadable controlled Indian manufacturer PI PDFs exist publicly to resolve §4.2 age-80/15mg/HIV conflicts, Xarelto 15/20mg §4.1 PE omission, or post-2020 Pradaxa currency -> holds preserved strictly fail-closed.',
+    lifecycleStage: LIFECYCLE_STAGES.EVIDENCE_ACQUIRED,
+    affectedRuleIds: ['IN_HYB_EDO_CD_15A', 'IN_HYB_EDO_REF_15B', 'IN_HYB_RIV_PE_HOLD_10', 'IN_HYB_DAB_NVAF_STD_12'],
   },
 ]);
 
@@ -739,6 +751,62 @@ export function generateEvidenceRuleImpactReport(documentId = null) {
       affectedRuleIds: d.affectedRuleIds || [],
       requiresClinicalApprovalBeforeActivation: true,
     })),
+  };
+}
+
+export function evaluateIncomingEvidenceDocument({
+  documentId,
+  ingredient,
+  region = 'INDIA',
+  applicableProductProfile = null,
+  sha256,
+  previousSha256 = null,
+  previousRevision = null,
+  newRevision,
+  provenanceVerified = false,
+  newContraindications = [],
+  changedThresholds = [],
+} = {}) {
+  const ingKey = String(ingredient || '').trim().toLowerCase();
+  const reg = String(region || '').trim().toUpperCase();
+  const affectedRules = INDIA_HYBRID_EVIDENCE_RULES.filter(
+    (rule) =>
+      rule.activeIngredient.toLowerCase().startsWith(ingKey) &&
+      (!applicableProductProfile || rule.applicableProductProfile.includes(applicableProductProfile))
+  );
+  const shaChanged = Boolean(sha256 && previousSha256 && sha256 !== previousSha256);
+  const validSha = typeof sha256 === 'string' && /^[a-f0-9]{64}$/i.test(sha256.trim());
+  const contraindicationChangesDetected = Array.isArray(newContraindications) && newContraindications.length > 0;
+  const thresholdChangesDetected = Array.isArray(changedThresholds) && changedThresholds.length > 0;
+
+  return {
+    documentId: documentId || 'UNSPECIFIED_DOC',
+    ingredient: ingredient || 'UNSPECIFIED',
+    region: reg,
+    applicableProductProfile,
+    provenanceVerified: Boolean(provenanceVerified && reg === 'INDIA' && validSha),
+    checksumValid: validSha,
+    sha256: sha256 || null,
+    previousSha256,
+    revisionChanged: Boolean(previousRevision && newRevision && previousRevision !== newRevision),
+    shaChanged,
+    previousRevision,
+    newRevision: newRevision || null,
+    contraindicationChangesDetected,
+    newContraindications: [...(Array.isArray(newContraindications) ? newContraindications : [])],
+    thresholdChangesDetected,
+    changedThresholds: [...(Array.isArray(changedThresholds) ? changedThresholds : [])],
+    affectedRuleIds: affectedRules.map((r) => r.ruleId),
+    affectedRuleCount: affectedRules.length,
+    lifecycleStage: LIFECYCLE_STAGES.CLINICAL_REVIEW_PENDING,
+    autoActivated: false,
+    requiresTargetedRegressionTests: true,
+    requiresClinicalApprovalBeforeActivation: true,
+    blockingReasons: [
+      ...(!provenanceVerified ? ['Provenance verification required before clinical review.'] : []),
+      ...(!validSha ? ['Valid 64-char SHA-256 checksum required for controlled document intake.'] : []),
+      ...(reg !== 'INDIA' ? ['Foreign regulatory document cannot auto-activate Indian clinical rules.'] : []),
+    ],
   };
 }
 

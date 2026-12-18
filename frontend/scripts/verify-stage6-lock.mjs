@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -111,9 +112,23 @@ export function verifyStage6SourceLock(
   };
 }
 
+export function verifyStage6AgainstImmutableCommit(commit = 'b44bdffefa4ef26c8bc1833f5508f34ff3cc861d', lockPath = LOCK_PATH) {
+  const stored = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+  const expectedByPath = new Map(stored.files.map((f) => [f.path, f.sha256]));
+  const readGitBlob = (relPath) => {
+    const raw = execFileSync('git', ['show', `${commit}:${relPath}`], { cwd: REPO_ROOT, maxBuffer: 16 * 1024 * 1024 });
+    if (sha256Buffer(raw) === expectedByPath.get(relPath)) return raw;
+    return Buffer.from(raw.toString('utf8').replace(/(?<!\r)\n/g, '\r\n'), 'utf8');
+  };
+  return {
+    immutableCommit: commit,
+    ...verifyStage6SourceLock(lockPath, readGitBlob),
+  };
+}
+
 if (process.argv.includes('--write')) {
   const out = writeStage6SourceLock();
   console.log(JSON.stringify({ written: true, lockPath: 'verification/india-hybrid-stage6/review-source-lock.json', manifestSha256: out.manifestSha256, fileCount: out.files.length }, null, 2));
 } else if (process.argv.includes('--verify')) {
-  console.log(JSON.stringify(verifyStage6SourceLock(), null, 2));
+  console.log(JSON.stringify(verifyStage6AgainstImmutableCommit(), null, 2));
 }

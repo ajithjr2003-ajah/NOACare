@@ -971,14 +971,30 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
 
     if (requireServerCheckNow) {
       const existingDraft = await pool.query(
-        `SELECT a.patient_data
+        `SELECT a.patient_data, a.status, a.version
          FROM assessments a
          JOIN patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id
          WHERE a.id = $1 AND a.professional_id = $2 AND p.archived_at IS NULL`,
         [assessmentId, req.user.id]
       );
       if (existingDraft.rowCount > 0) {
-        const priorData = existingDraft.rows[0].patient_data || {};
+        const draftRow = existingDraft.rows[0];
+        if (draftRow.status !== "draft" || Number(draftRow.version) !== expectedVersion) {
+          return res.status(409).json({
+            success: false,
+            code: "ASSESSMENT_VERSION_CONFLICT",
+            message: "Cannot save medication details. The draft may have changed in another session or may already be completed. Reload and review before trying again."
+          });
+        }
+        const priorData = draftRow.patient_data || {};
+        if (priorData.hybridModeLock === true && normalizedRegion && normalizedRegion !== "India") {
+          return res.status(400).json({
+            success: false,
+            code: "HYBRID_CLINICAL_VERIFICATION_FAILED",
+            message: "Clinical region downgrade rejected on a hybrid-locked assessment.",
+            errors: ["India hybrid-locked assessment cannot be downgraded to a non-India regulatory region."],
+          });
+        }
         const mergedData = {
           ...priorData,
           regulatoryRegion: normalizedRegion ?? priorData.regulatoryRegion,

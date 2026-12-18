@@ -1,0 +1,256 @@
+{
+  "inventory": [
+    {
+      "id": "EV_IN_ELIQUIS_2025",
+      "ingredient": "Apixaban",
+      "region": "INDIA",
+      "document": "India_Eliquis_Pfizer_April_2025.pdf",
+      "localRepoPaths": [
+        "frontend/NOACare_Evidence_References/India_Eliquis_Pfizer_April_2025.pdf",
+        "backend/docs/evidence/INDIA_Eliquis_Pfizer_PI_2025-04.pdf"
+      ],
+      "revision": "LPDELI042025 (April 2025, 30 pp.)",
+      "sectionsCovered": "4.1-4.6, 11 (pp. 1-11, 30)",
+      "authenticity": "Verified Indian manufacturer PI on disk (SHA-256 prefix a61d9869)"
+    },
+    {
+      "id": "EV_IN_BAYER_XARELTO_2024_2026",
+      "ingredient": "Rivaroxaban",
+      "region": "INDIA",
+      "document": "Bayer India Xarelto Inserts (15/20 mg, 10 mg, 2.5 mg)",
+      "localRepoPaths": [
+        "frontend/src/components/indiaBayerXareltoReview.mjs",
+        "frontend/src/components/indiaProductDdi110.mjs"
+      ],
+      "revision": "2024_02 (16 Dec 2024 for 10/15/20 mg) & 2026_01 (1 Jan 2026 for 2.5 mg)",
+      "sectionsCovered": "4.1-4.5 (p. 1; rev p. 2)",
+      "authenticity": "Manufacturer-supplied Indian inserts SHA-256 verified (15/20 mg: e7b01d72...; 10 mg: 30b6781c...; 2.5 mg: 314ea800...); excludes mislabeled FDA Ref ID 4299056"
+    },
+    {
+      "id": "EV_IN_ABBOTT_RIVAXA_2024",
+      "ingredient": "Rivaroxaban",
+      "region": "INDIA",
+      "document": "Abbott SmartPack RIVAXA PI Version 5.0",
+      "localRepoPaths": [
+        "frontend/src/clinicalRules/rivaroxabanRules.js",
+        "frontend/src/components/indiaAuthorization109.mjs"
+      ],
+      "revision": "Version 5.0 (30 May 2024, 15 pp.)",
+      "sectionsCovered": "4.1-4.5 (pp. 1-8)",
+      "authenticity": "Public Indian PI cross-checked against CDSCO 2014 new drug list (acute PE hold preserved)"
+    },
+    {
+      "id": "EV_IN_BI_PRADAXA_2020",
+      "ingredient": "Dabigatran etexilate",
+      "region": "INDIA",
+      "document": "India_Pradaxa_PI_Revision_03-Jan-2020.pdf",
+      "localRepoPaths": [
+        "frontend/NOACare_Evidence_References/India_Pradaxa_PI_Revision_03-Jan-2020.pdf",
+        "backend/docs/evidence/INDIA_Pradaxa_PI_revision_2020-01-03.pdf"
+      ],
+      "revision": "03-Jan-2020 (37 pp., SHA-256: ee0131b0a3b72adf29b58d33841e69a427abeeb43b073ff1143c0491d27ee671)",
+      "sectionsCovered": "4.1-4.5 (pp. 1-12)",
+      "authenticity": "Authentic Indian Boehringer Ingelheim PI on disk; excludes mislabeled FDA Ref ID 5309425; Natco Dabigat (75/110/150 mg) verified as Indian generic presentation"
+    },
+    {
+      "id": "EV_IN_DABLEXA_AFOGATRAN_CONFLICTS",
+      "ingredient": "Dabigatran etexilate",
+      "region": "INDIA",
+      "document": "Abbott Dablexa v4.0 (20 Feb 2024) & Torrent Afogatran (Feb 2026)",
+      "localRepoPaths": [
+        "frontend/src/components/indiaEvidenceClosure.mjs",
+        "frontend/src/components/indiaProductDdi110.mjs"
+      ],
+      "revision": "Dablexa v4.0 (2024-02-20); Afogatran (2026-02 / 03)",
+      "sectionsCovered": "4.1-4.5",
+      "authenticity": "Documentary manufacturer PIs with documented internal conflicts (Dablexa §§4.2 vs 4.3; Afogatran VTE/pediatric §4.1 vs §4.2)"
+    },
+    {
+      "id": "EV_IN_CDSCO_SUPEXA_EDOXABAN_2025",
+      "ingredient": "Edoxaban",
+      "region": "INDIA",
+      "document": "CDSCO SEC/New Drug Approval (20-Feb-2025, Phase IV condition) & Zuventus Supexa OD MIMS/Web PIL (May 2025)",
+      "localRepoPaths": [
+        "frontend/src/components/indiaProductEvidence.js",
+        "frontend/src/components/indiaEvidenceClosure.mjs"
+      ],
+      "revision": "CDSCO approval 20-Feb-2025; Zuventus 2025-01-06 / PIL 2025-05 (Stage 4 public monograph verified)",
+      "sectionsCovered": "CDSCO p.1 row 5; Supexa §§4.1-4.5; MIMS India monograph 15/30/60 mg",
+      "authenticity": "CDSCO SEC approval for 15/30/60 mg verified; controlled manufacturer PDF absent locally (EDOXABAN-IN-GAP); Supexa OD elderly/15mg/HIV PI conflicts remain isolated and conditional",
+      "lifecycleStage": "EVIDENCE_ACQUIRED",
+      "affectedRuleIds": [
+        "IN_HYB_EDO_CD_15A",
+        "IN_HYB_EDO_REF_15B"
+      ]
+    },
+    {
+      "id": "EV_IN_CDSCO_XARELTO_PE_2014",
+      "ingredient": "Rivaroxaban",
+      "region": "INDIA",
+      "document": "CDSCO Expanded Approval Notice (02-Sep-2014) for Xarelto 15 mg / 20 mg NVAF, DVT & PE",
+      "localRepoPaths": [
+        "frontend/verification/india-hybrid-stage4/README.md"
+      ],
+      "revision": "2014-09-02 CDSCO public notice (Stage 4 Evidence Acquired; Bayer 2024_02 local insert conflict retained)",
+      "sectionsCovered": "CDSCO 15/20 mg PE/DVT/NVAF authorization notice",
+      "authenticity": "Public CDSCO record confirms 2014 expanded marketing approval, but local controlled Bayer 15/20 mg insert (2024_02) omits acute PE in §4.1 and Rivaxa INDIA109 hold remains active; NOT auto-activated without controlled PI review",
+      "lifecycleStage": "CONFLICTING",
+      "affectedRuleIds": [
+        "IN_HYB_RIV_PE_HOLD_10"
+      ]
+    },
+    {
+      "id": "EV_IN_AUDIT_2026_CLINICAL_ENGINE",
+      "ingredient": "All four NOACs",
+      "region": "INDIA / USA / EU AUDIT",
+      "document": "NOACare_Regional_Clinical_Dose_Evidence_Update.md & NOACare_EVIDENCE_SOURCE_AUDIT_2026-12-03.md",
+      "localRepoPaths": [
+        "frontend/NOACare_EVIDENCE_SOURCE_AUDIT_2026-12-03.md",
+        "clinical engine/backend/docs/NOACare_Regional_Clinical_Dose_Evidence_Update.md"
+      ],
+      "revision": "03-Dec-2026 audit verified in Stage 5",
+      "sectionsCovered": "Source deduplication & mislabeled-PDF exclusion ledger",
+      "authenticity": "Confirms duplicate PDFs across clinical engine/ and frontend/NOACare_Evidence_References/, explicitly quarantines mislabeled USA FDA files (4299056, 5309425), and prevents EU/US dose transfer",
+      "lifecycleStage": "PROVENANCE_VERIFIED",
+      "affectedRuleIds": [
+        "IN_HYB_API_NVAF_STD_01",
+        "IN_HYB_RIV_NVAF_STD_06",
+        "IN_HYB_DAB_NVAF_STD_12",
+        "IN_HYB_EDO_REF_15B"
+      ]
+    },
+    {
+      "id": "EV_SUPPLEMENTARY_BENCHMARKS",
+      "ingredient": "All four NOACs",
+      "region": "INDIA / INTERNATIONAL REFERENCE",
+      "document": "Singh et al. Cardiol Ther 2022; ESC 2024 AF; EHRA; CHEST/ASH VTE; KDIGO; RE-LY/ROCKET-AF/ARISTOTLE/ENGAGE AF-TIMI 48",
+      "localRepoPaths": [
+        "frontend/NOACare_Evidence_References/EU_ESC_AF_Guideline_2024.pdf",
+        "frontend/src/components/switchingLabelCriteria.js"
+      ],
+      "revision": "2022-2025",
+      "sectionsCovered": "Guideline & switching consensus benchmarks",
+      "authenticity": "Secondary clinical references only; never auto-activate EU/US dosing rules in India without Indian PI support"
+    },
+    {
+      "id": "EV_IN_WEB_SEARCH_STAGE7_2026_12",
+      "ingredient": "Edoxaban / Rivaroxaban / Dabigatran",
+      "region": "INDIA",
+      "document": "Stage 7 Authoritative Web Recovery Log (CDSCO, Zuventus, MIMS, Bayer, Boehringer Ingelheim India)",
+      "localRepoPaths": [
+        "frontend/verification/india-hybrid-stage7/evidence-acquisition-report.json"
+      ],
+      "revision": "18-Dec-2026 web audit",
+      "sectionsCovered": "REQ_IN_EDOXABAN_01, REQ_IN_RIVAROXABAN_PE_02, REQ_IN_PRADAXA_CURRENCY_03",
+      "authenticity": "Confirmed Supexa OD 15/30/60 mg CDSCO SEC approval (mid-2024/Feb 2025, Phase IV condition), Xarelto CDSCO 02-Sep-2014 approval, and Pradaxa/Dablexa/Afogatran/Dabigza India market presence; NO freely downloadable controlled Indian manufacturer PI PDFs exist publicly to resolve §4.2 age-80/15mg/HIV conflicts, Xarelto 15/20mg §4.1 PE omission, or post-2020 Pradaxa currency -> holds preserved strictly fail-closed.",
+      "lifecycleStage": "EVIDENCE_ACQUIRED",
+      "affectedRuleIds": [
+        "IN_HYB_EDO_CD_15A",
+        "IN_HYB_EDO_REF_15B",
+        "IN_HYB_RIV_PE_HOLD_10",
+        "IN_HYB_DAB_NVAF_STD_12"
+      ]
+    }
+  ],
+  "ruleImpactReport": {
+    "registryVersion": "2.4.0-india-hybrid-stage7",
+    "auditedDocumentCount": 10,
+    "impactedMappings": [
+      {
+        "documentId": "EV_IN_ELIQUIS_2025",
+        "ingredient": "Apixaban",
+        "revision": "LPDELI042025 (April 2025, 30 pp.)",
+        "lifecycleStage": "PROVENANCE_VERIFIED",
+        "affectedRuleIds": [],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_IN_BAYER_XARELTO_2024_2026",
+        "ingredient": "Rivaroxaban",
+        "revision": "2024_02 (16 Dec 2024 for 10/15/20 mg) & 2026_01 (1 Jan 2026 for 2.5 mg)",
+        "lifecycleStage": "PROVENANCE_VERIFIED",
+        "affectedRuleIds": [],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_IN_ABBOTT_RIVAXA_2024",
+        "ingredient": "Rivaroxaban",
+        "revision": "Version 5.0 (30 May 2024, 15 pp.)",
+        "lifecycleStage": "PROVENANCE_VERIFIED",
+        "affectedRuleIds": [],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_IN_BI_PRADAXA_2020",
+        "ingredient": "Dabigatran etexilate",
+        "revision": "03-Jan-2020 (37 pp., SHA-256: ee0131b0a3b72adf29b58d33841e69a427abeeb43b073ff1143c0491d27ee671)",
+        "lifecycleStage": "PROVENANCE_VERIFIED",
+        "affectedRuleIds": [],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_IN_DABLEXA_AFOGATRAN_CONFLICTS",
+        "ingredient": "Dabigatran etexilate",
+        "revision": "Dablexa v4.0 (2024-02-20); Afogatran (2026-02 / 03)",
+        "lifecycleStage": "PROVENANCE_VERIFIED",
+        "affectedRuleIds": [],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_IN_CDSCO_SUPEXA_EDOXABAN_2025",
+        "ingredient": "Edoxaban",
+        "revision": "CDSCO approval 20-Feb-2025; Zuventus 2025-01-06 / PIL 2025-05 (Stage 4 public monograph verified)",
+        "lifecycleStage": "EVIDENCE_ACQUIRED",
+        "affectedRuleIds": [
+          "IN_HYB_EDO_CD_15A",
+          "IN_HYB_EDO_REF_15B"
+        ],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_IN_CDSCO_XARELTO_PE_2014",
+        "ingredient": "Rivaroxaban",
+        "revision": "2014-09-02 CDSCO public notice (Stage 4 Evidence Acquired; Bayer 2024_02 local insert conflict retained)",
+        "lifecycleStage": "CONFLICTING",
+        "affectedRuleIds": [
+          "IN_HYB_RIV_PE_HOLD_10"
+        ],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_IN_AUDIT_2026_CLINICAL_ENGINE",
+        "ingredient": "All four NOACs",
+        "revision": "03-Dec-2026 audit verified in Stage 5",
+        "lifecycleStage": "PROVENANCE_VERIFIED",
+        "affectedRuleIds": [
+          "IN_HYB_API_NVAF_STD_01",
+          "IN_HYB_RIV_NVAF_STD_06",
+          "IN_HYB_DAB_NVAF_STD_12",
+          "IN_HYB_EDO_REF_15B"
+        ],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_SUPPLEMENTARY_BENCHMARKS",
+        "ingredient": "All four NOACs",
+        "revision": "2022-2025",
+        "lifecycleStage": "PROVENANCE_VERIFIED",
+        "affectedRuleIds": [],
+        "requiresClinicalApprovalBeforeActivation": true
+      },
+      {
+        "documentId": "EV_IN_WEB_SEARCH_STAGE7_2026_12",
+        "ingredient": "Edoxaban / Rivaroxaban / Dabigatran",
+        "revision": "18-Dec-2026 web audit",
+        "lifecycleStage": "EVIDENCE_ACQUIRED",
+        "affectedRuleIds": [
+          "IN_HYB_EDO_CD_15A",
+          "IN_HYB_EDO_REF_15B",
+          "IN_HYB_RIV_PE_HOLD_10",
+          "IN_HYB_DAB_NVAF_STD_12"
+        ],
+        "requiresClinicalApprovalBeforeActivation": true
+      }
+    ]
+  }
+}

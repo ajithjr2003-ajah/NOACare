@@ -143,6 +143,7 @@ export function evaluateIndiaHybridSwitching({
   inr = null,
   lastDoseDate = '',
   lastDoseTime = '',
+  initialParenteralDays = null,
 } = {}) {
   const target = canon(ingredient);
   const source = canon(currentAnticoagulant);
@@ -161,15 +162,46 @@ export function evaluateIndiaHybridSwitching({
   const spec = SWITCHING_MATRIX[key] || null;
   const requiredChecks = [];
 
-  if (source === 'warfarin' && (inr === null || inr === '')) {
-    requiredChecks.push('Current INR measurement required before stopping/transitioning warfarin.');
+  const parsedInr = inr !== null && inr !== '' && Number.isFinite(Number(inr)) ? Number(inr) : null;
+  let inrCheckStatus = 'NOT_APPLICABLE';
+  if (source === 'warfarin') {
+    if (parsedInr === null) {
+      inrCheckStatus = 'INR_MISSING';
+      requiredChecks.push('Current INR measurement required before stopping/transitioning warfarin.');
+    } else {
+      const limit = target === 'rivaroxaban'
+        ? (String(indication || '').toUpperCase() === 'NVAF' ? 3.0 : 2.5)
+        : target === 'edoxaban'
+          ? 2.5
+          : 2.0;
+      const strictBelow = target === 'apixaban' || target === 'dabigatran';
+      const inrEligible = strictBelow ? parsedInr < limit : parsedInr <= limit;
+      inrCheckStatus = inrEligible ? 'INR_ELIGIBLE' : 'HOLD_WAIT_INR_ABOVE_THRESHOLD';
+      if (!inrEligible) {
+        requiredChecks.push(
+          `Hold ${target}: current INR ${parsedInr} exceeds transition threshold (${strictBelow ? '<' : '<='} ${limit}). Recheck INR before starting NOAC.`
+        );
+      }
+    }
   }
+
   if (!lastDoseDate || !lastDoseTime) {
     requiredChecks.push('Record exact date and time of last administered anticoagulant dose.');
   }
   if (target === 'dabigatran' && (crcl === null || crcl < 30)) {
     requiredChecks.push('Verify Cockcroft-Gault CrCl >=30 mL/min (Pradaxa India contraindicates <30 mL/min).');
   }
+  const indUpper = String(indication || '').trim().toUpperCase();
+  const leadDays = initialParenteralDays !== null && initialParenteralDays !== '' && Number.isFinite(Number(initialParenteralDays))
+    ? Number(initialParenteralDays)
+    : null;
+  if (['DVT', 'PE'].includes(indUpper) && ['dabigatran', 'edoxaban'].includes(target) && (leadDays === null || leadDays < 5)) {
+    requiredChecks.push(`Acute VTE switching to ${target} requires >=5 days prior parenteral anticoagulation.`);
+  }
+
+  const renalTierApplied = key === 'dabigatran->warfarin'
+    ? (crcl === null ? 'UNKNOWN_CRCL_OVERLAP_UNSET' : crcl >= 50 ? 'CRCL_GE_50_3DAY_OVERLAP' : crcl >= 30 ? 'CRCL_30_49_2DAY_OVERLAP' : 'CRCL_LT_30_CONTRAINDICATED_IN_INDIA')
+    : (crcl !== null && crcl < 50 ? 'RENAL_MODIFIED_CLEARANCE_WATCH' : 'STANDARD_RENAL_WINDOW');
 
   // Handle Edoxaban (Supexa OD controlled PI unverified) and NOAC->NOAC transitions without inventing timings
   if (source === 'edoxaban' || target === 'edoxaban') {
@@ -184,6 +216,9 @@ export function evaluateIndiaHybridSwitching({
       inrThreshold: 'Supexa OD reference states INR <=2.5 when transitioning from VKA, pending controlled PI verification',
       timingRule: 'Controlled Indian Edoxaban PI required before issuing patient-specific switching timing; do not invent overlap schedules.',
       source: 'Zuventus Supexa OD public reference (unverified controlled PI) + CDSCO 2025',
+      inrCheckStatus,
+      renalTierApplied,
+      lastDoseRecorded: Boolean(lastDoseDate && lastDoseTime),
       requiredChecks,
     };
   }
@@ -205,6 +240,9 @@ export function evaluateIndiaHybridSwitching({
         ? 'Transition to dabigatran is contraindicated in India when CrCl < 30 mL/min.'
         : `Discontinue ${source} and start ${target} at the time the next scheduled dose of ${source} would have been due (except where renal impairment prolongs exposure — individualize if CrCl < 50 mL/min). Never administer concurrently.`,
       source: 'Singh et al., Cardiol Ther 2022;11:49-79, Table 11 (Indian expert consensus reference)',
+      inrCheckStatus,
+      renalTierApplied,
+      lastDoseRecorded: Boolean(lastDoseDate && lastDoseTime),
       requiredChecks,
     };
   }
@@ -221,8 +259,13 @@ export function evaluateIndiaHybridSwitching({
       evidenceTier: executableIndiaPi
         ? SWITCHING_SUPPORT_TIERS.EXECUTABLE_INDIA_PI
         : SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE,
-      status: 'EVIDENCE_MAPPED_REQUIRES_CLINICIAN_CONFIRMATION',
+      status: inrCheckStatus === 'HOLD_WAIT_INR_ABOVE_THRESHOLD'
+        ? 'HOLD_WAIT_INR_ABOVE_THRESHOLD'
+        : 'EVIDENCE_MAPPED_REQUIRES_CLINICIAN_CONFIRMATION',
       ...spec,
+      inrCheckStatus,
+      renalTierApplied,
+      lastDoseRecorded: Boolean(lastDoseDate && lastDoseTime),
       requiredChecks,
     };
   }

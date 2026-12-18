@@ -4,14 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { verifyStage6SourceLock, STAGE6_LOCKED_FILES } from '../scripts/verify-stage6-lock.mjs';
+import { verifyStage6SourceLock, verifyStage6AgainstImmutableCommit, STAGE6_LOCKED_FILES } from '../scripts/verify-stage6-lock.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FRONTEND_ROOT = path.resolve(__dirname, '..');
 
-test('Stage 6 versioned source lock matches all 27 finalized frontend and backend files', () => {
-  const res = verifyStage6SourceLock();
+test('Stage 6 immutable commit snapshot matches all 27 historical Stage 6 review lock files', () => {
+  const res = verifyStage6AgainstImmutableCommit('b44bdffefa4ef26c8bc1833f5508f34ff3cc861d');
   assert.equal(res.verified, true);
   assert.equal(res.baselineVersion, '2.3.0-india-hybrid-stage6');
   assert.equal(res.lockedFileCount, STAGE6_LOCKED_FILES.length);

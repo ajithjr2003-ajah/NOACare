@@ -80,13 +80,13 @@ test('Backward compatibility: legacy/flag-off assessments without hybridAdaptive
   assert.equal(res.skipped, 'NO_HYBRID_SNAPSHOT');
 });
 
-test('Server hybrid verifier reproduces valid Stage 5 hybrid snapshot deterministically', async () => {
+test('Server hybrid verifier reproduces valid Stage 7 hybrid snapshot deterministically', async () => {
   const data = makeInputData();
   data.medicationDetails.hybridAdaptiveReview = await computeValidHybridSnapshot(data);
   const res = await validateIndiaHybridPayload(data);
   assert.equal(res.valid, true);
   assert.equal(res.verified, true);
-  assert.equal(res.engineVersion, '2.3.0-india-hybrid-stage6');
+  assert.equal(res.engineVersion, '2.4.0-india-hybrid-stage7');
   assert.match(res.inputDigest, /^hyb6-/);
 });
 
@@ -177,4 +177,32 @@ test('Stage 6 Bypass Hardening: blocks ALL 10 server verification bypass vectors
   const v10 = await validateIndiaHybridPayload({ ...alteredPatient, medicationDetails: { ...alteredPatient.medicationDetails, hybridAdaptiveReview: validSnapshot } });
   assert.equal(v10.valid, false);
   assert.match(v10.errors[0], /inputDigest mismatch/i);
+});
+
+test('Stage 7 Adversarial Security: rejects Stage 6 downgrade, EU downgrade, env-required omit & unconfirmed hepatic overwrite', async () => {
+  const data = makeInputData();
+  const validSnapshot = await computeValidHybridSnapshot(data);
+
+  // Stage 6 -> Stage 7 downgrade attempt
+  const stage6Downgrade = structuredClone(validSnapshot);
+  stage6Downgrade.engineVersion = '2.3.0-india-hybrid-stage6';
+  const r1 = await validateIndiaHybridPayload({ ...data, medicationDetails: { ...data.medicationDetails, hybridAdaptiveReview: stage6Downgrade } });
+  assert.equal(r1.valid, false);
+  assert.match(r1.errors[0], /2\.4\.0-india-hybrid-stage7/);
+
+  // EU region downgrade on locked assessment
+  const r2 = await validateIndiaHybridPayload({ ...data, hybridModeLock: true, regulatoryRegion: 'EU', medicationDetails: { ...data.medicationDetails, hybridAdaptiveReview: validSnapshot } });
+  assert.equal(r2.valid, false);
+
+  // Follow-up override trying to bypass pregnancy = Yes recorded at Step 2
+  const pregData = makeInputData({ clinicalInfo: { ...data.clinicalInfo, pregnancy: 'Yes' }, age: 30, sex: 'female' });
+  const snapOverride = structuredClone(validSnapshot);
+  snapOverride.appliedInputMeta = { productSelections: {}, followUpOverrides: { clinicalInfo: { pregnancy: 'No' } } };
+  const r3 = await validateIndiaHybridPayload({ ...pregData, medicationDetails: { ...pregData.medicationDetails, hybridAdaptiveReview: snapOverride } });
+  assert.equal(r3.valid, false);
+  assert.match(r3.errors[0], /protected baseline field "pregnancy"/i);
+
+  // Environment-required server mode rejects null snapshot even if hybridModeLock was missing
+  const { isHybridVerificationRequired } = require('../validation/indiaHybridServerVerifier.cjs');
+  assert.equal(isHybridVerificationRequired({ medicationDetails: {} }, { NOACARE_HYBRID_VERIFICATION_MODE: 'required' }), true);
 });
