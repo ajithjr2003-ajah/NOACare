@@ -343,7 +343,7 @@ router.post("/register", registerLimiter, strictCsrfProtection, async (req, res)
 
     const passwordHash = await bcrypt.hash(password, 12);
 
-    // 12. Register as pending until professional credentials are verified
+    // 12. Activate account immediately upon registration
 
     const result = await pool.query(
       `INSERT INTO healthcare_professionals (
@@ -395,7 +395,7 @@ router.post("/register", registerLimiter, strictCsrfProtection, async (req, res)
     return res.status(201).json({
       success: true,
       message:
-        pilotEnrollment ? "Account activated. Sign in for restricted synthetic access only; no verified clinical privileges." : "Registration received. Your account is pending professional verification. You will be able to log in after approval.",
+        pilotEnrollment ? "Account activated. Sign in for restricted synthetic access only; no verified clinical privileges." : "Registration successful. Your account is active and you can now log in.",
       user: result.rows[0],
     });
 

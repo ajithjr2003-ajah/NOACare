@@ -745,7 +745,7 @@ setCurrentUser(user);
       }
 
       setSuccess(
-        data.message || (PILOT_MODE ? 'Account created. Sign in with your restricted workspace access.' : 'Registration received. Your account is pending professional verification. You can log in after approval.')
+        data.message || (PILOT_MODE ? 'Account created. Sign in with your restricted workspace access.' : 'Registration successful. Your account is active and you can now log in.')
       );
 
       setLogin({

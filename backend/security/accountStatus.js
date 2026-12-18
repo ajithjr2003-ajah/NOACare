@@ -1,4 +1,4 @@
-const NEW_REGISTRATION_STATUS = "pending";
+const NEW_REGISTRATION_STATUS = "active";
 
 function getInactiveAccountMessage(status) {
   if (status === "pending") {

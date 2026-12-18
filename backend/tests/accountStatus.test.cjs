@@ -4,7 +4,7 @@ const {
   getInactiveAccountMessage,
 } = require("../security/accountStatus");
 
-assert.equal(NEW_REGISTRATION_STATUS, "pending");
+assert.equal(NEW_REGISTRATION_STATUS, "active");
 assert.match(getInactiveAccountMessage("pending"), /awaiting verification/i);
 assert.match(getInactiveAccountMessage("pending"), /cannot access/i);
 assert.match(getInactiveAccountMessage("suspended"), /suspended or disabled/i);
