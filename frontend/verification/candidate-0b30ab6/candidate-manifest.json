@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "candidateCommit": "0b30ab6",
+  "candidateParentCommit": "e7aa4cb",
+  "releaseStatus": "VERIFIED_TECHNICAL_CANDIDATE_NOT_CLINICALLY_AUTHORIZED",
+  "totalFiles": 79,
+  "files": [
+    {
+      "path": "backend/tests/indiaContinuityRecord.test.cjs",
+      "bytes": 2171,
+      "sha256": "7bd8440d2aeafca52dbf5b0c3fcc389749599e520623c6ff02e937057f81ef51"
+    },
+    {
+      "path": "backend/validation/assessmentCompletion.js",
+      "bytes": 23062,
+      "sha256": "b5c6884b5ff102b77e5d9f37a256f2db60d67dfa5b4be5be9d7cfdc2d7805972"
+    },
+    {
+      "path": "backend/validation/indiaCandidateRecompute.cjs",
+      "bytes": 18468,
+      "sha256": "72a53149dc5b573d6cbdd47b2482d1a43ca55a663499d0a79df676737b2a02e4"
+    },
+    {
+      "path": "backend/validation/indiaContinuityRecord.cjs",
+      "bytes": 630,
+      "sha256": "fd356cb18df29938fc9daa0f2e52637788aeef792e34a148c73019d71e9bd055"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "bytes": 155141,
+      "sha256": "8f0f3c199088fd31384671aa48ed96b961f8147a80d556017e59728b07401994"
+    },
+    {
+      "path": "frontend/package.json",
+      "bytes": 763,
+      "sha256": "f6475588b302310b3179359d83b16e3f5827e6bed476dd7888b123e3bc8b88af"
+    },
+    {
+      "path": "frontend/scripts/clinician-comparator.mjs",
+      "bytes": 7613,
+      "sha256": "f7b929b14bafb0d42f2332e8bd0035f4651867e733f92a08b477e87752bb5af6"
+    },
+    {
+      "path": "frontend/scripts/expanded-synthetic-validation.mjs",
+      "bytes": 8616,
+      "sha256": "c69db402d9d42d15f3a81458ac1a5029232b6d1e1f7b9ab40c1b937f3e1bee15"
+    },
+    {
+      "path": "frontend/scripts/synthetic-engine-observations.mjs",
+      "bytes": 6980,
+      "sha256": "81184af107a3bb2fcdb2499b9038bf2c9c70f6dbe3bff8fbf1ce920cde0fe65b"
+    },
+    {
+      "path": "frontend/scripts/unified-review-intake.mjs",
+      "bytes": 6339,
+      "sha256": "69a7c91c75513be2005c5c8e8d51d11e4c8f762d1bc85896df1826347685643c"
+    },
+    {
+      "path": "frontend/src/App.jsx",
+      "bytes": 66520,
+      "sha256": "3951dc1d38c3d5681c326fbb0663641afce7d0c0ba1530912c4ee1813fc50b3b"
+    },
+    {
+      "path": "frontend/src/Dashboard.jsx",
+      "bytes": 59928,
+      "sha256": "9b1a16c7f09a2b82fe047fbc40ace674e232561c8365cf711701f4a10d596d1e"
+    },
+    {
+      "path": "frontend/src/clinicalRules/advancedRenalReview.js",
+      "bytes": 3176,
+      "sha256": "1bdea9804bbb41aa3a926c25ede7950ed7950417ebfc61086660f75094794801"
+    },
+    {
+      "path": "frontend/src/clinicalRules/apixabanRules.js",
+      "bytes": 47390,
+      "sha256": "da3be9cf0af12a2633f5dc6ed739cb01c15d6b3922d3b5005ac9216e60ab0170"
+    },
+    {
+      "path": "frontend/src/clinicalRules/clinicalEvidenceRegistry.js",
+      "bytes": 2990,
+      "sha256": "d80fbc16fe80a824574c109686a6d9d35a7e368716666ffc3aa6f625ee6061ee"
+    },
+    {
+      "path": "frontend/src/clinicalRules/dabigatranDoseCandidateEngine.js",
+      "bytes": 19476,
+      "sha256": "236d7514b26e2200fff57e581d105e0fa20d02f1b5beb6a849d262dd0c4c632f"
+    },
+    {
+      "path": "frontend/src/clinicalRules/dabigatranOrthopaedicPlan.js",
+      "bytes": 4014,
+      "sha256": "71ee49dd41244a25cfedf368ecfbf602062648ebd492e8dc7005a3e4a3dadd97"
+    },
+    {
+      "path": "frontend/src/clinicalRules/dabigatranRules.js",
+      "bytes": 37753,
+      "sha256": "5301d6573b0a039105650de34192cf2ac1f72eb66bc8d894f9f1e55ee68cc6ca"
+    },
+    {
+      "path": "frontend/src/clinicalRules/edoxabanDoseCandidateEngine.js",
+      "bytes": 19674,
+      "sha256": "c42d5e2e54612217debdebec60cb1ee736d9a2fb8b7be9b26af1251b6784f104"
+    },
+    {
+      "path": "frontend/src/clinicalRules/edoxabanRules.js",
+      "bytes": 16561,
+      "sha256": "5e22131dff571fa07a559e305b7a8e9f80e8b14142b7e2f4878fa37244b58aee"
+    },
+    {
+      "path": "frontend/src/clinicalRules/eliquisCardioversion.js",
+      "bytes": 1934,
+      "sha256": "0401b522dd2bae60eabf994622ee3a03ee20584a8981b803dc43195ebf3cbd91"
+    },
+    {
+      "path": "frontend/src/clinicalRules/indiaHospitalFormulary.js",
+      "bytes": 1421,
+      "sha256": "ff1bf851bbd856d5cc44809a3a26775ca1143bfd615f1146f20b4bf992a517e0"
+    },
+    {
+      "path": "frontend/src/clinicalRules/rivaroxabanRules.js",
+      "bytes": 40950,
+      "sha256": "9d6dc39795dc1cbf1d1f6e8285d22ab5f94a50e6c033fd0657c8a297ef400993"
+    },
+    {
+      "path": "frontend/src/clinicalRules/smoke-test-clinicalRules.mjs",
+      "bytes": 2067,
+      "sha256": "4fd37316d06ce5fdb8caf1bd451ee795bb888296f7127fbd7f3895e10b8515af"
+    },
+    {
+      "path": "frontend/src/clinicalRules/switching-label-evidence-matrix.json",
+      "bytes": 9389,
+      "sha256": "e17bbb796fcd3658c8bd97bb78348e50353072b468c35aa8d98e8d42953caf8b"
+    },
+    {
+      "path": "frontend/src/clinicalRules/xareltoMedicalProphylaxis.js",
+      "bytes": 2446,
+      "sha256": "3846d6b93af8c3ad2bd96b1eea125a3247d62ff7681e9e55c8e1a710089c897d"
+    },
+    {
+      "path": "frontend/src/clinicalRules/xareltoVascularPlan.js",
+      "bytes": 4889,
+      "sha256": "2e35fd2842a522800809524b7636295052fa5d8c8db0bc833dbe2c2226d97aeb"
+    },
+    {
+      "path": "frontend/src/components/AssessmentFrame.jsx",
+      "bytes": 6093,
+      "sha256": "5a068884368b5b94608f26161c666a7df5152348a9feda2f8997817652eec9d6"
+    },
+    {
+      "path": "frontend/src/components/AssessmentReviewResult.jsx",
+      "bytes": 54160,
+      "sha256": "dc609fcd85a3eb7abe8798cd7cd4f606b28505fd1a83986f78a7347a54101d0d"
+    },
+    {
+      "path": "frontend/src/components/ClinicalInfo.jsx",
+      "bytes": 94380,
+      "sha256": "9aeb9a99d5cd1c414816ec6645f84f91e61377e1eae8c26bdd0ff06c4545e7a7"
+    },
+    {
+      "path": "frontend/src/components/ClinicianAuthorization.jsx",
+      "bytes": 5425,
+      "sha256": "171f2d4b8c9e7b2d3c7d1d7bee967a980f8b9e97e82dc1ad1fd376e777ef2b45"
+    },
+    {
+      "path": "frontend/src/components/IndiaAdministrationReviewPanel.jsx",
+      "bytes": 1543,
+      "sha256": "1d50f63d8eb57abba34931f225f5f70882f2af75b81545f59fb09c5164b9d118"
+    },
+    {
+      "path": "frontend/src/components/IndiaContinuityRecordPanel.jsx",
+      "bytes": 2458,
+      "sha256": "2fdd21855a03da72589fe00c1485f3624453c82dcd94b3a6b3fab7a8374f05e7"
+    },
+    {
+      "path": "frontend/src/components/IndiaDoseOutcomePanel.jsx",
+      "bytes": 3518,
+      "sha256": "9cfd93926373c96c08bbc10fb430e6f5878742cf9b38f691f9de372964b25b8a"
+    },
+    {
+      "path": "frontend/src/components/IndiaIngredientReferencePanel.jsx",
+      "bytes": 12863,
+      "sha256": "21ee9a42344c475177fceafe93ffd808b9b6de68c505c395340780436e0049cc"
+    },
+    {
+      "path": "frontend/src/components/IndiaProductEvidencePanel.jsx",
+      "bytes": 5586,
+      "sha256": "0159b820db8b2b6cacbc649c652b3104739ae932318f65a7e6457225bb6daacf"
+    },
+    {
+      "path": "frontend/src/components/IndiaRegimenReconciliationPanel.jsx",
+      "bytes": 1820,
+      "sha256": "5611eb4b9da2ede89814769f34430c86bdb871ed40a475964452b2cc3328b362"
+    },
+    {
+      "path": "frontend/src/components/LaboratoryVitals.jsx",
+      "bytes": 31453,
+      "sha256": "99de8c24774b55a9e99332a02007fb4c171da472c1e61f5103dc0ff04d0dc432"
+    },
+    {
+      "path": "frontend/src/components/MedicationDetails.jsx",
+      "bytes": 172315,
+      "sha256": "faa3ff3ee0d5e7db10e209c79632c3be68cb4756154efca165d8641bb6271575"
+    },
+    {
+      "path": "frontend/src/components/PatientDetails.jsx",
+      "bytes": 14589,
+      "sha256": "7a9d17531d204aeb9bfa10a191ed700ac8958be545946c9be9463b86b449d7b2"
+    },
+    {
+      "path": "frontend/src/components/anticoagulantSwitchRules.js",
+      "bytes": 70817,
+      "sha256": "55c06f8e11b07fc17345bb1687cb9a9c1247a0e2dc00382e2695309979bc7199"
+    },
+    {
+      "path": "frontend/src/components/assessmentReviewContext.mjs",
+      "bytes": 3534,
+      "sha256": "057e022c08514880b8c558e1ba9855f54c042a5d48b51de053aaba7459b7f8e4"
+    },
+    {
+      "path": "frontend/src/components/assessmentStageConsistency.mjs",
+      "bytes": 729,
+      "sha256": "a204dcfc06f861dc3e3b4a8811f8e96b046b3404feec235474cf893d67e15169"
+    },
+    {
+      "path": "frontend/src/components/childPughCalculator.mjs",
+      "bytes": 2878,
+      "sha256": "d96b1c42fcd9a36613cc83c151e3b3ab700868d3291ef2ee7168657f6b2d9a10"
+    },
+    {
+      "path": "frontend/src/components/clinicalRiskScores.js",
+      "bytes": 4161,
+      "sha256": "6762c9493183dc46343e6b0def67ae8c11ecafcc7aba88b7f847171ea50155c0"
+    },
+    {
+      "path": "frontend/src/components/cockcroftGault.mjs",
+      "bytes": 1049,
+      "sha256": "d5c7f77853f3d0180f1792ea1aaa6442522506a105279bd202f5bf42dc5bf6db"
+    },
+    {
+      "path": "frontend/src/components/doseCandidateDisplayGuard.js",
+      "bytes": 985,
+      "sha256": "8fea68c283e83a675b9ef3180dcfb0ef7f549e6f5ddab78637bffc6c57e0c0ea"
+    },
+    {
+      "path": "frontend/src/components/indiaAdministrationReview.mjs",
+      "bytes": 8363,
+      "sha256": "870098aab69163b19546fe0a70289e31a778b99df2f7fccc0659a41c03c6dea7"
+    },
+    {
+      "path": "frontend/src/components/indiaAdministrationReview.test.mjs",
+      "bytes": 9746,
+      "sha256": "e66304360e7d45bfa726be17eeaf853baa97c34f91a36303d735e296da166159"
+    },
+    {
+      "path": "frontend/src/components/indiaContinuityRecord.mjs",
+      "bytes": 5563,
+      "sha256": "1a0019fb60043f03fc30f8d441c6fce008aab347133acc847be5bf51595ea3b3"
+    },
+    {
+      "path": "frontend/src/components/indiaContinuityRecord.test.mjs",
+      "bytes": 4582,
+      "sha256": "b2b46aa84c1e3543f2adae3c6da4fc50dc6a59757b3e36dacee29c561b1bd20b"
+    },
+    {
+      "path": "frontend/src/components/indiaDdiEvidence91.mjs",
+      "bytes": 4992,
+      "sha256": "26c8b34218dba45a9b1ee9f455804c09f7cb0ee7520508a1f2a0a3e2b5962821"
+    },
+    {
+      "path": "frontend/src/components/indiaDoseLabelReference.js",
+      "bytes": 1157,
+      "sha256": "13d3954930b95e3a3331608a75c8befd0d1579627ba9d81084184f03fa43a70d"
+    },
+    {
+      "path": "frontend/src/components/indiaIngredientReference.mjs",
+      "bytes": 31346,
+      "sha256": "66932e68a4c018503defb3fff1c4604993d43f4aa60a242d48dd7fcb032886fa"
+    },
+    {
+      "path": "frontend/src/components/indiaMaintenanceReference.mjs",
+      "bytes": 4630,
+      "sha256": "d831bd0710635728e7d51cc480d1ad81e6272418399fd32ba2582511a3ff1535"
+    },
+    {
+      "path": "frontend/src/components/indiaMaintenanceReference.test.mjs",
+      "bytes": 7777,
+      "sha256": "15cb10a274ee3ed135d997e422f66d1d970bf5a218d0421c46f89840d3a0f5b2"
+    },
+    {
+      "path": "frontend/src/components/indiaProductDdi110.mjs",
+      "bytes": 20895,
+      "sha256": "fa3867b9a6ff0502901ff3333b009cda3a2eb24fd6b14ec4d15c78d42454a614"
+    },
+    {
+      "path": "frontend/src/components/indiaProductEvidence.js",
+      "bytes": 6727,
+      "sha256": "2d6531b00877454e3209e2cb2ffb009a3c95536e878717a19f40fe8155fb572b"
+    },
+    {
+      "path": "frontend/src/components/indiaRegimenReconciliation.mjs",
+      "bytes": 6216,
+      "sha256": "011ddcd1473ffe30a33b73adcbd0014eaa1b9a774c27f9743ef8cafebfa13ef1"
+    },
+    {
+      "path": "frontend/src/components/indiaRegimenReconciliation.test.mjs",
+      "bytes": 10416,
+      "sha256": "ef1f551b84d9acaa2a37b866e541dc33eb104ace6b8651c6a35c1d7cf18b5be1"
+    },
+    {
+      "path": "frontend/src/components/integratedSwitchingReview.js",
+      "bytes": 10413,
+      "sha256": "3585aae2c2b592196cc8f26a4b42b03859ef76e2fc44c7c80c94b074d9423e52"
+    },
+    {
+      "path": "frontend/src/components/interactionAdjustmentPolicy.js",
+      "bytes": 7841,
+      "sha256": "0bd4e71e3fbf482f6eee80c77e52d16fe3d1cca87add21f717a30e5701f0deb4"
+    },
+    {
+      "path": "frontend/src/components/interactionKnowledgeBase.js",
+      "bytes": 7363,
+      "sha256": "44fc98ea362d46e843464865cd3412a4f1f0fa163429d156c863060a617a5d8f"
+    },
+    {
+      "path": "frontend/src/components/medicationInteractionChecker.js",
+      "bytes": 81785,
+      "sha256": "dc36ad0acfc3204bf89ae2ac2ddde30ff8a951cfaf1048d2c93530630a71752d"
+    },
+    {
+      "path": "frontend/src/components/medicationReconciliation.js",
+      "bytes": 1788,
+      "sha256": "4c8c6959151cae2fea81f6cb5bb702e40a882bef909169ffdf9201d495ef7cfc"
+    },
+    {
+      "path": "frontend/src/components/noacClinicalRuleAdapter.js",
+      "bytes": 52196,
+      "sha256": "de7d6ee8792501046835be86c3e80ffd7e97de12b3f71818fbdd33416fa71af9"
+    },
+    {
+      "path": "frontend/src/components/noacDoseCandidateEngine.js",
+      "bytes": 25010,
+      "sha256": "d2a6c7ceddbb240c778e102e4ea59a570ee26f41a6184053cd7c97d8924dc589"
+    },
+    {
+      "path": "frontend/src/components/pendingMedicationEntry.mjs",
+      "bytes": 1845,
+      "sha256": "8581248a56bcf1b5b3da2c2864c06616096acb1ca2eba9be35a6ad3775cada7e"
+    },
+    {
+      "path": "frontend/src/components/renalMeasurement.mjs",
+      "bytes": 4062,
+      "sha256": "c348e558e895b4818b692a8e6d3e7f3ff93248973ecb9c5dc1c0bd6f2ffe704c"
+    },
+    {
+      "path": "frontend/src/components/reviewInputBinding.mjs",
+      "bytes": 4863,
+      "sha256": "14a87dca9e980529d0733e232f010be17f5f8236e492ab580d5ea4ffe9be2ff0"
+    },
+    {
+      "path": "frontend/src/components/switchingLabelCriteria.js",
+      "bytes": 15476,
+      "sha256": "7c27511ed1fe63107ed2c07d34c4dde4534f9d1570377cb6a6508733c1d1f67e"
+    },
+    {
+      "path": "frontend/src/components/switchingSourceProfileGate.js",
+      "bytes": 9765,
+      "sha256": "7cf20d4e56da731a298914a681a33f3b2658c78aab54c94d642085feb0c21cac"
+    },
+    {
+      "path": "frontend/src/components/warfarinToNoacPlanReview.js",
+      "bytes": 9569,
+      "sha256": "a7dbd70978a16b77d7211a4b19c57a49bbe998f770f1a499ff76702cf1e2466b"
+    },
+    {
+      "path": "frontend/src/components/warfarinTransitionReview.js",
+      "bytes": 10123,
+      "sha256": "0c25434fbd2d349c4b0910caad2a036415d8a795326d3484fa90cd80b506806e"
+    },
+    {
+      "path": "frontend/src/config/api.js",
+      "bytes": 261,
+      "sha256": "3c578e4ea8476416acd719ba8271c69d4aba3f18bb02d7256cef0a08ec4e9fbc"
+    },
+    {
+      "path": "frontend/src/main.jsx",
+      "bytes": 440,
+      "sha256": "079eb493aaae3cb5caece9577367fa89ad24158defe73f5331a2f890fb742326"
+    },
+    {
+      "path": "frontend/src/utils/apiClient.js",
+      "bytes": 1981,
+      "sha256": "0dbe5bb86dc59c54509004acf90aaddefe1c41268d922bcfbafd2c0b0e955146"
+    },
+    {
+      "path": "frontend/src/utils/assessmentDraftRecovery.js",
+      "bytes": 1350,
+      "sha256": "c563bd245ee40341b7b5d5660106df5be333a6a67c7092bc0d03cf4c048dc171"
+    },
+    {
+      "path": "frontend/src/utils/volatileAssessmentDraft.mjs",
+      "bytes": 1960,
+      "sha256": "a3c40081e0e3f18b3162c65eb5e947b9da52bd86151701a9ad926bf07f61500d"
+    }
+  ]
+}
