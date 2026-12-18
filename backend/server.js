@@ -182,8 +182,8 @@ async function startServer() {
   try {
     await pool.query("SELECT 1");
     if (pilotConfig) {
-      const owner = await pool.query("SELECT id, username, account_status FROM healthcare_professionals WHERE id=$1",[pilotConfig.ownerId]);
-      if (owner.rowCount!==1 || !pilot.isOwner(pilotConfig,owner.rows[0])) throw Error("Configured pilot owner is not an active existing account");
+      const owner = await pool.query("SELECT id, username, account_status FROM healthcare_professionals WHERE id=$1", [pilotConfig.ownerId]);
+      if (owner.rowCount !== 1 || !pilot.isOwner(pilotConfig, owner.rows[0])) throw Error("Configured pilot owner is not an active existing account");
     }
 
     if (mongoRuntime.enabled) {
