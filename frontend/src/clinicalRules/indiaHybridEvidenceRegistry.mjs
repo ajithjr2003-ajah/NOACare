@@ -15,10 +15,21 @@ export const HYBRID_REGISTRY_VERSION = '1.0.0-india-hybrid';
 export const EVIDENCE_VERIFICATION_STATUS = Object.freeze({
   VERIFIED_INDIAN_PI_PROTOTYPE: 'VERIFIED_INDIAN_PI_PROTOTYPE',
   VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA: 'VERIFIED_INDIAN_INSERT_ALIGNED_WITH_FDA',
-  HISTORICAL_INDIAN_PI_REVERIFY_CURRENCY: 'HISTORICAL_INDIAN_PI_REVERIFY_CURRENCY',
+  SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI: 'SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI',
   CONFLICT_REQUIRES_REVIEW: 'CONFLICT_REQUIRES_REVIEW',
   EVIDENCE_GAP_MANUAL_REVIEW_ONLY: 'EVIDENCE_GAP_MANUAL_REVIEW_ONLY',
   UNVERIFIED_EXTERNAL_REFERENCE: 'UNVERIFIED_EXTERNAL_REFERENCE',
+});
+
+export const HOLD_TAXONOMY = Object.freeze({
+  MISSING_EVIDENCE: 'MISSING_EVIDENCE',
+  MISSING_PATIENT_INFORMATION: 'MISSING_PATIENT_INFORMATION',
+  BRAND_VERIFICATION_ISSUE: 'BRAND_VERIFICATION_ISSUE',
+  CONFLICTING_PRESCRIBING_INFORMATION: 'CONFLICTING_PRESCRIBING_INFORMATION',
+  UNSUPPORTED_INDICATION: 'UNSUPPORTED_INDICATION',
+  CONTRAINDICATION: 'CONTRAINDICATION',
+  CLINICALLY_NECESSARY_SPECIALIST_REVIEW: 'CLINICALLY_NECESSARY_SPECIALIST_REVIEW',
+  UNNECESSARY_IMPLEMENTATION_RESTRICTION: 'UNNECESSARY_IMPLEMENTATION_RESTRICTION',
 });
 
 export const CLINICAL_APPROVAL_STATUS = Object.freeze({
@@ -85,9 +96,9 @@ export const INDIA_PRIMARY_PRODUCTS = Object.freeze({
     approvedIndications: Object.freeze(['NVAF', 'DVT', 'PE', 'EXTENDED_VTE', 'ORTHO_VTEP']),
     applicablePopulation: 'Adults >=18 years with Cockcroft-Gault CrCl >=30 mL/min (CrCl <30 mL/min contraindicated in Indian PI)',
     sourceDocument: 'India_Pradaxa_PI_Revision_03-Jan-2020.pdf (37 pages, §§4.1-4.5); excludes mislabeled FDA file RefID 5309425; documentary Dablexa v4.0 (2024-02-20) and Afogatran (2026-02) conflict notes retained.',
-    sourceRevisionDate: '2020-01-03 (historical PI; current CDSCO marketing currency re-verification required)',
+    sourceRevisionDate: '2020-01-03',
     documentAuthenticated: true,
-    evidenceVerificationStatus: EVIDENCE_VERIFICATION_STATUS.HISTORICAL_INDIAN_PI_REVERIFY_CURRENCY,
+    evidenceVerificationStatus: EVIDENCE_VERIFICATION_STATUS.SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI,
     productRestrictions: Object.freeze([
       'Indian Pradaxa PI strictly contraindicated at CrCl <30 mL/min; US FDA 75 mg BID (CrCl 15-30) MUST NOT be imported into India.',
       'CrCl 30-50 mL/min, age 75-79 years, gastritis/esophagitis/GERD, or elevated bleeding risk require individualized 150 mg BID vs 110 mg BID clinician choice (CONDITIONAL_DOSING until clinically confirmed).',
@@ -374,7 +385,6 @@ export const INDIA_HYBRID_EVIDENCE_RULES = Object.freeze([
     eligibilityConditions: [
       'Adult >=18 years',
       'CrCl >50 mL/min, age <75 years, no concomitant verapamil, no severe GI/bleeding risk factor',
-      'Indian Pradaxa marketing currency clinically confirmed',
     ],
     dose: '150 mg',
     frequency: 'Twice daily (swallow capsule whole)',
@@ -382,9 +392,8 @@ export const INDIA_HYBRID_EVIDENCE_RULES = Object.freeze([
     sourceDocument: 'India_Pradaxa_PI_Revision_03-Jan-2020.pdf',
     sourceRevisionDate: '2020-01-03',
     exactSourceSection: '§4.1, §4.2, §4.3 (pp. 1-10)',
-    evidenceVerificationStatus: EVIDENCE_VERIFICATION_STATUS.HISTORICAL_INDIAN_PI_REVERIFY_CURRENCY,
-    executable: false,
-    referenceOnly: true,
+    evidenceVerificationStatus: EVIDENCE_VERIFICATION_STATUS.SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI,
+    executable: true,
     benchmarkNotes: 'Do NOT auto-import US FDA 75 mg BID for CrCl 15-30 mL/min into India.',
   }),
   r({
@@ -395,8 +404,8 @@ export const INDIA_HYBRID_EVIDENCE_RULES = Object.freeze([
     treatmentPhase: 'CHRONIC',
     eligibilityConditions: [
       'Adult >=18 years, CrCl >=30 mL/min',
-      'Mandatory reduction: age >=80 years or concomitant verapamil',
-      'Individual choice (150 mg vs 110 mg BID): age 75-79, CrCl 30-50 mL/min, gastritis/esophagitis/GERD, or elevated bleeding risk',
+      'Mandatory 110 mg BID reduction: age >=80 years or concomitant verapamil (CrCl >50)',
+      'Individualized 150 vs 110 mg BID choice: age 75-79, CrCl 30-50 mL/min, gastritis/esophagitis/GERD, or elevated bleeding risk',
     ],
     dose: '110 mg',
     frequency: 'Twice daily (swallow capsule whole)',
@@ -404,9 +413,8 @@ export const INDIA_HYBRID_EVIDENCE_RULES = Object.freeze([
     sourceDocument: 'India_Pradaxa_PI_Revision_03-Jan-2020.pdf',
     sourceRevisionDate: '2020-01-03',
     exactSourceSection: '§4.2, §4.3 (pp. 2-8)',
-    evidenceVerificationStatus: EVIDENCE_VERIFICATION_STATUS.HISTORICAL_INDIAN_PI_REVERIFY_CURRENCY,
-    executable: false,
-    referenceOnly: true,
+    evidenceVerificationStatus: EVIDENCE_VERIFICATION_STATUS.SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI,
+    executable: true,
   }),
   r({
     ruleId: 'IN_HYB_DAB_VTE_STD_14',
@@ -416,17 +424,16 @@ export const INDIA_HYBRID_EVIDENCE_RULES = Object.freeze([
     treatmentPhase: 'AFTER_PARENTERAL_LEAD_IN',
     eligibilityConditions: [
       'Adult >=18 years after >=5 days initial parenteral anticoagulation',
-      'CrCl >=30 mL/min (150 mg BID standard; 110 mg BID if age >=80 or verapamil; individualized 150 vs 110 if age 75-79, CrCl 30-50, or bleeding risk)',
+      'CrCl >50 mL/min (150 mg BID if age <75 & no verapamil; 110 mg BID if age >=80 or verapamil; CrCl 30-50 individualized)',
     ],
-    dose: '150 mg (or 110 mg if reduction criteria apply)',
-    frequency: 'Twice daily',
+    dose: '150 mg',
+    frequency: 'Twice daily (swallow capsule whole)',
     contraindications: ['CrCl <30 mL/min', 'Absence of >=5-day parenteral lead-in for acute VTE', 'Active bleeding'],
     sourceDocument: 'India_Pradaxa_PI_Revision_03-Jan-2020.pdf',
     sourceRevisionDate: '2020-01-03',
     exactSourceSection: '§4.2 (pp. 2-4)',
-    evidenceVerificationStatus: EVIDENCE_VERIFICATION_STATUS.HISTORICAL_INDIAN_PI_REVERIFY_CURRENCY,
-    executable: false,
-    referenceOnly: true,
+    evidenceVerificationStatus: EVIDENCE_VERIFICATION_STATUS.SOURCE_IDENTIFIED_INDIAN_MANUFACTURER_PI,
+    executable: true,
   }),
 
   // ================= EDOXABAN (CDSCO 2025 + Supexa OD Reference Only) =================

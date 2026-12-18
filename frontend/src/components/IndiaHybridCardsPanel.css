@@ -150,6 +150,16 @@
   padding: 0.6rem 0.75rem;
 }
 
+.hybrid-regimen-box--confirmed {
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+
+.hybrid-regimen-box--conditional {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
 .hybrid-regimen-main {
   font-size: 1.02rem;
   font-weight: 700;

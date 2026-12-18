@@ -25,6 +25,7 @@ import {
   evaluateDabigatranIndiaHybrid,
   evaluateEdoxabanIndiaHybrid,
 } from '../clinicalRules/indiaIngredientEngines.mjs';
+import { HOLD_TAXONOMY } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
 import { normalizeIndiaHybridDdi } from './indiaHybridDdiRegistry.mjs';
 import { evaluateIndiaHybridSwitching } from './indiaHybridSwitching.mjs';
 import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
@@ -305,6 +306,7 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
       activeIngredient: productCtx?.activeIngredient || displayName,
       clinicalRegion: 'INDIA',
       status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      holdCategory: HOLD_TAXONOMY.CONTRAINDICATION,
       dose: null,
       frequency: null,
       administrationInstructions: [`${displayName} blocked or not recommended under clinical safety / DDI safeguards.`],
@@ -352,6 +354,7 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     return {
       ...evalOut,
       status: HYBRID_RESULT_STATES.REFERENCE_ONLY,
+      holdCategory: HOLD_TAXONOMY.UNSUPPORTED_INDICATION,
       dose: null,
       frequency: null,
       conditionalRegimens: [],
@@ -376,6 +379,7 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     return {
       ...ingredientResult,
       status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
+      holdCategory: HOLD_TAXONOMY.CONTRAINDICATION,
       dose: null,
       frequency: null,
       conditionalRegimens: [],
@@ -397,9 +401,11 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     return {
       ...ingredientResult,
       status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      holdCategory: HOLD_TAXONOMY.MISSING_PATIENT_INFORMATION,
       dose: null,
       frequency: null,
       missingInformation: [...ingredientResult.missingInformation, ...safetyMissing],
+      followUpQuestions: [...ingredientResult.missingInformation, ...safetyMissing].map((m) => `Verify: ${m}`),
       conditionalRegimens: [
         {
           dose: ingredientResult.dose,
@@ -423,13 +429,23 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     };
   }
 
-  if (hybridDdi.highestSeverity === 'DOSE_ADJUSTMENT_REQUIRED' && ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED) {
+  const hasUnaddressedDoseAdjDdi =
+    hybridDdi.highestSeverity === 'DOSE_ADJUSTMENT_REQUIRED' &&
+    hybridDdi.entries.some(
+      (e) =>
+        e.classification === 'DOSE_ADJUSTMENT_REQUIRED' &&
+        !(ingredientKey === 'dabigatran' && e.medicationName.toLowerCase().includes('verapamil') && ctx.crcl > 50)
+    );
+
+  if (hasUnaddressedDoseAdjDdi && ingredientResult.status === HYBRID_RESULT_STATES.EVIDENCE_SUPPORTED) {
     return {
       ...ingredientResult,
       status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
+      holdCategory: HOLD_TAXONOMY.CLINICALLY_NECESSARY_SPECIALIST_REVIEW,
       dose: null,
       frequency: null,
       missingInformation: ['Clinician DDI dose-adjustment adjudication required'],
+      followUpQuestions: ['Verify whether DDI dose reduction is indicated for the concomitant interacting drug.'],
       conditionalRegimens: [
         {
           dose: ingredientResult.dose,

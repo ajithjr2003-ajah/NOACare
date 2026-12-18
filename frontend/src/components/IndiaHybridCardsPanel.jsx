@@ -120,22 +120,52 @@ export default function IndiaHybridCardsPanel({
                 {card.productContext?.isGenericInherited ? ' · Generic inheritance' : ''}
               </small>
 
-              <div className="hybrid-regimen-box">
-                <div className="hybrid-regimen-main">
-                  {card.status === 'EVIDENCE_SUPPORTED' && card.dose && card.frequency
-                    ? `${card.dose} — ${card.frequency}`
-                    : card.status === 'CONDITIONAL_DOSING'
-                      ? 'Conditional regimens (verify criteria below)'
-                      : card.status === 'CONTRAINDICATED_OR_NOT_RECOMMENDED'
-                        ? 'Dose suppressed (Contraindicated / Held)'
-                        : 'Reference only (No patient-specific dose)'}
-                </div>
-                {Array.isArray(card.administrationInstructions) && card.administrationInstructions.length > 0 && (
-                  <div className="hybrid-regimen-admin">
-                    <strong>Administration:</strong> {card.administrationInstructions.join(' ')}
+              {card.status === 'EVIDENCE_SUPPORTED' && card.dose && card.frequency ? (
+                <div className="hybrid-regimen-box hybrid-regimen-box--confirmed">
+                  <div className="hybrid-regimen-main">
+                    {card.dose} — {card.frequency}
                   </div>
-                )}
-              </div>
+                  {Array.isArray(card.administrationInstructions) && card.administrationInstructions.length > 0 && (
+                    <div className="hybrid-regimen-admin">
+                      <strong>Administration:</strong> {card.administrationInstructions.join(' ')}
+                    </div>
+                  )}
+                </div>
+              ) : card.status === 'CONDITIONAL_DOSING' ? (
+                <div className="hybrid-regimen-box hybrid-regimen-box--conditional" aria-label="Conditional regimen options">
+                  <div className="hybrid-regimen-main">
+                    Conditional Dosing Options (Verify Criteria Before Prescribing)
+                  </div>
+                  {card.conditionalRegimens?.length > 0 && (
+                    <ul style={{ margin: '0.35rem 0 0.2rem', paddingLeft: '1.1rem', fontSize: '0.84rem' }}>
+                      {card.conditionalRegimens.map((reg, i) => (
+                        <li key={`cond-top-${i}`}>
+                          <strong>{reg.dose} ({reg.frequency}):</strong> {reg.condition}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {(card.followUpQuestions?.length > 0 || card.missingInformation?.length > 0) && (
+                    <div style={{ marginTop: '0.35rem', fontSize: '0.82rem', color: '#78350f' }}>
+                      <strong>Follow-up checks needed:</strong>{' '}
+                      {(card.followUpQuestions?.length ? card.followUpQuestions : card.missingInformation).join('; ')}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="hybrid-regimen-box">
+                  <div className="hybrid-regimen-main">
+                    {card.status === 'CONTRAINDICATED_OR_NOT_RECOMMENDED'
+                      ? 'Contraindicated / Not Recommended (No Dose Issued)'
+                      : 'Reference Only (No Patient-Specific Dose Issued)'}
+                  </div>
+                  {Array.isArray(card.administrationInstructions) && card.administrationInstructions.length > 0 && (
+                    <div className="hybrid-regimen-admin">
+                      <strong>Reference / Administration:</strong> {card.administrationInstructions.join(' ')}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {immediateAlerts.length > 0 && (
                 <div
@@ -169,27 +199,8 @@ export default function IndiaHybridCardsPanel({
                     </ul>
                   </>
                 )}
-                {card.missingInformation?.length > 0 && (
-                  <>
-                    <strong>Missing eligibility information:</strong>
-                    <ul>
-                      {card.missingInformation.map((item, i) => (
-                        <li key={`miss-${i}`}>{item}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                {card.conditionalRegimens?.length > 0 && (
-                  <>
-                    <strong>Possible evidence-supported regimens:</strong>
-                    <ul>
-                      {card.conditionalRegimens.map((reg, i) => (
-                        <li key={`cond-${i}`}>
-                          <strong>{reg.dose} ({reg.frequency}):</strong> {reg.condition}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                {card.holdCategory && (
+                  <div><strong>Hold classification:</strong> {card.holdCategory}</div>
                 )}
               </details>
 

@@ -12,6 +12,7 @@ import { normalizeCreatinine } from '../src/components/renalMeasurement.mjs';
 import { calculateCockcroftGault } from '../src/components/cockcroftGault.mjs';
 import { calculateCha2ds2vasc, calculateBmi, calculateVteBleed } from '../src/components/clinicalRiskScores.js';
 import { runIndiaHybridComparison } from '../scripts/india-hybrid-comparator.mjs';
+import { run520ValidationSuite } from '../scripts/india-hybrid-500-matrix.mjs';
 
 test('Feature flag is opt-in and disabled by default in production', () => {
   assert.equal(isHybridEngineEnabled({}), false);
@@ -22,8 +23,8 @@ test('Feature flag is opt-in and disabled by default in production', () => {
 test('Centralized India hybrid registry preserves 100% traceability and isolates unverified/conflicting rules', () => {
   const summary = getRegistryAuditSummary();
   assert.equal(summary.totalRules, INDIA_HYBRID_EVIDENCE_RULES.length);
-  assert.ok(summary.executableRules >= 8);
-  assert.ok(summary.referenceOnlyRules >= 5);
+  assert.ok(summary.executableRules >= 12);
+  assert.ok(summary.referenceOnlyRules >= 3);
   assert.equal(getIndiaProductMetadata('edoxaban').documentAuthenticated, false);
   assert.equal(getIndiaProductMetadata('apixaban').profileId, 'PFIZER_INDIA_PI');
   assert.equal(getIndiaProductMetadata('rivaroxaban').profileId, 'BAYER_XARELTO_INDIA');
@@ -188,4 +189,12 @@ test('Clinical Reference Matrix comparator passes with zero unsafe leakage and 1
   assert.equal(report.metrics.unsafeRecommendationLeakage, 0);
   assert.equal(report.metrics.clinicalRegressionFailures, 0);
   assert.equal(report.metrics.evidenceTraceabilityCoverage, `${INDIA_HYBRID_EVIDENCE_RULES.length}/${INDIA_HYBRID_EVIDENCE_RULES.length}`);
+  assert.ok(report.metrics.hybridReferenceOnlyCount > 0);
+  assert.ok(report.metrics.hybridContraindicatedCount > 0);
+
+  const report520 = run520ValidationSuite();
+  assert.ok(report520.totalScenarios >= 500);
+  assert.equal(report520.incorrectDoseOrFrequency, 0);
+  assert.equal(report520.unsafeRecommendationLeakage, 0);
+  assert.ok(report520.routineEvidenceBackedDosingCoveragePct >= 95);
 });

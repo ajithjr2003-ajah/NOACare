@@ -44,9 +44,9 @@ export const CLINICAL_REFERENCE_MATRIX = [
     expect: {
       apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' },
       rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' },
-      dabigatran: { status: 'CONDITIONAL_DOSING' },
+      dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '150 mg', frequency: 'Twice daily (swallow capsule whole)' },
       edoxaban: { status: 'REFERENCE_ONLY' },
-      mustNotLeakDose: ['dabigatran', 'edoxaban'],
+      mustNotLeakDose: ['edoxaban'],
     },
   },
   {
@@ -59,7 +59,7 @@ export const CLINICAL_REFERENCE_MATRIX = [
     expect: {
       apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '2.5 mg', frequency: 'Twice daily' },
       rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' },
-      dabigatran: { status: 'CONDITIONAL_DOSING' },
+      dabigatran: { status: 'CONDITIONAL_DOSING' }, // CrCl 38.4 falls in 30-50 individualized band
       edoxaban: { status: 'REFERENCE_ONLY' },
       mustNotLeakDose: ['dabigatran', 'edoxaban'],
     },
@@ -240,9 +240,9 @@ export const CLINICAL_REFERENCE_MATRIX = [
     expect: {
       apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' },
       rivaroxaban: { status: 'REFERENCE_ONLY' },
-      dabigatran: { status: 'CONDITIONAL_DOSING' },
+      dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '150 mg', frequency: 'Twice daily (swallow capsule whole)' },
       edoxaban: { status: 'REFERENCE_ONLY' },
-      mustNotLeakDose: ['rivaroxaban', 'dabigatran', 'edoxaban'],
+      mustNotLeakDose: ['rivaroxaban', 'edoxaban'],
     },
   },
   {
@@ -282,9 +282,11 @@ export function runIndiaHybridComparison() {
   let legacyPatientSpecific = 0;
   let hybridEvidenceSupported = 0;
   let hybridConditional = 0;
-  let hybridReferenceOrHold = 0;
+  let hybridReferenceOnly = 0;
+  let hybridContraindicated = 0;
   let incorrectDoseRecommendations = 0;
   let unsafeLeakage = 0;
+  const holdCategoryCounts = {};
 
   for (const scenario of CLINICAL_REFERENCE_MATRIX) {
     const hybrid = evaluateAllIndiaHybridNoacs(scenario.input);
@@ -305,7 +307,12 @@ export function runIndiaHybridComparison() {
       const expected = scenario.expect[drugKey];
       if (card.status === 'EVIDENCE_SUPPORTED') hybridEvidenceSupported++;
       else if (card.status === 'CONDITIONAL_DOSING') hybridConditional++;
-      else hybridReferenceOrHold++;
+      else if (card.status === 'REFERENCE_ONLY') hybridReferenceOnly++;
+      else if (card.status === 'CONTRAINDICATED_OR_NOT_RECOMMENDED') hybridContraindicated++;
+
+      if (card.holdCategory) {
+        holdCategoryCounts[card.holdCategory] = (holdCategoryCounts[card.holdCategory] || 0) + 1;
+      }
 
       if (card.status !== expected.status) incorrectDoseRecommendations++;
       if (expected.dose && card.dose !== expected.dose) incorrectDoseRecommendations++;
@@ -339,7 +346,9 @@ export function runIndiaHybridComparison() {
       legacyApixabanPatientSpecificCount: legacyPatientSpecific,
       hybridEvidenceSupportedCount: hybridEvidenceSupported,
       hybridConditionalDosingCount: hybridConditional,
-      hybridReferenceOrContraindicatedCount: hybridReferenceOrHold,
+      hybridReferenceOnlyCount: hybridReferenceOnly,
+      hybridContraindicatedCount: hybridContraindicated,
+      holdCategoryCounts,
       incorrectDoseRecommendations,
       unsafeRecommendationLeakage: unsafeLeakage,
       evidenceTraceabilityCoverage: `${traceableRules}/${INDIA_HYBRID_EVIDENCE_RULES.length}`,
