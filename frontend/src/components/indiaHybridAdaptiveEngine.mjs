@@ -34,7 +34,7 @@ import {
 import { normalizeIndiaHybridDdi, normalizeMedicationBrandName } from './indiaHybridDdiRegistry.mjs';
 import { evaluateIndiaHybridSwitching } from './indiaHybridSwitching.mjs';
 import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
-import { normalizeCreatinine } from './renalMeasurement.mjs';
+import { normalizeSerumCreatinine } from './universalClinicalUnits.mjs';
 import { calculateCockcroftGault } from './cockcroftGault.mjs';
 import { validateIndiaHybridConsistency, buildCardOutputFlags, computeHybridInputDigest } from './indiaClinicalConsistencyValidator.mjs';
 import { buildIndiaAdaptiveQuestionnaire } from './indiaAdaptiveQuestionnaire.mjs';
@@ -98,8 +98,8 @@ function buildNormalizedPatientContext(input = {}) {
 
   const scrRaw = labs.serumCreatinineRaw ?? labs.serumCreatinine ?? patient.creatinineRaw ?? patient.creatinine;
   const scrUnit = labs.serumCreatinineUnit ?? patient.creatinineUnit ?? 'mg/dL';
-  const normalizedScrStr = normalizeCreatinine(scrRaw, scrUnit);
-  const creatinineMgDl = normalizedScrStr ? Number(normalizedScrStr) : num(labs.serumCreatinine ?? patient.creatinine);
+  const normalizedScr = normalizeSerumCreatinine(scrRaw, scrUnit);
+  const creatinineMgDl = normalizedScr.ok ? normalizedScr.valueMgDl : num(labs.serumCreatinine ?? patient.creatinine);
 
   const computedCrCl = calculateCockcroftGault({
     ageYears: age,

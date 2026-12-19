@@ -3,8 +3,11 @@ const { logSafeError } = require("../security/safeLogger");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
 const pool = require("../config/db");
+const { getEmailProviderConfig } = require("../security/supportFeedback");
+const { resolveUnitAlias, DEFAULT_CLINICAL_UNIT_PREFERENCES } = require("../../frontend/src/components/universalClinicalUnits.mjs");
 const authMiddleware = require("../middleware/authMiddleware");
 const { NEW_REGISTRATION_STATUS, getInactiveAccountMessage } = require("../security/accountStatus");
 const {
@@ -92,6 +95,29 @@ const isValidEmail = (email) => {
 const cleanString = (value) => {
   return typeof value === "string" ? value.trim() : "";
 };
+
+const SUPPORTED_THEME_PREFERENCES = new Set(["light", "dark", "system"]);
+const VALID_PASSWORD_RE = /^.{10,}$/;
+
+function validateNewPassword(pw) {
+  return typeof pw === "string" && pw.length >= 10 && Buffer.byteLength(pw, "utf8") <= 72 && VALID_PASSWORD_RE.test(pw);
+}
+
+function normalizeClinicalPreferencesInput(raw = {}) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { valid: false, message: "Preferences must be a valid object." };
+  }
+  const weightUnit = resolveUnitAlias("weight", raw.weightUnit ?? DEFAULT_CLINICAL_UNIT_PREFERENCES.weightUnit);
+  const heightUnit = resolveUnitAlias("height", raw.heightUnit ?? DEFAULT_CLINICAL_UNIT_PREFERENCES.heightUnit);
+  const creatinineUnit = resolveUnitAlias("creatinine", raw.creatinineUnit ?? DEFAULT_CLINICAL_UNIT_PREFERENCES.creatinineUnit);
+  if (!weightUnit || !heightUnit || !creatinineUnit) {
+    return { valid: false, message: "Select supported units for weight, height, and serum creatinine." };
+  }
+  return {
+    valid: true,
+    preferences: { weightUnit, heightUnit, creatinineUnit },
+  };
+}
 
 // ==========================================
 // CSRF TOKEN BOOTSTRAP
@@ -571,14 +597,169 @@ return res.status(200).json({
 });
 
 // Pilot-only password recovery. A verified Super Admin delivers a short-lived
-// code out of band. No account lookup or code issuance is public.
+// code out of band. When pilot mode is off, standard time-limited reset tokens apply.
 const recoveryLimiter = rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:true,legacyHeaders:false,message:{success:false,message:"Too many recovery attempts. Try again later."}});
+
+router.post("/forgot-password", recoveryLimiter, strictCsrfProtection, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const genericAccepted = () =>
+    res.status(202).json({
+      success: true,
+      message: "If an active eligible account matches that username or email, password reset instructions have been processed.",
+    });
+
+  try {
+    const pilotCfg = pilot.config();
+    if (pilotCfg) {
+      return res.status(400).json({
+        success: false,
+        pilotMode: true,
+        message: "Self-service email reset is disabled during pilot evaluation. Contact your Super Admin for an authorization recovery code.",
+      });
+    }
+
+    const identifierRaw = cleanString(req.body?.emailOrUsername || req.body?.email || req.body?.username).toLowerCase();
+    if (!identifierRaw || identifierRaw.length > 255) {
+      return res.status(400).json({ success: false, message: "Enter your username or registered professional email." });
+    }
+
+    const found = await pool.query(
+      `SELECT id, full_name, professional_email, username, account_status
+       FROM healthcare_professionals
+       WHERE (LOWER(username) = $1 OR LOWER(professional_email) = $1)
+         AND account_status = 'active'
+       LIMIT 1`,
+      [identifierRaw]
+    );
+    if (found.rowCount !== 1) {
+      return genericAccepted();
+    }
+
+    const account = found.rows[0];
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    try {
+      await pool.query(
+        `UPDATE public.password_reset_tokens SET used_at = NOW() WHERE professional_id = $1 AND used_at IS NULL`,
+        [account.id]
+      );
+      await pool.query(
+        `INSERT INTO public.password_reset_tokens (token_hash, professional_id, expires_at)
+         VALUES ($1, $2, $3)`,
+        [tokenHash, account.id, expiresAt]
+      );
+    } catch (dbErr) {
+      if (dbErr?.code === "42P01") {
+        return res.status(503).json({
+          success: false,
+          message: "Password reset token storage migration has not yet been applied.",
+        });
+      }
+      throw dbErr;
+    }
+
+    const frontendBase = cleanString(process.env.FRONTEND_URL).replace(/\/+$/, "");
+    const resetUrl = frontendBase ? `${frontendBase}/?resetToken=${rawToken}` : "";
+    const emailCfg = getEmailProviderConfig(process.env);
+    if (emailCfg && account.professional_email && resetUrl && typeof globalThis.fetch === "function") {
+      try {
+        await globalThis.fetch(emailCfg.endpoint, {
+          method: "POST",
+          redirect: "error",
+          headers: {
+            Authorization: `Bearer ${emailCfg.provider === "resend" ? emailCfg.apiKey : emailCfg.token}`,
+            "Content-Type": "application/json",
+            "Idempotency-Key": `noacare-pw-reset/${tokenHash.slice(0, 24)}`,
+          },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify(
+            emailCfg.provider === "resend"
+              ? {
+                  from: emailCfg.from,
+                  to: [account.professional_email],
+                  subject: "NOACare Password Reset Request",
+                  text: `Hello ${account.full_name},\n\nA password reset was requested for your NOACare account (${account.username}).\nUse this single-use link within 30 minutes:\n${resetUrl}\n\nIf you did not request this, sign out all devices from Settings.`,
+                }
+              : {
+                  to: account.professional_email,
+                  subject: "NOACare Password Reset Request",
+                  text: `Reset link (valid 30 minutes): ${resetUrl}`,
+                }
+          ),
+        });
+      } catch (mailError) {
+        logSafeError("FORGOT PASSWORD EMAIL DISPATCH ERROR:", mailError);
+      }
+    }
+
+    return genericAccepted();
+  } catch (error) {
+    logSafeError("FORGOT PASSWORD ERROR:", error);
+    return res.status(503).json({ success: false, message: "Password recovery service is temporarily unavailable." });
+  }
+});
+
 router.post("/reset-password", recoveryLimiter, strictCsrfProtection, async (req,res) => {
   res.set("Cache-Control", "no-store");
   const failure = () => res.status(400).json({success:false,message:"Invalid or expired recovery code, or account not eligible. Contact the Super Admin."});
   try {
     const c = pilot.config();
-    if (!c) return res.status(404).json({success:false,message:"Account recovery is not enabled."});
+    if (!c) {
+      const token = cleanString(req.body?.token);
+      const newPassword = req.body?.newPassword;
+      if (!/^[0-9a-f]{64}$/i.test(token)) {
+        return res.status(400).json({ success: false, message: "A valid password reset token is required." });
+      }
+      if (!validateNewPassword(newPassword)) {
+        return res.status(400).json({ success: false, message: "Password must contain at least 10 characters and at most 72 UTF-8 bytes." });
+      }
+      const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+      const newHash = await bcrypt.hash(newPassword, 12);
+      let client;
+      try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        const tokenRow = await client.query(
+          `SELECT prt.token_hash, prt.professional_id, hp.account_status
+           FROM public.password_reset_tokens prt
+           JOIN public.healthcare_professionals hp ON hp.id = prt.professional_id
+           WHERE prt.token_hash = $1
+             AND prt.used_at IS NULL
+             AND prt.expires_at > NOW()
+           FOR UPDATE OF prt`,
+          [tokenHash]
+        );
+        if (tokenRow.rowCount !== 1 || tokenRow.rows[0].account_status !== "active") {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ success: false, message: "Password reset token is invalid, expired, or already used." });
+        }
+        const proId = tokenRow.rows[0].professional_id;
+        await client.query(
+          `UPDATE public.password_reset_tokens SET used_at = NOW() WHERE token_hash = $1`,
+          [tokenHash]
+        );
+        await client.query(
+          `UPDATE healthcare_professionals
+           SET password_hash = $1, token_version = COALESCE(token_version, 0) + 1
+           WHERE id = $2 AND account_status = 'active'`,
+          [newHash, proId]
+        );
+        await client.query("COMMIT");
+      } catch (dbErr) {
+        if (client) await client.query("ROLLBACK").catch(() => {});
+        if (dbErr?.code === "42P01") {
+          return res.status(503).json({ success: false, message: "Password reset storage migration has not yet been applied." });
+        }
+        throw dbErr;
+      } finally {
+        if (client && typeof client.release === "function") client.release();
+      }
+      res.clearCookie(getSessionCookieName(), getSessionCookieClearOptions());
+      res.clearCookie(getCsrfCookieName(), getCsrfCookieClearOptions());
+      return res.json({ success: true, message: "Password reset successfully. Previous sessions have been revoked. Please sign in." });
+    }
     const {username,code,newPassword} = req.body || {};
     if (typeof username !== "string" || !/^[a-z0-9._-]{4,30}$/.test(username.trim().toLowerCase()) || typeof code !== "string" || code.length !== 111) return failure();
     if (!recovery.validPassword(newPassword)) return res.status(400).json({success:false,message:"Password must contain at least 10 characters and at most 72 UTF-8 bytes."});
@@ -597,6 +778,371 @@ router.post("/reset-password", recoveryLimiter, strictCsrfProtection, async (req
     res.clearCookie(getCsrfCookieName(),getCsrfCookieClearOptions());
     return res.json({success:true,message:"Password reset. Previous sessions have been revoked. Sign in with your new password."});
   } catch(error) { logSafeError("PILOT RECOVERY ERROR",error); return res.status(503).json({success:false,message:"Password recovery is temporarily unavailable."}); }
+});
+
+// ==========================================
+// SETTINGS: FULL SAFE PROFILE, PREFERENCES, PASSWORD & SESSION MANAGEMENT
+// ==========================================
+
+const settingsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many account settings requests. Please try again shortly." },
+});
+
+router.get("/profile", authMiddleware, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    let row = null;
+    try {
+      const fullRes = await pool.query(
+        `SELECT id, full_name, professional_email, username, professional_role,
+                hospital_or_organization, registration_number, country, account_status,
+                created_at, clinical_preferences, theme_preference
+         FROM healthcare_professionals
+         WHERE id = $1 AND account_status = 'active'
+         LIMIT 1`,
+        [req.user.id]
+      );
+      if (fullRes.rowCount !== 1) {
+        return res.status(401).json({ success: false, message: "Session is no longer active." });
+      }
+      row = fullRes.rows[0];
+    } catch (err) {
+      if (err?.code !== "42703") throw err;
+      const baseRes = await pool.query(
+        `SELECT id, full_name, professional_email, username, professional_role,
+                hospital_or_organization, registration_number, country, account_status, created_at
+         FROM healthcare_professionals
+         WHERE id = $1 AND account_status = 'active'
+         LIMIT 1`,
+        [req.user.id]
+      );
+      if (baseRes.rowCount !== 1) {
+        return res.status(401).json({ success: false, message: "Session is no longer active." });
+      }
+      row = {
+        ...baseRes.rows[0],
+        clinical_preferences: { ...DEFAULT_CLINICAL_UNIT_PREFERENCES },
+        theme_preference: "system",
+      };
+    }
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: row.id,
+        full_name: row.full_name,
+        professional_email: row.professional_email,
+        username: row.username,
+        professional_role: row.professional_role,
+        hospital_or_organization: row.hospital_or_organization || "",
+        registration_number: row.registration_number || "",
+        country: row.country,
+        account_status: row.account_status,
+        created_at: row.created_at,
+        clinical_preferences: row.clinical_preferences || { ...DEFAULT_CLINICAL_UNIT_PREFERENCES },
+        theme_preference: row.theme_preference || "system",
+      },
+    });
+  } catch (error) {
+    logSafeError("GET PROFILE ERROR:", error);
+    return res.status(503).json({ success: false, message: "Unable to load profile." });
+  }
+});
+
+async function handleProfileUpdate(req, res) {
+  res.set("Cache-Control", "no-store");
+  try {
+    const body = req.body || {};
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ success: false, message: "Invalid profile payload." });
+    }
+
+    // Never permit self-elevation or modifying verification/account status.
+    const forbiddenFields = ["account_status", "accountStatus", "isAdmin", "admin", "verified", "token_version", "id", "role"];
+    if (forbiddenFields.some((f) => Object.hasOwn(body, f))) {
+      return res.status(403).json({
+        success: false,
+        message: "Verification status, account status, and administrative privileges cannot be modified from user settings.",
+      });
+    }
+
+    const currentRes = await pool.query(
+      `SELECT id, full_name, professional_email, username, professional_role,
+              hospital_or_organization, registration_number, country, account_status, password_hash
+       FROM healthcare_professionals
+       WHERE id = $1 AND account_status = 'active'
+       LIMIT 1`,
+      [req.user.id]
+    );
+    if (currentRes.rowCount !== 1) {
+      return res.status(401).json({ success: false, message: "Your account session is no longer active." });
+    }
+    const existing = currentRes.rows[0];
+
+    const fullName = Object.hasOwn(body, "full_name") ? cleanString(body.full_name) : existing.full_name;
+    const professionalEmail = Object.hasOwn(body, "professional_email") ? cleanString(body.professional_email).toLowerCase() : existing.professional_email;
+    const username = Object.hasOwn(body, "username") ? cleanString(body.username).toLowerCase() : existing.username;
+    const professionalRole = Object.hasOwn(body, "professional_role") ? cleanString(body.professional_role) : existing.professional_role;
+    const registrationNumber = Object.hasOwn(body, "registration_number") ? cleanString(body.registration_number) : existing.registration_number;
+    const hospitalOrOrganization = Object.hasOwn(body, "hospital_or_organization")
+      ? cleanString(body.hospital_or_organization)
+      : (existing.hospital_or_organization || "");
+    const country = Object.hasOwn(body, "country") ? cleanString(body.country) : existing.country;
+
+    if (!fullName || fullName.length > 120) {
+      return res.status(400).json({ success: false, message: "Full name is required (maximum 120 characters)." });
+    }
+    if (!professionalEmail || professionalEmail.length > 255 || !isValidEmail(professionalEmail)) {
+      return res.status(400).json({ success: false, message: "Enter a valid professional email address." });
+    }
+    if (!/^[a-z0-9._-]{4,30}$/.test(username)) {
+      return res.status(400).json({ success: false, message: "Username must be 4–30 lowercase letters, numbers, '.', '_' or '-'." });
+    }
+    if (!allowedRoles.includes(professionalRole)) {
+      return res.status(400).json({ success: false, message: "Select a valid healthcare professional role." });
+    }
+    if (!registrationNumber || registrationNumber.length > 80) {
+      return res.status(400).json({ success: false, message: "Professional registration number is required (maximum 80 characters)." });
+    }
+    if (hospitalOrOrganization.length > 150) {
+      return res.status(400).json({ success: false, message: "Institution must not exceed 150 characters." });
+    }
+    if (!country || country.length > 80) {
+      return res.status(400).json({ success: false, message: "Country is required (maximum 80 characters)." });
+    }
+
+    const sensitiveChanged =
+      professionalEmail !== String(existing.professional_email).toLowerCase() ||
+      username !== String(existing.username).toLowerCase() ||
+      registrationNumber !== String(existing.registration_number || "") ||
+      professionalRole !== existing.professional_role;
+
+    if (sensitiveChanged) {
+      const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+      if (!currentPassword) {
+        return res.status(400).json({
+          success: false,
+          code: "CURRENT_PASSWORD_REQUIRED",
+          message: "Enter your current password to confirm changes to email, username, role, or registration number.",
+        });
+      }
+      const passwordOk = await bcrypt.compare(currentPassword, existing.password_hash);
+      if (!passwordOk) {
+        return res.status(403).json({ success: false, message: "Current password verification failed." });
+      }
+    }
+
+    const updated = await pool.query(
+      `UPDATE healthcare_professionals
+       SET full_name = $1,
+           professional_email = $2,
+           username = $3,
+           professional_role = $4,
+           registration_number = $5,
+           hospital_or_organization = $6,
+           country = $7
+       WHERE id = $8 AND account_status = 'active'
+       RETURNING id, full_name, professional_email, username, professional_role,
+                 hospital_or_organization, registration_number, country, account_status, created_at`,
+      [fullName, professionalEmail, username, professionalRole, registrationNumber, hospitalOrOrganization || null, country, req.user.id]
+    );
+    if (updated.rowCount !== 1) {
+      return res.status(409).json({ success: false, message: "Unable to update profile." });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      user: updated.rows[0],
+    });
+  } catch (error) {
+    if (error?.code === "23505") {
+      return res.status(409).json({ success: false, message: "Username or professional email is already registered to another account." });
+    }
+    logSafeError("UPDATE PROFILE ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to update profile right now." });
+  }
+}
+
+router.post("/profile", settingsLimiter, authMiddleware, cookieCsrfProtection, handleProfileUpdate);
+if (typeof router.patch === "function") {
+  router.patch("/profile", settingsLimiter, authMiddleware, cookieCsrfProtection, handleProfileUpdate);
+}
+
+router.get("/preferences", authMiddleware, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const result = await pool.query(
+      `SELECT clinical_preferences, theme_preference
+       FROM healthcare_professionals
+       WHERE id = $1 AND account_status = 'active'
+       LIMIT 1`,
+      [req.user.id]
+    );
+    if (result.rowCount !== 1) {
+      return res.status(401).json({ success: false, message: "Session is no longer active." });
+    }
+    return res.status(200).json({
+      success: true,
+      clinical_preferences: result.rows[0].clinical_preferences || { ...DEFAULT_CLINICAL_UNIT_PREFERENCES },
+      theme_preference: result.rows[0].theme_preference || "system",
+    });
+  } catch (error) {
+    if (error?.code === "42703") {
+      return res.status(200).json({
+        success: true,
+        migrationPending: true,
+        clinical_preferences: { ...DEFAULT_CLINICAL_UNIT_PREFERENCES },
+        theme_preference: "system",
+      });
+    }
+    logSafeError("GET PREFERENCES ERROR:", error);
+    return res.status(503).json({ success: false, message: "Unable to load preferences." });
+  }
+});
+
+async function handlePreferencesUpdate(req, res) {
+  res.set("Cache-Control", "no-store");
+  try {
+    const body = req.body || {};
+    const prefCheck = normalizeClinicalPreferencesInput(body.clinical_preferences ?? body);
+    if (!prefCheck.valid) {
+      return res.status(400).json({ success: false, message: prefCheck.message });
+    }
+    const theme = cleanString(body.theme_preference || body.theme || "system").toLowerCase();
+    if (!SUPPORTED_THEME_PREFERENCES.has(theme)) {
+      return res.status(400).json({ success: false, message: "Theme must be light, dark, or system." });
+    }
+
+    const updated = await pool.query(
+      `UPDATE healthcare_professionals
+       SET clinical_preferences = $1::jsonb,
+           theme_preference = $2
+       WHERE id = $3 AND account_status = 'active'
+       RETURNING clinical_preferences, theme_preference`,
+      [JSON.stringify(prefCheck.preferences), theme, req.user.id]
+    );
+    if (updated.rowCount !== 1) {
+      return res.status(401).json({ success: false, message: "Session is no longer active." });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Preferences saved.",
+      clinical_preferences: updated.rows[0].clinical_preferences,
+      theme_preference: updated.rows[0].theme_preference,
+    });
+  } catch (error) {
+    if (error?.code === "42703") {
+      return res.status(503).json({
+        success: false,
+        message: "Database preferences column migration (002) has not been applied on this server yet.",
+      });
+    }
+    logSafeError("UPDATE PREFERENCES ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to save preferences." });
+  }
+}
+
+router.post("/preferences", settingsLimiter, authMiddleware, cookieCsrfProtection, handlePreferencesUpdate);
+if (typeof router.put === "function") {
+  router.put("/preferences", settingsLimiter, authMiddleware, cookieCsrfProtection, handlePreferencesUpdate);
+}
+
+router.post("/change-password", settingsLimiter, authMiddleware, cookieCsrfProtection, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== "string" || !currentPassword) {
+      return res.status(400).json({ success: false, message: "Enter your current password." });
+    }
+    if (!validateNewPassword(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must contain at least 10 characters and at most 72 UTF-8 bytes.",
+      });
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be different from your current password.",
+      });
+    }
+
+    const found = await pool.query(
+      `SELECT id, professional_role, password_hash, token_version, account_status
+       FROM healthcare_professionals
+       WHERE id = $1 AND account_status = 'active'
+       LIMIT 1`,
+      [req.user.id]
+    );
+    if (found.rowCount !== 1) {
+      return res.status(401).json({ success: false, message: "Session is no longer active." });
+    }
+    const row = found.rows[0];
+    const ok = await bcrypt.compare(currentPassword, row.password_hash);
+    if (!ok) {
+      return res.status(403).json({ success: false, message: "Current password is incorrect." });
+    }
+
+    const newHash = await bcrypt.hash(newPassword, 12);
+    const changed = await pool.query(
+      `UPDATE healthcare_professionals
+       SET password_hash = $1,
+           token_version = COALESCE(token_version, 0) + 1
+       WHERE id = $2 AND account_status = 'active' AND password_hash = $3
+       RETURNING id, token_version`,
+      [newHash, row.id, row.password_hash]
+    );
+    if (changed.rowCount !== 1) {
+      return res.status(409).json({ success: false, message: "Password could not be updated due to concurrent session changes." });
+    }
+
+    const nextVersion = Number(changed.rows[0].token_version);
+    const nextToken = jwt.sign(
+      { id: row.id, role: row.professional_role, tokenVersion: nextVersion },
+      process.env.JWT_SECRET,
+      { expiresIn: "12h", subject: String(row.id) }
+    );
+    res.cookie(getSessionCookieName(), nextToken, getLoginSessionCookieOptions(false));
+    const nextCsrf = createCsrfToken();
+    res.cookie(getCsrfCookieName(), nextCsrf, getCsrfCookieOptions());
+
+    return res.status(200).json({
+      success: true,
+      csrfToken: nextCsrf,
+      message: "Password changed successfully. All other active sessions have been revoked.",
+    });
+  } catch (error) {
+    logSafeError("CHANGE PASSWORD ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to change password right now." });
+  }
+});
+
+router.post("/logout-all", settingsLimiter, authMiddleware, cookieCsrfProtection, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const result = await pool.query(
+      `UPDATE healthcare_professionals
+       SET token_version = COALESCE(token_version, 0) + 1
+       WHERE id = $1 AND account_status = 'active'
+       RETURNING id`,
+      [req.user.id]
+    );
+    if (result.rowCount !== 1) {
+      return res.status(401).json({ success: false, message: "Session is no longer active." });
+    }
+    res.clearCookie(getSessionCookieName(), getSessionCookieClearOptions());
+    res.clearCookie(getCsrfCookieName(), getCsrfCookieClearOptions());
+    return res.status(200).json({
+      success: true,
+      message: "Signed out from all devices. All active sessions have been revoked.",
+    });
+  } catch (error) {
+    logSafeError("LOGOUT ALL ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to revoke all sessions." });
+  }
 });
 
 // ==========================================

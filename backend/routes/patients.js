@@ -13,6 +13,37 @@ const { signAssessmentSnapshot, signCorrectionSnapshot } = require("../security/
 const { indiaIndicationAllowed, INDIA_SCOPE_MESSAGE, draftScopeAllowed, stepScopeSql, historicalIndiaApprovalAllowed, resolveDraftRegion, indiaRegionBoundaryAllowed, sectionRegionAgrees, INDIA_REGION_MESSAGE } = require("../validation/indiaScope.cjs");
 const { indiaOnly, deploymentRegionAllowed, deploymentStoredSql, DEPLOYMENT_SCOPE_MESSAGE } = require("../validation/deploymentScope.cjs");
 const { normalizeRegulatoryRegion } = require("../validation/regulatoryRegion");
+const { validateAndNormalizeClinicalInputs } = require("../validation/universalClinicalUnits.cjs");
+
+function normalizeSubmittedPatientUnits(patientData = {}) {
+  const check = validateAndNormalizeClinicalInputs({ patient: patientData });
+  if (!check.valid) return { ok: false, errors: check.errors, data: null };
+  const next = { ...patientData };
+  if (check.weightResult?.ok) {
+    next.weight = String(check.weightResult.valueKg);
+    next.weightUnit = check.weightResult.canonicalUnit;
+  }
+  if (check.heightResult?.ok) {
+    next.height = String(check.heightResult.valueCm);
+    next.heightUnit = check.heightResult.canonicalUnit;
+  }
+  if (check.patientCreatinineResult?.ok) {
+    next.creatinine = check.patientCreatinineResult.valueText;
+    next.creatinineUnit = check.patientCreatinineResult.canonicalUnit;
+  }
+  return { ok: true, errors: [], data: next };
+}
+
+function normalizeSubmittedLabUnits(laboratoryVitals = {}) {
+  const check = validateAndNormalizeClinicalInputs({ laboratoryVitals });
+  if (!check.valid) return { ok: false, errors: check.errors, data: null };
+  const next = { ...laboratoryVitals };
+  if (check.labCreatinineResult?.ok) {
+    next.serumCreatinine = check.labCreatinineResult.valueText;
+    next.serumCreatinineUnit = check.labCreatinineResult.canonicalUnit;
+  }
+  return { ok: true, errors: [], data: next };
+}
 
 const { isPostgresIdentity, isWritableAssessmentVersion } = require("../validation/postgresIdentifiers");
 
@@ -103,8 +134,17 @@ router.post("/", async (req, res) => {
   if (!deploymentRegionAllowed(resolvedRegion.region)) {
     return res.status(400).json({ success: false, code: "DEPLOYMENT_REGION_SCOPE", message: DEPLOYMENT_SCOPE_MESSAGE });
   }
-  const patientDataWithRegion = resolvedRegion.data;
-  if (resolvedRegion.region === "India") delete patientDataWithRegion.indiaRiskSnapshot;
+  const rawPatientDataWithRegion = resolvedRegion.data;
+  if (resolvedRegion.region === "India") delete rawPatientDataWithRegion.indiaRiskSnapshot;
+  const patientUnitNormalization = normalizeSubmittedPatientUnits(rawPatientDataWithRegion);
+  if (!patientUnitNormalization.ok) {
+    return res.status(400).json({
+      success: false,
+      code: "INVALID_CLINICAL_UNITS",
+      message: patientUnitNormalization.errors[0] || "Invalid patient measurement or unsupported unit.",
+    });
+  }
+  const patientDataWithRegion = patientUnitNormalization.data;
   if (!draftScopeAllowed(patientDataWithRegion)) {
     return res.status(400).json({ success: false, code: "INDIA_INDICATION_SCOPE", message: INDIA_SCOPE_MESSAGE });
   }
@@ -227,8 +267,17 @@ router.patch("/:patientId/assessment/:assessmentId", async (req, res) => {
   if (!deploymentRegionAllowed(resolvedRegion.region)) {
     return res.status(400).json({ success: false, code: "DEPLOYMENT_REGION_SCOPE", message: DEPLOYMENT_SCOPE_MESSAGE });
   }
-  const patientDataWithRegion = resolvedRegion.data;
-  if (resolvedRegion.region === "India") delete patientDataWithRegion.indiaRiskSnapshot;
+  const rawPatientDataWithRegion = resolvedRegion.data;
+  if (resolvedRegion.region === "India") delete rawPatientDataWithRegion.indiaRiskSnapshot;
+  const patientUnitNormalization = normalizeSubmittedPatientUnits(rawPatientDataWithRegion);
+  if (!patientUnitNormalization.ok) {
+    return res.status(400).json({
+      success: false,
+      code: "INVALID_CLINICAL_UNITS",
+      message: patientUnitNormalization.errors[0] || "Invalid patient measurement or unsupported unit.",
+    });
+  }
+  const patientDataWithRegion = patientUnitNormalization.data;
   if (!draftScopeAllowed(patientDataWithRegion)) {
     return res.status(400).json({ success: false, code: "INDIA_INDICATION_SCOPE", message: INDIA_SCOPE_MESSAGE });
   }
@@ -298,9 +347,9 @@ router.patch("/:patientId/assessment/:assessmentId", async (req, res) => {
     if (priorLab && typeof priorLab === "object" && !Array.isArray(priorLab)) {
       const refreshed = {
         ...priorLab,
-        serumCreatinine: patientData.creatinine ?? "",
-        serumCreatinineRaw: patientData.creatinineRaw ?? patientData.creatinine ?? "",
-        serumCreatinineUnit: patientData.creatinineUnit ?? "mg/dL",
+        serumCreatinine: patientDataWithRegion.creatinine ?? "",
+        serumCreatinineRaw: patientDataWithRegion.creatinineRaw ?? patientDataWithRegion.creatinine ?? "",
+        serumCreatinineUnit: patientDataWithRegion.creatinineUnit ?? "mg/dL",
         renalSpecialistReviewStatus: "NOT_DOCUMENTED"
       };
       for (const field of ["creatinine", "crcl", "crclCalculation", "cockcroftGaultCrCl", "interpretation"]) {
@@ -848,6 +897,15 @@ router.patch("/assessment/:assessmentId/laboratory", async (req, res) => {
   if (!sectionRegionAgrees(laboratoryVitals, normalizedRegion)) {
     return res.status(400).json({ success: false, code: "REGULATORY_REGION_CONFLICT", message: INDIA_REGION_MESSAGE });
   }
+  const labUnitNormalization = normalizeSubmittedLabUnits(laboratoryVitals);
+  if (!labUnitNormalization.ok) {
+    return res.status(400).json({
+      success: false,
+      code: "INVALID_CLINICAL_UNITS",
+      message: labUnitNormalization.errors[0] || "Invalid laboratory serum creatinine measurement or unsupported unit.",
+    });
+  }
+  const normalizedLabVitals = labUnitNormalization.data;
 
   if (!isPostgresIdentity(assessmentId)) {
     return res.status(400).json({
@@ -885,7 +943,7 @@ router.patch("/assessment/:assessmentId/laboratory", async (req, res) => {
          )
        RETURNING id, status, current_step, version, updated_at`,
       [
-        JSON.stringify(laboratoryVitals),
+        JSON.stringify(normalizedLabVitals),
         normalizedRegion,
         assessmentId,
         req.user.id,

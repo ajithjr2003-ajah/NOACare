@@ -1,42 +1,69 @@
 import { measurement, restoreMeasurement } from './renalMeasurement.mjs';
-import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
+import {
+  normalizeWeight,
+  normalizeHeight,
+  convertClinicalValueOnUnitChange,
+  SUPPORTED_WEIGHT_UNITS,
+  SUPPORTED_HEIGHT_UNITS,
+  SUPPORTED_CREATININE_UNITS,
+  DEFAULT_CLINICAL_UNIT_PREFERENCES,
+} from './universalClinicalUnits.mjs';
 import { calculateBmi } from './clinicalRiskScores.js';
 
 import { useMemo, useState } from 'react';
 import './PatientDetails.css';
 import { calculateCockcroftGault } from './cockcroftGault.mjs';
 
-const initialPatient = {
-  patientId: '',
-  age: '',
-  sex: '',
-  height: '',
-  heightRaw: '',
-  heightInches: '',
-  heightUnit: 'cm',
-  weight: '',
-  weightRaw: '',
-  weightUnit: 'kg',
-  creatinine: '',
-  liverStatus: 'Unknown',
-  sbp: '',
-  dbp: '',
-  heartRate: ''
+const buildInitialPatient = (userPreferences = {}) => {
+  const prefWeight = userPreferences?.weightUnit || DEFAULT_CLINICAL_UNIT_PREFERENCES.weightUnit;
+  const prefHeight = userPreferences?.heightUnit || DEFAULT_CLINICAL_UNIT_PREFERENCES.heightUnit;
+  const prefCreatinine = userPreferences?.creatinineUnit || DEFAULT_CLINICAL_UNIT_PREFERENCES.creatinineUnit;
+  return {
+    patientId: '',
+    age: '',
+    sex: '',
+    height: '',
+    heightRaw: '',
+    heightInches: '',
+    heightUnit: prefHeight,
+    weight: '',
+    weightRaw: '',
+    weightUnit: prefWeight,
+    creatinine: '',
+    creatinineRaw: '',
+    creatinineUnit: prefCreatinine,
+    liverStatus: 'Unknown',
+    sbp: '',
+    dbp: '',
+    heartRate: ''
+  };
 };
 
-function PatientDetails({ initialData = {}, onBack, onNext, onDraftChange }) {
-  const [patient, setPatient] = useState(() => ({ ...initialPatient, ...(initialData || {}), ...restoreMeasurement(initialData, "creatinine") }));
+function mergePatientWithPreferences(initialData = {}, userPreferences = {}) {
+  const base = buildInitialPatient(userPreferences);
+  const merged = { ...base, ...(initialData || {}) };
+  if (initialData && Object.hasOwn(initialData, 'creatinine') && String(initialData.creatinine ?? '').trim() !== '') {
+    return { ...merged, ...restoreMeasurement(initialData, 'creatinine') };
+  }
+  return {
+    ...merged,
+    creatinineUnit: initialData?.creatinineUnit || base.creatinineUnit,
+  };
+}
+
+function PatientDetails({ initialData = {}, userPreferences = DEFAULT_CLINICAL_UNIT_PREFERENCES, onBack, onNext, onDraftChange }) {
+  const [patient, setPatient] = useState(() => mergePatientWithPreferences(initialData, userPreferences));
   const [error, setError] = useState('');
 
   // Apply externally restored drafts before rendering children.
-  const initialDataKey = JSON.stringify(initialData || {});
+  const initialDataKey = JSON.stringify({ initialData: initialData || {}, userPreferences: userPreferences || {} });
   const [previousInitialDataKey, setPreviousInitialDataKey] = useState(initialDataKey);
 
   if (initialDataKey !== previousInitialDataKey) {
     setPreviousInitialDataKey(initialDataKey);
     try {
-      const restoredData = JSON.parse(initialDataKey);
-      setPatient({ ...initialPatient, ...restoredData, ...restoreMeasurement(restoredData, "creatinine") });
+      const parsedState = JSON.parse(initialDataKey);
+      setPatient(mergePatientWithPreferences(parsedState.initialData, parsedState.userPreferences));
     } catch (restoreError) {
       console.error('Patient details could not be restored:', restoreError);
     }
@@ -44,32 +71,58 @@ function PatientDetails({ initialData = {}, onBack, onNext, onDraftChange }) {
 const normalizeBodyDraft = (draft) => {
   const heightUnit = draft.heightUnit || 'cm';
   const heightRaw = draft.heightRaw ?? (heightUnit === 'cm' ? draft.height : '');
-  const normHeight = normalizeHeightToCm(heightRaw, heightUnit, draft.heightInches);
+  const normHeight = normalizeHeight(heightRaw, heightUnit, draft.heightInches);
   const weightUnit = draft.weightUnit || 'kg';
   const weightRaw = draft.weightRaw ?? (weightUnit === 'kg' ? draft.weight : '');
-  const normWeight = normalizeWeightToKg(weightRaw, weightUnit);
+  const normWeight = normalizeWeight(weightRaw, weightUnit);
   return {
     ...draft,
     heightUnit,
     heightRaw: heightRaw ?? '',
-    height: normHeight ? String(normHeight.cm) : '',
+    height: normHeight.ok ? String(normHeight.cm) : '',
     weightUnit,
     weightRaw: weightRaw ?? '',
-    weight: normWeight ? String(normWeight.kg) : '',
+    weight: normWeight.ok ? String(normWeight.kg) : '',
   };
 };
 
 const update = (e) => {
     const { name, value } = e.target;
     let updatedPatient;
-    if (name === 'creatinine' || name === 'creatinineUnit') {
-      updatedPatient = { ...patient, ...measurement(name === 'creatinine' ? value : '', name === 'creatinineUnit' ? value : patient.creatinineUnit, 'creatinine') };
+    if (name === 'creatinine') {
+      updatedPatient = { ...patient, ...measurement(value, patient.creatinineUnit, 'creatinine') };
+    } else if (name === 'creatinineUnit') {
+      const converted = convertClinicalValueOnUnitChange({
+        quantity: 'creatinine',
+        rawValue: patient.creatinineRaw,
+        fromUnit: patient.creatinineUnit || 'mg/dL',
+        toUnit: value,
+      });
+      updatedPatient = { ...patient, ...measurement(converted.rawValue, value, 'creatinine') };
     } else if (name === 'weightUnit') {
-      updatedPatient = normalizeBodyDraft({ ...patient, weightUnit: value, weightRaw: '', weight: '' });
+      const converted = convertClinicalValueOnUnitChange({
+        quantity: 'weight',
+        rawValue: patient.weightRaw ?? patient.weight,
+        fromUnit: patient.weightUnit || 'kg',
+        toUnit: value,
+      });
+      updatedPatient = normalizeBodyDraft({ ...patient, weightUnit: value, weightRaw: converted.rawValue });
     } else if (name === 'weight') {
       updatedPatient = normalizeBodyDraft({ ...patient, weightRaw: value });
     } else if (name === 'heightUnit') {
-      updatedPatient = normalizeBodyDraft({ ...patient, heightUnit: value, heightRaw: '', heightInches: '', height: '' });
+      const converted = convertClinicalValueOnUnitChange({
+        quantity: 'height',
+        rawValue: patient.heightRaw ?? patient.height,
+        extraValue: patient.heightInches ?? '',
+        fromUnit: patient.heightUnit || 'cm',
+        toUnit: value,
+      });
+      updatedPatient = normalizeBodyDraft({
+        ...patient,
+        heightUnit: value,
+        heightRaw: converted.rawValue,
+        heightInches: converted.extraValue || '',
+      });
     } else if (name === 'height') {
       updatedPatient = normalizeBodyDraft({ ...patient, heightRaw: value });
     } else if (name === 'heightInches') {
@@ -106,7 +159,7 @@ const update = (e) => {
     }
 
     return {
-      bmi: bmi !== null ? bmi.toFixed(1) : '--',
+      bmi: bmi !== null ? bmi.toFixed(2) : '--',
       bmiStatus,
       crcl
     };
@@ -248,10 +301,9 @@ const update = (e) => {
               <div className="patient-field">
                 <label htmlFor="patient-height">Height <b>*</b></label>
                 <select aria-label="Height unit" name="heightUnit" value={patient.heightUnit || 'cm'} onChange={update}>
-                  <option value="cm">cm</option>
-                  <option value="m">m</option>
-                  <option value="in">inches</option>
-                  <option value="ft_in">feet / inches</option>
+                  {SUPPORTED_HEIGHT_UNITS.map((u) => (
+                    <option key={u.value} value={u.value}>{u.label}</option>
+                  ))}
                 </select>
                 <div className="input-unit">
                   <input
@@ -261,7 +313,7 @@ const update = (e) => {
                     step="any"
                     value={patient.heightRaw ?? patient.height}
                     onChange={update}
-                    placeholder={patient.heightUnit === 'm' ? '1.70' : patient.heightUnit === 'in' ? '67' : patient.heightUnit === 'ft_in' ? '5' : '170'}
+                    placeholder={patient.heightUnit === 'm' ? '1.70' : patient.heightUnit === 'in' ? '67' : patient.heightUnit === 'ft' ? '5.58' : patient.heightUnit === 'ft_in' ? '5' : '170'}
                   />
                   <span>{patient.heightUnit === 'ft_in' ? 'ft' : (patient.heightUnit || 'cm')}</span>
                   {patient.heightUnit === 'ft_in' && (
@@ -286,8 +338,9 @@ const update = (e) => {
               <div className="patient-field">
                 <label htmlFor="patient-weight">Weight <b>*</b></label>
                 <select aria-label="Weight unit" name="weightUnit" value={patient.weightUnit || 'kg'} onChange={update}>
-                  <option value="kg">kg</option>
-                  <option value="lb">lb</option>
+                  {SUPPORTED_WEIGHT_UNITS.map((u) => (
+                    <option key={u.value} value={u.value}>{u.label}</option>
+                  ))}
                 </select>
                 <div className="input-unit">
                   <input
@@ -297,7 +350,7 @@ const update = (e) => {
                     step="any"
                     value={patient.weightRaw ?? patient.weight}
                     onChange={update}
-                    placeholder={patient.weightUnit === 'lb' ? '157.6' : '71.5'}
+                    placeholder={patient.weightUnit === 'lb' ? '157.6' : patient.weightUnit === 'g' ? '71500' : patient.weightUnit === 'stone' ? '11.26' : '71.5'}
                   />
                   <span>{patient.weightUnit || 'kg'}</span>
                 </div>
@@ -306,7 +359,7 @@ const update = (e) => {
               <div className="calculation-box">
                 <strong>▦ BMI: {calculations.bmi} kg/m²</strong>
                 <span className="calculation-status">{calculations.bmiStatus}</span>
-                <small>BMI = Weight / Height²</small>
+                <small>BMI = Weight (kg) / Height (m)²</small>
               </div>
 
             </div>
@@ -323,7 +376,9 @@ const update = (e) => {
               <div className="patient-field">
                 <label htmlFor="patient-scr">Serum Creatinine <b>*</b></label>
                 <select aria-label="Serum creatinine unit" name="creatinineUnit" value={patient.creatinineUnit} onChange={update}>
-                  <option>mg/dL</option><option>µmol/L</option>
+                  {SUPPORTED_CREATININE_UNITS.map((u) => (
+                    <option key={u.value} value={u.value}>{u.label}</option>
+                  ))}
                 </select>
                 <div className="input-unit">
                   <input
@@ -333,15 +388,15 @@ const update = (e) => {
                     step="any"
                     value={patient.creatinineRaw}
                     onChange={update}
-                    placeholder={patient.creatinineUnit === 'mg/dL' ? '1.1' : '97.24'}
+                    placeholder={patient.creatinineUnit === 'µmol/L' ? '97.24' : patient.creatinineUnit === 'mg/L' ? '11' : patient.creatinineUnit === 'mmol/L' ? '0.097' : '1.1'}
                   />
                   <span>{patient.creatinineUnit}</span>
                 </div>
-                <small>Changing the unit clears the value. Step 3 starts with this value and lets you update it when a newer laboratory result is available.</small>
+                <small>Changing units automatically converts your entered value. Normalized internal record stores mg/dL, kg, and cm with full precision.</small>
               </div>
 
               <div className="calculation-box renal-result" role="status">
-                <strong>▦ CrCl: {calculations.crcl == null ? 'Not available' : `${calculations.crcl.toFixed(1)} mL/min`}</strong>
+                <strong>▦ CrCl: {calculations.crcl == null ? 'Not available' : `${calculations.crcl.toFixed(2)} mL/min`}</strong>
                 <small>Cockcroft–Gault estimated creatinine clearance</small>
                 <small>Uses actual weight and unrounded serum creatinine. Confirm weight selection in unusual body composition.</small>
               </div>
@@ -423,7 +478,7 @@ const update = (e) => {
               <div><span>Age</span><strong>{patient.age || '--'} years</strong></div>
               <div><span>Sex</span><strong>{patient.sex === 'male' ? 'Male' : patient.sex === 'female' ? 'Female' : 'Not selected'}</strong></div>
               <div><span>BMI</span><strong>{calculations.bmi} kg/m²</strong></div>
-              <div><span>CrCl</span><strong>{calculations.crcl == null ? 'Not available' : `${calculations.crcl.toFixed(1)} mL/min`}</strong></div>
+              <div><span>CrCl</span><strong>{calculations.crcl == null ? 'Not available' : `${calculations.crcl.toFixed(2)} mL/min`}</strong></div>
               <div><span>Liver Status</span><strong>{patient.liverStatus}</strong></div>
             </div>
           </section>

@@ -9,6 +9,7 @@ const { indiaIndicationAllowed, INDIA_SCOPE_MESSAGE } = require("./indiaScope.cj
 const { normalizeRegulatoryRegion } = require("./regulatoryRegion");
 const { reviewInputBindingIssue } = require("./reviewInputBinding.cjs");
 const { pendingMedicationEntryIssue } = require("./pendingMedicationEntry.cjs");
+const { validateAndNormalizeClinicalInputs } = require("./universalClinicalUnits.cjs");
 
 const ALLOWED_INDICATIONS = new Set(["NVAF", "DVT", "PE", "LVT"]);
 const REGIONAL_ASSESSMENTS = {
@@ -145,6 +146,37 @@ function validateAssessmentForCompletion(patientData) {
   }
   if (!Number.isFinite(serumCreatinine) || serumCreatinine <= 0) {
     errors.push("Latest laboratory serum creatinine (mg/dL) must be recorded as a valid positive value in Laboratory & Vitals.");
+  }
+
+  const hasExplicitUnitMetadata = (
+    Object.hasOwn(patientData, "weightUnit") || Object.hasOwn(patientData, "weightRaw") ||
+    Object.hasOwn(patientData, "heightUnit") || Object.hasOwn(patientData, "heightRaw") ||
+    Object.hasOwn(patientData, "creatinineUnit") || Object.hasOwn(patientData, "creatinineRaw") ||
+    (isPlainObject(laboratoryVitals) && (
+      Object.hasOwn(laboratoryVitals, "serumCreatinineUnit") || Object.hasOwn(laboratoryVitals, "serumCreatinineRaw")
+    ))
+  );
+  if (hasExplicitUnitMetadata) {
+    const unitCheck = validateAndNormalizeClinicalInputs({
+      patient: patientData,
+      laboratoryVitals: isPlainObject(laboratoryVitals) ? laboratoryVitals : {},
+    });
+    if (!unitCheck.valid) {
+      errors.push(...unitCheck.errors);
+    } else {
+      if (unitCheck.weightResult?.ok && Number.isFinite(weight) &&
+          Math.abs(weight - unitCheck.weightResult.valueKg) > 1e-4) {
+        errors.push("Normalized patient weight disagrees with recorded raw weight and unit.");
+      }
+      if (unitCheck.heightResult?.ok && Number.isFinite(height) &&
+          Math.abs(height - unitCheck.heightResult.valueCm) > 1e-4) {
+        errors.push("Normalized patient height disagrees with recorded raw height and unit.");
+      }
+      if (unitCheck.labCreatinineResult?.ok && Number.isFinite(serumCreatinine) &&
+          Math.abs(serumCreatinine - unitCheck.labCreatinineResult.valueMgDl) > 1e-4) {
+        errors.push("Normalized laboratory serum creatinine disagrees with recorded raw value and unit.");
+      }
+    }
   }
 
   const region = normalizeRegulatoryRegion(patientData.regulatoryRegion);

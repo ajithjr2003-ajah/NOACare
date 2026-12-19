@@ -73,7 +73,20 @@ function ProfileSection({ title, children }) {
   );
 }
 
-function Dashboard({ user, onLogout, onStartAssessment, onResumeAssessment, onCreateNewAssessment }) {
+function Dashboard({
+  user,
+  onUserUpdated,
+  preferences,
+  theme = 'system',
+  onPreferencesSaved,
+  onThemeChanged,
+  pilotMode = false,
+  onLogout,
+  onLogoutAll,
+  onStartAssessment,
+  onResumeAssessment,
+  onCreateNewAssessment,
+}) {
   const API_URL = API_BASE_URL;
   const migrationRehearsal = migrationRehearsalEnabled(import.meta.env.VITE_NOACARE_MIGRATION_REHEARSAL, window.location.hostname, API_URL);
 
@@ -1453,7 +1466,7 @@ return (
                 {activePage === 'Bleeding Risk' ? 'Standalone AF stroke and bleeding risk and VTE bleeding risk calculators.' : `Clinical workspace for ${activePage.toLowerCase()}.`}
               </p>
 
-              {activePage === 'Drug Interactions' ? <GeneralDdiChecker /> : activePage === 'Bleeding Risk' ? <BleedingRiskChecker /> : activePage === 'Anticoagulant Switching' ? <SwitchingReference /> : activePage === 'Guidelines' ? <GuidelinesPage /> : activePage === 'Reports' ? <ReportsPage key={user?.id} userId={user?.id} onOpenProfile={openPatientProfile} /> : activePage === 'Help & Support' && PILOT_MODE ? <PilotUsabilityPage /> : activePage === 'Settings' ? <SettingsPage user={user} onLogout={onLogout} /> : null}
+              {activePage === 'Drug Interactions' ? <GeneralDdiChecker /> : activePage === 'Bleeding Risk' ? <BleedingRiskChecker /> : activePage === 'Anticoagulant Switching' ? <SwitchingReference /> : activePage === 'Guidelines' ? <GuidelinesPage /> : activePage === 'Reports' ? <ReportsPage key={user?.id} userId={user?.id} onOpenProfile={openPatientProfile} /> : activePage === 'Help & Support' && PILOT_MODE ? <PilotUsabilityPage /> : activePage === 'Settings' ? <SettingsPage user={user} onUserUpdated={onUserUpdated} preferences={preferences} theme={theme} onPreferencesSaved={onPreferencesSaved} onThemeChanged={onThemeChanged} onLogout={onLogout} onLogoutAll={onLogoutAll} pilotMode={pilotMode} /> : !PILOT_MODE && activePage !== 'Home' ? <SettingsPage user={user} onUserUpdated={onUserUpdated} preferences={preferences} theme={theme} onPreferencesSaved={onPreferencesSaved} onThemeChanged={onThemeChanged} onLogout={onLogout} onLogoutAll={onLogoutAll} initialSection="feedback" pilotMode={pilotMode} /> : null}
 
             </section>
           )}

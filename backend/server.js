@@ -69,6 +69,7 @@ app.use(express.json({ limit: "1mb" }));
 
 // Authentication
 app.use("/api/auth", require("./routes/auth"));
+app.use("/api/feedback", require("./routes/feedback"));
 app.use("/api/pilot/feedback", require("./routes/pilotFeedback.cjs"));
 // Administrator-only professional account verification
 app.use("/api/admin/pilot", require("./routes/pilotAdmin.cjs"));

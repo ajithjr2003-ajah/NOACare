@@ -1,0 +1,69 @@
+/* NOACare Light / Dark / System Theme Tokens (Preserves Clinical Safety Alert Hues) */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --nc-bg-page: #0d1721;
+  --nc-bg-surface: #142230;
+  --nc-bg-elevated: #1b2d3f;
+  --nc-bg-muted: #101d29;
+  --nc-border: #2c4157;
+  --nc-text-primary: #eaf2f8;
+  --nc-text-secondary: #a9bfd2;
+  --nc-accent: #42b5c8;
+  --nc-accent-contrast: #08202c;
+}
+
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #root .noac-dashboard,
+:root[data-theme="dark"] #root .access-page,
+:root[data-theme="dark"] #root .lv-page,
+:root[data-theme="dark"] #root .patient-container {
+  background: var(--nc-bg-page);
+  color: var(--nc-text-primary);
+}
+
+:root[data-theme="dark"] #root :is(
+  .dashboard-main,
+  .dashboard-sidebar,
+  .nc80-home-header,
+  .nc80-module,
+  .nc80-tool,
+  .nc95-stat-grid > div,
+  .nc-ref-panel,
+  .patient-card,
+  .lv-card,
+  .lv-readonly-field,
+  .register-card,
+  .confirmation-card,
+  .calculation-box,
+  .nc-settings-card,
+  .nc-settings-nav
+) {
+  background: var(--nc-bg-surface);
+  border-color: var(--nc-border);
+  color: var(--nc-text-primary);
+}
+
+:root[data-theme="dark"] #root :is(h1, h2, h3, h4, strong, dt) {
+  color: var(--nc-text-primary);
+}
+
+:root[data-theme="dark"] #root :is(p, small, dd, label, .module-description, .nc-ref-panel li) {
+  color: var(--nc-text-secondary);
+}
+
+:root[data-theme="dark"] #root :is(input, select, textarea) {
+  background: var(--nc-bg-muted);
+  color: var(--nc-text-primary);
+  border-color: var(--nc-border);
+}
+
+:root[data-theme="dark"] #root .nc-legal-modal {
+  background: var(--nc-bg-elevated);
+  border-color: var(--nc-border);
+  color: var(--nc-text-primary);
+}

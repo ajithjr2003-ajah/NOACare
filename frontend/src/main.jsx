@@ -8,6 +8,7 @@ import './ui/clinical-workspace81.css'
 import './ui/workspace94.css'
 import './ui/workspace95.css'
 import './ui/professional105.css'
+import './ui/theme-appearance.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

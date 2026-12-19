@@ -1,4 +1,8 @@
 import { measurement, restoreMeasurement } from './renalMeasurement.mjs';
+import {
+  convertClinicalValueOnUnitChange,
+  SUPPORTED_CREATININE_UNITS,
+} from './universalClinicalUnits.mjs';
 import { useEffect, useMemo, useState , useRef } from 'react';
 import './LaboratoryVitals.css';
 import { calculateCockcroftGault } from './cockcroftGault.mjs';
@@ -180,14 +184,26 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
 
   const update = event => {
     const { name, value } = event.target;
-    setValues(previous => ({
-      ...previous,
-      ...(name === 'serumCreatinine' || name === 'serumCreatinineUnit'
-        ? measurement(name === 'serumCreatinine' ? value : '', name === 'serumCreatinineUnit' ? value : previous.serumCreatinineUnit, 'serumCreatinine')
-        : { [name]: value }),
-      ...(['serumCreatinine', 'serumCreatinineUnit', 'renalReplacementStatus', 'renalFunctionStability'].includes(name) &&
-        (name === 'serumCreatinine' || previous[name] !== value) ? { renalSpecialistReviewStatus: 'NOT_DOCUMENTED' } : {})
-    }));
+    setValues(previous => {
+      let measurementUpdate = null;
+      if (name === 'serumCreatinine') {
+        measurementUpdate = measurement(value, previous.serumCreatinineUnit, 'serumCreatinine');
+      } else if (name === 'serumCreatinineUnit') {
+        const converted = convertClinicalValueOnUnitChange({
+          quantity: 'creatinine',
+          rawValue: previous.serumCreatinineRaw,
+          fromUnit: previous.serumCreatinineUnit || 'mg/dL',
+          toUnit: value,
+        });
+        measurementUpdate = measurement(converted.rawValue, value, 'serumCreatinine');
+      }
+      return {
+        ...previous,
+        ...(measurementUpdate || { [name]: value }),
+        ...(['serumCreatinine', 'serumCreatinineUnit', 'renalReplacementStatus', 'renalFunctionStability'].includes(name) &&
+          (name === 'serumCreatinine' || previous[name] !== value) ? { renalSpecialistReviewStatus: 'NOT_DOCUMENTED' } : {})
+      };
+    });
   };
   const interpretation = useMemo(() => makeResults(values, patient), [values, patient]);
   const childPugh = useMemo(() => calculateChildPugh(values), [values]);
@@ -197,7 +213,7 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
     [patient, values.serumCreatinine]
   );
   const crcl = crclCalculation.value;
-  const crclText = crcl == null ? 'Not available' : `${crcl.toFixed(1)} mL/min`;
+  const crclText = crcl == null ? 'Not available' : `${crcl.toFixed(2)} mL/min`;
   const entered = Object.entries(values).filter(([key, value]) =>
     !['liverDisease', 'cirrhosis', 'activeBleeding'].includes(key) && value !== ''
   ).length;
@@ -264,7 +280,7 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
         <section className="lv-card">
           <div className="lv-card-heading"><div><span className="lv-section-number">02</span><h2>Renal Profile</h2><p>Renal function informs drug-specific eligibility and dose assessment.</p></div><span className="lv-card-icon">RENAL</span></div>
           <div className="lv-fields-grid">
-            <SelectField label="Serum creatinine unit (changing clears result)" name="serumCreatinineUnit" value={values.serumCreatinineUnit} onChange={update} options={['mg/dL','µmol/L'].map(value => ({ value, label:value }))} />
+            <SelectField label="Serum creatinine unit (converts existing value)" name="serumCreatinineUnit" value={values.serumCreatinineUnit} onChange={update} options={SUPPORTED_CREATININE_UNITS} />
             <Field label="Serum creatinine" name="serumCreatinine" value={values.serumCreatinineRaw} onChange={update} unit={values.serumCreatinineUnit} />
             <Field label="eGFR (optional)" name="egfr" value={values.egfr} onChange={update} unit="mL/min/1.73 m²" placeholder="e.g. 85" />
             <SelectField label="Renal replacement therapy" name="renalReplacementStatus" value={values.renalReplacementStatus} onChange={update}

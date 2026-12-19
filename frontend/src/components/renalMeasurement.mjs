@@ -1,4 +1,5 @@
 import { calculateCockcroftGault } from './cockcroftGault.mjs';
+import { normalizeSerumCreatinine, resolveUnitAlias } from './universalClinicalUnits.mjs';
 
 // NIDDK serum creatinine unit conversion. Use an integer ratio so that
 // 132.6 µmol/L reaches the exact 1.5 mg/dL boundary, without display rounding.
@@ -15,17 +16,30 @@ export function normalizeCreatinine(raw, unit) {
   return String(numerator / denominator);
 }
 
+function normalizeAnySupportedCreatinine(raw, unit) {
+  const canonical = resolveUnitAlias('creatinine', unit);
+  if (!canonical) return '';
+  if (canonical === 'mg/dL' || canonical === 'µmol/L') {
+    const legacy = normalizeCreatinine(raw, canonical);
+    if (legacy) return legacy;
+  }
+  const normalized = normalizeSerumCreatinine(raw, canonical);
+  return normalized.ok ? normalized.valueText : '';
+}
+
 export function measurement(raw, unit, key) {
-  return { [key]: normalizeCreatinine(raw, unit), [key+'Raw']: raw, [key+'Unit']: unit };
+  const canonical = resolveUnitAlias('creatinine', unit) || unit;
+  return { [key]: normalizeAnySupportedCreatinine(raw, canonical), [key+'Raw']: raw, [key+'Unit']: canonical };
 }
 
 export function restoreMeasurement(record, key, target = key) {
   const value = record?.[key] ?? '';
-  const unit = record?.[key+'Unit'] ?? 'mg/dL';
+  const rawUnit = record?.[key+'Unit'] ?? 'mg/dL';
+  const unit = resolveUnitAlias('creatinine', rawUnit) || 'mg/dL';
   const raw = record?.[key+'Raw'] ?? (unit === 'mg/dL' ? value : '');
   const result = measurement(raw, unit, target);
   if (!result[target] || Number(result[target]) !== Number(value) || !['number','string'].includes(typeof value)) {
-    return measurement('', unit === 'µmol/L' ? unit : 'mg/dL', target);
+    return measurement('', unit, target);
   }
   return result;
 }
@@ -53,7 +67,7 @@ export function syncRenalDraft(data, record, fromLab) {
 export function renalMeasurementAgrees(patient, lab) {
   if (!lab || (!Object.hasOwn(lab,'serumCreatinineRaw') && !Object.hasOwn(lab,'serumCreatinineUnit'))) return true;
   if (!Object.hasOwn(lab,'serumCreatinineRaw') || !Object.hasOwn(lab,'serumCreatinineUnit')) return false;
-  const mg = normalizeCreatinine(lab.serumCreatinineRaw,lab.serumCreatinineUnit);
+  const mg = normalizeAnySupportedCreatinine(lab.serumCreatinineRaw, lab.serumCreatinineUnit);
   if (!mg || !['string','number'].includes(typeof lab.serumCreatinine) ||
       Number(mg)!==Number(lab.serumCreatinine)) return false;
   const clearance = calculateCockcroftGault({ageYears:patient?.age,weightKg:patient?.weight,
@@ -65,7 +79,7 @@ export function renalMeasurementAgrees(patient, lab) {
   if (patient?.creatinine != null && patient.creatinine !== '' && !agrees(patient.creatinine, mg)) return false;
   if (patient?.crcl != null && patient.crcl !== '' && !agrees(patient.crcl, clearance)) return false;
   if (Object.hasOwn(patient ?? {}, 'creatinineRaw') || Object.hasOwn(patient ?? {}, 'creatinineUnit')) {
-    const patientMg = normalizeCreatinine(patient.creatinineRaw, patient.creatinineUnit);
+    const patientMg = normalizeAnySupportedCreatinine(patient.creatinineRaw, patient.creatinineUnit);
     if (!patientMg || !agrees(patientMg, mg) || !agrees(patient.creatinine, mg)) return false;
   }
   return true;

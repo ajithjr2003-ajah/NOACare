@@ -1,6 +1,7 @@
 import { indiaOnly, deploymentRegionAllowed, DEPLOYMENT_SCOPE_MESSAGE } from './components/deploymentScope.mjs';
 import { indiaIndicationAllowed, INDIA_SCOPE_MESSAGE } from './components/indiaIndicationScope.mjs';
 import { syncRenalDraft, restoreMeasurement } from './components/renalMeasurement.mjs';
+import { DEFAULT_CLINICAL_UNIT_PREFERENCES } from './components/universalClinicalUnits.mjs';
 
 import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import { API_BASE_URL } from './config/api';
@@ -53,10 +54,58 @@ function App() {
   };
 
   const [currentUser, setCurrentUser] = useState(null);
+  const [userPreferences, setUserPreferences] = useState(DEFAULT_CLINICAL_UNIT_PREFERENCES);
+  const [themePreference, setThemePreference] = useState('system');
+  const [initialResetToken] = useState(() => {
+    try {
+      const token = new URLSearchParams(window.location.search).get('resetToken') || '';
+      return /^[0-9a-f]{64}$/i.test(token) ? token : '';
+    } catch {
+      return '';
+    }
+  });
   const [page, setPage] = useState(() => (
-    hasStoredAccessConfirmation() ? 'login' : 'access'
+    initialResetToken ? 'recover' : (hasStoredAccessConfirmation() ? 'login' : 'access')
   ));
   const [sessionReady, setSessionReady] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (themePreference === 'light' || themePreference === 'dark') {
+      root.dataset.theme = themePreference;
+      return;
+    }
+    const mq = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+    const applySystem = () => {
+      root.dataset.theme = mq?.matches ? 'dark' : 'light';
+    };
+    applySystem();
+    if (mq && typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', applySystem);
+      return () => mq.removeEventListener('change', applySystem);
+    }
+    return undefined;
+  }, [themePreference]);
+
+  useEffect(() => {
+    let active = true;
+    if (!currentUser?.id) {
+      return () => { active = false; };
+    }
+    apiFetch(`${API_BASE_URL}/auth/preferences`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.success) return;
+        if (data.clinical_preferences) setUserPreferences(data.clinical_preferences);
+        if (data.theme_preference) setThemePreference(data.theme_preference);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.id]);
 
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
@@ -97,6 +146,7 @@ function App() {
           if (!cancelled) {
             setCurrentUser(null);
             setPage(() => {
+              if (initialResetToken) return 'recover';
               try { return sessionStorage.getItem('noacare_access_confirmed') === 'true' ? 'login' : 'access'; }
               catch { return 'access'; }
             });
@@ -120,7 +170,7 @@ function App() {
     };
     void restoreSession();
     return () => { cancelled = true; };
-  }, []);
+  }, [initialResetToken]);
 
 
   // NOACare five-step assessment draft state.
@@ -790,6 +840,29 @@ setCurrentUser(user);
   // LOGOUT
   // =====================================
 
+  const clearClientSessionAfterLogout = async () => {
+    assessmentDraftMemory.clear();
+    if (!purgeLegacyAssessmentDrafts(window)) {
+      window.alert('Logout succeeded, but legacy browser draft cleanup could not be confirmed. Clear NOACare site data on this device.');
+    }
+    clearCsrfToken();
+    setAssessmentData({ patient: null, clinicalInfo: null, laboratoryVitals: null, medicationDetails: null });
+    setAssessmentStep(1);
+    setDatabasePatientId(null);
+    setDatabaseAssessmentId(null);
+    setAssessmentVersion(1);
+    setSelectedRegulatoryRegion('');
+    setCurrentUser(null);
+    setUserPreferences(DEFAULT_CLINICAL_UNIT_PREFERENCES);
+    setThemePreference('system');
+    try { sessionStorage.removeItem('noacare_current_user'); } catch { /* legacy token cleanup */ }
+    setLogin({ username: '', password: '', remember: false });
+    setError('');
+    setSuccess('');
+    await bootstrapCsrf(API_BASE_URL).catch(() => clearCsrfToken());
+    setPage(hasStoredAccessConfirmation() ? 'login' : 'access');
+  };
+
   const handleLogout = async () => {
     try {
       const response = await apiFetch(`${API_BASE_URL}/auth/logout`, { method: 'POST' });
@@ -812,12 +885,27 @@ setCurrentUser(user);
     setAssessmentVersion(1);
     setSelectedRegulatoryRegion('');
     setCurrentUser(null);
+    setUserPreferences(DEFAULT_CLINICAL_UNIT_PREFERENCES);
+    setThemePreference('system');
     try { sessionStorage.removeItem('noacare_current_user'); } catch { /* legacy token cleanup */ }
     setLogin({ username: '', password: '', remember: false });
     setError('');
     setSuccess('');
     await bootstrapCsrf(API_BASE_URL).catch(() => clearCsrfToken());
     setPage(hasStoredAccessConfirmation() ? 'login' : 'access');
+  };
+
+  const handleLogoutAll = async () => {
+    try {
+      await bootstrapCsrf(API_BASE_URL);
+      const response = await apiFetch(`${API_BASE_URL}/auth/logout-all`, { method: 'POST' });
+      const data = await getResponseData(response);
+      if (!response.ok) throw new Error(data.message || 'Unable to revoke all sessions.');
+    } catch (logoutError) {
+      setError(logoutError.message || 'Unable to revoke all active sessions.');
+      return;
+    }
+    await clearClientSessionAfterLogout();
   };
 
   // =====================================
@@ -1008,7 +1096,7 @@ setCurrentUser(user);
   // =====================================
 
   if (page === 'recover') {
-    return <PasswordRecovery pilotMode={PILOT_MODE} onBack={() => {setError('');setSuccess('');setPage('login');}} onReset={() => {clearCsrfToken();setError('');setSuccess('Password reset. Sign in with your new password.');setPage('login');}}/>;
+    return <PasswordRecovery pilotMode={PILOT_MODE} initialToken={initialResetToken} onBack={() => {setError('');setSuccess('');setPage('login');}} onReset={() => {clearCsrfToken();setError('');setSuccess('Password reset. Sign in with your new password.');setPage('login');}}/>;
   }
 
   if (page === 'login') {
@@ -1422,6 +1510,7 @@ if (assessmentStep === 1) {
       registeredCountry={currentUser?.country}
     >
       <PatientDetails
+        userPreferences={userPreferences}
         initialData={{
           ...(assessmentData.patient || {}),
           ...(assessmentData.laboratoryVitals?.serumCreatinine != null
@@ -1831,7 +1920,17 @@ if (assessmentStep === 5) {
       <Suspense fallback={<ScreenLoading />}>
       <Dashboard
         user={currentUser}
+        onUserUpdated={(updatedUser) => setCurrentUser((prev) => ({ ...(prev || {}), ...updatedUser }))}
+        preferences={userPreferences}
+        theme={themePreference}
+        onPreferencesSaved={(nextUnits, nextTheme) => {
+          if (nextUnits) setUserPreferences(nextUnits);
+          if (nextTheme) setThemePreference(nextTheme);
+        }}
+        onThemeChanged={setThemePreference}
+        pilotMode={PILOT_MODE}
         onLogout={handleLogout}
+        onLogoutAll={handleLogoutAll}
         onStartAssessment={startAssessment}
         onResumeAssessment={resumeDatabaseAssessment}
         onCreateNewAssessment={createNewAssessmentForPatient}
