@@ -331,10 +331,91 @@ body,
   border-bottom: 1px solid var(--nc-border) !important;
 }
 
-#root .noac-dashboard .dashboard-sidebar {
+#root .noac-dashboard .dashboard-sidebar,
+#root .noac-dashboard aside.dashboard-sidebar,
+#root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden),
+:root[data-theme="dark"] #root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden),
+:root[data-theme="light"] #root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden) {
   background: var(--nc-card-bg) !important;
+  background-color: var(--nc-card-bg) !important;
+  background-image: none !important;
   color: var(--nc-text-primary) !important;
   border-right: 1px solid var(--nc-border) !important;
+}
+
+#root .noac-dashboard .sidebar-navigation button {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--nc-text-primary) !important;
+}
+
+#root .noac-dashboard .sidebar-navigation button:hover {
+  background: var(--nc-surface-muted) !important;
+}
+
+#root .noac-dashboard .sidebar-navigation button.active {
+  background: var(--nc-info-bg) !important;
+  color: var(--nc-accent) !important;
+}
+
+#root .noac-dashboard .profile-button,
+#root .noac-dashboard .profile-dropdown {
+  background: var(--nc-card-bg) !important;
+  color: var(--nc-text-primary) !important;
+  border-color: var(--nc-border) !important;
+}
+
+#root .noac-dashboard .profile-button:hover {
+  background: var(--nc-surface-muted) !important;
+}
+
+#root .noac-dashboard .profile-details strong,
+#root .noac-dashboard .dropdown-user strong {
+  color: var(--nc-text-primary) !important;
+}
+
+#root .noac-dashboard .profile-details small,
+#root .noac-dashboard .dropdown-user small,
+#root .noac-dashboard .profile-arrow {
+  color: var(--nc-text-secondary) !important;
+}
+
+#root .noac-dashboard .dashboard-notice {
+  background: var(--nc-info-bg) !important;
+  border: 1px solid var(--nc-info-border) !important;
+  border-left: 4px solid var(--nc-info-border) !important;
+  color: var(--nc-info-text) !important;
+}
+
+#root .noac-dashboard .dashboard-notice strong,
+#root .noac-dashboard .dashboard-notice p,
+#root .noac-dashboard .dashboard-notice span {
+  color: var(--nc-info-text) !important;
+}
+
+#root .noac-dashboard .back-link,
+#root .noac-dashboard .nc-ref-panel button {
+  background: var(--nc-btn-secondary-bg) !important;
+  color: var(--nc-btn-secondary-text) !important;
+  border: 1px solid var(--nc-border-strong) !important;
+}
+
+#root .noac-dashboard :is(input, select, textarea):disabled {
+  background: var(--nc-surface-muted) !important;
+  color: var(--nc-text-secondary) !important;
+  border-color: var(--nc-border) !important;
+  opacity: 0.9 !important;
+}
+
+#root .noac-dashboard .nc-settings-tab {
+  background: transparent !important;
+  border: none !important;
+  color: var(--nc-text-secondary) !important;
+}
+
+#root .noac-dashboard .nc-settings-tab[aria-selected="true"] {
+  background: var(--nc-btn-primary-bg) !important;
+  color: var(--nc-btn-primary-text) !important;
 }
 
 #root .noac-dashboard .dashboard-main {
@@ -462,15 +543,6 @@ body,
   border-radius: 6px;
   padding: 6px 12px;
   font-weight: 600;
-}
-
-#root .noac-dashboard .sidebar-navigation button {
-  color: var(--nc-text-primary) !important;
-}
-
-#root .noac-dashboard .sidebar-navigation button.active {
-  background: var(--nc-info-bg) !important;
-  color: var(--nc-accent) !important;
 }
 
 #root .noac-dashboard .topbar-brand-name,
