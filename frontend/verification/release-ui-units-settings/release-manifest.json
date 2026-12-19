@@ -17,7 +17,7 @@
     },
     {
       "path": "backend/routes/auth.js",
-      "sha256": "56f95d8be0712242c10ea4b376b322e4708df6fa12f619d464aaad888b46195a"
+      "sha256": "ecfaf6fec108dea53b2ed69d0710337b2bb8018ffbd2b51577cd25be4a92b101"
     },
     {
       "path": "backend/routes/feedback.js",

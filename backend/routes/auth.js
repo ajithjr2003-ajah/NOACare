@@ -947,7 +947,7 @@ async function handleProfileUpdate(req, res) {
        WHERE id = $8 AND account_status = 'active'
        RETURNING id, full_name, professional_email, username, professional_role,
                  hospital_or_organization, registration_number, country, account_status, created_at`,
-      [fullName, professionalEmail, username, professionalRole, registrationNumber, hospitalOrOrganization || null, country, req.user.id]
+      [fullName, professionalEmail, username, professionalRole, registrationNumber, hospitalOrOrganization || existing.hospital_or_organization || "Not specified", country, req.user.id]
     );
     if (updated.rowCount !== 1) {
       return res.status(409).json({ success: false, message: "Unable to update profile." });
