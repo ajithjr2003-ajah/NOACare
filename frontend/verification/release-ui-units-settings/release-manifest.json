@@ -177,7 +177,7 @@
     },
     {
       "path": "frontend/src/main.jsx",
-      "sha256": "8e4f15715e36c6ef71bd3ff0ea70412c89c93b38d92363c4554f9951e4f92ce2"
+      "sha256": "9f9ac93e928acdfa0c5e73a7d7f07056ca74f8d1f04356e751ae63e3634e3098"
     },
     {
       "path": "frontend/src/ui/clinical-design-system.css",
@@ -185,7 +185,7 @@
     },
     {
       "path": "frontend/src/ui/theme-appearance.css",
-      "sha256": "17ccc446a7e0afa8e131d55071a57e8b7fad0a7e93dec5f84a8bb28a2f75c320"
+      "sha256": "0eb2e65c02250cb3c72c52b2ba9a49db503ed7c1cf4710d22f7636b25c17fe46"
     }
   ]
 }

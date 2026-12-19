@@ -1,42 +1,141 @@
-/* NOACare Light / Dark / System Theme Tokens (Preserves Clinical Safety Alert Hues) */
+/* ==========================================================================
+   NOACare Semantic Light / Dark Theme Layer (WCAG 2.2 AA Paired Surfaces)
+   NO un-paired global text overrides! Every surface declares both its
+   background AND its foreground text colour explicitly.
+   ========================================================================== */
 
+:root,
 :root[data-theme="light"] {
   color-scheme: light;
+  --nc-page-bg: #f8fafc;
+  --nc-card-bg: #ffffff;
+  --nc-surface-muted: #f1f5f9;
+  --nc-surface-elevated: #ffffff;
+  --nc-text-primary: #0f172a;
+  --nc-text-secondary: #475569;
+  --nc-text-muted: #475569;
+  --nc-border: #cbd5e1;
+  --nc-border-strong: #94a3b8;
+  --nc-input-bg: #ffffff;
+  --nc-input-text: #0f172a;
+  --nc-input-placeholder: #64748b;
+  --nc-btn-primary-bg: #0e7490;
+  --nc-btn-primary-hover: #0f2b40;
+  --nc-btn-primary-text: #ffffff;
+  --nc-btn-secondary-bg: #ffffff;
+  --nc-btn-secondary-text: #0f172a;
+  --nc-accent: #0e7490;
+  --nc-link: #0e7490;
+  --nc-focus-ring: #0e7490;
+
+  /* Navy Banner (Always light text on dark navy) */
+  --nc-hero-bg: #0f2b40;
+  --nc-hero-text: #ffffff;
+  --nc-hero-subtext: #e2e8f0;
+
+  /* Clinical Safety Semantic Tokens */
+  --nc-danger-bg: #fef2f2;
+  --nc-danger-border: #b91c1c;
+  --nc-danger-text: #7f1d1d;
+  --nc-warn-bg: #fffbeb;
+  --nc-warn-border: #b45309;
+  --nc-warn-text: #78350f;
+  --nc-ok-bg: #ecfdf5;
+  --nc-ok-border: #047857;
+  --nc-ok-text: #064e3b;
+  --nc-info-bg: #eff6ff;
+  --nc-info-border: #1d4ed8;
+  --nc-info-text: #1e3a8a;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --nc-bg-page: #0d1721;
-  --nc-bg-surface: #142230;
-  --nc-bg-elevated: #1b2d3f;
-  --nc-bg-muted: #101d29;
-  --nc-border: #2c4157;
-  --nc-text-primary: #eaf2f8;
-  --nc-text-secondary: #a9bfd2;
-  --nc-accent: #42b5c8;
-  --nc-accent-contrast: #08202c;
+  --nc-page-bg: #0f172a;
+  --nc-card-bg: #1e293b;
+  --nc-surface-muted: #0f172a;
+  --nc-surface-elevated: #263449;
+  --nc-text-primary: #f8fafc;
+  --nc-text-secondary: #cbd5e1;
+  --nc-text-muted: #cbd5e1;
+  --nc-border: #475569;
+  --nc-border-strong: #64748b;
+  --nc-input-bg: #0f172a;
+  --nc-input-text: #f8fafc;
+  --nc-input-placeholder: #94a3b8;
+  --nc-btn-primary-bg: #0e7490;
+  --nc-btn-primary-hover: #0891b2;
+  --nc-btn-primary-text: #ffffff;
+  --nc-btn-secondary-bg: #1e293b;
+  --nc-btn-secondary-text: #f8fafc;
+  --nc-accent: #38bdf8;
+  --nc-link: #7dd3fc;
+  --nc-focus-ring: #38bdf8;
+
+  /* Navy Banner */
+  --nc-hero-bg: #0b1e2e;
+  --nc-hero-text: #f8fafc;
+  --nc-hero-subtext: #cbd5e1;
+
+  /* Clinical Safety Semantic Tokens (Dark-paired high contrast) */
+  --nc-danger-bg: #450a0a;
+  --nc-danger-border: #f87171;
+  --nc-danger-text: #fecaca;
+  --nc-warn-bg: #451a03;
+  --nc-warn-border: #fbbf24;
+  --nc-warn-text: #fde68a;
+  --nc-ok-bg: #064e3b;
+  --nc-ok-border: #34d399;
+  --nc-ok-text: #d1fae5;
+  --nc-info-bg: #172554;
+  --nc-info-border: #60a5fa;
+  --nc-info-text: #dbeafe;
 }
 
-:root[data-theme="dark"] body,
-:root[data-theme="dark"] #root .noac-dashboard,
-:root[data-theme="dark"] #root .access-page,
-:root[data-theme="dark"] #root .lv-page,
-:root[data-theme="dark"] #root .patient-container {
-  background: var(--nc-bg-page);
+/* ==========================================================================
+   Page Backgrounds (Paired with primary text)
+   ========================================================================== */
+html,
+body,
+#root .access-page,
+#root .noac-dashboard,
+#root .patient-page,
+#root .patient-container,
+#root .lv-page,
+#root .md-page,
+#root .ci-page,
+#root .review-page,
+#root .nc-assessment-content {
+  background: var(--nc-page-bg);
   color: var(--nc-text-primary);
 }
 
-:root[data-theme="dark"] #root :is(
-  .dashboard-main,
-  .dashboard-sidebar,
-  .nc80-home-header,
-  .nc80-module,
-  .nc80-tool,
-  .nc95-stat-grid > div,
-  .nc-ref-panel,
-  .patient-card,
-  .lv-card,
-  .lv-readonly-field,
+/* ==========================================================================
+   Navy Hero / Header Banners (ALWAYS light text on dark surface in both modes)
+   ========================================================================== */
+#root .auth-layout .auth-left,
+#root .confirmation-header,
+#root .review-patient-banner {
+  background: var(--nc-hero-bg);
+  color: var(--nc-hero-text);
+}
+
+#root .auth-layout .auth-left :is(h1, h2, h3, h1 span, strong, li),
+#root .confirmation-header :is(h1, h2, strong),
+#root .review-patient-banner :is(h1, h2, h3, strong) {
+  color: var(--nc-hero-text);
+}
+
+#root .auth-layout .auth-left :is(p, small, span, .auth-workspace-status),
+#root .confirmation-header :is(p, small, span),
+#root .review-patient-banner :is(p, small, span) {
+  color: var(--nc-hero-subtext);
+}
+
+/* ==========================================================================
+   Paired Card & Panel Surfaces (Light mode: white/#0F172A, Dark: #1E293B/#F8FAFC)
+   ========================================================================== */
+#root :is(
+  /* Auth & Access */
   .auth-layout,
   .auth-right,
   .register-card,
@@ -45,75 +144,228 @@
   .confirmation-footer,
   .professional-notice,
   .confirmation-option,
+  /* Dashboard & Workspace */
+  .dashboard-main,
+  .dashboard-sidebar,
+  .dashboard-header,
+  .nc80-home-header,
+  .nc80-module,
+  .nc80-tool,
+  .nc95-stat-grid > div,
+  .nc-ref-panel,
+  /* Assessment Frame */
+  .nc-brand-header,
+  .nc-region-panel,
+  .nc-workflow-progress,
+  .nc-assessment-footer,
+  /* Step 1: PatientDetails */
+  .patient-card,
+  .patient-card-content,
+  .summary-card,
+  .information-card,
   .calculation-box,
+  .step-progress,
+  /* Step 2: ClinicalInfo */
+  .ci-page-header,
+  .ci-card,
+  .ci-score-card,
+  .ci-summary,
+  .ci-why-card,
+  .ci-progress,
+  /* Step 3: LaboratoryVitals */
+  .lv-header,
+  .lv-card,
+  .lv-readonly-field,
+  .lv-reference-card,
+  .lv-side-card,
+  .lv-result-item,
+  .lv-child-pugh-panel,
+  .lv-progress,
+  .lv-bottom-bar,
+  /* Step 4: MedicationDetails */
+  .md-header,
+  .md-card,
+  .md-candidate-card,
+  .md-interaction-card,
+  .md-switch-panel,
+  .md-medication-item,
+  .md-screening-summary,
+  .md-progress,
+  .md-footer,
+  /* Step 5: AssessmentReviewResult */
+  .review-header,
+  .review-section,
+  .review-status-card,
+  .review-summary-card,
+  .review-region-card,
+  .review-candidate-card,
+  .review-dose-candidate-panel,
+  .review-interaction-panel,
+  .review-rule-panel,
+  .review-progress,
+  .hybrid-card,
+  /* Settings & Legal */
   .nc-settings-card,
+  .nc-settings-nav,
+  .nc-legal-modal,
+  .nc-meta-dl div,
+  .nc-theme-option
+) {
+  background: var(--nc-card-bg);
+  color: var(--nc-text-primary);
+  border-color: var(--nc-border);
+}
+
+/* Nested subtle elevated/muted sub-surfaces in Dark Mode */
+:root[data-theme="dark"] #root :is(
+  .calculation-box,
+  .lv-readonly-field,
+  .professional-notice,
+  .confirmation-option,
+  .nc95-stat-grid > div,
+  .nc-meta-dl div,
+  .nc-theme-option,
+  .lv-child-pugh-panel,
+  .md-medication-item,
+  .md-switch-panel,
+  .ci-score-card,
+  .review-candidate-card,
   .nc-settings-nav
 ) {
-  background: var(--nc-bg-surface);
+  background: var(--nc-surface-muted);
+  color: var(--nc-text-primary);
   border-color: var(--nc-border);
+}
+
+/* Scoped headings inside themed card surfaces ONLY (never global!) */
+:root[data-theme="dark"] #root :is(
+  .auth-right, .register-card, .confirmation-card,
+  .dashboard-main, .dashboard-sidebar, .dashboard-header,
+  .nc80-home-header, .nc80-module, .nc80-tool, .nc-ref-panel,
+  .nc-brand-header, .nc-region-panel, .nc-workflow-progress, .nc-assessment-footer,
+  .patient-card, .summary-card, .information-card, .calculation-box,
+  .ci-page-header, .ci-card, .ci-score-card, .ci-summary, .ci-why-card,
+  .lv-header, .lv-card, .lv-readonly-field, .lv-reference-card, .lv-side-card, .lv-result-item,
+  .md-header, .md-card, .md-candidate-card, .md-interaction-card, .md-switch-panel, .md-medication-item,
+  .review-header, .review-section, .review-status-card, .review-summary-card, .review-region-card, .review-candidate-card, .review-dose-candidate-panel, .review-interaction-panel, .review-rule-panel, .hybrid-card,
+  .nc-settings-card, .nc-legal-modal
+) :is(h1, h2, h3, h4, strong, dt) {
   color: var(--nc-text-primary);
 }
 
-:root[data-theme="dark"] #root :is(.confirmation-option, .professional-notice) {
-  background: var(--nc-bg-elevated);
-}
-
-:root[data-theme="dark"] #root :is(.auth-right, .confirmation-content, .confirmation-footer) {
-  background: var(--nc-bg-surface);
-}
-
-:root[data-theme="dark"] #root :is(.confirmation-option small, .version-text, .auth-security) {
-  color: var(--nc-text-muted);
-}
-
-:root[data-theme="dark"] #root .auth-layout .auth-right :is(h1, h2, h3, label, p, span) {
-  color: var(--nc-text-primary);
-}
-
-:root[data-theme="dark"] #root .auth-layout .auth-right :is(.text-link, a) {
-  color: #5ac4d6;
-}
-
-:root[data-theme="dark"] #root .confirmation-card :is(.text-link, a) {
-  color: #5ac4d6;
-}
-
-:root[data-theme="dark"] #root :is(h1, h2, h3, h4, strong, dt) {
-  color: var(--nc-text-primary);
-}
-
-:root[data-theme="dark"] #root :is(p, small, dd, label, .module-description, .nc-ref-panel li) {
+:root[data-theme="dark"] #root :is(
+  .auth-right, .register-card, .confirmation-card,
+  .dashboard-main, .dashboard-sidebar, .dashboard-header,
+  .nc80-home-header, .nc80-module, .nc80-tool, .nc-ref-panel,
+  .nc-brand-header, .nc-region-panel, .nc-workflow-progress, .nc-assessment-footer,
+  .patient-card, .summary-card, .information-card, .calculation-box,
+  .ci-page-header, .ci-card, .ci-score-card, .ci-summary, .ci-why-card,
+  .lv-header, .lv-card, .lv-readonly-field, .lv-reference-card, .lv-side-card, .lv-result-item,
+  .md-header, .md-card, .md-candidate-card, .md-interaction-card, .md-switch-panel, .md-medication-item,
+  .review-header, .review-section, .review-status-card, .review-summary-card, .review-region-card, .review-candidate-card, .review-dose-candidate-panel, .review-interaction-panel, .review-rule-panel, .hybrid-card,
+  .nc-settings-card, .nc-legal-modal
+) :is(p, small, dd, label, li, .module-description, .nc-settings-sub, .ci-field-note, .lv-helper) {
   color: var(--nc-text-secondary);
 }
 
-:root[data-theme="dark"] #root :is(input, select, textarea) {
-  background: var(--nc-bg-muted);
-  color: var(--nc-text-primary);
-  border-color: var(--nc-border);
+/* ==========================================================================
+   Form Controls, Inputs, Selects, Textareas & Placeholders (Paired!)
+   ========================================================================== */
+#root :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: var(--nc-input-bg);
+  color: var(--nc-input-text);
+  border: 1px solid var(--nc-border-strong);
 }
 
-:root[data-theme="dark"] #root .nc-legal-modal {
-  background: var(--nc-bg-elevated);
-  border-color: var(--nc-border);
-  color: var(--nc-text-primary);
+#root :is(input, textarea)::placeholder {
+  color: var(--nc-input-placeholder);
+  opacity: 1;
 }
 
-:root[data-theme="dark"] #root .nc-settings-tab {
+#root :is(input, select, textarea):disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Links, Tabs & Buttons (Paired!)
+   ========================================================================== */
+#root :is(.text-link) {
+  color: var(--nc-link);
+}
+
+#root .nc-settings-tab {
   color: var(--nc-text-secondary);
+  background: transparent;
 }
 
-:root[data-theme="dark"] #root .nc-settings-tab[aria-selected="true"] {
-  background: var(--nc-accent);
-  color: var(--nc-accent-contrast);
+#root .nc-settings-tab[aria-selected="true"] {
+  background: var(--nc-btn-primary-bg);
+  color: var(--nc-btn-primary-text);
 }
 
-:root[data-theme="dark"] #root .nc-btn-secondary {
-  border-color: var(--nc-border-strong);
+#root :is(.login-button, .continue-button, .patient-next-button, .nc-btn-primary) {
+  background: var(--nc-btn-primary-bg);
+  color: var(--nc-btn-primary-text);
+  border: none;
+}
+
+#root :is(.login-button, .continue-button, .patient-next-button, .nc-btn-primary):hover:not(:disabled) {
+  background: var(--nc-btn-primary-hover);
+}
+
+#root :is(.nc-btn-secondary, .patient-back-button) {
+  background: var(--nc-btn-secondary-bg);
+  color: var(--nc-btn-secondary-text);
+  border: 1px solid var(--nc-border-strong);
+}
+
+/* ==========================================================================
+   Clinical Safety Alerts & Banners (Always paired high contrast)
+   ========================================================================== */
+#root :is(.patient-error, .auth-error, .nc-banner-err, .review-interaction-alert) {
+  background: var(--nc-danger-bg);
+  border: 1px solid var(--nc-danger-border);
+  border-left: 4px solid var(--nc-danger-border);
+  color: var(--nc-danger-text);
+}
+
+#root :is(.clinical-note, .ci-clinical-note, .lv-info-note, .md-info-note, .nc-ref-notice, .nc-draft-privacy-notice) {
+  background: var(--nc-info-bg);
+  border: 1px solid var(--nc-info-border);
+  border-left: 4px solid var(--nc-info-border);
+  color: var(--nc-info-text);
+}
+
+#root :is(.nc-pro-access-notice, .lv-warning-note, .ci-lvt-notice) {
+  background: var(--nc-warn-bg);
+  border: 1px solid var(--nc-warn-border);
+  border-left: 4px solid var(--nc-warn-border);
+  color: var(--nc-warn-text);
+}
+
+#root :is(.nc-banner-ok, .auth-success, .md-no-alert) {
+  background: var(--nc-ok-bg);
+  border: 1px solid var(--nc-ok-border);
+  border-left: 4px solid var(--nc-ok-border);
+  color: var(--nc-ok-text);
+}
+
+/* Tables */
+#root th {
+  background: var(--nc-surface-muted);
   color: var(--nc-text-primary);
+  border-bottom: 1.5px solid var(--nc-border-strong);
 }
 
-:root[data-theme="dark"] #root .nc-meta-dl div,
-:root[data-theme="dark"] #root .nc-theme-option {
-  border-color: var(--nc-border);
-  background: var(--nc-bg-muted);
+#root td {
+  color: var(--nc-text-primary);
+  border-bottom: 1px solid var(--nc-border);
+}
+
+/* Dashboard Footer */
+#root .dashboard-footer {
+  background: var(--nc-card-bg);
+  color: var(--nc-text-secondary);
+  border-top: 1px solid var(--nc-border);
 }
