@@ -181,11 +181,11 @@
     },
     {
       "path": "frontend/src/ui/clinical-design-system.css",
-      "sha256": "9aaeb7a569e92bb3c308a68fd60a1ad3510aa60482563f3ddca049d66f233566"
+      "sha256": "9581f0f4b03eeb51581a988486b95136b13f9e523a17d5ea64d38600e783dd98"
     },
     {
       "path": "frontend/src/ui/theme-appearance.css",
-      "sha256": "a4297dedef7fa2827dbac35ed5aaa77ae8eb0200cb4023d8e23062136e49cf2c"
+      "sha256": "cf66ea19a7e1dd3593bb1a807c75d71764afc4c61513c9b5d7c90f387f2fac18"
     }
   ]
 }

@@ -323,98 +323,164 @@ body,
   border: 1px solid var(--nc-border-strong);
 }
 
-/* Dashboard Light/Dark High-Contrast Module, Sidebar & Topbar Polish */
-#root .dashboard-topbar {
-  border-bottom: 1px solid var(--nc-border);
+/* Dashboard Light/Dark High-Contrast Module, Sidebar & Topbar Polish
+   Uses #root .noac-dashboard specificity to beat legacy !important & professional105.css rules cleanly */
+#root .noac-dashboard .dashboard-topbar {
+  background: var(--nc-card-bg) !important;
+  color: var(--nc-text-primary) !important;
+  border-bottom: 1px solid var(--nc-border) !important;
 }
 
-#root .dashboard-sidebar {
-  border-right: 1px solid var(--nc-border);
+#root .noac-dashboard .dashboard-sidebar {
+  background: var(--nc-card-bg) !important;
+  color: var(--nc-text-primary) !important;
+  border-right: 1px solid var(--nc-border) !important;
 }
 
-#root .sidebar-support-icon {
-  background: var(--nc-surface-muted);
-  color: var(--nc-accent);
+#root .noac-dashboard .dashboard-main {
+  background: var(--nc-page-bg) !important;
+  color: var(--nc-text-primary) !important;
 }
 
-#root .nc80-module-icon {
-  background: var(--nc-surface-muted);
-  color: var(--nc-accent);
-  border: 1px solid var(--nc-border);
+#root .noac-dashboard .sidebar-section-label {
+  color: var(--nc-text-secondary) !important;
 }
 
-#root .nc80-primary {
-  background: var(--nc-btn-primary-bg);
-  color: var(--nc-btn-primary-text);
-  border: none;
+#root .noac-dashboard .sidebar-bottom {
+  background: var(--nc-surface-muted) !important;
+  border: 1px solid var(--nc-border) !important;
 }
 
-#root .nc80-primary:hover:not(:disabled) {
-  background: var(--nc-btn-primary-hover);
+#root .noac-dashboard .sidebar-bottom strong,
+#root .noac-dashboard .sidebar-bottom h4 {
+  color: var(--nc-text-primary) !important;
 }
 
-#root .nc80-home-header .nc80-kicker {
-  color: var(--nc-accent);
+#root .noac-dashboard .sidebar-bottom p,
+#root .noac-dashboard .sidebar-bottom small,
+#root .noac-dashboard .sidebar-bottom span {
+  color: var(--nc-text-secondary) !important;
 }
 
-#root .nc80-home-header h1 {
-  color: var(--nc-text-primary);
+#root .noac-dashboard .sidebar-support-icon {
+  background: var(--nc-info-bg) !important;
+  color: var(--nc-accent) !important;
 }
 
-#root .nc80-home-header p {
-  color: var(--nc-text-secondary);
+#root .noac-dashboard .nc80-home-header {
+  background: var(--nc-card-bg) !important;
+  border: 1px solid var(--nc-border) !important;
+  color: var(--nc-text-primary) !important;
 }
 
-#root .nc80-module :is(strong, .nc80-module-copy strong),
-#root .nc80-tool :is(strong, span) {
-  color: var(--nc-text-primary);
+#root .noac-dashboard .nc80-home-header .nc80-kicker {
+  color: var(--nc-accent) !important;
 }
 
-#root .nc80-module :is(small, .nc80-module-copy small) {
-  color: var(--nc-text-secondary);
+#root .noac-dashboard .nc80-home-header h1 {
+  color: var(--nc-text-primary) !important;
 }
 
-#root .nc95-summary :is(h2, strong) {
-  color: var(--nc-text-primary);
+#root .noac-dashboard .nc80-home-header p {
+  color: var(--nc-text-secondary) !important;
 }
 
-#root .nc95-summary :is(p, small, span) {
-  color: var(--nc-text-secondary);
+#root .noac-dashboard .nc80-workbench-heading h2 {
+  color: var(--nc-text-primary) !important;
 }
 
-#root .nc95-summary-heading button {
-  background: var(--nc-btn-secondary-bg);
-  color: var(--nc-btn-secondary-text);
-  border: 1px solid var(--nc-border-strong);
+#root .noac-dashboard .nc80-workbench-heading span {
+  color: var(--nc-text-secondary) !important;
+}
+
+#root .noac-dashboard .nc80-module,
+#root .noac-dashboard .nc80-tool {
+  background: var(--nc-card-bg) !important;
+  border: 1px solid var(--nc-border) !important;
+  color: var(--nc-text-primary) !important;
+}
+
+#root .noac-dashboard .nc80-module:hover,
+#root .noac-dashboard .nc80-tool:hover {
+  border-color: var(--nc-accent) !important;
+}
+
+#root .noac-dashboard .nc80-module-icon {
+  background: var(--nc-surface-muted) !important;
+  color: var(--nc-accent) !important;
+  border: 1px solid var(--nc-border) !important;
+}
+
+#root .noac-dashboard .nc80-module strong,
+#root .noac-dashboard .nc80-module .nc80-module-copy strong,
+#root .noac-dashboard .nc80-tool strong,
+#root .noac-dashboard .nc80-tool span {
+  color: var(--nc-text-primary) !important;
+}
+
+#root .noac-dashboard .nc80-module small,
+#root .noac-dashboard .nc80-module .nc80-module-copy small {
+  color: var(--nc-text-secondary) !important;
+}
+
+#root .noac-dashboard .nc80-primary {
+  background: var(--nc-btn-primary-bg) !important;
+  color: var(--nc-btn-primary-text) !important;
+  border: none !important;
+}
+
+#root .noac-dashboard .nc80-primary:hover:not(:disabled) {
+  background: var(--nc-btn-primary-hover) !important;
+}
+
+#root .noac-dashboard .nc95-summary {
+  background: var(--nc-card-bg) !important;
+  border: 1px solid var(--nc-border) !important;
+  color: var(--nc-text-primary) !important;
+}
+
+#root .noac-dashboard .nc95-stat-grid > div {
+  background: var(--nc-surface-muted) !important;
+  border: 1px solid var(--nc-border) !important;
+}
+
+#root .noac-dashboard .nc95-stat-grid strong,
+#root .noac-dashboard .nc95-summary h2 {
+  color: var(--nc-text-primary) !important;
+}
+
+#root .noac-dashboard .nc95-stat-grid span,
+#root .noac-dashboard .nc95-summary p,
+#root .noac-dashboard .nc95-summary small {
+  color: var(--nc-text-secondary) !important;
+}
+
+#root .noac-dashboard .nc95-summary-heading button {
+  background: var(--nc-btn-secondary-bg) !important;
+  color: var(--nc-btn-secondary-text) !important;
+  border: 1px solid var(--nc-border-strong) !important;
   border-radius: 6px;
   padding: 6px 12px;
   font-weight: 600;
 }
 
-#root .sidebar-bottom :is(strong, h4) {
-  color: var(--nc-text-primary);
+#root .noac-dashboard .sidebar-navigation button {
+  color: var(--nc-text-primary) !important;
 }
 
-#root .sidebar-bottom :is(p, small, span) {
-  color: var(--nc-text-secondary);
+#root .noac-dashboard .sidebar-navigation button.active {
+  background: var(--nc-info-bg) !important;
+  color: var(--nc-accent) !important;
 }
 
-#root .sidebar-navigation button {
-  color: var(--nc-text-primary);
+#root .noac-dashboard .topbar-brand-name,
+#root .noac-dashboard .topbar-right strong {
+  color: var(--nc-text-primary) !important;
 }
 
-#root .sidebar-navigation button.active {
-  background: var(--nc-info-bg);
-  color: var(--nc-accent);
-}
-
-#root .topbar-brand-name,
-#root .topbar-right strong {
-  color: var(--nc-text-primary);
-}
-
-#root .topbar-right :is(small, span) {
-  color: var(--nc-text-secondary);
+#root .noac-dashboard .topbar-right small,
+#root .noac-dashboard .topbar-right span {
+  color: var(--nc-text-secondary) !important;
 }
 
 /* ==========================================================================
