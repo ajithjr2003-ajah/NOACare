@@ -1475,7 +1475,7 @@ return (
           <footer className="dashboard-footer">
 
             <span>
-              NOACare | Clinical Decision Support for NOAC Therapy
+              NOACare | This is a clinical decision support tool, not a prescribing order or clinical approval.
             </span>
 
             <span>

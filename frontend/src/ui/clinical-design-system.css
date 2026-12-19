@@ -1,0 +1,321 @@
+/* ==========================================================================
+   NOACare Centralized Clinical Design Token System (WCAG 2.2 AA)
+   Navy / Teal / Neutral Palette — Compact, High-Contrast, Cross-Device
+   Clinical safety hues (red/amber/emerald) are never overridden or muted.
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --nc-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --nc-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Brand & Neutrals — Light (Default) */
+  --nc-navy-950: #0b1f2e;
+  --nc-navy-900: #0f2b40;
+  --nc-navy-800: #163d56;
+  --nc-teal-700: #0e6f84;
+  --nc-teal-600: #0e7490;
+  --nc-teal-500: #0891b2;
+  --nc-teal-100: #e0f2f7;
+  --nc-teal-50: #f0f9fb;
+
+  --nc-bg-page: #f4f7f9;
+  --nc-bg-surface: #ffffff;
+  --nc-bg-elevated: #ffffff;
+  --nc-bg-muted: #f8fafb;
+  --nc-border: #d5e0e7;
+  --nc-border-strong: #b6c7d2;
+  --nc-text-primary: #102433;
+  --nc-text-secondary: #435a6b;
+  --nc-text-muted: #5d7384;
+  --nc-accent: var(--nc-teal-700);
+  --nc-accent-hover: var(--nc-navy-800);
+  --nc-accent-contrast: #ffffff;
+  --nc-focus-ring: #0e7490;
+
+  /* Clinical Safety Semantic Tokens */
+  --nc-danger-bg: #fef2f2;
+  --nc-danger-border: #dc2626;
+  --nc-danger-text: #991b1b;
+  --nc-warn-bg: #fffbeb;
+  --nc-warn-border: #d97706;
+  --nc-warn-text: #92400e;
+  --nc-ok-bg: #ecfdf5;
+  --nc-ok-border: #059669;
+  --nc-ok-text: #065f46;
+  --nc-info-bg: #eff6ff;
+  --nc-info-border: #2563eb;
+  --nc-info-text: #1e40af;
+
+  /* Spacing & Shape */
+  --nc-space-1: 4px;
+  --nc-space-2: 8px;
+  --nc-space-3: 12px;
+  --nc-space-4: 16px;
+  --nc-space-5: 20px;
+  --nc-space-6: 24px;
+  --nc-radius-sm: 6px;
+  --nc-radius-md: 10px;
+  --nc-radius-lg: 12px;
+  --nc-shadow-sm: 0 1px 2px rgba(15, 43, 64, 0.05);
+  --nc-shadow-md: 0 4px 12px rgba(15, 43, 64, 0.08);
+}
+
+:root[data-theme="dark"] {
+  --nc-bg-page: #0c1722;
+  --nc-bg-surface: #132231;
+  --nc-bg-elevated: #192b3d;
+  --nc-bg-muted: #0f1b27;
+  --nc-border: #2a3f54;
+  --nc-border-strong: #3c556e;
+  --nc-text-primary: #edf3f8;
+  --nc-text-secondary: #b5c7d7;
+  --nc-text-muted: #8ea5b9;
+  --nc-accent: #38b2c8;
+  --nc-accent-hover: #5ac4d6;
+  --nc-accent-contrast: #071e2b;
+  --nc-focus-ring: #5ac4d6;
+
+  --nc-danger-bg: #311519;
+  --nc-danger-border: #f87171;
+  --nc-danger-text: #fecaca;
+  --nc-warn-bg: #2e220c;
+  --nc-warn-border: #fbbf24;
+  --nc-warn-text: #fde68a;
+  --nc-ok-bg: #0c2a21;
+  --nc-ok-border: #34d399;
+  --nc-ok-text: #a7f3d0;
+  --nc-info-bg: #10243d;
+  --nc-info-border: #60a5fa;
+  --nc-info-text: #bfdbfe;
+}
+
+/* Base typography & box model hardening */
+html, body {
+  font-family: var(--nc-font-sans);
+  background: var(--nc-bg-page);
+  color: var(--nc-text-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+body, button, input, select, textarea {
+  font-family: var(--nc-font-sans);
+}
+
+/* Accessible focus indicators (WCAG 2.2 AA) */
+#root :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--nc-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Consistent compact form controls & touch targets */
+#root :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border: 1px solid var(--nc-border-strong);
+  border-radius: var(--nc-radius-sm);
+  min-height: 38px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+#root :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+  border-color: var(--nc-accent);
+}
+
+/* Unified Auth & Access Surfaces */
+#root .access-page {
+  background: var(--nc-bg-page);
+  color: var(--nc-text-primary);
+  padding: var(--nc-space-4);
+}
+
+#root .auth-layout {
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-lg);
+  box-shadow: var(--nc-shadow-md);
+  background: var(--nc-bg-surface);
+  overflow: hidden;
+}
+
+#root .auth-layout .auth-left {
+  background: linear-gradient(155deg, var(--nc-navy-950), var(--nc-navy-800) 60%, var(--nc-teal-700));
+}
+
+#root .confirmation-card,
+#root .register-card {
+  background: var(--nc-bg-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-lg);
+  box-shadow: var(--nc-shadow-md);
+}
+
+#root :is(.login-button, .continue-button, .patient-next-button, .nc-btn-primary) {
+  background: var(--nc-teal-700);
+  color: #ffffff;
+  border-radius: var(--nc-radius-sm);
+  font-weight: 600;
+  min-height: 40px;
+}
+
+#root :is(.login-button, .continue-button, .patient-next-button, .nc-btn-primary):hover:not(:disabled) {
+  background: var(--nc-navy-800);
+}
+
+/* Unified Dashboard Layout & Compact Cards */
+#root .noac-dashboard {
+  background: var(--nc-bg-page);
+  color: var(--nc-text-primary);
+}
+
+#root .noac-dashboard .nc80-home-header {
+  background: var(--nc-bg-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-lg);
+  box-shadow: var(--nc-shadow-sm);
+  padding: var(--nc-space-5);
+}
+
+#root .noac-dashboard :is(.nc80-module, .nc80-tool, .nc-ref-panel) {
+  background: var(--nc-bg-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-md);
+  box-shadow: var(--nc-shadow-sm);
+}
+
+#root .noac-dashboard :is(.nc80-module, .nc80-tool):hover {
+  border-color: var(--nc-teal-600);
+}
+
+/* Compact 5-step clinical cards */
+#root :is(.patient-card, .lv-card, .ci-card, .md-card) {
+  background: var(--nc-bg-surface);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-lg);
+  box-shadow: var(--nc-shadow-sm);
+}
+
+#root :is(.calculation-box, .lv-readonly-field) {
+  background: var(--nc-teal-50);
+  border: 1px solid #b6dce6;
+  border-radius: var(--nc-radius-md);
+}
+
+:root[data-theme="dark"] #root :is(.calculation-box, .lv-readonly-field) {
+  background: #102634;
+  border-color: #295266;
+}
+
+/* Prominent, never-collapsed safety & critical warnings */
+#root :is(.patient-error, .auth-error, .nc-banner-err) {
+  background: var(--nc-danger-bg);
+  border: 1px solid var(--nc-danger-border);
+  border-left: 4px solid var(--nc-danger-border);
+  color: var(--nc-danger-text);
+  border-radius: var(--nc-radius-sm);
+  font-weight: 500;
+}
+
+#root :is(.nc-banner-ok, .auth-success) {
+  background: var(--nc-ok-bg);
+  border: 1px solid var(--nc-ok-border);
+  border-left: 4px solid var(--nc-ok-border);
+  color: var(--nc-ok-text);
+  border-radius: var(--nc-radius-sm);
+}
+
+/* Responsive tables — never overflow viewport */
+#root :is(.nc-ref-table, .table-wrapper, .arr-table-wrap) {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#root table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+#root th {
+  font-weight: 600;
+  text-align: left;
+  background: var(--nc-bg-muted);
+  border-bottom: 1.5px solid var(--nc-border-strong);
+  padding: 10px 12px;
+}
+
+#root td {
+  border-bottom: 1px solid var(--nc-border);
+  padding: 9px 12px;
+  vertical-align: top;
+}
+
+/* Hybrid 4-NOAC Result Card Visual Hierarchy */
+#root .hybrid-card {
+  border-radius: var(--nc-radius-md);
+  border: 1px solid var(--nc-border);
+  background: var(--nc-bg-surface);
+  box-shadow: var(--nc-shadow-sm);
+}
+
+#root .hybrid-card-dose {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Universal CDSS disclaimer bar */
+#root .dashboard-footer {
+  border-top: 1px solid var(--nc-border);
+  color: var(--nc-text-muted);
+  font-size: 0.8rem;
+  padding: var(--nc-space-3) var(--nc-space-4);
+}
+
+/* Tablet & Mobile Responsive Hardening */
+@media (max-width: 900px) {
+  #root .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #root .noac-dashboard .nc80-home-header {
+    padding: var(--nc-space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  #root .access-page {
+    padding: var(--nc-space-2);
+  }
+  #root .confirmation-card,
+  #root .register-card {
+    padding: var(--nc-space-4);
+  }
+  #root :is(button, .nc-settings-tab) {
+    min-height: 40px;
+  }
+  #root .nc-settings-nav {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  #root .nc-settings-tab {
+    white-space: nowrap;
+  }
+  #root .patient-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  #root .patient-actions button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

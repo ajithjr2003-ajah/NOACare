@@ -67,3 +67,23 @@
   border-color: var(--nc-border);
   color: var(--nc-text-primary);
 }
+
+:root[data-theme="dark"] #root .nc-settings-tab {
+  color: var(--nc-text-secondary);
+}
+
+:root[data-theme="dark"] #root .nc-settings-tab[aria-selected="true"] {
+  background: var(--nc-accent);
+  color: var(--nc-accent-contrast);
+}
+
+:root[data-theme="dark"] #root .nc-btn-secondary {
+  border-color: var(--nc-border-strong);
+  color: var(--nc-text-primary);
+}
+
+:root[data-theme="dark"] #root .nc-meta-dl div,
+:root[data-theme="dark"] #root .nc-theme-option {
+  border-color: var(--nc-border);
+  background: var(--nc-bg-muted);
+}
