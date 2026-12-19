@@ -143,6 +143,11 @@ body, button, input, select, textarea {
   background: linear-gradient(155deg, var(--nc-navy-950), var(--nc-navy-800) 60%, var(--nc-teal-700));
 }
 
+#root .auth-layout .auth-left .auth-status,
+#root .auth-layout .auth-left :is(small, .auth-workspace-status) {
+  color: #d6eaef;
+}
+
 #root .confirmation-card,
 #root .register-card {
   background: var(--nc-bg-surface);

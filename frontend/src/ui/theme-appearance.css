@@ -37,8 +37,14 @@
   .patient-card,
   .lv-card,
   .lv-readonly-field,
+  .auth-layout,
+  .auth-right,
   .register-card,
   .confirmation-card,
+  .confirmation-content,
+  .confirmation-footer,
+  .professional-notice,
+  .confirmation-option,
   .calculation-box,
   .nc-settings-card,
   .nc-settings-nav
@@ -46,6 +52,30 @@
   background: var(--nc-bg-surface);
   border-color: var(--nc-border);
   color: var(--nc-text-primary);
+}
+
+:root[data-theme="dark"] #root :is(.confirmation-option, .professional-notice) {
+  background: var(--nc-bg-elevated);
+}
+
+:root[data-theme="dark"] #root :is(.auth-right, .confirmation-content, .confirmation-footer) {
+  background: var(--nc-bg-surface);
+}
+
+:root[data-theme="dark"] #root :is(.confirmation-option small, .version-text, .auth-security) {
+  color: var(--nc-text-muted);
+}
+
+:root[data-theme="dark"] #root .auth-layout .auth-right :is(h1, h2, h3, label, p, span) {
+  color: var(--nc-text-primary);
+}
+
+:root[data-theme="dark"] #root .auth-layout .auth-right :is(.text-link, a) {
+  color: #5ac4d6;
+}
+
+:root[data-theme="dark"] #root .confirmation-card :is(.text-link, a) {
+  color: #5ac4d6;
 }
 
 :root[data-theme="dark"] #root :is(h1, h2, h3, h4, strong, dt) {
