@@ -55,7 +55,7 @@ function App() {
 
   const [currentUser, setCurrentUser] = useState(null);
   const [userPreferences, setUserPreferences] = useState(DEFAULT_CLINICAL_UNIT_PREFERENCES);
-  const [themePreference, setThemePreference] = useState('system');
+  const [themePreference, setThemePreference] = useState('light');
   const [initialResetToken] = useState(() => {
     try {
       const token = new URLSearchParams(window.location.search).get('resetToken') || '';
@@ -854,7 +854,7 @@ setCurrentUser(user);
     setSelectedRegulatoryRegion('');
     setCurrentUser(null);
     setUserPreferences(DEFAULT_CLINICAL_UNIT_PREFERENCES);
-    setThemePreference('system');
+    setThemePreference('light');
     try { sessionStorage.removeItem('noacare_current_user'); } catch { /* legacy token cleanup */ }
     setLogin({ username: '', password: '', remember: false });
     setError('');
@@ -886,7 +886,7 @@ setCurrentUser(user);
     setSelectedRegulatoryRegion('');
     setCurrentUser(null);
     setUserPreferences(DEFAULT_CLINICAL_UNIT_PREFERENCES);
-    setThemePreference('system');
+    setThemePreference('light');
     try { sessionStorage.removeItem('noacare_current_user'); } catch { /* legacy token cleanup */ }
     setLogin({ username: '', password: '', remember: false });
     setError('');

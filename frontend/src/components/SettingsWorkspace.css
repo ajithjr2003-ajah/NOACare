@@ -6,27 +6,31 @@
 .nc-settings-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid #d4e0e6;
-  border-radius: 12px;
-  background: #f6fafb;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--nc-border, #cbd5e1);
+  border-radius: 10px;
+  background: var(--nc-card-bg, #ffffff);
 }
 
 .nc-settings-tab {
   padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid transparent;
+  border-radius: 7px;
+  border: none;
   background: transparent;
-  color: #1c4457;
+  color: var(--nc-text-secondary, #475569);
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
 }
 
+.nc-settings-tab:hover {
+  background: var(--nc-surface-muted, #f1f5f9);
+}
+
 .nc-settings-tab[aria-selected="true"] {
-  background: #14546b;
-  color: #ffffff;
+  background: var(--nc-btn-primary-bg, #0e7490);
+  color: var(--nc-btn-primary-text, #ffffff);
 }
 
 .nc-settings-card {

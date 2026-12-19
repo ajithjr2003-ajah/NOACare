@@ -145,9 +145,12 @@ body,
   .professional-notice,
   .confirmation-option,
   /* Dashboard & Workspace */
+  .dashboard-topbar,
   .dashboard-main,
   .dashboard-sidebar,
   .dashboard-header,
+  .sidebar-bottom,
+  .nc95-summary,
   .nc80-home-header,
   .nc80-module,
   .nc80-tool,
@@ -240,8 +243,8 @@ body,
 /* Scoped headings inside themed card surfaces ONLY (never global!) */
 :root[data-theme="dark"] #root :is(
   .auth-right, .register-card, .confirmation-card,
-  .dashboard-main, .dashboard-sidebar, .dashboard-header,
-  .nc80-home-header, .nc80-module, .nc80-tool, .nc-ref-panel,
+  .dashboard-topbar, .dashboard-main, .dashboard-sidebar, .dashboard-header, .sidebar-bottom, .nc95-summary,
+  .nc80-home, .nc80-home-header, .nc80-module, .nc80-tool, .nc-ref-panel,
   .nc-brand-header, .nc-region-panel, .nc-workflow-progress, .nc-assessment-footer,
   .patient-card, .summary-card, .information-card, .calculation-box,
   .ci-page-header, .ci-card, .ci-score-card, .ci-summary, .ci-why-card,
@@ -255,8 +258,8 @@ body,
 
 :root[data-theme="dark"] #root :is(
   .auth-right, .register-card, .confirmation-card,
-  .dashboard-main, .dashboard-sidebar, .dashboard-header,
-  .nc80-home-header, .nc80-module, .nc80-tool, .nc-ref-panel,
+  .dashboard-topbar, .dashboard-main, .dashboard-sidebar, .dashboard-header, .sidebar-bottom, .nc95-summary,
+  .nc80-home, .nc80-home-header, .nc80-module, .nc80-tool, .nc-ref-panel,
   .nc-brand-header, .nc-region-panel, .nc-workflow-progress, .nc-assessment-footer,
   .patient-card, .summary-card, .information-card, .calculation-box,
   .ci-page-header, .ci-card, .ci-score-card, .ci-summary, .ci-why-card,
@@ -318,6 +321,100 @@ body,
   background: var(--nc-btn-secondary-bg);
   color: var(--nc-btn-secondary-text);
   border: 1px solid var(--nc-border-strong);
+}
+
+/* Dashboard Light/Dark High-Contrast Module, Sidebar & Topbar Polish */
+#root .dashboard-topbar {
+  border-bottom: 1px solid var(--nc-border);
+}
+
+#root .dashboard-sidebar {
+  border-right: 1px solid var(--nc-border);
+}
+
+#root .sidebar-support-icon {
+  background: var(--nc-surface-muted);
+  color: var(--nc-accent);
+}
+
+#root .nc80-module-icon {
+  background: var(--nc-surface-muted);
+  color: var(--nc-accent);
+  border: 1px solid var(--nc-border);
+}
+
+#root .nc80-primary {
+  background: var(--nc-btn-primary-bg);
+  color: var(--nc-btn-primary-text);
+  border: none;
+}
+
+#root .nc80-primary:hover:not(:disabled) {
+  background: var(--nc-btn-primary-hover);
+}
+
+#root .nc80-home-header .nc80-kicker {
+  color: var(--nc-accent);
+}
+
+#root .nc80-home-header h1 {
+  color: var(--nc-text-primary);
+}
+
+#root .nc80-home-header p {
+  color: var(--nc-text-secondary);
+}
+
+#root .nc80-module :is(strong, .nc80-module-copy strong),
+#root .nc80-tool :is(strong, span) {
+  color: var(--nc-text-primary);
+}
+
+#root .nc80-module :is(small, .nc80-module-copy small) {
+  color: var(--nc-text-secondary);
+}
+
+#root .nc95-summary :is(h2, strong) {
+  color: var(--nc-text-primary);
+}
+
+#root .nc95-summary :is(p, small, span) {
+  color: var(--nc-text-secondary);
+}
+
+#root .nc95-summary-heading button {
+  background: var(--nc-btn-secondary-bg);
+  color: var(--nc-btn-secondary-text);
+  border: 1px solid var(--nc-border-strong);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 600;
+}
+
+#root .sidebar-bottom :is(strong, h4) {
+  color: var(--nc-text-primary);
+}
+
+#root .sidebar-bottom :is(p, small, span) {
+  color: var(--nc-text-secondary);
+}
+
+#root .sidebar-navigation button {
+  color: var(--nc-text-primary);
+}
+
+#root .sidebar-navigation button.active {
+  background: var(--nc-info-bg);
+  color: var(--nc-accent);
+}
+
+#root .topbar-brand-name,
+#root .topbar-right strong {
+  color: var(--nc-text-primary);
+}
+
+#root .topbar-right :is(small, span) {
+  color: var(--nc-text-secondary);
 }
 
 /* ==========================================================================

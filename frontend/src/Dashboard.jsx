@@ -650,7 +650,7 @@ return (
                 <header className="nc80-home-header">
                   <div><p className="nc80-kicker">NOACARE · ANTICOAGULATION</p>
                     <h1>Clinical workspace</h1>
-                    <p>Welcome, {firstName}. Select a clinical workflow to continue.</p></div>
+                    <p>Welcome, {String(firstName || '').replace(/\.+$/, '')}. Select a clinical workflow to continue.</p></div>
                   <button type="button" className="nc80-primary" onClick={startNewAssessment}><WorkspaceIcon name="New Patient" /> Start new assessment <span aria-hidden="true">→</span></button>
                 </header>
                 <section className="nc95-summary" aria-label="Your assessment activity" aria-busy={patientsLoading}>

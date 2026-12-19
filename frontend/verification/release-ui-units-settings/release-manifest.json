@@ -85,11 +85,11 @@
     },
     {
       "path": "frontend/src/App.jsx",
-      "sha256": "ae507e1944f8d0e308c53db684b9d5c4ccf49ab885292ca977ca1ff968ea4cec"
+      "sha256": "343b90050ead1d93a0136600bf2d83699d219f103ec4c72d427a173203143fbb"
     },
     {
       "path": "frontend/src/Dashboard.jsx",
-      "sha256": "c0faa1d946bdba984b32098014e288af08bbc3f5d5be20add224e093106e8f44"
+      "sha256": "12058791c7caa34dbbff935a6780f9e8cb6eb951d1c6077217c95d88186f757f"
     },
     {
       "path": "frontend/src/clinicalRules/indiaBrandRegistry.mjs",
@@ -117,7 +117,7 @@
     },
     {
       "path": "frontend/src/components/SettingsWorkspace.css",
-      "sha256": "219d611d2cb90304ef8c4b4dfe103769544b8f13e31cbe6b512d8064cdc71d80"
+      "sha256": "6987b88246ed780046a633bcef41a32a9120ae54f19758acf97b26b0ee228ded"
     },
     {
       "path": "frontend/src/components/SettingsWorkspace.jsx",
@@ -185,7 +185,7 @@
     },
     {
       "path": "frontend/src/ui/theme-appearance.css",
-      "sha256": "0eb2e65c02250cb3c72c52b2ba9a49db503ed7c1cf4710d22f7636b25c17fe46"
+      "sha256": "a4297dedef7fa2827dbac35ed5aaa77ae8eb0200cb4023d8e23062136e49cf2c"
     }
   ]
 }
