@@ -18,7 +18,7 @@ test('Inter font and centralized clinical design system are wired', () => {
     '--nc-navy-900',
     '--nc-teal-700',
     '--nc-danger-border',
-    ':root[data-theme="dark"]',
+    ':root[data-theme="light"]',
     ':focus-visible',
     'prefers-reduced-motion',
     '@media (max-width: 900px)',
@@ -26,6 +26,7 @@ test('Inter font and centralized clinical design system are wired', () => {
   ]) {
     assert.ok(css.includes(token), `Missing design token/rule: ${token}`);
   }
+  assert.equal(css.includes(':root[data-theme="dark"]'), false);
 });
 
 test('Dashboard displays required CDSS disclaimer and preserves navigation invariants', () => {
@@ -38,10 +39,11 @@ test('Dashboard displays required CDSS disclaimer and preserves navigation invar
   assert.match(dash, /activePage === 'Help & Support' && PILOT_MODE/);
 });
 
-test('Dark theme overrides cover settings tabs, buttons, metadata cards and legal modals', () => {
+test('Light-only theme covers settings tabs, buttons, metadata cards and legal modals', () => {
   const css = read('src/ui/theme-appearance.css');
   assert.match(css, /\.nc-settings-tab\[aria-selected="true"\]/);
   assert.match(css, /\.nc-btn-secondary/);
   assert.match(css, /\.nc-legal-modal/);
   assert.match(css, /\.nc-meta-dl div/);
+  assert.equal(css.includes(':root[data-theme="dark"]'), false);
 });

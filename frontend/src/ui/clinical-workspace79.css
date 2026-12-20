@@ -41,11 +41,11 @@
 #root .nc-assessment-frame .review-summary-card { padding:10px 13px!important;box-shadow:none!important; }
 #root .nc-assessment-frame .review-detail { padding-block:7px!important; }
 #root .nc-assessment-frame .review-dose-candidate-grid { margin:12px 0!important; }
-#root .nc-assessment-frame .nc79-withheld .review-dose-candidate-value { border:1px solid #cfb879;background:#fffbef;color:#714f12; }
-#root .nc-assessment-frame .nc79-review-note { color:#43566b;font-size:13px;font-weight:600;margin:8px 0; }
+#root .nc-assessment-frame .nc79-withheld .review-dose-candidate-value { border:1px solid var(--nc-warn-border);background:var(--nc-warn-bg);color:var(--nc-warn-text); }
+#root .nc-assessment-frame .nc79-review-note { color:var(--nc-text-secondary);font-size:13px;font-weight:600;margin:8px 0; }
 #root .nc-assessment-frame .review-dose-candidate-note summary { cursor:pointer; }
-#root .nc-assessment-frame .nc79-clear-entry { min-height:40px;padding:8px 13px;margin:8px;border:1px solid #526c86;border-radius:8px;background:white;color:#173b60;font:inherit;font-weight:600;cursor:pointer; }
-#root .nc-assessment-frame .nc79-clear-entry:disabled { cursor:not-allowed;color:#63758a;border-color:#b9c6d2;background:#f4f7fa; }
+#root .nc-assessment-frame .nc79-clear-entry { min-height:40px;padding:8px 13px;margin:8px;border:1px solid var(--nc-border-strong);border-radius:8px;background:var(--nc-btn-secondary-bg);color:var(--nc-btn-secondary-text);font:inherit;font-weight:600;cursor:pointer; }
+#root .nc-assessment-frame .nc79-clear-entry:disabled { cursor:not-allowed;color:var(--nc-text-muted);border-color:var(--nc-border);background:var(--nc-bg-muted); }
 #root .nc-assessment-frame .nc79-lab-table-wrap { max-width:100%;overflow-x:auto; }
 #root .nc-assessment-frame .nc79-lab-table { width:100%;border-collapse:collapse;text-align:left;font-size:13px; }
 #root .nc-assessment-frame .nc79-lab-table caption { text-align:left;color:#43566b;padding:8px 0; }

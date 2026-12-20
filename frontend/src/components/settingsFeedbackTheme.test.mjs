@@ -13,22 +13,20 @@ test('appMetadata reports honest versioning and pending clinical release status'
 
 test('SettingsWorkspace provides all required Settings, Feedback, Legal and Appearance sections', () => {
   const src = read('src/components/SettingsWorkspace.jsx');
+  const legal = read('src/components/legalDocuments.mjs');
   for (const label of [
     'My Profile',
     'Account & Security',
     'Clinical Preferences',
-    'Appearance',
     'Feedback & Support',
     'Privacy & Legal',
+    'About NOACare',
+    'Sign out',
     'Edit profile',
     'Save changes',
     'Cancel changes',
     'Change password',
     'Sign out from all devices',
-    'Privacy policy',
-    'Terms and conditions',
-    'Clinical disclaimer',
-    'About NOACare',
     '/auth/profile',
     '/auth/preferences',
     '/auth/change-password',
@@ -37,20 +35,23 @@ test('SettingsWorkspace provides all required Settings, Feedback, Legal and Appe
   ]) {
     assert.ok(src.includes(label), `Missing SettingsWorkspace requirement: ${label}`);
   }
+  for (const title of ['Privacy Policy', 'Terms and Conditions', 'Clinical Disclaimer']) {
+    assert.ok(legal.includes(title), `Missing legal document: ${title}`);
+  }
 });
 
-test('theme stylesheet supports light and dark tokens and is imported by main.jsx', () => {
+test('theme stylesheet supports light-only tokens and is imported by main.jsx', () => {
   assert.match(read('src/main.jsx'), /theme-appearance\.css/);
   const css = read('src/ui/theme-appearance.css');
-  assert.match(css, /\[data-theme="dark"\]/);
   assert.match(css, /\[data-theme="light"\]/);
+  assert.equal(css.includes('[data-theme="dark"]'), false);
 });
 
 test('existing static regex contracts in WorkspaceReferencePages and Dashboard stay intact', () => {
   const ref = read('src/components/WorkspaceReferencePages.jsx');
   assert.ok(ref.includes('apiFetch(`${API_BASE_URL}/patients`'));
-  assert.ok(ref.includes('apiFetch(`${API_BASE_URL}/auth/session`'));
-  assert.ok(ref.includes('NOACare integrated clinical workspace'));
+  assert.equal(ref.includes('Session check'), false);
+  assert.equal(ref.includes('Access and deployment status'), false);
   assert.doesNotMatch(ref, /localStorage|sessionStorage|method\s*:|\/admin\//);
 
   const dash = read('src/Dashboard.jsx');

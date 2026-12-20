@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import './AssessmentFrame.css';
 import { indiaOnly } from './deploymentScope.mjs';
 
@@ -24,6 +25,9 @@ export default function AssessmentFrame({
   registeredCountry = ''
 }) {
   const activeStep = Number(step);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeStep]);
   return (
     <>
     {saving && <div role="status">Saving assessment. Please wait…</div>}
@@ -31,12 +35,14 @@ export default function AssessmentFrame({
       <a className="nc81-skip" href="#nc81-assessment-content">Skip to assessment form</a>
       <header className="nc-brand-header">
         <div className="nc-brand" aria-label="NOACare">
-          <img src="/assets/noacare-logo.png" alt="NOACare" />
+          <img className="nc-brand-logo-img" src="/assets/noacare-logo.png" alt="NOACare" />
         </div>
         <div className="nc-brand-divider" />
         <div className="nc-brand-caption">
-          <strong>NOACare</strong>
-          <span>Clinical Decision Support System</span>
+          <strong className="nc-brand-wordmark">
+            <span className="nc-brand-noa">NOA</span>
+            <span className="nc-brand-care">Care</span>
+          </strong>
         </div>
         <div className="nc-header-context">CLINICAL ASSESSMENT</div>
       </header>
@@ -113,7 +119,9 @@ export default function AssessmentFrame({
         To resume a server-saved draft, use the Patient List. Do not enter real patient data in this restricted deployment.
       </p>
       <main id="nc81-assessment-content" tabIndex={-1} className="nc-assessment-content" data-assessment-step={activeStep}>
-        {children}
+        <div key={activeStep} className="nc-page-transition">
+          {children}
+        </div>
       </main>
       <footer className="nc-assessment-footer">
         <span>NOACare · Clinical decision support only</span>

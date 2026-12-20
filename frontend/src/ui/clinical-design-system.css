@@ -4,16 +4,18 @@
    Clinical safety hues (red/amber/emerald) are never overridden or muted.
    ========================================================================== */
 
-:root {
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
   /* Typography */
   --nc-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --nc-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Brand & Neutrals — Light (Default) */
+  /* Brand & Neutrals — Light (Authoritative) */
   --nc-navy-950: #0b1f2e;
   --nc-navy-900: #0f2b40;
   --nc-navy-800: #163d56;
-  --nc-teal-700: #0e6f84;
+  --nc-teal-700: #0e7490;
   --nc-teal-600: #0e7490;
   --nc-teal-500: #0891b2;
   --nc-teal-100: #e0f2f7;
@@ -22,14 +24,14 @@
   --nc-bg-page: #f4f7f9;
   --nc-bg-surface: #ffffff;
   --nc-bg-elevated: #ffffff;
-  --nc-bg-muted: #f8fafb;
-  --nc-border: #d5e0e7;
-  --nc-border-strong: #b6c7d2;
-  --nc-text-primary: #102433;
-  --nc-text-secondary: #435a6b;
-  --nc-text-muted: #5d7384;
-  --nc-accent: var(--nc-teal-700);
-  --nc-accent-hover: var(--nc-navy-800);
+  --nc-bg-muted: #f1f5f9;
+  --nc-border: #cbd5e1;
+  --nc-border-strong: #94a3b8;
+  --nc-text-primary: #0f2b40;
+  --nc-text-secondary: #475569;
+  --nc-text-muted: #64748b;
+  --nc-accent: #0e7490;
+  --nc-accent-hover: #0f2b40;
   --nc-accent-contrast: #ffffff;
   --nc-focus-ring: #0e7490;
 
@@ -61,34 +63,7 @@
   --nc-shadow-md: 0 4px 12px rgba(15, 43, 64, 0.08);
 }
 
-:root[data-theme="dark"] {
-  --nc-bg-page: #0f172a;
-  --nc-bg-surface: #1e293b;
-  --nc-bg-elevated: #263449;
-  --nc-bg-muted: #0f172a;
-  --nc-border: #475569;
-  --nc-border-strong: #64748b;
-  --nc-text-primary: #f8fafc;
-  --nc-text-secondary: #cbd5e1;
-  --nc-text-muted: #cbd5e1;
-  --nc-accent: #38bdf8;
-  --nc-accent-hover: #7dd3fc;
-  --nc-accent-contrast: #0f172a;
-  --nc-focus-ring: #38bdf8;
 
-  --nc-danger-bg: #450a0a;
-  --nc-danger-border: #f87171;
-  --nc-danger-text: #fecaca;
-  --nc-warn-bg: #451a03;
-  --nc-warn-border: #fbbf24;
-  --nc-warn-text: #fde68a;
-  --nc-ok-bg: #064e3b;
-  --nc-ok-border: #34d399;
-  --nc-ok-text: #d1fae5;
-  --nc-info-bg: #172554;
-  --nc-info-border: #60a5fa;
-  --nc-info-text: #dbeafe;
-}
 
 /* Base typography & box model hardening */
 html, body {
@@ -207,10 +182,7 @@ body, button, input, select, textarea {
   border-radius: var(--nc-radius-md);
 }
 
-:root[data-theme="dark"] #root :is(.calculation-box, .lv-readonly-field) {
-  background: #102634;
-  border-color: #295266;
-}
+
 
 /* Prominent, never-collapsed safety & critical warnings */
 #root :is(.patient-error, .auth-error, .nc-banner-err) {

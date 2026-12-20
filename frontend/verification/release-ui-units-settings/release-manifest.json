@@ -5,7 +5,7 @@
   "predecessorStage7ManifestSha256": "c7131f9884415b6013c13e10545e23a5925a0c5089196b51191e044ac205a6c9",
   "clinicalReleaseAuthorization": "PENDING_INDEPENDENT_CLINICAL_RELEASE_REVIEW",
   "note": "Successor verification manifest covering Stage 7 + Settings + Feedback + Theme + Universal Units + UI/UX. Historical manifests (master30, india-hybrid-stage3..7) are preserved untouched.",
-  "fileCount": 45,
+  "fileCount": 58,
   "files": [
     {
       "path": "backend/migrations/002_settings_preferences_and_feedback.sql",
@@ -17,11 +17,11 @@
     },
     {
       "path": "backend/routes/auth.js",
-      "sha256": "ecfaf6fec108dea53b2ed69d0710337b2bb8018ffbd2b51577cd25be4a92b101"
+      "sha256": "e65d8a65421e092d7c3ee9bb6481be24fa5fca79daea4776d3d050a477dc5685"
     },
     {
       "path": "backend/routes/feedback.js",
-      "sha256": "be532932d6f272ba3eed2691941a8a41eda699be95196e05339c4e9534a0ee65"
+      "sha256": "e5fb44d97f600ab749f8cdd1eba97cdfe7b34f77e233eb3cafa1d72d1633b1e0"
     },
     {
       "path": "backend/routes/patients.js",
@@ -29,11 +29,11 @@
     },
     {
       "path": "backend/security/supportFeedback.js",
-      "sha256": "3862285fc73072c1246b1f36c04c327ce3ce2efc4155ebba95335fadb22a6e6f"
+      "sha256": "325c1d633f6905ef05f97cc922ebe581a5684806c6c3df415cda0ebe2756fac9"
     },
     {
       "path": "backend/server.js",
-      "sha256": "ab4ea1893683ba88ecc3bd173090463a7d3b6cb6f1afebf18b37bed5ba8d708b"
+      "sha256": "1646c8994e9afeaf231bc9dda5f318e00dff5ca55bdd6c2301084481bae5a580"
     },
     {
       "path": "backend/validation/indiaCandidateRecompute.cjs",
@@ -49,7 +49,7 @@
     },
     {
       "path": "frontend/index.html",
-      "sha256": "4632636c05c60142b35521b3ba8b2201cc2c7d97b5407ded82ed4e4fa174fafb"
+      "sha256": "7f5c95420038697ac1ffb8ede24521f313f3a3f73b6e62f0fcf91251b75b47eb"
     },
     {
       "path": "frontend/package-lock.json",
@@ -85,11 +85,13 @@
     },
     {
       "path": "frontend/src/App.jsx",
-      "sha256": "343b90050ead1d93a0136600bf2d83699d219f103ec4c72d427a173203143fbb"
+      "sha256": "0aff4a2d7c2835cc028b5767224fab778c87db5a8f73ce6ef63f0356ce9c4081",
+      "bytes": 76176
     },
     {
       "path": "frontend/src/Dashboard.jsx",
-      "sha256": "12058791c7caa34dbbff935a6780f9e8cb6eb951d1c6077217c95d88186f757f"
+      "sha256": "7eaf19eae7f45880d18b3852563559dd176303eb1da562293547c0dd258d13da",
+      "bytes": 73537
     },
     {
       "path": "frontend/src/clinicalRules/indiaBrandRegistry.mjs",
@@ -117,11 +119,12 @@
     },
     {
       "path": "frontend/src/components/SettingsWorkspace.css",
-      "sha256": "6987b88246ed780046a633bcef41a32a9120ae54f19758acf97b26b0ee228ded"
+      "sha256": "23cd2f92bc5ccb6f1d68bf8bb4c17c440aed8b471af283a95a4151c8396f144f"
     },
     {
       "path": "frontend/src/components/SettingsWorkspace.jsx",
-      "sha256": "de161fe16765aab6d64e3c01a14b55f7cde5425ca4da7efad1ee955e0f90154f"
+      "sha256": "4caae0af7c037d4a5b607a443cd0f45258f42c331b340f6c149fbe2dec76a13e",
+      "bytes": 33248
     },
     {
       "path": "frontend/src/components/clinicalRiskScores.js",
@@ -181,11 +184,78 @@
     },
     {
       "path": "frontend/src/ui/clinical-design-system.css",
-      "sha256": "9581f0f4b03eeb51581a988486b95136b13f9e523a17d5ea64d38600e783dd98"
+      "sha256": "66ead9d22e2d4cdca79a7041a0d93ff8035f6771cc2aff4d1791a871b14d3bdb",
+      "bytes": 8180
     },
     {
       "path": "frontend/src/ui/theme-appearance.css",
-      "sha256": "f979577bfc1387ef7c996f62b06c8a7d95a357ed241e8bb414c2046d7927ea54"
+      "sha256": "b1e3c7d1fcae8270bb164201ecad10ea84f5513be06aee90f42511c95b817386",
+      "bytes": 32003
+    },
+    {
+      "path": "frontend/public/theme-init.js",
+      "bytes": 138,
+      "sha256": "a118dd7d3510c7d1869fb8b87c3bc9f5d5183614be1a60d32dce0b790ea0b7d8"
+    },
+    {
+      "path": "frontend/src/components/legalDocuments.mjs",
+      "bytes": 12307,
+      "sha256": "9d0ea9a6279755a55c2926548c3285339719e21a0e7645e52bf701b9a9a400f5"
+    },
+    {
+      "path": "frontend/src/components/PasswordRecovery.css",
+      "bytes": 2429,
+      "sha256": "bccd3f4ae9790e48c151a0729266ce9cdb6bc585dd177ed2ed2e0f62e24f401c"
+    },
+    {
+      "path": "backend/security/emailProvider.js",
+      "bytes": 12495,
+      "sha256": "7aca6905ab817fa15ed93dfcae1e8a3f705ba5a7f7b9b92973f4df78897f58a8"
+    },
+    {
+      "path": "backend/security/passwordRecoveryOtp.js",
+      "bytes": 4981,
+      "sha256": "44bdc39a77bb14957e2c4676a5374217c7a1daa5b336bc8ee59da93efe1c48cd"
+    },
+    {
+      "path": "backend/migrations/003_password_reset_otp.sql",
+      "bytes": 1421,
+      "sha256": "1fd7d3e159253895c2f9da8383f38ce454543d3060814f39b6bef65cbdbb9669"
+    },
+    {
+      "path": "backend/migrations/003_password_reset_otp_rollback.sql",
+      "bytes": 151,
+      "sha256": "32a165a24a84288c6ee1f003ada0aa63016ca287f59dfa2d1cab4286309d99cb"
+    },
+    {
+      "path": "backend/config/db.js",
+      "bytes": 3485,
+      "sha256": "f5afaf34d04ba132300fec5323184cc659dba1983584e81bf6dfcb1c420ba16c"
+    },
+    {
+      "path": "frontend/src/NOACare_Assessment_Unified.css",
+      "bytes": 12219,
+      "sha256": "8eb2e494a0eec6b3ced47c03ffb4b8427b88552269c1e9982630213fac8504cc"
+    },
+    {
+      "path": "frontend/src/components/AssessmentFrame.css",
+      "bytes": 6412,
+      "sha256": "7c2317b105006a8fdec08b4b6307ba8bd0e71acfdbf1bbab240a632eb8341907"
+    },
+    {
+      "path": "frontend/src/components/ClinicalInfo.css",
+      "bytes": 18902,
+      "sha256": "8dd7470795374186b21097cc1d150962e7373049427837284cd5ec8e0a6959cc"
+    },
+    {
+      "path": "frontend/src/ui/clinical-workspace79.css",
+      "bytes": 7246,
+      "sha256": "ec48a375a92b13224be74c3af5b82fb9ee043cc57046b54b23fc006e5526354c"
+    },
+    {
+      "path": "frontend/src/ui/clinical-workspace80.css",
+      "bytes": 13538,
+      "sha256": "af85d30a351f2c94e72b2fa415ec53818400905bbb24c23b4ac88a00dd95746a"
     }
   ]
 }

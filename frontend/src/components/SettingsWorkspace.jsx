@@ -8,6 +8,12 @@ import {
   DEFAULT_CLINICAL_UNIT_PREFERENCES,
 } from './universalClinicalUnits.mjs';
 import { APP_METADATA } from '../config/appMetadata.mjs';
+import {
+  LEGAL_DOCUMENTS,
+  LEGAL_DOCUMENT_ORDER,
+  LEGAL_EFFECTIVE_DATE,
+  CDSS_STATEMENT,
+} from './legalDocuments.mjs';
 import './SettingsWorkspace.css';
 
 const ROLE_OPTIONS = [
@@ -28,39 +34,6 @@ const FEEDBACK_CATEGORIES = [
   'Other',
 ];
 
-const LEGAL_DOCUMENTS = {
-  privacy: {
-    title: 'Privacy Policy',
-    body: [
-      'NOACare processes authenticated healthcare professional account details and synthetic/authorized clinical decision-support records only for the signed-in session.',
-      'Patient identifiers, clinical vitals, laboratory values, JWTs, and credentials are never automatically attached to support feedback emails.',
-      'HttpOnly session cookies and CSRF tokens protect API operations. Signing out from all devices immediately revokes active tokens across browsers.',
-    ],
-  },
-  terms: {
-    title: 'Terms and Conditions',
-    body: [
-      'This software is a clinical decision support tool for qualified healthcare professionals and is not a prescribing order or autonomous clinical approval.',
-      'Users may not bypass clinical safeguards, fabricate patient data, or attempt to alter verification status or administrative privileges.',
-    ],
-  },
-  disclaimer: {
-    title: 'Clinical Disclaimer',
-    body: [
-      'Final therapeutic decisions, prescribing verification, weight-selection appropriateness, renal/hepatic confirmation, and drug-interaction management must be performed by a qualified healthcare professional.',
-      'Never rely solely on automated output when essential clinical information or local Indian prescribing verification is incomplete.',
-    ],
-  },
-  about: {
-    title: 'About NOACare',
-    body: [
-      `${APP_METADATA.applicationName} provides deterministic, evidence-traceable NOAC clinical decision support with regional prescribing governance and multi-unit normalization.`,
-      `Primary supported clinical region: ${APP_METADATA.supportedClinicalRegion}.`,
-      `Release status: ${APP_METADATA.clinicalReleaseStatus}.`,
-    ],
-  },
-};
-
 function generateUuidV4() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -76,30 +49,35 @@ const TAB_LIST = [
   { id: 'profile', label: 'My Profile' },
   { id: 'security', label: 'Account & Security' },
   { id: 'preferences', label: 'Clinical Preferences' },
-  { id: 'appearance', label: 'Appearance' },
   { id: 'feedback', label: 'Feedback & Support' },
   { id: 'legal', label: 'Privacy & Legal' },
+  { id: 'about', label: 'About NOACare' },
 ];
 
 export default function SettingsWorkspace({
   user,
   onUserUpdated,
   preferences = DEFAULT_CLINICAL_UNIT_PREFERENCES,
-  theme = 'system',
+  theme = 'light',
   onPreferencesSaved,
-  onThemeChanged,
   onLogout,
   onLogoutAll,
   initialSection = 'profile',
   pilotMode = false,
 }) {
-  const [activeTab, setActiveTab] = useState(
-    TAB_LIST.some((t) => t.id === initialSection) ? initialSection : 'profile'
-  );
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('noacare_settings_tab');
+      if (saved && TAB_LIST.some((t) => t.id === saved)) return saved;
+    } catch { /* ignore storage errors */ }
+    return TAB_LIST.some((t) => t.id === initialSection) ? initialSection : 'profile';
+  });
   const [prevInitialSection, setPrevInitialSection] = useState(initialSection);
   if (initialSection !== prevInitialSection) {
     setPrevInitialSection(initialSection);
-    setActiveTab(TAB_LIST.some((t) => t.id === initialSection) ? initialSection : 'profile');
+    const nextTab = TAB_LIST.some((t) => t.id === initialSection) ? initialSection : 'profile';
+    setActiveTab(nextTab);
+    try { sessionStorage.setItem('noacare_settings_tab', nextTab); } catch { /* ignore */ }
   }
   const [banner, setBanner] = useState({ type: '', text: '' });
 
@@ -118,20 +96,17 @@ export default function SettingsWorkspace({
   const [profilePassword, setProfilePassword] = useState('');
   const [profileBusy, setProfileBusy] = useState(false);
 
-  // Password & session state
+  // Password & recovery state
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [pwBusy, setPwBusy] = useState(false);
-  const [sessionStatus, setSessionStatus] = useState('');
-  const [sessionBusy, setSessionBusy] = useState(false);
   const [forgotBusy, setForgotBusy] = useState(false);
 
-  // Unit & appearance state
+  // Unit preferences state (independent from appearance)
   const [unitDraft, setUnitDraft] = useState({
     weightUnit: preferences?.weightUnit || 'kg',
     heightUnit: preferences?.heightUnit || 'cm',
     creatinineUnit: preferences?.creatinineUnit || 'mg/dL',
   });
-  const [themeDraft, setThemeDraft] = useState(theme || 'system');
   const [prefBusy, setPrefBusy] = useState(false);
 
   // Feedback form state
@@ -144,7 +119,7 @@ export default function SettingsWorkspace({
   const [submissionId, setSubmissionId] = useState(() => generateUuidV4());
   const [feedbackBusy, setFeedbackBusy] = useState(false);
 
-  // Legal modal state
+  // Privacy & Legal active document
   const [legalDocKey, setLegalDocKey] = useState('');
 
   useEffect(() => {
@@ -175,25 +150,37 @@ export default function SettingsWorkspace({
             creatinineUnit: u.clinical_preferences.creatinineUnit || 'mg/dL',
           });
         }
-        if (u.theme_preference) {
-          setThemeDraft(u.theme_preference);
-        }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
   }, [user?.id]);
 
-  const sensitiveFieldChanged =
-    profile.professional_email.trim().toLowerCase() !== savedProfileSnapshot.professional_email.trim().toLowerCase() ||
-    profile.username.trim().toLowerCase() !== savedProfileSnapshot.username.trim().toLowerCase() ||
+  // Escape closes legal dialog
+  useEffect(() => {
+    if (!legalDocKey) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setLegalDocKey('');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [legalDocKey]);
+
+  const emailChanged =
+    profile.professional_email.trim().toLowerCase() !==
+    savedProfileSnapshot.professional_email.trim().toLowerCase();
+  const roleOrRegChanged =
     profile.registration_number.trim() !== savedProfileSnapshot.registration_number.trim() ||
     profile.professional_role !== savedProfileSnapshot.professional_role;
+  const sensitiveFieldChanged =
+    emailChanged ||
+    roleOrRegChanged ||
+    profile.username.trim().toLowerCase() !== savedProfileSnapshot.username.trim().toLowerCase();
 
   const saveProfile = async (e) => {
     e.preventDefault();
-    if (profileBusy) return;
+    if (!editingProfile || profileBusy) return;
     setBanner({ type: '', text: '' });
     if (sensitiveFieldChanged && !profilePassword) {
       setBanner({
@@ -300,22 +287,8 @@ export default function SettingsWorkspace({
     }
   };
 
-  const verifyCurrentSession = async () => {
-    setSessionBusy(true);
-    setSessionStatus('');
-    try {
-      const r = await apiFetch(`${API_BASE_URL}/auth/session`);
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok || !data?.user?.id) throw new Error(data.message || 'Session verification failed.');
-      setSessionStatus(`Active session verified for ${data.user.username} (${data.user.account_status}).`);
-    } catch (err) {
-      setSessionStatus(err.message || 'Session verification failed.');
-    } finally {
-      setSessionBusy(false);
-    }
-  };
-
-  const savePreferencesAndTheme = async (nextUnits = unitDraft, nextTheme = themeDraft) => {
+  // Saves ONLY clinical unit preferences; never touches appearance.
+  const saveClinicalPreferences = async (nextUnits = unitDraft) => {
     if (prefBusy) return;
     setBanner({ type: '', text: '' });
     setPrefBusy(true);
@@ -324,20 +297,22 @@ export default function SettingsWorkspace({
       const response = await apiFetch(`${API_BASE_URL}/auth/preferences`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          clinical_preferences: nextUnits,
-          theme_preference: nextTheme,
-        }),
+        body: JSON.stringify({ clinical_preferences: nextUnits }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) {
-        throw new Error(data.message || 'Unable to save preferences.');
+        throw new Error(data.message || 'Unable to save clinical preferences.');
       }
-      onPreferencesSaved?.(data.clinical_preferences || nextUnits, data.theme_preference || nextTheme);
-      onThemeChanged?.(data.theme_preference || nextTheme);
-      setBanner({ type: 'ok', text: data.message || 'Preferences updated.' });
+      const savedUnits = data.clinical_preferences || nextUnits;
+      setUnitDraft({
+        weightUnit: savedUnits.weightUnit || 'kg',
+        heightUnit: savedUnits.heightUnit || 'cm',
+        creatinineUnit: savedUnits.creatinineUnit || 'mg/dL',
+      });
+      onPreferencesSaved?.(savedUnits, theme);
+      setBanner({ type: 'ok', text: data.message || 'Clinical measurement preferences saved.' });
     } catch (err) {
-      setBanner({ type: 'err', text: err.message || 'Unable to save preferences.' });
+      setBanner({ type: 'err', text: err.message || 'Unable to save clinical preferences.' });
     } finally {
       setPrefBusy(false);
     }
@@ -378,7 +353,7 @@ export default function SettingsWorkspace({
       setSubmissionId(generateUuidV4());
       setBanner({
         type: 'ok',
-        text: data.message || `Feedback accepted for delivery to ${APP_METADATA.supportEmail}.`,
+        text: 'Feedback sent successfully.',
       });
     } catch (err) {
       setBanner({ type: 'err', text: err.message || 'Unable to submit feedback right now.' });
@@ -386,6 +361,8 @@ export default function SettingsWorkspace({
       setFeedbackBusy(false);
     }
   };
+
+  const activeLegalDoc = legalDocKey ? LEGAL_DOCUMENTS[legalDocKey] : null;
 
   return (
     <div className="nc-settings-shell">
@@ -399,12 +376,20 @@ export default function SettingsWorkspace({
             className="nc-settings-tab"
             onClick={() => {
               setActiveTab(tab.id);
+              try { sessionStorage.setItem('noacare_settings_tab', tab.id); } catch { /* ignore */ }
               setBanner({ type: '', text: '' });
             }}
           >
             {tab.label}
           </button>
         ))}
+        <button
+          type="button"
+          className="nc-settings-tab nc-settings-tab-signout"
+          onClick={onLogout}
+        >
+          Sign out
+        </button>
       </nav>
 
       {banner.text && (
@@ -413,11 +398,12 @@ export default function SettingsWorkspace({
         </div>
       )}
 
+      <div key={activeTab} className="nc-page-transition">
       {activeTab === 'profile' && (
         <section className="nc-settings-card" aria-label="My Profile">
           <h2>My Profile</h2>
           <p className="nc-settings-sub">
-            Manage your professional account details. Verified account status and administrative privileges remain server-controlled.
+            Manage your professional account details. Account verification status and administrative privileges remain server-controlled.
           </p>
           <form onSubmit={saveProfile}>
             <div className="nc-settings-form-grid">
@@ -475,7 +461,7 @@ export default function SettingsWorkspace({
                 />
               </label>
               <label className="nc-settings-field">
-                Institution
+                Institution or organization
                 <input
                   value={profile.hospital_or_organization}
                   disabled={!editingProfile}
@@ -495,7 +481,7 @@ export default function SettingsWorkspace({
               </label>
               {editingProfile && sensitiveFieldChanged && (
                 <label className="nc-settings-field">
-                  Current password (required for email, username, role, or registration changes)
+                  Current password (required for sensitive changes)
                   <input
                     type="password"
                     autoComplete="current-password"
@@ -506,17 +492,44 @@ export default function SettingsWorkspace({
                 </label>
               )}
             </div>
+            {editingProfile && (emailChanged || roleOrRegChanged) && (
+              <p className="nc-settings-note">
+                {emailChanged && 'Changing your professional email requires verifying ownership of the new address before full activation. '}
+                {roleOrRegChanged && 'Changes to professional role or registration number remain subject to the applicable professional verification workflow.'}
+              </p>
+            )}
             <div className="nc-settings-actions">
               {!editingProfile ? (
-                <button type="button" className="nc-btn-primary" onClick={() => setEditingProfile(true)}>
+                <button
+                  key="edit-profile-btn"
+                  type="button"
+                  className="nc-btn-primary"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setBanner({ type: '', text: '' });
+                    setEditingProfile(true);
+                  }}
+                >
                   Edit profile
                 </button>
               ) : (
                 <>
-                  <button type="submit" className="nc-btn-primary" disabled={profileBusy}>
+                  <button
+                    key="save-profile-btn"
+                    type="submit"
+                    className="nc-btn-primary"
+                    disabled={profileBusy}
+                  >
                     {profileBusy ? 'Saving…' : 'Save changes'}
                   </button>
-                  <button type="button" className="nc-btn-secondary" disabled={profileBusy} onClick={cancelProfileEdit}>
+                  <button
+                    key="cancel-profile-btn"
+                    type="button"
+                    className="nc-btn-secondary"
+                    disabled={profileBusy}
+                    onClick={cancelProfileEdit}
+                  >
                     Cancel changes
                   </button>
                 </>
@@ -528,9 +541,9 @@ export default function SettingsWorkspace({
 
       {activeTab === 'security' && (
         <section className="nc-settings-card" aria-label="Account and Security">
-          <h2>Account and Security</h2>
+          <h2>Account &amp; Security</h2>
           <p className="nc-settings-sub">
-            Update your password, request secure password recovery, inspect your session, or sign out across all devices.
+            Update your password, request a secure password reset link, or manage active sessions.
           </p>
           <form onSubmit={submitPasswordChange}>
             <div className="nc-settings-form-grid">
@@ -581,20 +594,22 @@ export default function SettingsWorkspace({
             </div>
           </form>
 
-          <hr style={{ margin: '18px 0', borderColor: '#dde8ee' }} />
+          <hr className="nc-settings-divider" />
 
-          <div className="nc-settings-actions">
-            <button type="button" className="nc-btn-secondary" disabled={sessionBusy} onClick={verifyCurrentSession}>
-              {sessionBusy ? 'Checking session…' : 'Verify current session'}
-            </button>
-            <button type="button" className="nc-btn-secondary" onClick={onLogout}>
-              Sign out
-            </button>
-            <button type="button" className="nc-btn-danger" onClick={onLogoutAll || onLogout}>
-              Sign out from all devices
-            </button>
+          <div className="nc-settings-subsection">
+            <h3>Sessions</h3>
+            <p className="nc-settings-sub">
+              Changing your password, signing out, or signing out from all devices revokes previously issued session tokens on the server. Other browsers and devices must sign in again.
+            </p>
+            <div className="nc-settings-actions">
+              <button type="button" className="nc-btn-secondary" onClick={onLogout}>
+                Sign out
+              </button>
+              <button type="button" className="nc-btn-danger" onClick={onLogoutAll || onLogout}>
+                Sign out from all devices
+              </button>
+            </div>
           </div>
-          {sessionStatus && <p role="status" style={{ marginTop: 10 }}>{sessionStatus}</p>}
         </section>
       )}
 
@@ -602,7 +617,7 @@ export default function SettingsWorkspace({
         <section className="nc-settings-card" aria-label="Clinical Preferences">
           <h2>Clinical Preferences</h2>
           <p className="nc-settings-sub">
-            Choose default entry units for new assessments (India defaults: kg, cm, mg/dL). Changing preferences never alters clinical rules or saved historical records.
+            Select preferred entry units for new assessments (India defaults: kg, cm, mg/dL). Existing saved patient measurements are never reinterpreted, and clinical dosing rules remain unchanged.
           </p>
           <div className="nc-settings-form-grid">
             <label className="nc-settings-field">
@@ -643,8 +658,8 @@ export default function SettingsWorkspace({
             </label>
           </div>
           <div className="nc-settings-actions">
-            <button type="button" className="nc-btn-primary" disabled={prefBusy} onClick={() => savePreferencesAndTheme(unitDraft, themeDraft)}>
-              {prefBusy ? 'Saving…' : 'Save clinical preferences'}
+            <button type="button" className="nc-btn-primary" disabled={prefBusy} onClick={() => saveClinicalPreferences(unitDraft)}>
+              {prefBusy ? 'Saving…' : 'Save Preferences'}
             </button>
             <button
               type="button"
@@ -653,45 +668,10 @@ export default function SettingsWorkspace({
               onClick={() => {
                 const defaults = { ...DEFAULT_CLINICAL_UNIT_PREFERENCES };
                 setUnitDraft(defaults);
-                savePreferencesAndTheme(defaults, themeDraft);
+                saveClinicalPreferences(defaults);
               }}
             >
-              Reset to India defaults (kg, cm, mg/dL)
-            </button>
-          </div>
-        </section>
-      )}
-
-      {activeTab === 'appearance' && (
-        <section className="nc-settings-card" aria-label="Appearance">
-          <h2>Appearance</h2>
-          <p className="nc-settings-sub">
-            Select how NOACare renders across all pages while preserving high-contrast clinical safety alerts.
-          </p>
-          <div className="nc-theme-grid" role="radiogroup" aria-label="Theme preference">
-            {[
-              { value: 'light', label: 'Light theme' },
-              { value: 'dark', label: 'Dark theme' },
-              { value: 'system', label: 'System theme' },
-            ].map((opt) => (
-              <label key={opt.value} className="nc-theme-option">
-                <input
-                  type="radio"
-                  name="nc-theme-choice"
-                  value={opt.value}
-                  checked={themeDraft === opt.value}
-                  onChange={() => {
-                    setThemeDraft(opt.value);
-                    onThemeChanged?.(opt.value);
-                  }}
-                />
-                <span>{opt.label}</span>
-              </label>
-            ))}
-          </div>
-          <div className="nc-settings-actions">
-            <button type="button" className="nc-btn-primary" disabled={prefBusy} onClick={() => savePreferencesAndTheme(unitDraft, themeDraft)}>
-              {prefBusy ? 'Saving…' : 'Save appearance preference'}
+              Reset to Defaults
             </button>
           </div>
         </section>
@@ -699,9 +679,9 @@ export default function SettingsWorkspace({
 
       {activeTab === 'feedback' && (
         <section className="nc-settings-card" aria-label="Feedback and Support">
-          <h2>Feedback and Support</h2>
+          <h2>Feedback &amp; Support</h2>
           <p className="nc-settings-sub">
-            Messages are sent exclusively to {APP_METADATA.supportEmail} via authenticated server delivery. Do not include patient names, patient IDs, or credentials.
+            Messages are sent automatically to {APP_METADATA.supportEmail} through the authenticated server email service. Do not include patient names, patient IDs, clinical records, or credentials.
           </p>
           <form onSubmit={submitFeedback}>
             <div className="nc-settings-form-grid">
@@ -717,7 +697,7 @@ export default function SettingsWorkspace({
                 </select>
               </label>
               <label className="nc-settings-field">
-                Optional contact email
+                Optional reply email
                 <input
                   type="email"
                   value={feedback.contactEmail}
@@ -749,13 +729,9 @@ export default function SettingsWorkspace({
                 placeholder="Describe steps or improvement without any patient identifiers, tokens, or secrets"
               />
             </label>
-            <dl className="nc-meta-dl">
-              <div><dt>Application version</dt><dd>{APP_METADATA.applicationVersion}</dd></div>
-              <div><dt>Build identifier</dt><dd>{APP_METADATA.buildIdentifier}</dd></div>
-            </dl>
             <div className="nc-settings-actions">
               <button type="submit" className="nc-btn-primary" disabled={feedbackBusy}>
-                {feedbackBusy ? 'Submitting…' : 'Send feedback'}
+                {feedbackBusy ? 'Sending…' : 'Send feedback'}
               </button>
             </div>
           </form>
@@ -764,35 +740,114 @@ export default function SettingsWorkspace({
 
       {activeTab === 'legal' && (
         <section className="nc-settings-card" aria-label="Privacy and Legal">
-          <h2>Privacy and Legal</h2>
+          <h2>Privacy &amp; Legal</h2>
           <p className="nc-settings-sub">
-            Review clinical governance documents and verified runtime metadata for this build.
+            Review the Privacy Policy, Terms and Conditions, and Clinical Disclaimer. Effective date: {LEGAL_EFFECTIVE_DATE}. Support contact: {APP_METADATA.supportEmail}.
           </p>
-          <div className="nc-settings-actions" style={{ marginTop: 0 }}>
-            <button type="button" className="nc-btn-secondary" onClick={() => setLegalDocKey('privacy')}>Privacy policy</button>
-            <button type="button" className="nc-btn-secondary" onClick={() => setLegalDocKey('terms')}>Terms and conditions</button>
-            <button type="button" className="nc-btn-secondary" onClick={() => setLegalDocKey('disclaimer')}>Clinical disclaimer</button>
-            <button type="button" className="nc-btn-secondary" onClick={() => setLegalDocKey('about')}>About NOACare</button>
+          <div className="nc-legal-cards">
+            {LEGAL_DOCUMENT_ORDER.map((key) => {
+              const doc = LEGAL_DOCUMENTS[key];
+              return (
+                <article key={doc.id} className="nc-legal-card">
+                  <h3>{doc.title}</h3>
+                  <p>{doc.summary}</p>
+                  <button
+                    type="button"
+                    className="nc-btn-secondary"
+                    onClick={() => setLegalDocKey(doc.id)}
+                  >
+                    Read {doc.title}
+                  </button>
+                </article>
+              );
+            })}
           </div>
-          <dl className="nc-meta-dl">
-            <div><dt>Application version</dt><dd>{APP_METADATA.applicationVersion}</dd></div>
-            <div><dt>Build identifier</dt><dd>{APP_METADATA.buildIdentifier}</dd></div>
-            <div><dt>Clinical engine version</dt><dd>{APP_METADATA.clinicalEngineVersion}</dd></div>
-            <div><dt>Clinical evidence version</dt><dd>{APP_METADATA.clinicalEvidenceVersion}</dd></div>
-            <div><dt>Supported clinical region</dt><dd>{APP_METADATA.supportedClinicalRegion}</dd></div>
-            <div><dt>Clinical release status</dt><dd>{APP_METADATA.clinicalReleaseStatus}</dd></div>
-          </dl>
+          <p className="nc-settings-disclaimer-inline">{CDSS_STATEMENT}</p>
         </section>
       )}
 
-      {legalDocKey && LEGAL_DOCUMENTS[legalDocKey] && (
-        <div className="nc-legal-overlay" role="dialog" aria-modal="true" aria-label={LEGAL_DOCUMENTS[legalDocKey].title}>
+      {activeTab === 'about' && (
+        <section className="nc-settings-card" aria-label="About NOACare">
+          <div className="nc-about-header">
+            <div className="nc-about-logo" aria-hidden="true">NC</div>
+            <div>
+              <h2>{APP_METADATA.applicationName}</h2>
+              <p className="nc-settings-sub" style={{ margin: 0 }}>
+                Clinical decision support for non-vitamin K antagonist oral anticoagulants (NOACs).
+              </p>
+            </div>
+          </div>
+
+          <dl className="nc-meta-dl">
+            <div><dt>Application version</dt><dd>1.01</dd></div>
+            <div><dt>Clinical engine version</dt><dd>1.01</dd></div>
+            <div><dt>Evidence version</dt><dd>1.01</dd></div>
+            <div><dt>Support email</dt><dd>{APP_METADATA.supportEmail}</dd></div>
+          </dl>
+
+          <p className="nc-settings-disclaimer-inline" style={{ marginTop: 14 }}>
+            {CDSS_STATEMENT} Always verify patient-specific recommendations against current approved prescribing information and independent clinical judgment.
+          </p>
+        </section>
+      )}
+      </div>
+
+      {activeLegalDoc && (
+        <div
+          className="nc-legal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="nc-legal-dialog-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLegalDocKey('');
+          }}
+        >
           <div className="nc-legal-modal">
-            <h3>{LEGAL_DOCUMENTS[legalDocKey].title}</h3>
-            {LEGAL_DOCUMENTS[legalDocKey].body.map((para, idx) => (
-              <p key={idx}>{para}</p>
-            ))}
-            <div className="nc-settings-actions">
+            <div className="nc-legal-modal-header">
+              <div>
+                <h3 id="nc-legal-dialog-title">{activeLegalDoc.title}</h3>
+                <p className="nc-legal-effective">Effective date: {activeLegalDoc.effectiveDate}</p>
+              </div>
+              <button
+                type="button"
+                className="nc-btn-secondary"
+                aria-label={`Close ${activeLegalDoc.title}`}
+                onClick={() => setLegalDocKey('')}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="nc-legal-doc-nav" role="tablist" aria-label="Legal documents">
+              {LEGAL_DOCUMENT_ORDER.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={legalDocKey === key}
+                  className="nc-settings-tab"
+                  onClick={() => setLegalDocKey(key)}
+                >
+                  {LEGAL_DOCUMENTS[key].title}
+                </button>
+              ))}
+            </div>
+
+            <div className="nc-legal-modal-body">
+              {activeLegalDoc.sections.map((section) => (
+                <section key={section.heading} className="nc-legal-section">
+                  <h4>{section.heading}</h4>
+                  {section.paragraphs.map((para, idx) => (
+                    <p key={idx}>{para}</p>
+                  ))}
+                </section>
+              ))}
+            </div>
+
+            <div className="nc-settings-actions nc-legal-modal-footer">
+              <button type="button" className="nc-btn-secondary" onClick={() => setLegalDocKey('')}>
+                Back to Privacy &amp; Legal
+              </button>
               <button type="button" className="nc-btn-primary" onClick={() => setLegalDocKey('')}>
                 Close
               </button>

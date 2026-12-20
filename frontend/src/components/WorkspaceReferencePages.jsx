@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../utils/apiClient';
 import { API_BASE_URL } from '../config/api';
-import { indiaOnly } from './deploymentScope.mjs';
-import { DOCUMENTS, findDocuments, reportOverview, filterReports, verifySession } from './workspaceReference.mjs';
+import { DOCUMENTS, findDocuments, reportOverview, filterReports } from './workspaceReference.mjs';
 import SettingsWorkspace from './SettingsWorkspace.jsx';
 import './WorkspaceReferencePages.css';
 
@@ -32,7 +31,20 @@ export function SettingsPage({
  initialSection = 'profile',
  pilotMode = false,
 }){
- const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
- async function check(){setBusy(true);setStatus('');try{const r=await apiFetch(`${API_BASE_URL}/auth/session`);if(!r.ok)throw Error();verifySession(await r.json(),user?.id);setStatus('Active authenticated session verified.');}catch{setStatus('Session verification failed. Check connection or sign in again.');}finally{setBusy(false);}}
- return <div className="nc-ref"><aside className="nc-ref-notice"><strong>Workspace settings</strong><p>Clinical authorization and database locks cannot be changed from this page.</p></aside><SettingsWorkspace user={user} onUserUpdated={onUserUpdated} preferences={preferences} theme={theme} onPreferencesSaved={onPreferencesSaved} onThemeChanged={onThemeChanged} onLogout={onLogout} onLogoutAll={onLogoutAll} initialSection={initialSection} pilotMode={pilotMode}/><div className="nc-ref-grid"><section className="nc-ref-panel"><h2>Session check</h2><button type="button" disabled={busy} onClick={check}>{busy?'Checking…':'Verify session'}</button><p role="status">{status}</p></section><section className="nc-ref-panel"><h2>Access and deployment status</h2><dl><dt>Frontend assessment scope</dt><dd>{indiaOnly?'India only':'International configuration'}</dd><dt>Source</dt><dd>NOACare integrated clinical workspace</dd><dt>Clinical release</dt><dd>Not authorized</dd><dt>Database application</dt><dd>Locked</dd></dl><p>Server authorization remains authoritative. No preference or toggle can enable clinical use or unlock migrations.</p></section></div></div>;
+ return (
+  <div className="nc-ref">
+   <SettingsWorkspace
+    user={user}
+    onUserUpdated={onUserUpdated}
+    preferences={preferences}
+    theme={theme}
+    onPreferencesSaved={onPreferencesSaved}
+    onThemeChanged={onThemeChanged}
+    onLogout={onLogout}
+    onLogoutAll={onLogoutAll}
+    initialSection={initialSection}
+    pilotMode={pilotMode}
+   />
+  </div>
+ );
 }

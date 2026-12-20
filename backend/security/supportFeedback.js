@@ -1,8 +1,14 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const {
+  DEFAULT_FEEDBACK_RECIPIENT,
+  getFeedbackRecipient,
+  getEmailProviderConfig,
+  sendTransactionalEmail,
+} = require('./emailProvider');
 
-const RECIPIENT = 'noacareissue@gmail.com';
+const RECIPIENT = DEFAULT_FEEDBACK_RECIPIENT;
 const MAX_SUBJECT_LENGTH = 140;
 const MAX_DESCRIPTION_LENGTH = 2000;
 
@@ -120,33 +126,6 @@ function validateFeedbackPayload(body) {
   };
 }
 
-function getEmailProviderConfig(env = process.env) {
-  const resendKey = typeof env.NOACARE_FEEDBACK_API_KEY === 'string' ? env.NOACARE_FEEDBACK_API_KEY.trim() : '';
-  const fromEmail = (typeof env.NOACARE_FEEDBACK_FROM === 'string' && env.NOACARE_FEEDBACK_FROM.trim()) || 'NOACare Support <onboarding@resend.dev>';
-  const fromAddressMatch = fromEmail.match(/([A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/);
-  if (resendKey && /^re_[A-Za-z0-9_-]{10,200}$/.test(resendKey) && fromAddressMatch) {
-    return {
-      provider: 'resend',
-      apiKey: resendKey,
-      from: fromEmail,
-      endpoint: 'https://api.resend.com/emails',
-    };
-  }
-
-  const relayUrl = typeof env.NOACARE_FEEDBACK_RELAY_URL === 'string' ? env.NOACARE_FEEDBACK_RELAY_URL.trim() : '';
-  const relayToken = typeof env.NOACARE_FEEDBACK_RELAY_TOKEN === 'string' ? env.NOACARE_FEEDBACK_RELAY_TOKEN.trim() : '';
-  if (relayUrl && /^https:\/\/.+/.test(relayUrl) && relayToken.length >= 16) {
-    return {
-      provider: 'relay',
-      endpoint: relayUrl,
-      token: relayToken,
-      from: fromAddressMatch ? fromEmail : 'onboarding@resend.dev',
-    };
-  }
-
-  return null;
-}
-
 function computeContentFingerprint(userId, data) {
   return crypto
     .createHash('sha256')
@@ -238,64 +217,24 @@ async function deliverSupportFeedback(body, {
     data.description,
   ].join('\n');
 
-  let providerMessageId = null;
-  try {
-    const requestInit = providerCfg.provider === 'resend'
-      ? {
-          method: 'POST',
-          redirect: 'error',
-          headers: {
-            Authorization: `Bearer ${providerCfg.apiKey}`,
-            'Content-Type': 'application/json',
-            'Idempotency-Key': `noacare-feedback/${data.submissionId}`,
-          },
-          signal: AbortSignal.timeout(10000),
-          body: JSON.stringify({
-            from: providerCfg.from,
-            to: [RECIPIENT],
-            ...(data.contactEmail ? { reply_to: data.contactEmail } : {}),
-            subject: emailSubject,
-            text: emailBody,
-          }),
-        }
-      : {
-          method: 'POST',
-          redirect: 'error',
-          headers: {
-            Authorization: `Bearer ${providerCfg.token}`,
-            'Content-Type': 'application/json',
-            'Idempotency-Key': `noacare-feedback/${data.submissionId}`,
-          },
-          signal: AbortSignal.timeout(10000),
-          body: JSON.stringify({
-            to: RECIPIENT,
-            replyTo: data.contactEmail || undefined,
-            subject: emailSubject,
-            text: emailBody,
-            metadata: {
-              category: data.category,
-              applicationVersion: data.applicationVersion,
-              buildId: data.buildId,
-            },
-          }),
-        };
+  const recipientEmail = getFeedbackRecipient(env);
+  const sendResult = await sendTransactionalEmail({
+    to: recipientEmail,
+    replyTo: data.contactEmail || '',
+    subject: emailSubject,
+    text: emailBody,
+    idempotencyKey: `noacare-feedback/${data.submissionId}`,
+    metadata: {
+      category: data.category,
+      applicationVersion: data.applicationVersion,
+      buildId: data.buildId,
+    },
+    env,
+    fetcher,
+  });
 
-    const response = await fetcher(providerCfg.endpoint, requestInit);
-    if (!response || !response.ok) {
-      return {
-        status: 502,
-        success: false,
-        deliveryStatus: 'FAILED',
-        message: 'Email provider did not accept the feedback message. Please try again later.',
-      };
-    }
-
-    const receipt = await response.json().catch(() => null);
-    providerMessageId = typeof receipt?.id === 'string' && receipt.id.trim()
-      ? receipt.id.trim()
-      : (typeof receipt?.messageId === 'string' && receipt.messageId.trim() ? receipt.messageId.trim() : '');
-
-    if (!providerMessageId) {
+  if (!sendResult.ok) {
+    if (sendResult.status === 'MISSING_RECEIPT') {
       return {
         status: 502,
         success: false,
@@ -303,14 +242,15 @@ async function deliverSupportFeedback(body, {
         message: 'Email provider acceptance receipt could not be confirmed.',
       };
     }
-  } catch {
     return {
       status: 502,
       success: false,
       deliveryStatus: 'FAILED',
-      message: 'Feedback delivery failed before email acceptance could be confirmed.',
+      message: 'Email provider did not accept the feedback message. Please try again later.',
     };
   }
+
+  const providerMessageId = sendResult.messageId;
 
   const expiresAt = Date.now() + DEDUP_WINDOW_MS;
   recentSubmissions.set(idKey, expiresAt);
@@ -330,8 +270,8 @@ async function deliverSupportFeedback(body, {
           userId || null,
           data.category,
           data.subject,
-          RECIPIENT,
-          providerCfg.provider,
+          recipientEmail,
+          sendResult.provider || providerCfg.provider,
           providerMessageId,
           data.applicationVersion,
           data.buildId,
@@ -348,10 +288,10 @@ async function deliverSupportFeedback(body, {
     status: 202,
     success: true,
     deliveryStatus: 'ACCEPTED',
-    recipient: RECIPIENT,
-    provider: providerCfg.provider,
+    recipient: recipientEmail,
+    provider: sendResult.provider || providerCfg.provider,
     messageId: providerMessageId,
-    message: `Feedback accepted by the email provider for delivery to ${RECIPIENT}.`,
+    message: 'Feedback sent successfully.',
   };
 }
 

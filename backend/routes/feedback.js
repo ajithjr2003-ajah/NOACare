@@ -9,12 +9,20 @@ const { deliverSupportFeedback } = require('../security/supportFeedback');
 
 const router = express.Router();
 
+function getFeedbackRateLimitKey(req) {
+  const userId = req.user?.id;
+  if (userId !== undefined && userId !== null && String(userId).trim() !== '') {
+    return `feedback:user:${String(userId).trim()}`;
+  }
+  return `feedback:ip:${rateLimit.ipKeyGenerator(req.ip || '')}`;
+}
+
 const feedbackLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => `feedback:${req.user?.id || req.ip}`,
+  keyGenerator: getFeedbackRateLimitKey,
   message: {
     success: false,
     deliveryStatus: 'RATE_LIMITED',
@@ -39,3 +47,4 @@ router.post(
 );
 
 module.exports = router;
+module.exports.getFeedbackRateLimitKey = getFeedbackRateLimitKey;

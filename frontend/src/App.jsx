@@ -70,23 +70,7 @@ function App() {
   const [sessionReady, setSessionReady] = useState(false);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (themePreference === 'light' || themePreference === 'dark') {
-      root.dataset.theme = themePreference;
-      return;
-    }
-    const mq = typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-color-scheme: dark)')
-      : null;
-    const applySystem = () => {
-      root.dataset.theme = mq?.matches ? 'dark' : 'light';
-    };
-    applySystem();
-    if (mq && typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', applySystem);
-      return () => mq.removeEventListener('change', applySystem);
-    }
-    return undefined;
+    document.documentElement.dataset.theme = 'light';
   }, [themePreference]);
 
   useEffect(() => {
@@ -99,7 +83,7 @@ function App() {
       .then((data) => {
         if (!active || !data?.success) return;
         if (data.clinical_preferences) setUserPreferences(data.clinical_preferences);
-        if (data.theme_preference) setThemePreference(data.theme_preference);
+        setThemePreference('light');
       })
       .catch(() => {});
     return () => {
@@ -118,6 +102,19 @@ function App() {
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // NOACare five-step assessment draft state (declared before restoreSession effect).
+  const [assessmentStep, setAssessmentStep] = useState(1);
+  const [databasePatientId, setDatabasePatientId] = useState(null);
+  const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
+  const [assessmentVersion, setAssessmentVersion] = useState(1);
+  const [assessmentData, setAssessmentData] = useState({
+    patient: null,
+    clinicalInfo: null,
+    laboratoryVitals: null,
+    medicationDetails: null
+  });
+  const [selectedRegulatoryRegion, setSelectedRegulatoryRegion] = useState('');
 
   // Restore authentication from the HttpOnly session cookie. No JWT is read
   // from or written to localStorage/sessionStorage.
@@ -140,7 +137,46 @@ function App() {
               ...data.user,
               professional_role: data.user.professional_role || data.user.profession_role || 'Healthcare Professional'
             });
-            setPage('dashboard');
+            let restoreToPatient = false;
+            try {
+              if (sessionStorage.getItem('noacare_app_page') === 'patient') {
+                restoreToPatient = true;
+                const savedStep = Number(sessionStorage.getItem('noacare_assessment_step') || 1);
+                if (Number.isInteger(savedStep) && savedStep >= 1 && savedStep <= 5) {
+                  setAssessmentStep(savedStep);
+                }
+                const savedPatientId = sessionStorage.getItem('noacare_assessment_patient_id') || '';
+                const savedAssessmentId = sessionStorage.getItem('noacare_assessment_record_id') || '';
+                if (/^\d+$/.test(savedPatientId)) {
+                  const pr = await apiFetch(`${API_BASE_URL}/patients/${savedPatientId}`);
+                  if (pr.ok) {
+                    const pd = await pr.json().catch(() => null);
+                    const list = Array.isArray(pd?.assessments) ? pd.assessments : [];
+                    const match = (/^\d+$/.test(savedAssessmentId)
+                      ? list.find((a) => String(a.id) === String(savedAssessmentId))
+                      : null) || list[0] || null;
+                    if (!cancelled && pd?.patient) {
+                      setDatabasePatientId(pd.patient.id);
+                      if (match) {
+                        setDatabaseAssessmentId(match.id);
+                        if (match.version) setAssessmentVersion(Number(match.version) || 1);
+                        const savedRegion = match.patient_data?.regulatoryRegion || match.regulatory_region || '';
+                        if (savedRegion) setSelectedRegulatoryRegion(savedRegion);
+                        setAssessmentData({
+                          patient: match.patient_data?.patient || null,
+                          clinicalInfo: match.clinical_data || match.patient_data?.clinicalInfo || null,
+                          laboratoryVitals: match.laboratory_data || match.patient_data?.laboratoryVitals || null,
+                          medicationDetails: match.medication_data || match.patient_data?.medicationDetails || null,
+                        });
+                      }
+                    }
+                  }
+                }
+              }
+            } catch { /* fallback safely to dashboard if restore fails */ }
+            if (!cancelled) {
+              setPage(restoreToPatient ? 'patient' : 'dashboard');
+            }
           }
         } else if (response.status === 401) {
           if (!cancelled) {
@@ -173,22 +209,31 @@ function App() {
   }, [initialResetToken]);
 
 
-  // NOACare five-step assessment draft state.
-  // Unsaved drafts are held only in this page runtime and scoped to the signed-in account.
-  const [assessmentStep, setAssessmentStep] = useState(1);
-  const [databasePatientId, setDatabasePatientId] = useState(null);
-const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
-  const [assessmentVersion, setAssessmentVersion] = useState(1);
-  const [assessmentData, setAssessmentData] = useState({
-    patient: null,
-    clinicalInfo: null,
-    laboratoryVitals: null,
-    medicationDetails: null
-  });
+  // Persist non-PHI navigation pointer only (never patient data) so refreshing
+  // any of the 5 assessment steps reloads that exact step and fetches saved DB state.
+  useEffect(() => {
+    if (!sessionReady || !currentUser?.id) return;
+    try {
+      if (page === 'patient') {
+        sessionStorage.setItem('noacare_app_page', 'patient');
+        sessionStorage.setItem('noacare_assessment_step', String(assessmentStep || 1));
+        if (databasePatientId) {
+          sessionStorage.setItem('noacare_assessment_patient_id', String(databasePatientId));
+        }
+        if (databaseAssessmentId) {
+          sessionStorage.setItem('noacare_assessment_record_id', String(databaseAssessmentId));
+        }
+      } else if (page === 'dashboard') {
+        sessionStorage.removeItem('noacare_app_page');
+        sessionStorage.removeItem('noacare_assessment_step');
+        sessionStorage.removeItem('noacare_assessment_patient_id');
+        sessionStorage.removeItem('noacare_assessment_record_id');
+      }
+    } catch { /* ignore storage errors */ }
+  }, [sessionReady, currentUser?.id, page, assessmentStep, databasePatientId, databaseAssessmentId]);
 
   // The patient's applicable prescribing jurisdiction is selected per assessment.
   // The account country is only used to suggest an initial selection.
-  const [selectedRegulatoryRegion, setSelectedRegulatoryRegion] = useState('');
 
   const getSuggestedRegulatoryRegion = (country) => {
     if (indiaOnly) return 'India';
@@ -855,7 +900,15 @@ setCurrentUser(user);
     setCurrentUser(null);
     setUserPreferences(DEFAULT_CLINICAL_UNIT_PREFERENCES);
     setThemePreference('light');
-    try { sessionStorage.removeItem('noacare_current_user'); } catch { /* legacy token cleanup */ }
+    try {
+      sessionStorage.removeItem('noacare_current_user');
+      sessionStorage.removeItem('noacare_active_page');
+      sessionStorage.removeItem('noacare_settings_tab');
+      sessionStorage.removeItem('noacare_app_page');
+      sessionStorage.removeItem('noacare_assessment_step');
+      sessionStorage.removeItem('noacare_assessment_patient_id');
+      sessionStorage.removeItem('noacare_assessment_record_id');
+    } catch { /* legacy token cleanup */ }
     setLogin({ username: '', password: '', remember: false });
     setError('');
     setSuccess('');
@@ -887,7 +940,15 @@ setCurrentUser(user);
     setCurrentUser(null);
     setUserPreferences(DEFAULT_CLINICAL_UNIT_PREFERENCES);
     setThemePreference('light');
-    try { sessionStorage.removeItem('noacare_current_user'); } catch { /* legacy token cleanup */ }
+    try {
+      sessionStorage.removeItem('noacare_current_user');
+      sessionStorage.removeItem('noacare_active_page');
+      sessionStorage.removeItem('noacare_settings_tab');
+      sessionStorage.removeItem('noacare_app_page');
+      sessionStorage.removeItem('noacare_assessment_step');
+      sessionStorage.removeItem('noacare_assessment_patient_id');
+      sessionStorage.removeItem('noacare_assessment_record_id');
+    } catch { /* legacy token cleanup */ }
     setLogin({ username: '', password: '', remember: false });
     setError('');
     setSuccess('');

@@ -6,7 +6,26 @@ const jwt = require("jsonwebtoken");
 const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
 const pool = require("../config/db");
-const { getEmailProviderConfig } = require("../security/supportFeedback");
+const {
+  getEmailProviderConfig,
+  sendTransactionalEmail,
+  sendPasswordChangedNotificationEmail,
+} = require("../security/emailProvider");
+const {
+  OTP_TTL_MS,
+  RESET_AUTH_TTL_MS,
+  RESEND_COOLDOWN_MS,
+  MAX_OTP_ATTEMPTS,
+  PURPOSE_PASSWORD_RECOVERY,
+  OTP_RE,
+  RESET_AUTH_RE,
+  generateSixDigitOtp,
+  generateResetAuthorization,
+  hashResetAuthorization,
+  hashOtp,
+  constantTimeHexEqual,
+  sendPasswordRecoveryOtpEmail,
+} = require("../security/passwordRecoveryOtp");
 const { resolveUnitAlias, DEFAULT_CLINICAL_UNIT_PREFERENCES } = require("../../frontend/src/components/universalClinicalUnits.mjs");
 const authMiddleware = require("../middleware/authMiddleware");
 const { NEW_REGISTRATION_STATUS, getInactiveAccountMessage } = require("../security/accountStatus");
@@ -664,33 +683,15 @@ router.post("/forgot-password", recoveryLimiter, strictCsrfProtection, async (re
     const resetUrl = frontendBase ? `${frontendBase}/?resetToken=${rawToken}` : "";
     const emailCfg = getEmailProviderConfig(process.env);
     if (emailCfg && account.professional_email && resetUrl && typeof globalThis.fetch === "function") {
-      try {
-        await globalThis.fetch(emailCfg.endpoint, {
-          method: "POST",
-          redirect: "error",
-          headers: {
-            Authorization: `Bearer ${emailCfg.provider === "resend" ? emailCfg.apiKey : emailCfg.token}`,
-            "Content-Type": "application/json",
-            "Idempotency-Key": `noacare-pw-reset/${tokenHash.slice(0, 24)}`,
-          },
-          signal: AbortSignal.timeout(8000),
-          body: JSON.stringify(
-            emailCfg.provider === "resend"
-              ? {
-                  from: emailCfg.from,
-                  to: [account.professional_email],
-                  subject: "NOACare Password Reset Request",
-                  text: `Hello ${account.full_name},\n\nA password reset was requested for your NOACare account (${account.username}).\nUse this single-use link within 30 minutes:\n${resetUrl}\n\nIf you did not request this, sign out all devices from Settings.`,
-                }
-              : {
-                  to: account.professional_email,
-                  subject: "NOACare Password Reset Request",
-                  text: `Reset link (valid 30 minutes): ${resetUrl}`,
-                }
-          ),
-        });
-      } catch (mailError) {
-        logSafeError("FORGOT PASSWORD EMAIL DISPATCH ERROR:", mailError);
+      const mailRes = await sendTransactionalEmail({
+        to: account.professional_email,
+        subject: "NOACare Password Reset Request",
+        text: `Hello ${account.full_name},\n\nA password reset was requested for your NOACare account (${account.username}).\nUse this single-use link within 30 minutes:\n${resetUrl}\n\nIf you did not request this, sign out all devices from Settings.`,
+        idempotencyKey: `noacare-pw-reset/${tokenHash.slice(0, 24)}`,
+        env: process.env,
+      });
+      if (!mailRes.ok) {
+        logSafeError("FORGOT PASSWORD EMAIL PROVIDER REJECTED:", new Error(mailRes.status));
       }
     }
 
@@ -779,6 +780,455 @@ router.post("/reset-password", recoveryLimiter, strictCsrfProtection, async (req
     return res.json({success:true,message:"Password reset. Previous sessions have been revoked. Sign in with your new password."});
   } catch(error) { logSafeError("PILOT RECOVERY ERROR",error); return res.status(503).json({success:false,message:"Password recovery is temporarily unavailable."}); }
 });
+
+// ==========================================
+// SECURE AUTOMATIC EMAIL OTP PASSWORD RECOVERY
+// ==========================================
+
+const otpRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many verification code requests. Please try again later." },
+});
+
+const otpAccountRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const emailKey = cleanString(req.body?.email || "").toLowerCase();
+    return emailKey ? `otp-req-email:${emailKey}` : `otp-req-ip:${rateLimit.ipKeyGenerator(req.ip || "")}`;
+  },
+  message: { success: false, message: "Too many verification code requests for this email. Please wait before trying again." },
+});
+
+const otpVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many verification attempts. Please wait before trying again." },
+});
+
+router.post(
+  "/password-reset/request-otp",
+  otpRequestLimiter,
+  otpAccountRequestLimiter,
+  strictCsrfProtection,
+  async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const genericAccepted = () =>
+      res.status(202).json({
+        success: true,
+        expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
+        resendCooldownSeconds: Math.floor(RESEND_COOLDOWN_MS / 1000),
+        message: "If an active eligible account matches that email address, a 6-digit verification code has been sent.",
+      });
+
+    try {
+      if (pilot.config()) {
+        return res.status(400).json({
+          success: false,
+          pilotMode: true,
+          message: "Self-service email OTP reset is disabled during pilot evaluation. Contact your Super Admin for an authorization recovery code.",
+        });
+      }
+
+      const email = cleanString(req.body?.email).toLowerCase();
+      if (!email || email.length > 255 || !isValidEmail(email)) {
+        return res.status(400).json({
+          success: false,
+          message: "Enter a valid registered professional email address.",
+        });
+      }
+
+      if (!process.env.JWT_SECRET) {
+        return res.status(503).json({
+          success: false,
+          message: "Password recovery service is temporarily unavailable.",
+        });
+      }
+
+      const found = await pool.query(
+        `SELECT id, full_name, professional_email, account_status
+         FROM healthcare_professionals
+         WHERE LOWER(professional_email) = $1
+           AND account_status = 'active'
+         LIMIT 1`,
+        [email]
+      );
+      if (found.rowCount !== 1) {
+        return genericAccepted();
+      }
+      const account = found.rows[0];
+
+      // Enforce 60-second resend cooldown per account without revealing account existence
+      try {
+        const recent = await pool.query(
+          `SELECT created_at
+           FROM public.password_reset_otp_challenges
+           WHERE professional_id = $1
+             AND purpose = $2
+           ORDER BY created_at DESC
+           LIMIT 1`,
+          [account.id, PURPOSE_PASSWORD_RECOVERY]
+        );
+        if (recent.rowCount === 1) {
+          const elapsedMs = Date.now() - new Date(recent.rows[0].created_at).getTime();
+          if (elapsedMs < RESEND_COOLDOWN_MS) {
+            return genericAccepted();
+          }
+        }
+      } catch (dbErr) {
+        if (dbErr?.code === "42P01") {
+          return res.status(503).json({
+            success: false,
+            message: "Password recovery OTP migration (003) has not been applied on this server yet.",
+          });
+        }
+        throw dbErr;
+      }
+
+      const challengeId = crypto.randomUUID();
+      const otp = generateSixDigitOtp();
+      const otpHash = hashOtp(otp, challengeId, account.id, process.env.JWT_SECRET);
+      const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+
+      let client;
+      try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        await client.query(
+          `UPDATE public.password_reset_otp_challenges
+           SET consumed_at = NOW()
+           WHERE professional_id = $1
+             AND purpose = $2
+             AND consumed_at IS NULL`,
+          [account.id, PURPOSE_PASSWORD_RECOVERY]
+        );
+        await client.query(
+          `INSERT INTO public.password_reset_otp_challenges
+             (id, professional_id, email_snapshot, purpose, otp_hash, attempt_count, max_attempts, expires_at)
+           VALUES ($1, $2, $3, $4, $5, 0, $6, $7)`,
+          [challengeId, account.id, email, PURPOSE_PASSWORD_RECOVERY, otpHash, MAX_OTP_ATTEMPTS, expiresAt]
+        );
+        await client.query("COMMIT");
+      } catch (dbErr) {
+        if (client) await client.query("ROLLBACK").catch(() => {});
+        if (dbErr?.code === "42P01") {
+          return res.status(503).json({
+            success: false,
+            message: "Password recovery OTP migration (003) has not been applied on this server yet.",
+          });
+        }
+        throw dbErr;
+      } finally {
+        if (client && typeof client.release === "function") client.release();
+      }
+
+      const mailResult = await sendPasswordRecoveryOtpEmail({
+        to: account.professional_email,
+        fullName: account.full_name,
+        otp,
+        idempotencyKey: challengeId,
+        env: process.env,
+      });
+
+      if (!mailResult.ok) {
+        // Invalidate the challenge that could not be delivered
+        await pool
+          .query(
+            `UPDATE public.password_reset_otp_challenges SET consumed_at = NOW() WHERE id = $1`,
+            [challengeId]
+          )
+          .catch(() => {});
+        logSafeError("OTP EMAIL DISPATCH FAILED:", new Error(mailResult.status));
+        if (mailResult.status === "NOT_CONFIGURED") {
+          return res.status(503).json({
+            success: false,
+            message: "Email delivery service is not configured on this server. Contact support.",
+          });
+        }
+        return res.status(502).json({
+          success: false,
+          message: "Unable to send the verification code right now. Please try again later.",
+        });
+      }
+
+      return genericAccepted();
+    } catch (error) {
+      logSafeError("REQUEST OTP ERROR:", error);
+      return res.status(503).json({
+        success: false,
+        message: "Password recovery service is temporarily unavailable.",
+      });
+    }
+  }
+);
+
+router.post(
+  "/password-reset/verify-otp",
+  otpVerifyLimiter,
+  strictCsrfProtection,
+  async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const genericInvalid = (message = "Invalid or expired verification code. Request a new code if needed.") =>
+      res.status(400).json({ success: false, message });
+
+    try {
+      if (pilot.config()) {
+        return res.status(400).json({
+          success: false,
+          pilotMode: true,
+          message: "Self-service email OTP reset is disabled during pilot evaluation.",
+        });
+      }
+
+      const email = cleanString(req.body?.email).toLowerCase();
+      const otp = cleanString(req.body?.otp);
+      if (!email || email.length > 255 || !isValidEmail(email) || !OTP_RE.test(otp)) {
+        return genericInvalid("Enter your registered email address and the 6-digit verification code.");
+      }
+      if (!process.env.JWT_SECRET) {
+        return res.status(503).json({ success: false, message: "Password recovery service is temporarily unavailable." });
+      }
+
+      let client;
+      let outcome = null;
+      try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        const found = await client.query(
+          `SELECT c.id, c.professional_id, c.otp_hash, c.attempt_count, c.max_attempts,
+                  c.expires_at, c.verified_at, c.consumed_at, hp.account_status
+           FROM public.password_reset_otp_challenges c
+           JOIN public.healthcare_professionals hp ON hp.id = c.professional_id
+           WHERE LOWER(c.email_snapshot) = $1
+             AND c.purpose = $2
+             AND c.consumed_at IS NULL
+             AND c.verified_at IS NULL
+           ORDER BY c.created_at DESC
+           LIMIT 1
+           FOR UPDATE OF c`,
+          [email, PURPOSE_PASSWORD_RECOVERY]
+        );
+        if (found.rowCount !== 1) {
+          await client.query("ROLLBACK");
+          return genericInvalid();
+        }
+        const row = found.rows[0];
+        if (row.account_status !== "active" || new Date(row.expires_at).getTime() <= Date.now()) {
+          await client.query(
+            `UPDATE public.password_reset_otp_challenges SET consumed_at = NOW() WHERE id = $1`,
+            [row.id]
+          );
+          await client.query("COMMIT");
+          return genericInvalid("Verification code has expired. Please request a new code.");
+        }
+        if (Number(row.attempt_count) >= Number(row.max_attempts)) {
+          await client.query(
+            `UPDATE public.password_reset_otp_challenges SET consumed_at = NOW() WHERE id = $1`,
+            [row.id]
+          );
+          await client.query("COMMIT");
+          return genericInvalid("Maximum verification attempts exceeded. Please request a new code.");
+        }
+
+        const expectedHash = hashOtp(otp, row.id, row.professional_id, process.env.JWT_SECRET);
+        if (!constantTimeHexEqual(expectedHash, row.otp_hash)) {
+          const nextAttempts = Number(row.attempt_count) + 1;
+          const lockedOut = nextAttempts >= Number(row.max_attempts);
+          await client.query(
+            `UPDATE public.password_reset_otp_challenges
+             SET attempt_count = $1,
+                 consumed_at = CASE WHEN $2 THEN NOW() ELSE consumed_at END
+             WHERE id = $3`,
+            [nextAttempts, lockedOut, row.id]
+          );
+          await client.query("COMMIT");
+          return genericInvalid(
+            lockedOut
+              ? "Maximum verification attempts exceeded. Please request a new code."
+              : "Invalid verification code. Please check your email and try again."
+          );
+        }
+
+        const rawResetAuth = generateResetAuthorization();
+        const resetTokenHash = hashResetAuthorization(rawResetAuth);
+        const resetExpiresAt = new Date(Date.now() + RESET_AUTH_TTL_MS);
+
+        await client.query(
+          `UPDATE public.password_reset_otp_challenges
+           SET verified_at = NOW(),
+               reset_token_hash = $1,
+               reset_expires_at = $2
+           WHERE id = $3 AND consumed_at IS NULL AND verified_at IS NULL`,
+          [resetTokenHash, resetExpiresAt, row.id]
+        );
+        await client.query("COMMIT");
+        outcome = {
+          resetAuthorization: rawResetAuth,
+          expiresInSeconds: Math.floor(RESET_AUTH_TTL_MS / 1000),
+        };
+      } catch (dbErr) {
+        if (client) await client.query("ROLLBACK").catch(() => {});
+        if (dbErr?.code === "42P01") {
+          return res.status(503).json({
+            success: false,
+            message: "Password recovery OTP migration (003) has not been applied on this server yet.",
+          });
+        }
+        throw dbErr;
+      } finally {
+        if (client && typeof client.release === "function") client.release();
+      }
+
+      return res.status(200).json({
+        success: true,
+        resetAuthorization: outcome.resetAuthorization,
+        expiresInSeconds: outcome.expiresInSeconds,
+        message: "Verification code confirmed. Create your new password.",
+      });
+    } catch (error) {
+      logSafeError("VERIFY OTP ERROR:", error);
+      return res.status(503).json({
+        success: false,
+        message: "Unable to verify code right now. Please try again.",
+      });
+    }
+  }
+);
+
+router.post(
+  "/password-reset/confirm",
+  otpVerifyLimiter,
+  strictCsrfProtection,
+  async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      if (pilot.config()) {
+        return res.status(400).json({
+          success: false,
+          pilotMode: true,
+          message: "Self-service email OTP reset is disabled during pilot evaluation.",
+        });
+      }
+
+      const resetAuthorization = cleanString(req.body?.resetAuthorization);
+      const newPassword = req.body?.newPassword;
+      const confirmPassword = req.body?.confirmPassword;
+
+      if (!RESET_AUTH_RE.test(resetAuthorization)) {
+        return res.status(400).json({
+          success: false,
+          message: "Password reset authorization is missing or invalid. Verify a new code.",
+        });
+      }
+      if (!validateNewPassword(newPassword)) {
+        return res.status(400).json({
+          success: false,
+          message: "New password must contain at least 10 characters and at most 72 UTF-8 bytes.",
+        });
+      }
+      if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+        return res.status(400).json({
+          success: false,
+          message: "New password and confirmation do not match.",
+        });
+      }
+
+      const resetTokenHash = hashResetAuthorization(resetAuthorization);
+      const newHash = await bcrypt.hash(newPassword, 12);
+
+      let client;
+      let notifiedAccount = null;
+      try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        const found = await client.query(
+          `SELECT c.id, c.professional_id, hp.account_status, hp.professional_email, hp.full_name
+           FROM public.password_reset_otp_challenges c
+           JOIN public.healthcare_professionals hp ON hp.id = c.professional_id
+           WHERE c.reset_token_hash = $1
+             AND c.purpose = $2
+             AND c.verified_at IS NOT NULL
+             AND c.consumed_at IS NULL
+             AND c.reset_expires_at > NOW()
+           FOR UPDATE OF c`,
+          [resetTokenHash, PURPOSE_PASSWORD_RECOVERY]
+        );
+        if (found.rowCount !== 1 || found.rows[0].account_status !== "active") {
+          await client.query("ROLLBACK");
+          return res.status(400).json({
+            success: false,
+            message: "Password reset authorization has expired or was already used. Please request a new code.",
+          });
+        }
+
+        const proId = found.rows[0].professional_id;
+        notifiedAccount = {
+          email: found.rows[0].professional_email,
+          fullName: found.rows[0].full_name,
+        };
+        await client.query(
+          `UPDATE public.password_reset_otp_challenges
+           SET consumed_at = NOW()
+           WHERE professional_id = $1
+             AND purpose = $2
+             AND consumed_at IS NULL`,
+          [proId, PURPOSE_PASSWORD_RECOVERY]
+        );
+        await client.query(
+          `UPDATE public.password_reset_tokens SET used_at = NOW() WHERE professional_id = $1 AND used_at IS NULL`,
+          [proId]
+        );
+        await client.query(
+          `UPDATE healthcare_professionals
+           SET password_hash = $1,
+               token_version = COALESCE(token_version, 0) + 1
+           WHERE id = $2 AND account_status = 'active'`,
+          [newHash, proId]
+        );
+        await client.query("COMMIT");
+      } catch (dbErr) {
+        if (client) await client.query("ROLLBACK").catch(() => {});
+        if (dbErr?.code === "42P01") {
+          return res.status(503).json({
+            success: false,
+            message: "Password recovery OTP migration (003) has not been applied on this server yet.",
+          });
+        }
+        throw dbErr;
+      } finally {
+        if (client && typeof client.release === "function") client.release();
+      }
+
+      res.clearCookie(getSessionCookieName(), getSessionCookieClearOptions());
+      res.clearCookie(getCsrfCookieName(), getCsrfCookieClearOptions());
+      if (notifiedAccount?.email) {
+        void sendPasswordChangedNotificationEmail({
+          to: notifiedAccount.email,
+          fullName: notifiedAccount.fullName,
+          method: "email OTP password recovery",
+          env: process.env,
+        }).catch(() => {});
+      }
+      return res.status(200).json({
+        success: true,
+        message: "Password reset successfully. Previous sessions have been revoked. Please sign in with your new password.",
+      });
+    } catch (error) {
+      logSafeError("CONFIRM OTP RESET ERROR:", error);
+      return res.status(503).json({
+        success: false,
+        message: "Unable to reset password right now. Please try again.",
+      });
+    }
+  }
+);
 
 // ==========================================
 // SETTINGS: FULL SAFE PROFILE, PREFERENCES, PASSWORD & SESSION MANAGEMENT
@@ -1007,29 +1457,57 @@ async function handlePreferencesUpdate(req, res) {
   res.set("Cache-Control", "no-store");
   try {
     const body = req.body || {};
-    const prefCheck = normalizeClinicalPreferencesInput(body.clinical_preferences ?? body);
-    if (!prefCheck.valid) {
-      return res.status(400).json({ success: false, message: prefCheck.message });
-    }
-    const theme = cleanString(body.theme_preference || body.theme || "system").toLowerCase();
-    if (!SUPPORTED_THEME_PREFERENCES.has(theme)) {
-      return res.status(400).json({ success: false, message: "Theme must be light, dark, or system." });
+    const hasClinicalPayload =
+      Object.hasOwn(body, "clinical_preferences") ||
+      Object.hasOwn(body, "weightUnit") ||
+      Object.hasOwn(body, "heightUnit") ||
+      Object.hasOwn(body, "creatinineUnit");
+    const hasThemePayload =
+      Object.hasOwn(body, "theme_preference") || Object.hasOwn(body, "theme");
+
+    if (!hasClinicalPayload && !hasThemePayload) {
+      return res.status(400).json({ success: false, message: "Provide clinical preferences or theme preference to update." });
     }
 
+    const sets = [];
+    const values = [];
+
+    if (hasClinicalPayload) {
+      const prefCheck = normalizeClinicalPreferencesInput(body.clinical_preferences ?? body);
+      if (!prefCheck.valid) {
+        return res.status(400).json({ success: false, message: prefCheck.message });
+      }
+      values.push(JSON.stringify(prefCheck.preferences));
+      sets.push(`clinical_preferences = $${values.length}::jsonb`);
+    }
+
+    if (hasThemePayload) {
+      const theme = cleanString(body.theme_preference || body.theme || "").toLowerCase();
+      if (!SUPPORTED_THEME_PREFERENCES.has(theme)) {
+        return res.status(400).json({ success: false, message: "Theme must be light, dark, or system." });
+      }
+      values.push(theme);
+      sets.push(`theme_preference = $${values.length}`);
+    }
+
+    values.push(req.user.id);
     const updated = await pool.query(
       `UPDATE healthcare_professionals
-       SET clinical_preferences = $1::jsonb,
-           theme_preference = $2
-       WHERE id = $3 AND account_status = 'active'
+       SET ${sets.join(", ")}
+       WHERE id = $${values.length} AND account_status = 'active'
        RETURNING clinical_preferences, theme_preference`,
-      [JSON.stringify(prefCheck.preferences), theme, req.user.id]
+      values
     );
     if (updated.rowCount !== 1) {
       return res.status(401).json({ success: false, message: "Session is no longer active." });
     }
     return res.status(200).json({
       success: true,
-      message: "Preferences saved.",
+      message: hasClinicalPayload && hasThemePayload
+        ? "Preferences saved."
+        : hasClinicalPayload
+          ? "Clinical measurement preferences saved."
+          : "Appearance preference saved.",
       clinical_preferences: updated.rows[0].clinical_preferences,
       theme_preference: updated.rows[0].theme_preference,
     });
@@ -1071,7 +1549,7 @@ router.post("/change-password", settingsLimiter, authMiddleware, cookieCsrfProte
     }
 
     const found = await pool.query(
-      `SELECT id, professional_role, password_hash, token_version, account_status
+      `SELECT id, full_name, professional_email, professional_role, password_hash, token_version, account_status
        FROM healthcare_professionals
        WHERE id = $1 AND account_status = 'active'
        LIMIT 1`,
@@ -1101,13 +1579,27 @@ router.post("/change-password", settingsLimiter, authMiddleware, cookieCsrfProte
 
     const nextVersion = Number(changed.rows[0].token_version);
     const nextToken = jwt.sign(
-      { id: row.id, role: row.professional_role, tokenVersion: nextVersion },
+      { role: row.professional_role, tokenVersion: nextVersion },
       process.env.JWT_SECRET,
-      { expiresIn: "12h", subject: String(row.id) }
+      {
+        subject: String(row.id),
+        expiresIn: "8h",
+        issuer: "NOACare",
+        audience: "NOACare-API",
+      }
     );
     res.cookie(getSessionCookieName(), nextToken, getLoginSessionCookieOptions(false));
     const nextCsrf = createCsrfToken();
     res.cookie(getCsrfCookieName(), nextCsrf, getCsrfCookieOptions());
+
+    if (row.professional_email) {
+      void sendPasswordChangedNotificationEmail({
+        to: row.professional_email,
+        fullName: row.full_name,
+        method: "account settings password change",
+        env: process.env,
+      }).catch(() => {});
+    }
 
     return res.status(200).json({
       success: true,

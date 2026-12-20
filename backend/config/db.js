@@ -42,6 +42,29 @@ if (isIsolatedTestMode) {
   }
 }
 
+function normalizePostgresConnectionString(rawUrl) {
+  if (typeof rawUrl !== "string" || !rawUrl.trim()) return rawUrl;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const host = parsed.hostname.toLowerCase();
+    const isLocal = host === "localhost" || host === "127.0.0.1" || host === "::1";
+    if (!isLocal) {
+      const currentMode = (parsed.searchParams.get("sslmode") || "").toLowerCase();
+      if (
+        !currentMode ||
+        currentMode === "require" ||
+        currentMode === "prefer" ||
+        currentMode === "verify-ca"
+      ) {
+        parsed.searchParams.set("sslmode", "verify-full");
+      }
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl.trim();
+  }
+}
+
 let poolConfig;
 
 if (isProduction) {
@@ -51,12 +74,11 @@ if (isProduction) {
     );
   }
 
-  // sslmode=verify-full preserves TLS certificate and hostname verification.
-  // node-postgres does not enforce channel_binding=require from the URL.
-  // enableChannelBinding prefers SCRAM-SHA-256-PLUS when the server offers it;
-  // the installed driver can still fall back to ordinary SCRAM.
+  // sslmode=verify-full preserves TLS certificate and hostname verification
+  // without triggering node-postgres sslmode=require compatibility warnings.
+  // enableChannelBinding prefers SCRAM-SHA-256-PLUS when the server offers it.
   poolConfig = {
-    connectionString: process.env.DATABASE_URL,
+    connectionString: normalizePostgresConnectionString(process.env.DATABASE_URL),
     enableChannelBinding: true,
     max: 5,
     idleTimeoutMillis: 30000,
@@ -64,7 +86,7 @@ if (isProduction) {
   };
 } else if (!isTestMode && !isIsolatedTestMode && process.env.DATABASE_URL?.trim()) {
   poolConfig = {
-    connectionString: process.env.DATABASE_URL,
+    connectionString: normalizePostgresConnectionString(process.env.DATABASE_URL),
     enableChannelBinding: true,
     max: 5,
     idleTimeoutMillis: 30000,
@@ -90,3 +112,4 @@ pool.on("error", (error) => {
 });
 
 module.exports = pool;
+module.exports.normalizePostgresConnectionString = normalizePostgresConnectionString;

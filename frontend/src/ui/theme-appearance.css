@@ -7,23 +7,23 @@
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --nc-page-bg: #f8fafc;
-  --nc-card-bg: #ffffff;
-  --nc-surface-muted: #f1f5f9;
-  --nc-surface-elevated: #ffffff;
-  --nc-text-primary: #0f172a;
+  --nc-page-bg: var(--nc-bg-page, #f4f7f9);
+  --nc-card-bg: var(--nc-bg-surface, #ffffff);
+  --nc-surface-muted: var(--nc-bg-muted, #f1f5f9);
+  --nc-surface-elevated: var(--nc-bg-elevated, #ffffff);
+  --nc-text-primary: #0f2b40;
   --nc-text-secondary: #475569;
-  --nc-text-muted: #475569;
+  --nc-text-muted: #64748b;
   --nc-border: #cbd5e1;
   --nc-border-strong: #94a3b8;
   --nc-input-bg: #ffffff;
-  --nc-input-text: #0f172a;
+  --nc-input-text: #0f2b40;
   --nc-input-placeholder: #64748b;
   --nc-btn-primary-bg: #0e7490;
   --nc-btn-primary-hover: #0f2b40;
   --nc-btn-primary-text: #ffffff;
   --nc-btn-secondary-bg: #ffffff;
-  --nc-btn-secondary-text: #0f172a;
+  --nc-btn-secondary-text: #0f2b40;
   --nc-accent: #0e7490;
   --nc-link: #0e7490;
   --nc-focus-ring: #0e7490;
@@ -48,48 +48,7 @@
   --nc-info-text: #1e3a8a;
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --nc-page-bg: #0f172a;
-  --nc-card-bg: #1e293b;
-  --nc-surface-muted: #0f172a;
-  --nc-surface-elevated: #263449;
-  --nc-text-primary: #f8fafc;
-  --nc-text-secondary: #cbd5e1;
-  --nc-text-muted: #cbd5e1;
-  --nc-border: #475569;
-  --nc-border-strong: #64748b;
-  --nc-input-bg: #0f172a;
-  --nc-input-text: #f8fafc;
-  --nc-input-placeholder: #94a3b8;
-  --nc-btn-primary-bg: #0e7490;
-  --nc-btn-primary-hover: #0891b2;
-  --nc-btn-primary-text: #ffffff;
-  --nc-btn-secondary-bg: #1e293b;
-  --nc-btn-secondary-text: #f8fafc;
-  --nc-accent: #38bdf8;
-  --nc-link: #7dd3fc;
-  --nc-focus-ring: #38bdf8;
-
-  /* Navy Banner */
-  --nc-hero-bg: #0b1e2e;
-  --nc-hero-text: #f8fafc;
-  --nc-hero-subtext: #cbd5e1;
-
-  /* Clinical Safety Semantic Tokens (Dark-paired high contrast) */
-  --nc-danger-bg: #450a0a;
-  --nc-danger-border: #f87171;
-  --nc-danger-text: #fecaca;
-  --nc-warn-bg: #451a03;
-  --nc-warn-border: #fbbf24;
-  --nc-warn-text: #fde68a;
-  --nc-ok-bg: #064e3b;
-  --nc-ok-border: #34d399;
-  --nc-ok-text: #d1fae5;
-  --nc-info-bg: #172554;
-  --nc-info-border: #60a5fa;
-  --nc-info-text: #dbeafe;
-}
+/* Light-only clinical application — dark theme removed by product decision. */
 
 /* ==========================================================================
    Page Backgrounds (Paired with primary text)
@@ -219,15 +178,14 @@ body,
   border-color: var(--nc-border);
 }
 
-/* Nested subtle elevated/muted sub-surfaces in Dark Mode */
-:root[data-theme="dark"] #root :is(
+/* Nested subtle elevated/muted sub-surfaces */
+#root :is(
   .calculation-box,
   .lv-readonly-field,
   .professional-notice,
   .confirmation-option,
   .nc95-stat-grid > div,
   .nc-meta-dl div,
-  .nc-theme-option,
   .lv-child-pugh-panel,
   .md-medication-item,
   .md-switch-panel,
@@ -240,8 +198,8 @@ body,
   border-color: var(--nc-border);
 }
 
-/* Scoped headings inside themed card surfaces ONLY (never global!) */
-:root[data-theme="dark"] #root :is(
+/* Scoped headings inside themed card surfaces */
+#root :is(
   .auth-right, .register-card, .confirmation-card,
   .dashboard-topbar, .dashboard-main, .dashboard-sidebar, .dashboard-header, .sidebar-bottom, .nc95-summary,
   .nc80-home, .nc80-home-header, .nc80-module, .nc80-tool, .nc-ref-panel,
@@ -256,7 +214,7 @@ body,
   color: var(--nc-text-primary);
 }
 
-:root[data-theme="dark"] #root :is(
+#root :is(
   .auth-right, .register-card, .confirmation-card,
   .dashboard-topbar, .dashboard-main, .dashboard-sidebar, .dashboard-header, .sidebar-bottom, .nc95-summary,
   .nc80-home, .nc80-home-header, .nc80-module, .nc80-tool, .nc-ref-panel,
@@ -334,13 +292,39 @@ body,
 #root .noac-dashboard .dashboard-sidebar,
 #root .noac-dashboard aside.dashboard-sidebar,
 #root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden),
-:root[data-theme="dark"] #root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden),
 :root[data-theme="light"] #root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden) {
   background: var(--nc-card-bg) !important;
   background-color: var(--nc-card-bg) !important;
   background-image: none !important;
   color: var(--nc-text-primary) !important;
   border-right: 1px solid var(--nc-border) !important;
+}
+
+#root .noac-dashboard .dashboard-sidebar.sidebar-hidden {
+  display: flex !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  flex: 0 0 0 !important;
+  padding-inline: 0 !important;
+  margin: 0 !important;
+  border-right-width: 0 !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  visibility: hidden;
+  transition: width 0.22s ease, min-width 0.22s ease, flex-basis 0.22s ease, padding 0.22s ease, opacity 0.16s ease, visibility 0.22s ease !important;
+}
+
+#root .noac-dashboard .dashboard-sidebar:not(.sidebar-hidden) {
+  transition: width 0.22s ease, min-width 0.22s ease, flex-basis 0.22s ease, padding 0.22s ease, opacity 0.2s ease, visibility 0.22s ease !important;
+  opacity: 1;
+  visibility: visible;
+  overflow-x: hidden;
+}
+
+#root .noac-dashboard .dashboard-main {
+  transition: padding 0.22s ease, margin 0.22s ease;
 }
 
 #root .noac-dashboard .sidebar-navigation button {
@@ -597,6 +581,519 @@ body,
   color: var(--nc-text-primary);
   border-bottom: 1px solid var(--nc-border);
 }
+
+/* Settings Legal, About, Notes & Sign Out pairing */
+#root .nc-legal-card {
+  background: var(--nc-surface-muted);
+  border-color: var(--nc-border);
+  color: var(--nc-text-primary);
+}
+
+#root .nc-legal-card h3 {
+  color: var(--nc-text-primary);
+}
+
+#root .nc-legal-card p,
+#root .nc-legal-effective {
+  color: var(--nc-text-secondary);
+}
+
+#root .nc-legal-doc-nav,
+#root .nc-legal-modal-footer,
+#root .nc-settings-divider {
+  border-color: var(--nc-border);
+}
+
+#root .nc-legal-section h4 {
+  color: var(--nc-text-primary);
+}
+
+#root .nc-legal-section p {
+  color: var(--nc-text-secondary);
+}
+
+#root .nc-settings-note {
+  background: var(--nc-info-bg);
+  border-color: var(--nc-info-border);
+  color: var(--nc-info-text);
+}
+
+#root .nc-settings-disclaimer-inline {
+  background: var(--nc-surface-muted);
+  border-left-color: var(--nc-accent);
+  color: var(--nc-text-secondary);
+}
+
+#root .nc-settings-tab-signout {
+  color: var(--nc-danger-text);
+}
+
+#root .nc-settings-tab-signout:hover {
+  background: var(--nc-danger-bg);
+}
+
+/* ==========================================================================
+   Unified 5-Step Clinical Assessment Frame & Module Theme Coverage
+   ========================================================================== */
+#root .nc-assessment-frame {
+  --nc-page: var(--nc-page-bg);
+  --nc-surface: var(--nc-card-bg);
+  --nc-surface-soft: var(--nc-surface-muted);
+  background: var(--nc-page-bg) !important;
+  color: var(--nc-text-primary) !important;
+  padding-bottom: 24px;
+}
+
+#root .nc-assessment-frame .nc-assessment-footer {
+  background: transparent !important;
+  border-color: var(--nc-border) !important;
+  color: var(--nc-text-muted) !important;
+}
+
+#root .nc-assessment-frame :is(.review-back-button, .review-print-button, .patient-back-button, .lv-back-button, .md-back-button, .ci-back-button) {
+  background: var(--nc-btn-secondary-bg) !important;
+  border: 1px solid var(--nc-border-strong) !important;
+  color: var(--nc-btn-secondary-text) !important;
+}
+
+#root .nc-assessment-frame :is(.review-finish-button, .patient-next-button, .lv-next-button, .md-continue-button, .ci-next-button) {
+  background: var(--nc-btn-primary-bg) !important;
+  border: 1px solid var(--nc-btn-primary-bg) !important;
+  color: var(--nc-btn-primary-text) !important;
+}
+
+#root .nc-assessment-frame :is(.review-finish-button, .patient-next-button, .lv-next-button, .md-continue-button, .ci-next-button):hover:not(:disabled) {
+  background: var(--nc-btn-primary-hover) !important;
+}
+
+#root .nc-brand-header,
+#root .nc-workflow,
+#root .nc-region-panel,
+#root .nc-assessment-footer {
+  background: var(--nc-card-bg);
+  border-color: var(--nc-border);
+  color: var(--nc-text-primary);
+}
+
+#root .nc-brand-caption strong,
+#root .nc-region-heading label,
+#root .nc-workflow-copy strong {
+  color: var(--nc-text-primary);
+}
+
+#root .nc-header-context,
+#root .nc-workflow-short,
+#root .nc-workflow-copy small,
+#root .nc-region-required,
+#root .nc-region-panel p,
+#root .nc-section-eyebrow {
+  color: var(--nc-text-secondary);
+}
+
+#root .nc-workflow-marker {
+  background: var(--nc-surface-muted);
+  border-color: var(--nc-border-strong);
+  color: var(--nc-text-primary);
+}
+
+#root .nc-workflow-step.is-current .nc-workflow-marker,
+#root .nc-workflow-step.is-complete .nc-workflow-marker {
+  background: var(--nc-btn-primary-bg);
+  border-color: var(--nc-btn-primary-bg);
+  color: var(--nc-btn-primary-text);
+}
+
+#root :is(
+  .patient-workspace,
+  .ci-layout,
+  .lv-page,
+  .lv-layout
+) {
+  color: var(--nc-text-primary);
+}
+
+#root :is(
+  .patient-card,
+  .patient-card-heading,
+  .ci-card,
+  .ci-score-card,
+  .ci-hestia-result,
+  .ci-summary-content,
+  .ci-why-content,
+  .ci-clinical-reminder,
+  .lv-card,
+  .lv-side-card,
+  .lv-card-heading,
+  .md-card,
+  .md-side-card,
+  .arr-card,
+  .hybrid-card,
+  .review-card,
+  .nc-ref-panel
+) {
+  background: var(--nc-card-bg);
+  border-color: var(--nc-border);
+  color: var(--nc-text-primary);
+}
+
+#root :is(
+  .patient-title h1,
+  .patient-card-heading h2,
+  .ci-section-heading h2,
+  .lv-card-heading h2,
+  .ci-score-number,
+  .calculation-value
+) {
+  color: var(--nc-text-primary);
+}
+
+#root :is(
+  .patient-title p,
+  .patient-card-heading h2 small,
+  .patient-eyebrow,
+  .ci-eyebrow,
+  .ci-help,
+  .ci-field-note,
+  .lv-helper,
+  .lv-side-kicker,
+  .calculation-label,
+  .calculation-label > span
+) {
+  color: var(--nc-text-secondary);
+}
+
+#root :is(.sex-options label, .ci-indication, .ci-radio, .ci-auto-info, .ci-mini-score-list > div) {
+  background: var(--nc-surface-muted);
+  border-color: var(--nc-border);
+  color: var(--nc-text-primary);
+}
+
+#root :is(.input-unit > span, .ci-input-unit > span, .lv-input-wrap > span) {
+  background: var(--nc-surface-muted);
+  border-color: var(--nc-border);
+  color: var(--nc-text-secondary);
+}
+
+#root :is(.patient-actions, .ci-actions, .md-actions) {
+  background: var(--nc-card-bg);
+  border-top: 1px solid var(--nc-border);
+  color: var(--nc-text-primary);
+}
+
+#root :is(.ci-back-button, .ci-draft-button) {
+  background: var(--nc-btn-secondary-bg);
+  border: 1px solid var(--nc-border-strong);
+  color: var(--nc-btn-secondary-text);
+}
+
+#root .ci-next-button {
+  background: var(--nc-btn-primary-bg);
+  color: var(--nc-btn-primary-text);
+}
+
+#root .ci-next-button:hover:not(:disabled) {
+  background: var(--nc-btn-primary-hover);
+}
+
+#root :is(input, select, textarea)::placeholder {
+  color: var(--nc-input-placeholder);
+}
+
+#root select option {
+  background: var(--nc-card-bg);
+  color: var(--nc-text-primary);
+}
+
+#root input:-webkit-autofill,
+#root input:-webkit-autofill:hover,
+#root input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--nc-input-text);
+  box-shadow: 0 0 0 1000px var(--nc-input-bg) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+#root :is(.calculation-status.status-normal) {
+  background: var(--nc-ok-bg);
+  border-color: var(--nc-ok-border);
+  color: var(--nc-ok-text);
+}
+
+#root :is(.calculation-status.status-warning) {
+  background: var(--nc-warn-bg);
+  border-color: var(--nc-warn-border);
+  color: var(--nc-warn-text);
+}
+
+#root :is(.calculation-status.status-danger) {
+  background: var(--nc-danger-bg);
+  border-color: var(--nc-danger-border);
+  color: var(--nc-danger-text);
+}
+
+#root :is(.calculation-status.status-pending) {
+  background: var(--nc-surface-muted);
+  border-color: var(--nc-border-strong);
+  color: var(--nc-text-secondary);
+}
+
+#root :is(.ci-warning, .ci-warning-list) {
+  background: var(--nc-warn-bg);
+  border-color: var(--nc-warn-border);
+  color: var(--nc-warn-text);
+}
+
+#root .ci-error {
+  background: var(--nc-danger-bg);
+  border-color: var(--nc-danger-border);
+  color: var(--nc-danger-text);
+}
+
+#root :is(.general-ddi, .bleed-reference, .sw-reference, .patient-list-page, .patient-profile-page) {
+  color: var(--nc-text-primary);
+}
+
+#root .nc-ref-stats div {
+  background: var(--nc-surface-muted);
+  border: 1px solid var(--nc-border);
+  color: var(--nc-text-primary);
+}
+
+#root .nc-ref-stats small {
+  color: var(--nc-text-secondary);
+}
+
+#root .nc-ref-stats strong {
+  color: var(--nc-text-primary);
+}
+
+/* Compact initial-only topbar profile avatar button */
+#root .noac-dashboard .profile-button.profile-button-compact {
+  padding: 2px !important;
+  border-radius: 999px !important;
+  border: 2px solid transparent !important;
+  background: transparent !important;
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+#root .noac-dashboard .profile-button.profile-button-compact:hover,
+#root .noac-dashboard .profile-button.profile-button-compact[aria-expanded="true"] {
+  border-color: var(--nc-accent) !important;
+  transform: scale(1.03);
+}
+
+#root .noac-dashboard .profile-button.profile-button-compact .profile-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--nc-btn-primary-bg) !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Unified crisp NOACare logo & wordmark lockup */
+#root .topbar-brand,
+#root .nc-brand-header .nc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#root .nc-brand-logo-img {
+  height: 34px;
+  width: auto;
+  max-height: 34px;
+  object-fit: contain;
+  display: block;
+  border-radius: 6px;
+}
+
+#root .nc-brand-wordmark {
+  font-family: var(--nc-font-sans, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  display: inline-flex;
+  align-items: baseline;
+  user-select: none;
+}
+
+#root .nc-brand-noa {
+  color: #0f2b40 !important;
+}
+
+#root .nc-brand-care {
+  color: #0e7490 !important;
+}
+
+/* ==========================================================================
+   Smooth Medical-Grade Motion & Page/Step Transitions
+   Respects prefers-reduced-motion automatically.
+   ========================================================================== */
+@keyframes ncPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ncFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ncModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+#root .nc-page-transition {
+  animation: ncPageIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+#root :is(
+  .nc80-home,
+  .module-view,
+  .nc-settings-card,
+  .nc-assessment-content > *,
+  .nc-ref,
+  .patient-list-page,
+  .patient-profile-page
+) {
+  animation: ncPageIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#root .nc-legal-overlay {
+  animation: ncFadeIn 150ms ease-out both;
+}
+
+#root .nc-legal-modal {
+  animation: ncModalIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#root .profile-dropdown {
+  transform-origin: top right;
+  animation: ncModalIn 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#root :is(button, .nc80-module, .nc80-tool, .ci-indication, .nc-legal-card, .nc-settings-tab) {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    transform 120ms ease;
+}
+
+#root :is(.nc-btn-primary, .nc-btn-secondary, .nc-btn-danger, .login-button, .nc80-primary):active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  #root * {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Final high-specificity pairing for all 5 assessment steps' headings, inputs, callouts & sticky footers */
+#root .nc-assessment-frame .nc-assessment-content :is(.patient-heading,.ci-page-header,.lv-header,.md-header,.review-header) h1 {
+  color: var(--nc-text-primary) !important;
+}
+
+#root .nc-assessment-frame .nc-assessment-content :is(.patient-heading,.ci-page-header,.lv-header,.md-header,.review-header) p {
+  color: var(--nc-text-secondary) !important;
+}
+
+#root .nc-assessment-frame :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: var(--nc-input-bg) !important;
+  color: var(--nc-input-text) !important;
+  border-color: var(--nc-border-strong) !important;
+}
+
+#root .nc-assessment-frame :is(.nc-workflow-step .nc-workflow-copy strong) {
+  color: var(--nc-text-primary) !important;
+}
+
+#root .nc-assessment-frame :is(.lv-bottom-bar, .md-footer, .review-actions, .patient-actions, .ci-actions) {
+  background: var(--nc-card-bg) !important;
+  border-top: 1px solid var(--nc-border) !important;
+  color: var(--nc-text-primary) !important;
+}
+
+#root .nc-assessment-frame :is(.md-candidate-callout, .lv-readonly-field, .lv-result-item, .lv-crcl-box, .lv-summary-pill) {
+  background: var(--nc-surface-muted) !important;
+  border-color: var(--nc-border) !important;
+  color: var(--nc-text-primary) !important;
+}
+
+#root .nc-assessment-frame :is(.md-candidate-callout strong, .lv-readonly-field strong, .lv-crcl-box strong, .lv-summary-pill strong) {
+  color: var(--nc-text-primary) !important;
+}
+
+#root .nc-assessment-frame :is(.lv-warning-note, .ci-warning, .ci-warning-list, .ci-clinical-reminder) {
+  background: var(--nc-warn-bg) !important;
+  border-color: var(--nc-warn-border) !important;
+  color: var(--nc-warn-text) !important;
+}
+
+#root .nc-assessment-frame :is(.lv-warning-note strong, .ci-warning strong, .ci-warning-list strong, .ci-clinical-reminder strong) {
+  color: var(--nc-warn-text) !important;
+}
+
+#root .nc-assessment-frame :is(.input-unit > span, .ci-input-unit > span, .lv-input-wrap > span) {
+  background: transparent !important;
+  color: var(--nc-text-secondary) !important;
+}
+
+#root .nc-assessment-frame .ci-indication.selected {
+  background: var(--nc-info-bg) !important;
+  border: 2px solid var(--nc-accent) !important;
+  color: var(--nc-info-text) !important;
+}
+
+#root .nc-assessment-frame .ci-indication.selected :is(strong, small, span) {
+  color: var(--nc-info-text) !important;
+}
+
+#root .nc-assessment-frame :is(.patient-card, .ci-card, .lv-card, .md-card, .review-section, .ci-sidebar > section, .patient-side-column > section) {
+  background: var(--nc-card-bg) !important;
+  border-color: var(--nc-border) !important;
+  color: var(--nc-text-primary) !important;
+}
+
+
 
 /* Dashboard Footer */
 #root .dashboard-footer {

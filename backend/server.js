@@ -1,12 +1,14 @@
 const { logSafeError } = require("./security/safeLogger");
 const { createGracefulShutdown, registerShutdownSignals } = require("./security/gracefulShutdown");
+const path = require("node:path");
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const helmet = require("helmet");
 
-// Load environment variables FIRST
-dotenv.config();
+// Load environment variables FIRST from backend/.env regardless of cwd.
+// Existing process.env values (e.g. isolated validation launcher) take precedence and are never overwritten.
+dotenv.config({ path: path.resolve(__dirname, ".env") });
 
 // Validate production configuration before importing the database pool.
 if (process.env.NODE_ENV === "production") {
