@@ -346,6 +346,18 @@
   flex-shrink: 0;
 }
 
+.nc-m-0 {
+  margin: 0;
+}
+
+.nc-mt-12 {
+  margin-top: 12px;
+}
+
+.nc-mt-14 {
+  margin-top: 14px;
+}
+
 @media (max-width: 640px) {
   .nc-settings-card {
     padding: 14px;

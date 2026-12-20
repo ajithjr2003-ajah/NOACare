@@ -42,6 +42,15 @@ const buildInitialPatient = (userPreferences = {}) => {
 function mergePatientWithPreferences(initialData = {}, userPreferences = {}) {
   const base = buildInitialPatient(userPreferences);
   const merged = { ...base, ...(initialData || {}) };
+  // Legacy records store centimetres and kilograms without display fields.
+  // Keep these units even if the current professional prefers another unit.
+  for (const [field, unit] of [['height', 'cm'], ['weight', 'kg']]) {
+    if (initialData?.[field + 'Raw'] == null && String(initialData?.[field] ?? '').trim() &&
+        (initialData[field + 'Unit'] ?? unit) === unit) {
+      merged[field + 'Unit'] = unit;
+      merged[field + 'Raw'] = String(initialData[field]);
+    }
+  }
   if (initialData && Object.hasOwn(initialData, 'creatinine') && String(initialData.creatinine ?? '').trim() !== '') {
     return { ...merged, ...restoreMeasurement(initialData, 'creatinine') };
   }

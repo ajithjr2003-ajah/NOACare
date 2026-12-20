@@ -30,11 +30,18 @@ test('SettingsWorkspace provides all required Settings, Feedback, Legal and Appe
     '/auth/profile',
     '/auth/preferences',
     '/auth/change-password',
-    '/auth/forgot-password',
+    '/auth/logout',
+    'await onReauthenticate(true)',
     '/feedback',
   ]) {
     assert.ok(src.includes(label), `Missing SettingsWorkspace requirement: ${label}`);
   }
+  const recovery = read('src/components/PasswordRecovery.jsx');
+  for (const route of ['request-otp', 'verify-otp', 'confirm']) {
+    assert.ok(recovery.includes('/auth/password-reset/' + route));
+    assert.ok(read('../backend/routes/auth.js').includes('/password-reset/' + route));
+  }
+  assert.match(read('src/App.jsx'), /if \(recover\) setPage\('recover'\)/);
   for (const title of ['Privacy Policy', 'Terms and Conditions', 'Clinical Disclaimer']) {
     assert.ok(legal.includes(title), `Missing legal document: ${title}`);
   }
@@ -49,7 +56,7 @@ test('theme stylesheet supports light-only tokens and is imported by main.jsx', 
 
 test('existing static regex contracts in WorkspaceReferencePages and Dashboard stay intact', () => {
   const ref = read('src/components/WorkspaceReferencePages.jsx');
-  assert.ok(ref.includes('apiFetch(`${API_BASE_URL}/patients`'));
+  assert.ok(ref.includes('apiFetch(`${API_BASE_URL}/patients/reports`'));
   assert.equal(ref.includes('Session check'), false);
   assert.equal(ref.includes('Access and deployment status'), false);
   assert.doesNotMatch(ref, /localStorage|sessionStorage|method\s*:|\/admin\//);

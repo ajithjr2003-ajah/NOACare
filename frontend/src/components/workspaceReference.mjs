@@ -35,3 +35,41 @@ export function verifySession(payload,userId){
  if(!idValid(userId)||payload?.success!==true||String(payload.user?.id)!==String(userId)||payload.user?.account_status!=='active')throw Error('Active session could not be verified.');
  return true;
 }
+
+export const REPORT_FILTERS = Object.freeze({query:'', status:'', drug:'', from:'', to:'', sort:'updated'});
+// API fields are explicitly projected; full patient records and editing buffers
+// are never retained by the index.
+export function assessmentReports(payload) {
+ if(payload?.success!==true || !Array.isArray(payload.assessments)) throw Error('Report data unavailable.');
+ const seen=new Set();
+ return payload.assessments.map(a=>{
+  if(!idValid(a?.id)||!idValid(a.patient_id)||seen.has(String(a.id))||
+     typeof a.patient_code!=='string'||!a.patient_code.trim()||
+     !['draft','completed'].includes(a.status)||!Number.isSafeInteger(a.version)||a.version<1||
+     !Number.isInteger(a.current_step)||a.current_step<1||a.current_step>5||
+     !Number.isFinite(Date.parse(a.updated_at))) throw Error('Report data incomplete. Refresh reports.');
+  seen.add(String(a.id));
+  return {id:String(a.id),patientId:String(a.patient_id),code:a.patient_code,status:a.status,version:a.version,
+    step:a.current_step,drug:a.drug||'',indication:a.indication||'',updated:new Date(a.updated_at).toISOString(),
+    completed:Number.isFinite(Date.parse(a.completed_at))?new Date(a.completed_at).toISOString():null};
+ });
+}
+export function selectAssessmentReports(rows, filters=REPORT_FILTERS) {
+ const q=filters.query.trim().toLowerCase();
+ const matches=rows.filter(r=>(!q||r.code.toLowerCase().includes(q)||r.id===q)&&
+   (!filters.status||r.status===filters.status)&&(!filters.drug||r.drug===filters.drug)&&
+   (!filters.from||r.updated.slice(0,10)>=filters.from)&&(!filters.to||r.updated.slice(0,10)<=filters.to));
+ return matches.sort((a,b)=>filters.sort==='code'?a.code.localeCompare(b.code)||b.updated.localeCompare(a.updated):
+   filters.sort==='oldest'?a.updated.localeCompare(b.updated):b.updated.localeCompare(a.updated));
+}
+export const reportColumns=['Patient code','Assessment ID','Version','Status','Selected NOAC','Indication','Updated (UTC)','Completed (UTC)'];
+export function reportCells(r){return [r.code,r.id,r.version,r.status,r.drug||'Unrecorded',r.indication||'Unrecorded',r.updated,r.completed||''];}
+export function reportCsv(rows){
+ const escape=value=>{
+  let s=String(value??'');
+  // Spreadsheet formula injection and control-character protection.
+  if(/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(s))s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"';
+ };
+ return [reportColumns,...rows.map(reportCells)].map(r=>r.map(escape).join(',')).join('\r\n')+'\r\n';
+}

@@ -26,6 +26,15 @@ export function createVolatileDraftStore() {
   });
 }
 
+const legacyPointers = new Set(['noacare_draft_owner','noacare_app_page',
+  'noacare_assessment_step','noacare_assessment_patient_id','noacare_assessment_record_id']);
+
+export function clearWorkspaceNavigation(browser) {
+  for (const key of ['noacare_active_page','noacare_settings_tab']) {
+    try { browser.sessionStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+  }
+}
+
 // Never read or restore legacy clinical values. Preserve unrelated preferences.
 // Try both stores independently; restricted storage may throw on property access.
 export function purgeLegacyAssessmentDrafts(browser) {
@@ -36,7 +45,7 @@ export function purgeLegacyAssessmentDrafts(browser) {
       const keys = [];
       for (let i = 0; i < storage.length; i++) {
         const key = storage.key(i);
-        if (typeof key === 'string' && key.startsWith(PREFIX)) keys.push(key);
+        if (typeof key === 'string' && (key.startsWith(PREFIX) || legacyPointers.has(key))) keys.push(key);
       }
       for (const key of keys) {
         try { storage.removeItem(key); } catch { complete = false; }

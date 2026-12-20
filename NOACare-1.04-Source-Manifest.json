@@ -1,0 +1,76 @@
+{
+  "release": "NOACare-1.04",
+  "baselineArchiveSha256": "21562492aba462ff0553a3736d84addfb018f5006e9222a273529667b19ede60",
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "databaseMigration": "NOT_REQUIRED_FOR_THIS_PATCH",
+  "liveDatabaseExecution": "NOT_PERFORMED",
+  "fileCount": 11,
+  "files": [
+    {
+      "path": "backend/routes/patients.js",
+      "baselineSha256": "40229b240d9ed0a9b77dd920a6d796e61c9925a3d2eb7d12366eb0825e75c725",
+      "sha256": "86271482ea69a23f03f1f6b04f57f7f79973eabf7f29d548072b7891be273454",
+      "change": "modified"
+    },
+    {
+      "path": "frontend/src/App.jsx",
+      "baselineSha256": "a0f33c3dc8cab6b09799ffcc37589721ae490e3cd0fd781c6a7ff19875f7e3d0",
+      "sha256": "c13b377f797fe80159070a178b410ee6b7852a165fc0d2db80593526d8b6bf82",
+      "change": "modified"
+    },
+    {
+      "path": "frontend/src/Dashboard.jsx",
+      "baselineSha256": "bef27f27c6ba7ce49bbbefedfed3ce05a7a6f7ce5f9140fb0583c49e1e99aa2d",
+      "sha256": "5d6ceedcd7f9c5d938a75c9f5a4dc436c24c2bc70d5b04b17085c08865786614",
+      "change": "modified"
+    },
+    {
+      "path": "frontend/src/components/AssessmentFrame.jsx",
+      "baselineSha256": "65123bbb2cc822956a6940a2845abda149fd44c2bed44a90c1c9a95b75809f37",
+      "sha256": "d6b35a85d822cbba3e125b93fdd7f5b9aae7b3622893ff030ef9ccfaf49c355c",
+      "change": "modified"
+    },
+    {
+      "path": "frontend/src/components/AssessmentReviewResult.jsx",
+      "baselineSha256": "1bb1afdcc5777f73d534af948ccd5c9d997a68168aa649a9274ecee9bfe12901",
+      "sha256": "fe0638628315298ea422f046dd41e6fae848ccd398bdb53827ae1cf2ad55e9c8",
+      "change": "modified"
+    },
+    {
+      "path": "frontend/src/components/PatientReport.jsx",
+      "baselineSha256": null,
+      "sha256": "0c5b0ffe2f7aa5b26358d5d773d9971d95591a1d18f2b5a7835e3737db204ac3",
+      "change": "added"
+    },
+    {
+      "path": "frontend/src/main.jsx",
+      "baselineSha256": "9f9ac93e928acdfa0c5e73a7d7f07056ca74f8d1f04356e751ae63e3634e3098",
+      "sha256": "0b4c806abe39ce377251d02dd0ea0f216b5b1f9a22f8bcbb519fe93ae66f1576",
+      "change": "modified"
+    },
+    {
+      "path": "frontend/src/ui/DashboardAnalytics.jsx",
+      "baselineSha256": null,
+      "sha256": "813675289f0a5d33a4b7b38656be1024c57455ff4abf427d2a77458b7d48b730",
+      "change": "added"
+    },
+    {
+      "path": "frontend/src/ui/WorkspaceFeedback.jsx",
+      "baselineSha256": null,
+      "sha256": "83be0ed1a2f6f4388fbc565907d985deb319598a7c4298af4b0e9928ea014bac",
+      "change": "added"
+    },
+    {
+      "path": "frontend/src/ui/workspace104.css",
+      "baselineSha256": null,
+      "sha256": "e493b46c1c42ac1f501a69e88275b1be7f9e5fa6c0b8b846a948d5139a2dbe05",
+      "change": "added"
+    },
+    {
+      "path": "frontend/src/utils/serverDraft.js",
+      "baselineSha256": null,
+      "sha256": "8a916cd7f578dbb8abe0fae7e6acbcb2e47d746a94739e0715408e35339eb3c0",
+      "change": "added"
+    }
+  ]
+}

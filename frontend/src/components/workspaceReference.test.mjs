@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { DOCUMENTS, findDocuments, reportOverview, filterReports, verifySession } from './workspaceReference.mjs';
+import { DOCUMENTS, findDocuments, reportOverview, filterReports, verifySession, assessmentReports, selectAssessmentReports, REPORT_FILTERS, reportCsv } from './workspaceReference.mjs';
 const sample=()=>({success:true,patients:[{id:1,patient_code:'SYN-01',assessment_count:2,latest_assessment_status:'completed',patient_data:{secret:'not projected'}},{id:'2',patient_code:'SYN-02',assessment_count:1,latest_assessment_status:'draft'},{id:3,patient_code:'SYN-03',assessment_count:0,latest_assessment_status:null}],summary:{draft_assessments:1,completed_assessments:2,total_assessments:3}});
 test('all 14 documentary records unique, reference-only and nonactionable',()=>{assert.equal(DOCUMENTS.length,14);assert.equal(new Set(DOCUMENTS.map(r=>r.id)).size,14);assert.ok(DOCUMENTS.every(r=>r.referenceOnly&&!r.actionable));});
 for(const drug of ['apixaban','rivaroxaban','dabigatran','edoxaban'])test('India evidence filter '+drug,()=>{const rows=findDocuments({drug});assert.ok(rows.length);assert.ok(rows.every(r=>r.drug===drug&&r.category==='Indian product evidence'));});
@@ -19,4 +19,16 @@ test('reports case insensitive latest status and code filter',()=>{const r=repor
 test('session confirms exact active identity',()=>assert.equal(verifySession({success:true,user:{id:'1',account_status:'active'}},1),true));
 for(const [name,p] of [['other identity',{success:true,user:{id:2,account_status:'active'}}],['inactive',{success:true,user:{id:1,account_status:'pending'}}],['missing',{success:false}],['missing status',{success:true,user:{id:1}}]])test('session rejects '+name,()=>assert.throws(()=>verifySession(p,1)));
 test('dashboard has all six real modules and explicit JSX imports',()=>{const s=fs.readFileSync(new URL('../Dashboard.jsx',import.meta.url),'utf8');for(const component of ['GeneralDdiChecker','BleedingRiskChecker','SwitchingReference','GuidelinesPage','ReportsPage','SettingsPage'])assert.ok(s.includes('<'+component));assert.ok(!s.includes('module-placeholder'));for(const component of ['GeneralDdiChecker','BleedingRiskChecker','SwitchingReference'])assert.ok(s.includes('/'+component+'.jsx'));});
-test('workspace data requests use existing authenticated GET paths only',()=>{const s=fs.readFileSync(new URL('./WorkspaceReferencePages.jsx',import.meta.url),'utf8');assert.ok(s.includes('apiFetch(`${API_BASE_URL}/patients`'));assert.ok(!/Session check|Access and deployment status/.test(s));assert.ok(!/localStorage|sessionStorage|method\s*:|\/admin\//.test(s));});
+test('workspace data requests use existing authenticated GET paths only',()=>{const s=fs.readFileSync(new URL('./WorkspaceReferencePages.jsx',import.meta.url),'utf8');assert.ok(s.includes('apiFetch(`${API_BASE_URL}/patients/reports`'));assert.ok(!/Session check|Access and deployment status/.test(s));assert.ok(!/localStorage|sessionStorage|method\s*:|\/admin\//.test(s));});
+
+test('assessment report index projects every versioned assessment and filters by individual status',()=>{
+ const sample={success:true,assessments:[{id:'1',patient_id:'8',patient_code:'=CODE',version:2,status:'completed',current_step:5,updated_at:'2026-12-20T10:00:00Z',completed_at:'2026-12-20T09:00:00Z',drug:'Apixaban',patient_data:{secret:'private'}},{id:'2',patient_id:'8',patient_code:'=CODE',version:1,status:'draft',current_step:2,updated_at:'2026-12-19T10:00:00Z'}]};
+ const rows=assessmentReports(sample);
+ assert.equal(rows.length,2);assert.ok(!JSON.stringify(rows).includes('private'));
+ assert.equal(selectAssessmentReports(rows,{...REPORT_FILTERS,status:'completed',drug:'Apixaban',from:'2026-12-20',to:'2026-12-20'})[0].id,'1');
+ assert.equal(selectAssessmentReports(rows,{...REPORT_FILTERS,query:'2'})[0].id,'2');
+ assert.equal(selectAssessmentReports(rows,{...REPORT_FILTERS,sort:'oldest'})[0].id,'2');
+ assert.ok(reportCsv(rows).includes(String.fromCharCode(34,39)+"=CODE"+String.fromCharCode(34)));
+ assert.throws(()=>assessmentReports({...sample,assessments:[sample.assessments[0],sample.assessments[0]]}));
+ assert.throws(()=>assessmentReports({...sample,success:false}));
+});

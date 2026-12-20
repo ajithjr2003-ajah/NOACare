@@ -925,8 +925,10 @@ function ClinicalInfo({
     });
   };
 
+  const [draftNotice, setDraftNotice] = useState(false);
   const handleSaveDraft = () => {
     onDraftChange?.(form);
+    setDraftNotice(true);
   };
 
   // ===================================================
@@ -2151,6 +2153,7 @@ function ClinicalInfo({
 
           {/* BOTTOM BUTTONS */}
 
+          {draftNotice && <p role="status">Kept in this tab only. Use Next to save to the server.</p>}
           <div className="ci-actions">
 
             <button
@@ -2166,7 +2169,7 @@ function ClinicalInfo({
               className="ci-draft-button"
               onClick={handleSaveDraft}
             >
-              Save Draft
+              Keep in this tab
             </button>
 
             <button

@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { REPORT_FILTERS } from './components/workspaceReference.mjs';
+import { LegalLinks, LegalReader } from './components/AccountDialogs.jsx';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import DashboardAnalytics from './ui/DashboardAnalytics.jsx';
+import PatientReport from './components/PatientReport.jsx';
+import { LoadingStatus, Notice } from './ui/WorkspaceFeedback.jsx';
 import './Dashboard.css';
-import dashboardBackground from './assets/dashboard-bg.png';
 import './ui/workbench80.css';
 import { API_BASE_URL } from './config/api';
 import { apiFetch } from './utils/apiClient';
@@ -82,6 +86,7 @@ function Dashboard({
   onThemeChanged,
   pilotMode = false,
   onLogout,
+  onReauthenticate,
   onLogoutAll,
   onStartAssessment,
   onResumeAssessment,
@@ -104,11 +109,12 @@ function Dashboard({
     'Account Verification',
     'Help' + ' & Support',
   ]);
+  const [policy, setPolicy] = useState('');
   const [activePage, setActivePage] = useState(() => {
     try {
       const saved = sessionStorage.getItem('noacare_active_page');
       if (saved && ALLOWED_DASHBOARD_PAGES.has(saved)) {
-        if (saved === 'Account Verification' && !isAdministrator) return 'Home';
+        if (saved === 'Account Verification' || saved === 'Super Admin') return 'Home';
         return saved;
       }
     } catch { /* ignore storage errors */ }
@@ -191,9 +197,22 @@ function Dashboard({
   // Patient profile states
   const [exportingSnapshot, setExportingSnapshot] = useState(false);
   const [snapshotError, setSnapshotError] = useState('');
+  const [patientReport, setPatientReport] = useState(null);
+  const [reportFilters, setReportFilters] = useState({...REPORT_FILTERS});
+  const [profileReturnPage,setProfileReturnPage] = useState('Patient List');
+  const [loadingProfile, setLoadingProfile] = useState(null);
+  const reportLock = useRef(false);
+  const draftDialog = useRef(null);
   const [selectedPatientProfile, setSelectedPatientProfile] = useState(null);
   const [settingsNavKey, setSettingsNavKey] = useState(0);
   const [draftPromptOpen, setDraftPromptOpen] = useState(false);
+  useEffect(() => {
+    if (!draftPromptOpen) return;
+    const node = draftDialog.current;
+    const previous = document.activeElement;
+    node?.showModal();
+    return () => { node?.close(); previous?.focus(); };
+  }, [draftPromptOpen]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [correctionSource, setCorrectionSource] = useState(null);
@@ -237,7 +256,36 @@ function Dashboard({
     void fetchPatients();
     return () => { cancelled = true; };
   }, [activePage, user?.id, API_URL, patientRefresh]);
-  const filteredPatients = useMemo(() => filterPatientRows(patients, patientSearch, patientStatus), [patients, patientSearch, patientStatus]);
+  const [patientSort,setPatientSort] = useState('registered');
+  const byActivity = (a,b) => (Date.parse(b.latest_assessment_updated_at)||0) - (Date.parse(a.latest_assessment_updated_at)||0);
+  const filteredPatients = useMemo(() => {
+    const rows = [...filterPatientRows(patients, patientSearch, patientStatus)];
+    if (patientSort === 'activity') rows.sort(byActivity);
+    if (patientSort === 'code') rows.sort((a,b)=>String(a.patient_code).localeCompare(String(b.patient_code),'en',{numeric:true,sensitivity:'base'}));
+    return rows;
+  }, [patients, patientSearch, patientStatus,patientSort]);
+  const patientControls = (
+              <div className="patient-list-toolbar">
+
+                <label>Patient code<input
+                  type="search"
+                  placeholder="Search by patient code..."
+                  value={patientSearch}
+                  onChange={(event) => setPatientSearch(event.target.value)}
+                /></label>
+                <label>Latest assessment status<select value={patientStatus} onChange={e => setPatientStatus(e.target.value)}><option value="">All</option><option value="draft">Draft</option><option value="completed">Completed</option><option value="unknown">Unknown / none</option></select></label>
+                <label>Sort by<select value={patientSort} onChange={e=>setPatientSort(e.target.value)}>
+                  <option value="registered">Recently registered</option>
+                  <option value="activity">Latest assessment</option>
+                  <option value="code">Patient code A–Z</option>
+                </select></label>
+                <button type="button" disabled={!patientSearch && !patientStatus && patientSort==='registered'}
+                  onClick={()=>{setPatientSearch('');setPatientStatus('');setPatientSort('registered');}}>Reset</button>
+                <button type="button" onClick={() => setPatientRefresh(v => v + 1)} disabled={patientsLoading}>Refresh</button>
+
+              </div>
+
+  );
   useEffect(() => {
     const main = document.getElementById('nc95-workspace-main');
     main?.focus({ preventScroll: true });
@@ -278,6 +326,30 @@ function Dashboard({
     );
   };
 
+  // Ignore a slow report response if the professional left this profile.
+  useEffect(() => () => { reportLock.current = false; }, [activePage, selectedPatientProfile, user?.id]);
+  const reportLoading = loadingProfile != null && loadingProfile === selectedPatientProfile;
+
+  const openPatientReport = async (assessment, patient) => {
+    if (reportLock.current) return;
+    const request = Symbol();
+    reportLock.current = request;
+    setLoadingProfile(selectedPatientProfile);
+    setSnapshotError('');
+    try {
+      const response = await apiFetch(`${API_BASE_URL}/patients/assessment/${encodeURIComponent(String(assessment.id))}`);
+      const payload = await response.json();
+      const saved = payload.assessment;
+      if (!response.ok || saved?.status !== 'completed' || String(saved.id) !== String(assessment.id) ||
+          String(saved.patient_id) !== String(patient.id) || Number(saved.version) !== Number(assessment.version)) {
+        throw new Error(payload.message || 'Assessment version changed. Refresh this patient profile.');
+      }
+      if (reportLock.current === request) setPatientReport({ assessment: saved, patientCode: patient.patient_code });
+    } catch (error) { if (reportLock.current === request) setSnapshotError(error.message || 'Unable to open the patient report.'); }
+    finally { if (reportLock.current === request) reportLock.current = false;
+      setLoadingProfile(profile => profile === selectedPatientProfile ? null : profile); }
+  };
+
   const exportCorrectionSnapshot = (patient, correction) => {
     const patientId = encodeURIComponent(String(patient.id));
     const correctionId = encodeURIComponent(String(correction.id));
@@ -298,6 +370,7 @@ function Dashboard({
     setProfileError('');
     setSelectedPatientProfile(null);
     setCorrectionSource(null);
+    setProfileReturnPage(activePage === 'Reports' ? 'Reports' : activePage === 'Patient Profile' ? profileReturnPage : 'Patient List');
     setActivePage('Patient Profile');
 
     try {
@@ -424,7 +497,7 @@ function Dashboard({
   const firstName = fullName.split(' ')[0];
 
   const profession =
-    user?.profession_role || 'Healthcare Professional';
+    user?.professional_role || user?.profession_role || 'Healthcare Professional';
 
   const draftPatients = patients.filter(
     (p) => String(p.latest_assessment_status || '').toLowerCase() === 'draft'
@@ -517,14 +590,17 @@ function Dashboard({
     return activePage === name;
   };
 
+  // The report replaces the workspace while open so printing cannot expose adjacent patient records.
+  if (patientReport) return <PatientReport {...patientReport} user={user} onClose={() => {
+    setPatientReport(null);
+    requestAnimationFrame(() => document.getElementById('nc104-report-' + patientReport.assessment.id)?.focus());
+  }} />;
+
   // Render
   return (
     <div
       className={`noac-dashboard dashboard-shell ${sidebarOpen ? 'sidebar-is-open' : 'sidebar-is-closed'
         }`}
-      style={{
-        '--dashboard-background': `url("${dashboardBackground}")`
-      }}
     >
 
       <a className="nc95-skip" href="#nc95-workspace-main">Skip to main content</a>
@@ -539,7 +615,9 @@ function Dashboard({
           aria-expanded={sidebarOpen}
           aria-controls="nc95-sidebar"
         >
-          ☰
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
         </button>
 
         <div className="topbar-brand">
@@ -552,7 +630,12 @@ function Dashboard({
 
         <div className="topbar-right">
 
-          <div className="profile-wrapper">
+          <div className="profile-wrapper" onKeyDown={e => {
+            if (e.key === 'Escape' && profileOpen) {
+              setProfileOpen(false);
+              e.currentTarget.querySelector('.profile-button')?.focus();
+            }
+          }}>
 
             <button
               type="button"
@@ -673,11 +756,28 @@ function Dashboard({
                 </header>
                 <section className="nc95-summary" aria-label="Your assessment activity" aria-busy={patientsLoading}>
                   <div className="nc95-summary-heading"><h2>Your assessment activity</h2><button type="button" onClick={() => setPatientRefresh(v => v + 1)} disabled={patientsLoading}>Refresh</button></div>
-                  {patientsError ? <p role="alert">{patientsError}</p> : patientsLoading ? <p role="status">Loading your records…</p> : <div className="nc95-stat-grid">
-                    {[['Patient records', patients.length], ['Draft assessments', dashboardSummary.draft_assessments], ['Completed assessments', dashboardSummary.completed_assessments]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+                  {patientsError ? <p role="alert">{patientsError}</p> : patientsLoading ? <LoadingStatus>Loading your records…</LoadingStatus> : <div className="nc95-stat-grid">
+                    {[['Patient records', patients.length], ['Total assessments', dashboardSummary.total_assessments], ['Draft assessments', dashboardSummary.draft_assessments], ['Completed assessments', dashboardSummary.completed_assessments]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
                   </div>}
                   <p>Recorded assessments are not clinical approvals.</p>
                 </section>
+                <DashboardAnalytics userId={user?.id} refresh={patientRefresh} />
+                {!patientsLoading && !patientsError && draftPatients.length > 0 && (
+                  <section className="nc-recent" aria-label="Recent drafts">
+                    <header><h2>Continue a draft</h2>
+                      <button type="button" onClick={()=>{openPage('Patient List');setPatientStatus('draft');setPatientSort('activity');}}>View drafts</button>
+                    </header>
+                    <div>{[...draftPatients].sort(byActivity).slice(0,3).map(p => (
+                      <button type="button" key={p.id} disabled={!p.latest_assessment_id}
+                        onClick={()=>onResumeAssessment(p)}>
+                        <strong>{p.patient_code}</strong>
+                        <span>{[1,2,3,4,5].includes(Number(p.latest_assessment_step)) ? 'Step ' + p.latest_assessment_step + ' of 5' : 'Draft'}
+                        {Date.parse(p.latest_assessment_updated_at) ? ' · ' + new Date(p.latest_assessment_updated_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : ''}</span>
+                        <span>Resume →</span>
+                      </button>
+                    ))}</div>
+                  </section>
+                )}
                 <div className="nc80-workbench-heading"><h2>Assessment workflows</h2><span>Professional access</span></div>
                 <div className="nc80-module-grid">
                   {features.map(feature => <button type="button" key={feature.title} className="nc80-module" onClick={() => feature.page === 'New Patient' ? startNewAssessment() : openPage(feature.page)}>
@@ -766,19 +866,7 @@ function Dashboard({
 
 
               {/* SEARCH */}
-              <div className="patient-list-toolbar">
-
-                <label>Patient code<input
-                  type="search"
-                  placeholder="Search by patient code..."
-                  value={patientSearch}
-                  onChange={(event) => setPatientSearch(event.target.value)}
-                /></label>
-                <label>Latest assessment status<select value={patientStatus} onChange={e => setPatientStatus(e.target.value)}><option value="">All</option><option value="draft">Draft</option><option value="completed">Completed</option><option value="unknown">Unknown / none</option></select></label>
-                <button type="button" onClick={() => setPatientRefresh(v => v + 1)} disabled={patientsLoading}>Refresh</button>
-
-              </div>
-
+              {patientControls}
               {/* PATIENT TABLE */}
               <div className="patient-table-container">
 
@@ -877,6 +965,7 @@ function Dashboard({
                                 {patient.latest_assessment_status === 'draft' && patient.latest_assessment_id && (
                                   <button
                                     type="button"
+                                    className="nc-table-btn-resume"
                                     onClick={() => {
                                       if (typeof onResumeAssessment === 'function') {
                                         onResumeAssessment(patient);
@@ -884,32 +973,14 @@ function Dashboard({
                                         alert('Resume connection is not available. Please check App.jsx.');
                                       }
                                     }}
-                                    style={{
-                                      padding: '8px 14px',
-                                      marginRight: '8px',
-                                      borderRadius: '7px',
-                                      border: '1px solid #15803d',
-                                      background: '#ffffff',
-                                      color: '#15803d',
-                                      cursor: 'pointer',
-                                      fontWeight: 600
-                                    }}
                                   >
                                     Resume Draft
                                   </button>
                                 )}
                                 <button
                                   type="button"
+                                  className="nc-table-btn-view"
                                   onClick={() => openPatientProfile(patient.id)}
-                                  style={{
-                                    padding: '8px 14px',
-                                    borderRadius: '7px',
-                                    border: '1px solid #244b91',
-                                    background: '#ffffff',
-                                    color: '#244b91',
-                                    cursor: 'pointer',
-                                    fontWeight: 600
-                                  }}
                                 >
                                   View Profile
                                 </button>
@@ -943,7 +1014,7 @@ function Dashboard({
               <button
                 type="button"
                 className="back-link"
-                onClick={() => openPage('Patient List')}
+                onClick={() => openPage(profileReturnPage)}
               >
                 <span aria-hidden="true">←</span>
                 <span>BACK</span>
@@ -1011,7 +1082,8 @@ function Dashboard({
                     <p>No assessments found for this patient.</p>
                   )}
 
-                  {snapshotError && <p role="alert">{snapshotError}</p>}
+                  {snapshotError && <Notice kind="error" onDismiss={() => setSnapshotError('')}>{snapshotError}</Notice>}
+                  {reportLoading && <LoadingStatus>Retrieving completed assessment…</LoadingStatus>}
                   {selectedPatientProfile.assessments.map((assessment, index) => {
                     const savedData = assessment.patient_data || {};
 
@@ -1046,6 +1118,12 @@ function Dashboard({
                           <button type="button" className="dashboard-pill" disabled={exportingSnapshot}
                             onClick={() => exportAssessmentSnapshot(assessment)}>
                             Export signed snapshot
+                          </button>
+                        )}
+                        {assessment.status === 'completed' && assessment.version != null && (
+                          <button type="button" className="dashboard-pill" id={`nc104-report-${assessment.id}`}
+                            disabled={reportLoading} onClick={() => openPatientReport(assessment, selectedPatientProfile.patient)}>
+                            Open patient PDF report
                           </button>
                         )}
                         {!PILOT_MODE && assessment.status === 'completed' && assessment.version != null && (
@@ -1365,11 +1443,10 @@ function Dashboard({
               <div className="module-actions"><button type="button" onClick={startNewAssessment}>Start new patient assessment</button></div>
               <div className="patient-table-container">
                 <div className="patient-table-heading"><h2>Select Patient</h2><span>{patients.length} registered patients</span></div>
-                <label htmlFor="assessment-patient-search">Search patient code</label>
-                <input id="assessment-patient-search" className="nc94-patient-search" value={patientSearch} onChange={e => setPatientSearch(e.target.value)} placeholder="Enter patient code" />
-                {patientsLoading && <p role="status">Loading patients…</p>}
+                {patientControls}
+                {patientsLoading && <LoadingStatus>Loading patients…</LoadingStatus>}
                 {patientsError && <p className="patient-list-error" role="alert">{patientsError}</p>}
-                {!patientsLoading && !patientsError && filteredPatients.length === 0 && <p className="patient-list-message">{patients.length ? 'No matching patient codes.' : 'No registered patients found. Start a new patient assessment first.'}</p>}
+                {!patientsLoading && !patientsError && filteredPatients.length === 0 && <p className="patient-list-message">{patients.length ? 'No matching records. Try resetting your filters.' : 'No registered patients found. Start a new patient assessment first.'}</p>}
                 {!patientsLoading && !patientsError && filteredPatients.length > 0 && (
                   <div className="patient-table-scroll"><table className="patient-table">
                     <thead><tr><th scope="col">Patient Code</th><th scope="col">Age</th><th scope="col">Sex</th><th scope="col">Action</th></tr></thead>
@@ -1415,7 +1492,7 @@ function Dashboard({
                   {adminLoading ? 'Refreshing…' : 'Refresh pending accounts'}
                 </button>
               </div>
-              {adminLoading && <p>Loading pending accounts…</p>}
+              {adminLoading && <LoadingStatus>Loading pending accounts…</LoadingStatus>}
               {!adminLoading && adminAccounts.length === 0 && (
                 <p>No pending professional accounts were returned.</p>
               )}
@@ -1482,7 +1559,7 @@ function Dashboard({
                   {activePage === 'Bleeding Risk' ? 'Standalone AF stroke and bleeding risk and VTE bleeding risk calculators.' : `Clinical workspace for ${activePage.toLowerCase()}.`}
                 </p>
 
-                {activePage === 'Drug Interactions' ? <GeneralDdiChecker /> : activePage === 'Bleeding Risk' ? <BleedingRiskChecker /> : activePage === 'Anticoagulant Switching' ? <SwitchingReference /> : activePage === 'Guidelines' ? <GuidelinesPage /> : activePage === 'Reports' ? <ReportsPage key={user?.id} userId={user?.id} onOpenProfile={openPatientProfile} /> : activePage === 'Help & Support' && PILOT_MODE ? <PilotUsabilityPage /> : activePage === 'Settings' ? <SettingsPage key={`settings-${settingsNavKey}`} user={user} onUserUpdated={onUserUpdated} preferences={preferences} theme={theme} onPreferencesSaved={onPreferencesSaved} onThemeChanged={onThemeChanged} onLogout={onLogout} onLogoutAll={onLogoutAll} initialSection="profile" pilotMode={pilotMode} /> : !PILOT_MODE && activePage !== 'Home' ? <SettingsPage key={`feedback-${settingsNavKey}`} user={user} onUserUpdated={onUserUpdated} preferences={preferences} theme={theme} onPreferencesSaved={onPreferencesSaved} onThemeChanged={onThemeChanged} onLogout={onLogout} onLogoutAll={onLogoutAll} initialSection="feedback" pilotMode={pilotMode} /> : null}
+                {activePage === 'Drug Interactions' ? <GeneralDdiChecker /> : activePage === 'Bleeding Risk' ? <BleedingRiskChecker /> : activePage === 'Anticoagulant Switching' ? <SwitchingReference /> : activePage === 'Guidelines' ? <GuidelinesPage /> : activePage === 'Reports' ? <ReportsPage key={user?.id} userId={user?.id} onOpenProfile={openPatientProfile} onResume={onResumeAssessment} onOpenReport={setPatientReport} filters={reportFilters} setFilters={setReportFilters} pilotMode={PILOT_MODE} /> : activePage === 'Help & Support' && PILOT_MODE ? <PilotUsabilityPage /> : activePage === 'Settings' ? <SettingsPage key={`settings-${settingsNavKey}`} user={user} onUserUpdated={onUserUpdated} preferences={preferences} theme={theme} onPreferencesSaved={onPreferencesSaved} onThemeChanged={onThemeChanged} onReauthenticate={onReauthenticate} onLogout={onLogout} onLogoutAll={onLogoutAll} initialSection="profile" pilotMode={pilotMode} /> : !PILOT_MODE && activePage !== 'Home' ? <SettingsPage key={`feedback-${settingsNavKey}`} user={user} onUserUpdated={onUserUpdated} preferences={preferences} theme={theme} onPreferencesSaved={onPreferencesSaved} onThemeChanged={onThemeChanged} onReauthenticate={onReauthenticate} onLogout={onLogout} onLogoutAll={onLogoutAll} initialSection="feedback" pilotMode={pilotMode} /> : null}
 
               </section>
             )}
@@ -1490,10 +1567,10 @@ function Dashboard({
 
       {/* UNFINISHED DRAFT ALERT DIALOG */}
       {draftPromptOpen && (
-        <div
-          className="nc-legal-overlay"
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={draftDialog}
+          className="nc-legal-overlay nc104-native-dialog"
+          onCancel={e => { e.preventDefault(); setDraftPromptOpen(false); }}
           aria-labelledby="nc-draft-alert-title"
           onClick={(e) => {
             if (e.target === e.currentTarget) setDraftPromptOpen(false);
@@ -1516,24 +1593,12 @@ function Dashboard({
               </button>
             </div>
 
-            <ul style={{ listStyle: 'none', padding: 0, margin: '14px 0', display: 'grid', gap: 8 }}>
+            <ul className="nc-draft-list">
               {draftPatients.slice(0, 5).map((p) => (
-                <li
-                  key={p.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    padding: '10px 12px',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: 8,
-                    background: '#f1f5f9',
-                  }}
-                >
+                <li key={p.id} className="nc-draft-item">
                   <div>
-                    <strong style={{ color: '#0f2b40' }}>{p.patient_code}</strong>
-                    <div style={{ fontSize: 12, color: '#475569' }}>
+                    <strong className="nc-draft-title">{p.patient_code}</strong>
+                    <div className="nc-draft-meta">
                       Status: Draft · Assessments: {p.assessment_count ?? 1}
                     </div>
                   </div>
@@ -1572,7 +1637,7 @@ function Dashboard({
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* FOOTER */}
@@ -1586,7 +1651,9 @@ function Dashboard({
               {PILOT_MODE ? 'Restricted access · Clinical use not authorized' : 'Clinical Decision Support'}
             </span>
 
+            <LegalLinks onSelect={setPolicy} />
           </footer>
+          <LegalReader selected={policy} onSelect={setPolicy} />
 
         </main>
 

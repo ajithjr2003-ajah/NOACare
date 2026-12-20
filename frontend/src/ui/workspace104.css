@@ -1,0 +1,60 @@
+/* Production workspace additions. Existing clinical and theme styles remain intact. */
+.nc104-loading { display:flex; align-items:center; gap:.65rem; padding:.75rem 1rem; color:inherit; font-size:.9rem; }
+.nc104-spinner { display:inline-block; flex:none; width:1.1rem; height:1.1rem; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:nc104-spin .85s linear infinite; }
+@keyframes nc104-spin { to { transform:rotate(360deg); } }
+.nc104-notice { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding:.85rem 1rem; margin:.5rem auto; max-width:72rem; border:1px solid #6b91bb; border-left:4px solid #2869a8; border-radius:.5rem; background:#eef6ff; color:#173752; white-space:pre-wrap; overflow-wrap:anywhere; }
+.nc104-notice--error { background:#fff2f2; color:#851c27; border-color:#bd5359; }
+.nc104-notice--success { background:#eaf7ee; color:#1b5936; border-color:#4c9668; }
+.nc104-notice button,.nc104-draft-actions button,.nc104-exit,.nc104-report-toolbar button,.nc104-analytics button { font:inherit; font-size:.85rem; font-weight:650; border:1px solid #6e8397; border-radius:.5rem; padding:.5rem .75rem; background:var(--nc-surface,#fff); color:#163c64; cursor:pointer; min-height:36px; }
+.nc104-draft-actions { display:flex; gap:.5rem; flex-wrap:wrap; padding:.25rem .75rem; }
+.nc104-exit { margin:.25rem .75rem; }
+.nc104-analytics { padding:1.2rem; margin:1.15rem 0; border:1px solid #d0dce6; background:#fff; color:#15314a; border-radius:.8rem; }
+.nc104-analytics header { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; }
+.nc104-analytics header div { flex:1; min-width:12rem; }
+.nc104-analytics h2 { font-size:1.15rem; margin:0 0 .3rem; }
+.nc104-analytics p { font-size:.85rem; margin:.3rem 0; color:#425b70; }
+.nc104-analytics label { display:grid; gap:.25rem; font-size:.8rem; font-weight:600; }
+.nc104-analytics select { min-height:36px; border:1px solid #8396a9; padding:.3rem .5rem; border-radius:.4rem; color:inherit; background:#fff; }
+.nc104-stats,.nc104-chart-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin-top:1rem; }
+.nc104-chart-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.nc104-stats > div,.nc104-distribution { border:1px solid #dce4ed; background:#f8fafc; border-radius:.65rem; padding:1rem; min-width:0; }
+.nc104-stats span { display:block; font-size:.85rem; }
+.nc104-stats strong { font-size:1.65rem; font-variant-numeric:tabular-nums; }
+.nc104-distribution h3 { font-size:.95rem; margin:0 0 .7rem; }
+.nc104-distribution ul { list-style:none; padding:0; margin:0; display:grid; gap:.65rem; }
+.nc104-distribution li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .5rem; align-items:center; font-size:.8rem; overflow-wrap:anywhere; }
+.nc104-track { grid-column:1/-1; background:#e2e8f0; border-radius:1rem; height:.5rem; overflow:hidden; }
+.nc104-track span { display:block; background:#256c9e; height:100%; }
+.nc104-analytics-note { margin-top:.85rem!important; }
+.nc104-native-dialog { border:0; padding:0; width:100%; max-width:none; max-height:none; height:100%; background:transparent; }
+.nc104-native-dialog::backdrop { background:#102a43aa; }
+.nc104-native-dialog:not([open]) { display:none!important; }
+.nc104-report { max-width:100%; padding:1rem; }
+.nc104-report-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; max-width:72rem; margin:auto auto 1rem; }
+.nc104-report-toolbar p { margin:0; font-size:.85rem; }
+.nc104-report-header { display:flex; gap:1rem; align-items:center; border-bottom:2px solid #24649b; padding:1rem 0; }
+.nc104-report-header img { width:3.2rem; height:auto; }
+.nc104-report-header h1 { font-size:1.45rem; margin:0; }
+.nc104-report-header p { font-size:.85rem; margin:.35rem 0 0; }
+.nc104-report-metadata { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; margin:1rem 0; }
+.nc104-report-metadata div { border:1px solid #d0dbe5; padding:.75rem; border-radius:.4rem; }
+.nc104-report-metadata dt { font-weight:600; font-size:.8rem; }
+.nc104-report-metadata dd { margin:.3rem 0 0; overflow-wrap:anywhere; }
+.nc104-report-disclaimer { padding:.8rem; border-left:4px solid #986500; background:#fff9eb; color:#644300; font-size:.85rem; }
+#root :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible { outline:3px solid #1667b4!important; outline-offset:3px!important; }
+#root :is(button,input,select,textarea):disabled { cursor:not-allowed; }
+@media (max-width:650px) { .nc104-chart-grid,.nc104-stats,.nc104-report-metadata { grid-template-columns:1fr; } }
+@media (prefers-reduced-motion:reduce) { .nc104-spinner { animation:none; border-right-color:currentColor; } }
+@media print {
+  @page { size:A4; margin:12mm; }
+  #root .nc104-report { padding:0!important; margin:0!important; color:#111!important; background:white!important; width:100%!important; }
+  #root .nc104-report .nc104-report-toolbar,#root .nc104-report .review-progress,#root .nc104-report .review-step,#root .nc104-report .nc81-return { display:none!important; }
+  #root .nc104-report .nc-assessment-content { width:100%!important; max-width:none!important; margin:0!important; padding:0!important; overflow:visible!important; }
+  #root .nc104-report :is(h1,h2,h3,h4) { break-after:avoid; }
+  #root .nc104-report :is(.nc104-report-metadata div,.review-summary-card) { break-inside:avoid; }
+  #root .nc104-report :is(.review-main-grid,.review-page,.review-sections,.review-sidebar) { display:block!important; width:100%!important; max-width:none!important; overflow:visible!important; }
+  #root .nc104-report .review-page :is(p,li,dd,dt,span,td,th,small,strong) { font-size:10pt!important; line-height:1.35!important; overflow-wrap:anywhere; }
+  #root .nc104-report .review-page :is(section,article,summary,.review-section-content,.review-detail,.review-nested) { padding:5pt!important; margin:3pt 0!important; box-shadow:none!important; max-height:none!important; overflow:visible!important; }
+  #root .nc104-report .review-page :is(h2,h3,h4,p) { margin:4pt 0!important; }
+  #root .nc104-report .review-section-action { display:none!important; }
+}

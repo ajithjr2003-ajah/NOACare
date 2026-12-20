@@ -1027,6 +1027,78 @@ html {
   }
 }
 
+/* Unfinished draft alert list */
+#root .nc-draft-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+  display: grid;
+  gap: 8px;
+}
+
+#root .nc-draft-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--nc-border);
+  border-radius: 8px;
+  background: var(--nc-surface-muted);
+}
+
+#root .nc-draft-item:hover {
+  border-color: var(--nc-accent);
+}
+
+#root .nc-draft-title {
+  color: var(--nc-text-primary);
+}
+
+#root .nc-draft-meta {
+  font-size: 12px;
+  color: var(--nc-text-secondary);
+}
+
+/* Crisp SVG icon alignment inside menu toggle */
+#root .noac-dashboard .menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Unified Patient List table action buttons */
+#root .nc-table-btn-resume {
+  padding: 7px 14px;
+  margin-right: 8px;
+  border-radius: 7px;
+  border: 1px solid var(--nc-ok-border);
+  background: var(--nc-card-bg);
+  color: var(--nc-ok-text);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+#root .nc-table-btn-resume:hover {
+  background: var(--nc-ok-bg);
+}
+
+#root .nc-table-btn-view {
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--nc-accent);
+  background: var(--nc-card-bg);
+  color: var(--nc-accent);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+#root .nc-table-btn-view:hover {
+  background: var(--nc-info-bg);
+}
+
 /* Final high-specificity pairing for all 5 assessment steps' headings, inputs, callouts & sticky footers */
 #root .nc-assessment-frame .nc-assessment-content :is(.patient-heading,.ci-page-header,.lv-header,.md-header,.review-header) h1 {
   color: var(--nc-text-primary) !important;
@@ -1100,4 +1172,134 @@ html {
   background: var(--nc-card-bg);
   color: var(--nc-text-secondary);
   border-top: 1px solid var(--nc-border);
+}
+
+/* Light-only access screens. Explicit pairings take priority over card typography. */
+#root .access-page .confirmation-card:has(.confirmation-header) {
+  width: min(100%, 760px); max-width:760px; margin:auto; min-width:0;
+}
+#root .confirmation-card .confirmation-header {
+  background:var(--nc-hero-bg); color:var(--nc-hero-text);
+  padding:clamp(18px,3vw,28px); gap:16px; text-align:left;
+}
+#root .confirmation-card .confirmation-header h1 {
+  color:var(--nc-hero-text); font-size:clamp(20px,2.1vw,26px); line-height:1.22; letter-spacing:-.025em;
+}
+#root .confirmation-card .confirmation-header p { color:var(--nc-hero-subtext); line-height:1.5 }
+#root .confirmation-header .header-logo { width:68px; height:58px; padding:5px; border-radius:10px; background:white }
+#root .confirmation-card .confirmation-content { padding:clamp(15px,3vw,26px) }
+#root .confirmation-content .professional-notice {padding:16px; margin:0 0 18px; gap:12px; border-left:4px solid var(--nc-accent)}
+#root .confirmation-content .professional-notice p {line-height:1.5;font-size:14px}
+#root .confirmation-card .confirmation-option {
+  padding:14px 16px; background:white; align-items:center; gap:12px; font-size:15px; color:var(--nc-text-primary);
+}
+#root .confirmation-card .confirmation-option:has(input:checked) {background:#f0f9fb;border-color:#0e7490}
+#root .confirmation-option input[type=checkbox] {height:20px;width:20px;min-height:20px;accent-color:var(--nc-accent);margin:0}
+#root .confirmation-card .confirmation-option small {display:none}
+#root .confirmation-card .confirmation-footer {padding:16px 24px;flex-wrap:wrap;gap:12px}
+#root .confirmation-card .confirmation-footer p {font-size:13px;color:#475569;flex:1;min-width:135px}
+#root .confirmation-card .continue-button {background:#0e7490;color:white;font-size:14px;padding:12px 16px;min-width:150px}
+#root .confirmation-card .continue-button:disabled {opacity:1;background:#e2e8f0;color:#475569}
+#root .access-page .auth-layout .auth-left {background:#0f2b40;color:white}
+#root .access-page .auth-layout .auth-left :is(h1,h1 span,p,.auth-status,.nc-pro-capabilities span) {color:white}
+#root .nc-public-links {display:flex;justify-content:center;align-items:center;gap:8px 15px;flex-wrap:wrap;margin:14px 0}
+#root .nc-public-links .text-link, #root .confirmation-card .text-link {color:#075e76;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#root .nc-public-links .text-link {font-size:13px;line-height:1.5}
+#root .dashboard-footer {flex-wrap:wrap;gap:10px}
+#root .dashboard-footer .nc-public-links {margin:0}
+#root dialog.nc-reader {
+  margin:auto; padding:0; border:1px solid #cbd5e1; border-radius:14px; color:#0f2b40;
+  width:min(720px,calc(100% - 24px)); max-height:92dvh; background:white; box-shadow:0 16px 54px #0f2b4033;
+}
+#root dialog.nc-reader::backdrop {background:#0b1f2eb3}
+#root dialog.nc-reader:has(.nc-code-form) {width:min(450px,calc(100% - 24px))}
+#root .nc-reader-panel {display:flex;flex-direction:column;max-height:90dvh}
+#root .nc-reader-head {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid #cbd5e1}
+#root .nc-reader-head h2 {font-size:20px; margin:0;line-height:1.25;color:#0f2b40}
+#root .nc-reader-nav {display:flex;flex-wrap:wrap;gap:4px;background:#f1f5f9;padding:8px 12px}
+#root .nc-reader-nav button {border:none;background:transparent;color:#334155;border-radius:6px;font-size:14px;padding:9px 10px;font-weight:600;cursor:pointer}
+#root .nc-reader-nav button[aria-current] {background:#0e7490;color:#fff}
+#root .nc-reader-body {text-align:left;overflow:auto;overscroll-behavior:contain;padding:18px 22px;overflow-wrap:anywhere}
+#root .nc-reader-body p {font-size:15px;margin:0 0 14px;color:#334155;line-height:1.6}
+#root .nc-reader-body h3 {font-size:16px;margin:20px 0 6px;color:#0f2b40}
+#root .nc-code-form {display:grid;gap:12px}
+#root .nc-code-form label {display:grid;gap:7px;font-weight:600}
+#root .nc-code-form input {width:100%;padding:12px;font-size:22px;letter-spacing:.3em;border-radius:8px;border:1px solid #64748b}
+#root .nc-code-form button {min-height:44px}
+@media(max-width:640px) {
+  #root .access-page .confirmation-header {flex-direction:row;align-items:center;gap:12px}
+  #root .confirmation-header .header-logo {width:50px;height:46px}
+  #root .confirmation-card .confirmation-footer {align-items:stretch;text-align:center;padding:16px}
+  #root .confirmation-card .confirmation-footer p {min-width:0}
+  #root .confirmation-content .notice-icon {display:none}
+  #root .nc-reader-nav button {font-size:13px;padding:7px}
+  #root .nc-reader-body {padding:14px}
+  #root .nc-reader-head h2 {font-size:18px}
+  #root .access-page :is(input,select,textarea) {font-size:16px}
+}
+
+/* Workspace and assessment navigation */
+#root .nc-session-warning {
+  position: fixed; inset: 12px 12px auto; z-index: 10000; margin-inline: auto;
+  max-width: 640px; display:flex; align-items:center; gap:16px; justify-content:space-between;
+  padding:12px 16px; background:#fff7df; color:#643300; border:1px solid #b66a09;
+  border-radius:12px; box-shadow:0 8px 24px #082b4526; font-size:15px;
+}
+#root .nc-session-warning button {background:white;color:#643300;border:1px solid currentColor;border-radius:8px;padding:10px}
+#root .nc-save-note {margin:8px auto;width:95%;padding:10px 14px;color:#104b5c;background:#e2f5fa;border-radius:8px;font-weight:600}
+#root .nc-recent {padding:16px;border:1px solid #d3e0e7;border-radius:14px;background:#fff;margin-block:16px}
+#root .nc-recent header {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#root .nc-recent h2 {font-size:19px;margin:0;color:#0f2b40}
+#root .nc-recent header button {border:none;background:none;color:#075f76;font-weight:700;padding:8px}
+#root .nc-recent > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+#root .nc-recent > div button {display:grid;gap:6px;text-align:left;overflow-wrap:anywhere;min-width:0;padding:14px 16px;border:1px solid #c6dce4;background:#f4fafc;border-radius:10px;color:#0f2b40;font-size:16px}
+#root .nc-recent > div button:hover {border-color:#0e7490;background:#e8f6fa}
+#root .nc-recent button span {color:#475569;font-size:14px}
+#root .nc-recent button span:last-child {color:#075f76;font-weight:700}
+#root .noac-dashboard .patient-list-toolbar {display:flex!important;gap:12px;align-items:end;flex-wrap:wrap}
+#root .noac-dashboard .patient-list-toolbar label {display:grid;gap:6px;flex:1 1 185px;min-width:0;color:#243b53;font-weight:600;font-size:14px}
+#root .noac-dashboard .patient-list-toolbar :is(input,select) {width:100%!important;min-width:0!important;min-height:44px;border-radius:8px;border:1px solid #74899b;padding:8px;background:white;color:#0f2b40}
+#root .noac-dashboard .patient-list-toolbar button {min-height:44px}
+#root .nc-print-heading {display:none}
+#root .nc-report-index .nc-ref-panel > button {margin:4px;min-height:44px}
+#root :is(.nc-recent,.patient-list-toolbar,.nc-assessment-frame,.nc-report-index) :focus-visible {outline:3px solid #075eaf!important;outline-offset:3px}
+@media screen and (max-width:850px) {
+  #root .nc-assessment-frame .nc-workflow-list {display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;padding:0!important}
+  #root .nc-assessment-frame .nc-workflow-list .nc-workflow-step {min-width:0!important;width:auto!important;min-height:62px!important;border-radius:9px!important;justify-content:center!important}
+  #root .nc-assessment-frame .nc-workflow-list .nc-workflow-copy strong {display:none!important}
+  #root .nc-assessment-frame .nc-workflow-list .nc-workflow-copy .nc-workflow-short {display:block!important;color:#17364b!important;font-size:12px!important;line-height:1.25;white-space:normal!important;overflow-wrap:anywhere}
+  #root .nc-assessment-frame .nc-assessment-content :is(.patient-layout,.ci-layout,.lv-layout,.md-container,.review-layout) {grid-template-columns:minmax(0,1fr)!important;min-width:0!important}
+  #root .nc-assessment-frame .nc-assessment-content :is(.patient-actions,.ci-actions,.lv-bottom-bar,.md-footer,.review-actions) {position:static!important;display:flex!important;flex-wrap:wrap!important;height:auto!important;width:100%!important;gap:8px!important;padding:12px 4px calc(12px + env(safe-area-inset-bottom))!important;transform:none!important}
+  #root .nc-assessment-frame .nc-assessment-content :is(.patient-actions,.ci-actions,.lv-bottom-bar,.md-footer,.review-actions) button {min-height:44px!important;height:auto!important;min-width:0!important;max-width:100%!important;white-space:normal!important;padding:10px!important;line-height:1.4!important}
+  #root .nc-assessment-frame .nc-assessment-content .review-action-right {flex-wrap:wrap!important;gap:8px}
+}
+@media screen and (max-width:600px) {
+  #root .nc-assessment-frame section.nc-region-panel {grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  #root .nc-assessment-frame .nc-region-panel > * {grid-column:1/-1!important;min-width:0!important}
+  #root .nc-assessment-frame .nc-assessment-content :is(.patient-grid,.vital-grid,.ci-indication-grid,.ci-form-grid,.ci-assessment-grid,.md-grid,.lv-grid,.review-summary-grid) {grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+  #root .nc-assessment-frame :is(input,select,textarea) {font-size:16px!important;min-width:0!important;max-width:100%!important}
+  #root .nc-assessment-frame .lv-bottom-info {display:none!important}
+  #root .nc-assessment-frame .nc-assessment-content :is(.patient-actions,.ci-actions,.lv-bottom-bar,.md-footer,.review-actions) > * {flex:1 1 auto!important}
+}
+@media print {
+  #root:has(.nc-report-index) :is(.dashboard-sidebar,.dashboard-topbar,button,.nc-ref-filters,.nc-ref-stats,.nc-session-warning,.nc-ref-table tr > :last-child) {display:none!important}
+  #root .nc-report-index .nc-print-heading {display:block!important;color:black;font-weight:700}
+  :is(html,body,#root,div,section,main):has(.nc-report-index), #root .nc-report-index :is(.nc-ref-table,.nc-ref-panel) {height:auto!important;max-height:none!important;overflow:visible!important;display:block!important;width:100%!important;margin:0!important;padding:0!important}
+  #root .nc-report-index table {width:100%!important;min-width:0!important}
+  #root .nc-report-index tr {break-inside:avoid}
+}
+#root .nc-mobile-settings {display:none}
+@media screen and (max-width:760px) {
+  #root .nc-settings-shell .nc-settings-nav {display:none!important}
+  #root .nc-settings-shell .nc-mobile-settings {display:flex;gap:10px;align-items:end;margin-bottom:12px;flex-wrap:wrap}
+  #root .nc-mobile-settings label {display:grid;flex:1 1 160px;gap:6px;min-width:0;font-size:14px;color:#324d63;font-weight:600}
+  #root .nc-mobile-settings :is(select,button) {min-height:44px;border-radius:8px;border:1px solid #72859a;padding:8px;background:white;color:#0f2b40;font-size:16px;min-width:0;width:100%}
+  #root .nc-mobile-settings button {color:#912d24;width:auto;padding-inline:12px;border-color:#d6a19b}
+  #root .nc-assessment-frame .nc-assessment-content .lv-card-heading {display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:start!important}
+  #root .nc-assessment-frame .nc-assessment-content .lv-card-heading .lv-text-button {min-height:44px;white-space:normal!important}
+  #root .nc-assessment-frame .nc-assessment-content .lv-fields-grid {grid-template-columns:minmax(0,1fr)!important}
+  #root .nc-assessment-frame .nc-brand-header .nc-brand {flex:0 0 auto!important;min-width:0!important;width:auto!important}
+  #root .nc-assessment-frame .nc-brand-header .nc-brand-caption {flex:1 1 auto!important}
+  #root .nc-assessment-frame .nc-brand-header .nc-brand-wordmark {font-size:16px!important}
+  #root .nc-assessment-frame .nc-brand-header .nc-header-context {margin-left:auto;max-width:110px;text-align:right;font-size:10px!important}
 }

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import './AssessmentFrame.css';
+import { LoadingStatus } from '../ui/WorkspaceFeedback.jsx';
 import { indiaOnly } from './deploymentScope.mjs';
 
 const regionOptions = [
@@ -10,14 +11,18 @@ const regionOptions = [
 
 const workflowSteps = [
   { number: 1, short: 'Patient', title: 'Patient Details', description: 'Demographics, body measurements and relevant history' },
-  { number: 2, short: 'Diagnosis', title: 'Diagnosis & Risk', description: 'Indication, stroke risk, bleeding risk and clinical severity' },
+  { number: 2, short: 'Risk', title: 'Diagnosis & Risk', description: 'Indication, stroke risk, bleeding risk and clinical severity' },
   { number: 3, short: 'Labs', title: 'Laboratory & Vitals', description: 'Renal and hepatic function, CBC, coagulation and vital signs' },
-  { number: 4, short: 'Medicines', title: 'Medicines & Switching', description: 'Current anticoagulants, concomitant medicines, interactions and transitions' },
+  { number: 4, short: 'Meds', title: 'Medicines & Switching', description: 'Current anticoagulants, concomitant medicines, interactions and transitions' },
   { number: 5, short: 'Review', title: 'Clinical Rule Review', description: 'Regional rule output, evidence limitations, safety alerts and clinician review' }
 ];
 
 export default function AssessmentFrame({
   saving = false,
+  draftStatus = '',
+  draftControls,
+  onExit,
+  onEdit,
   step,
   children,
   regulatoryRegion = '',
@@ -26,12 +31,16 @@ export default function AssessmentFrame({
 }) {
   const activeStep = Number(step);
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    document.getElementById('nc81-assessment-content')?.focus({ preventScroll: true });
   }, [activeStep]);
   return (
     <>
-    {saving && <div role="status">Saving assessment. Please wait…</div>}
-    <div className="nc-assessment-frame" inert={saving} aria-busy={saving}>
+    {saving && <LoadingStatus>Saving assessment. Please wait…</LoadingStatus>}
+    <div className="nc-assessment-frame" onChangeCapture={activeStep < 5 ? onEdit : undefined}
+      onClickCapture={e => {
+        if (activeStep < 5 && e.target.closest('button[aria-pressed],button[role="radio"],.ci-indication,.md-add-button,.md-remove-button,.nc79-clear-entry')) onEdit?.();
+      }} inert={saving} aria-busy={saving}>
       <a className="nc81-skip" href="#nc81-assessment-content">Skip to assessment form</a>
       <header className="nc-brand-header">
         <div className="nc-brand" aria-label="NOACare">
@@ -61,6 +70,7 @@ export default function AssessmentFrame({
                   completed ? 'is-complete' : '',
                   current ? 'is-current' : ''
                 ].filter(Boolean).join(' ')}
+                aria-label={item.title}
                 aria-current={current ? 'step' : undefined}
               >
                 <div className="nc-workflow-marker" aria-hidden="true">
@@ -114,8 +124,11 @@ export default function AssessmentFrame({
         </p>
       </section>
 
+      {draftStatus && <div className="nc-save-note" role="status">{draftStatus}</div>}
+      {draftControls}
+      {onExit && <button type="button" className="nc104-exit" onClick={onExit}>Return to dashboard</button>}
       <p className="nc-draft-privacy-notice" role="note">
-        Unsaved edits are kept only in this open page. Save each step before refreshing, closing or signing out.
+        Unsaved edits are kept only in this open page. Draft autosave starts after patient registration. Save each step before refreshing, closing or signing out, or wait for confirmation that the incomplete draft is saved to the server. Use Next to validate the step.
         To resume a server-saved draft, use the Patient List. Do not enter real patient data in this restricted deployment.
       </p>
       <main id="nc81-assessment-content" tabIndex={-1} className="nc-assessment-content" data-assessment-step={activeStep}>

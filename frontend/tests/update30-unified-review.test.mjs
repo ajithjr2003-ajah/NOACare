@@ -1,8 +1,18 @@
+import { archivedSource } from '../scripts/archived-source.mjs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {unifiedInputs,unifiedTemplate,verifySourceLock,validateIntake,compareIntake} from '../scripts/unified-review-intake.mjs';
-const lock=verifySourceLock().sourceLockSha256;
+test('Historical Master 30 matches all 59 frozen sources and refuses the changed workspace', () => {
+  assert.equal(verifySourceLock(undefined,archivedSource('master30/engine-source-lock.json')).files,59);
+  assert.throws(()=>verifySourceLock(),/Frozen review source differs/);
+});
+// Comparator observations execute the current code, so bind them to the
+// successor manifest, never to the old Master 30 digest.
+const release=JSON.parse(readFileSync(new URL('../../NOACare-1.06-Source-Manifest.json',import.meta.url)));
+const current={schemaVersion:1,files:release.files.filter(f=>f.path.startsWith('frontend/src/') && /\.(js|jsx|mjs|json)$/.test(f.path) || /^frontend\/(scripts\/[A-Za-z0-9_-]+\.mjs|package(-lock)?\.json)$/.test(f.path)).map(f=>({path:f.path.slice(9),sha256:f.sha256}))};
+const lock=verifySourceLock(Buffer.from(JSON.stringify(current))).sourceLockSha256;
 const dummy={engineStatus:'SYNTHETIC_TEST_PLACEHOLDER',doseText:null,frequencyText:null,ddiStatus:null,switchStatus:null,holdCodes:[]};
 const filled=()=>{const t=unifiedTemplate(lock);for(const c of t.cases){c.clinicianExpected=structuredClone(dummy);c.sourceRevisionId='TEST-SOURCE-NOT-CLINICAL';c.expectedReviewReference='TEST-REVIEW-NOT-APPROVAL';}return t;};
 const bytes=t=>Buffer.from(JSON.stringify(t));const hash=b=>createHash('sha256').update(b).digest('hex');

@@ -1,6 +1,7 @@
+import { EmailCodeDialog, LegalReader } from './AccountDialogs.jsx';
 import { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../config/api';
-import { apiFetch, bootstrapCsrf } from '../utils/apiClient';
+import { apiFetch, bootstrapCsrf, setCsrfToken } from '../utils/apiClient';
 import {
   SUPPORTED_WEIGHT_UNITS,
   SUPPORTED_HEIGHT_UNITS,
@@ -60,6 +61,7 @@ export default function SettingsWorkspace({
   preferences = DEFAULT_CLINICAL_UNIT_PREFERENCES,
   theme = 'light',
   onPreferencesSaved,
+  onReauthenticate,
   onLogout,
   onLogoutAll,
   initialSection = 'profile',
@@ -94,11 +96,13 @@ export default function SettingsWorkspace({
   const [savedProfileSnapshot, setSavedProfileSnapshot] = useState(profile);
   const [editingProfile, setEditingProfile] = useState(false);
   const [profilePassword, setProfilePassword] = useState('');
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [profileBusy, setProfileBusy] = useState(false);
 
   // Password & recovery state
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [pwBusy, setPwBusy] = useState(false);
+  const [emailChallenge, setEmailChallenge] = useState('');
   const [forgotBusy, setForgotBusy] = useState(false);
 
   // Unit preferences state (independent from appearance)
@@ -126,7 +130,7 @@ export default function SettingsWorkspace({
     let active = true;
     apiFetch(`${API_BASE_URL}/auth/profile`)
       .then(async (r) => {
-        if (!r.ok) return null;
+        if (!r.ok) throw new Error('Profile unavailable');
         return r.json();
       })
       .then((data) => {
@@ -142,6 +146,7 @@ export default function SettingsWorkspace({
           country: u.country || 'India',
         };
         setProfile(loaded);
+        setProfileLoaded(true);
         setSavedProfileSnapshot(loaded);
         if (u.clinical_preferences) {
           setUnitDraft({
@@ -151,21 +156,11 @@ export default function SettingsWorkspace({
           });
         }
       })
-      .catch(() => { });
+      .catch(() => { if (active) setBanner({type:'err',text:'Profile unavailable. Refresh before making changes.'}); });
     return () => {
       active = false;
     };
   }, [user?.id]);
-
-  // Escape closes legal dialog
-  useEffect(() => {
-    if (!legalDocKey) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setLegalDocKey('');
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [legalDocKey]);
 
   const emailChanged =
     profile.professional_email.trim().toLowerCase() !==
@@ -178,8 +173,8 @@ export default function SettingsWorkspace({
     roleOrRegChanged ||
     profile.username.trim().toLowerCase() !== savedProfileSnapshot.username.trim().toLowerCase();
 
-  const saveProfile = async (e) => {
-    e.preventDefault();
+  const saveProfile = async (e, code = '') => {
+    e?.preventDefault();
     if (!editingProfile || profileBusy) return;
     setBanner({ type: '', text: '' });
     if (sensitiveFieldChanged && !profilePassword) {
@@ -197,12 +192,23 @@ export default function SettingsWorkspace({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...profile,
+          ...(code ? { challengeId:emailChallenge, verificationCode:code } : {}),
           ...(sensitiveFieldChanged ? { currentPassword: profilePassword } : {}),
         }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) {
         throw new Error(data.message || 'Unable to update profile.');
+      }
+      if (data.verificationRequired && data.challengeId) {
+        setEmailChallenge(data.challengeId);
+        return;
+      }
+      if (data.reauthenticate) {
+        setProfilePassword('');
+        setEmailChallenge('');
+        await onReauthenticate(false);
+        return;
       }
       const u = data.user;
       const nextSnap = {
@@ -258,6 +264,8 @@ export default function SettingsWorkspace({
         throw new Error(data.message || 'Password change failed.');
       }
       setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      if (data.csrfToken) setCsrfToken(data.csrfToken);
+      if (Number.isFinite(data.sessionRemainingMs)) onUserUpdated?.({}, data.sessionRemainingMs, data.navigationKey);
       setBanner({ type: 'ok', text: data.message || 'Password updated and previous sessions revoked.' });
     } catch (err) {
       setBanner({ type: 'err', text: err.message || 'Unable to change password.' });
@@ -266,25 +274,17 @@ export default function SettingsWorkspace({
     }
   };
 
-  const requestPasswordResetLink = async () => {
-    if (forgotBusy) return;
-    setBanner({ type: '', text: '' });
+  const startRecovery = async () => {
+    if (forgotBusy || !window.confirm('Sign out and open email code recovery? Unsaved settings will be lost.')) return;
     setForgotBusy(true);
     try {
       await bootstrapCsrf(API_BASE_URL);
-      const response = await apiFetch(`${API_BASE_URL}/auth/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ emailOrUsername: profile.professional_email || profile.username }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || 'Password reset request could not be processed.');
-      setBanner({ type: 'ok', text: data.message });
+      const response = await apiFetch(`${API_BASE_URL}/auth/logout`, {method:'POST'});
+      if (!response.ok) throw new Error('Could not sign out safely. Please retry.');
+      await onReauthenticate(true);
     } catch (err) {
-      setBanner({ type: 'err', text: err.message });
-    } finally {
-      setForgotBusy(false);
-    }
+      setBanner({type:'err',text:err.message || 'Unable to start recovery.'});
+    } finally { setForgotBusy(false); }
   };
 
   // Saves ONLY clinical unit preferences; never touches appearance.
@@ -362,10 +362,31 @@ export default function SettingsWorkspace({
     }
   };
 
-  const activeLegalDoc = legalDocKey ? LEGAL_DOCUMENTS[legalDocKey] : null;
+
+
+  const chooseSection = tab => {
+    if (!tab) return;
+    if (tab.id !== activeTab) {
+      if (profileBusy || pwBusy || feedbackBusy) return;
+      if (editingProfile && !window.confirm('Discard unsaved profile changes?')) return;
+      if (editingProfile) cancelProfileEdit();
+      setPwForm({currentPassword:'',newPassword:'',confirmPassword:''});
+    }
+    setActiveTab(tab.id);
+    try { sessionStorage.setItem('noacare_settings_tab', tab.id); } catch { /* ignore */ }
+    setBanner({ type: '', text: '' });
+  };
 
   return (
     <div className="nc-settings-shell">
+      <div className="nc-mobile-settings">
+        <label>Settings section
+          <select value={activeTab} onChange={e => chooseSection(TAB_LIST.find(tab => tab.id === e.target.value))}>
+            {TAB_LIST.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={onLogout}>Sign out</button>
+      </div>
       <nav className="nc-settings-nav" role="tablist" aria-label="Settings sections">
         {TAB_LIST.map((tab) => (
           <button
@@ -374,11 +395,7 @@ export default function SettingsWorkspace({
             role="tab"
             aria-selected={activeTab === tab.id}
             className="nc-settings-tab"
-            onClick={() => {
-              setActiveTab(tab.id);
-              try { sessionStorage.setItem('noacare_settings_tab', tab.id); } catch { /* ignore */ }
-              setBanner({ type: '', text: '' });
-            }}
+            onClick={() => chooseSection(tab)}
           >
             {tab.label}
           </button>
@@ -411,7 +428,7 @@ export default function SettingsWorkspace({
                 Full name
                 <input
                   value={profile.full_name}
-                  disabled={!editingProfile}
+                  disabled={!editingProfile || profileBusy}
                   onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
                   required
                   maxLength={120}
@@ -422,7 +439,7 @@ export default function SettingsWorkspace({
                 <input
                   type="email"
                   value={profile.professional_email}
-                  disabled={!editingProfile}
+                  disabled={!editingProfile || profileBusy}
                   onChange={(e) => setProfile({ ...profile, professional_email: e.target.value })}
                   required
                   maxLength={255}
@@ -432,7 +449,7 @@ export default function SettingsWorkspace({
                 Username
                 <input
                   value={profile.username}
-                  disabled={!editingProfile}
+                  disabled={!editingProfile || profileBusy}
                   onChange={(e) => setProfile({ ...profile, username: e.target.value })}
                   required
                   maxLength={30}
@@ -442,7 +459,7 @@ export default function SettingsWorkspace({
                 Professional role
                 <select
                   value={profile.professional_role}
-                  disabled={!editingProfile}
+                  disabled={!editingProfile || profileBusy}
                   onChange={(e) => setProfile({ ...profile, professional_role: e.target.value })}
                 >
                   {ROLE_OPTIONS.map((r) => (
@@ -454,29 +471,29 @@ export default function SettingsWorkspace({
                 Registration number
                 <input
                   value={profile.registration_number}
-                  disabled={!editingProfile}
+                  disabled={!editingProfile || profileBusy}
                   onChange={(e) => setProfile({ ...profile, registration_number: e.target.value })}
                   required
-                  maxLength={80}
+                  maxLength={100}
                 />
               </label>
               <label className="nc-settings-field">
                 Institution or organization
                 <input
                   value={profile.hospital_or_organization}
-                  disabled={!editingProfile}
+                  disabled={!editingProfile || profileBusy}
                   onChange={(e) => setProfile({ ...profile, hospital_or_organization: e.target.value })}
-                  maxLength={150}
+                  maxLength={200}
                 />
               </label>
               <label className="nc-settings-field">
                 Country
                 <input
                   value={profile.country}
-                  disabled={!editingProfile}
+                  disabled={!editingProfile || profileBusy}
                   onChange={(e) => setProfile({ ...profile, country: e.target.value })}
                   required
-                  maxLength={80}
+                  maxLength={100}
                 />
               </label>
               {editingProfile && sensitiveFieldChanged && (
@@ -501,7 +518,7 @@ export default function SettingsWorkspace({
             <div className="nc-settings-actions">
               {!editingProfile ? (
                 <button
-                  key="edit-profile-btn"
+                  key="edit-profile-btn" disabled={!profileLoaded}
                   type="button"
                   className="nc-btn-primary"
                   onClick={(e) => {
@@ -521,7 +538,7 @@ export default function SettingsWorkspace({
                     className="nc-btn-primary"
                     disabled={profileBusy}
                   >
-                    {profileBusy ? 'Saving…' : 'Save changes'}
+                    {profileBusy ? 'Saving…' : emailChanged ? 'Verify new email' : 'Save changes'}
                   </button>
                   <button
                     key="cancel-profile-btn"
@@ -543,7 +560,7 @@ export default function SettingsWorkspace({
         <section className="nc-settings-card" aria-label="Account and Security">
           <h2>Account &amp; Security</h2>
           <p className="nc-settings-sub">
-            Update your password, request a secure password reset link, or manage active sessions.
+            Update your password, recover access by email code, or manage active sessions.
           </p>
           <form onSubmit={submitPasswordChange}>
             <div className="nc-settings-form-grid">
@@ -587,8 +604,8 @@ export default function SettingsWorkspace({
                 {pwBusy ? 'Updating…' : 'Change password'}
               </button>
               {!pilotMode && (
-                <button type="button" className="nc-btn-secondary" disabled={forgotBusy} onClick={requestPasswordResetLink}>
-                  {forgotBusy ? 'Sending…' : 'Forgot password / Send reset link'}
+                <button type="button" className="nc-btn-secondary" disabled={forgotBusy} onClick={startRecovery}>
+                  {forgotBusy ? 'Sending…' : 'Sign out & recover by email code'}
                 </button>
               )}
             </div>
@@ -658,13 +675,13 @@ export default function SettingsWorkspace({
             </label>
           </div>
           <div className="nc-settings-actions">
-            <button type="button" className="nc-btn-primary" disabled={prefBusy} onClick={() => saveClinicalPreferences(unitDraft)}>
+            <button type="button" className="nc-btn-primary" disabled={!profileLoaded || prefBusy} onClick={() => saveClinicalPreferences(unitDraft)}>
               {prefBusy ? 'Saving…' : 'Save Preferences'}
             </button>
             <button
               type="button"
               className="nc-btn-secondary"
-              disabled={prefBusy}
+              disabled={!profileLoaded || prefBusy}
               onClick={() => {
                 const defaults = { ...DEFAULT_CLINICAL_UNIT_PREFERENCES };
                 setUnitDraft(defaults);
@@ -707,7 +724,7 @@ export default function SettingsWorkspace({
                 />
               </label>
             </div>
-            <label className="nc-settings-field" style={{ marginTop: 12 }}>
+            <label className="nc-settings-field nc-mt-12">
               Subject
               <input
                 value={feedback.subject}
@@ -718,7 +735,7 @@ export default function SettingsWorkspace({
                 placeholder="Concise summary of issue or suggestion"
               />
             </label>
-            <label className="nc-settings-field" style={{ marginTop: 12 }}>
+            <label className="nc-settings-field nc-mt-12">
               Description
               <textarea
                 value={feedback.description}
@@ -772,89 +789,31 @@ export default function SettingsWorkspace({
             <div className="nc-about-logo" aria-hidden="true">NC</div>
             <div>
               <h2>{APP_METADATA.applicationName}</h2>
-              <p className="nc-settings-sub" style={{ margin: 0 }}>
+              <p className="nc-settings-sub nc-m-0">
                 Clinical decision support for non-vitamin K antagonist oral anticoagulants (NOACs).
               </p>
             </div>
           </div>
 
           <dl className="nc-meta-dl">
-            <div><dt>Application version</dt><dd>1.01</dd></div>
-            <div><dt>Clinical engine version</dt><dd>1.01</dd></div>
-            <div><dt>Evidence version</dt><dd>1.01</dd></div>
+            <div><dt>Application version</dt><dd>{APP_METADATA.publicVersion}</dd></div>
+            <div><dt>Clinical engine version</dt><dd>{APP_METADATA.clinicalEngineVersion}</dd></div>
+            <div><dt>Evidence version</dt><dd>{APP_METADATA.clinicalEvidenceVersion}</dd></div>
             <div><dt>Support email</dt><dd>{APP_METADATA.supportEmail}</dd></div>
           </dl>
 
-          <p className="nc-settings-disclaimer-inline" style={{ marginTop: 14 }}>
+          <p className="nc-settings-disclaimer-inline nc-mt-14">
             {CDSS_STATEMENT} Always verify patient-specific recommendations against current approved prescribing information and independent clinical judgment.
           </p>
         </section>
       )}
       </div>
 
-      {activeLegalDoc && (
-        <div
-          className="nc-legal-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="nc-legal-dialog-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setLegalDocKey('');
-          }}
-        >
-          <div className="nc-legal-modal">
-            <div className="nc-legal-modal-header">
-              <div>
-                <h3 id="nc-legal-dialog-title">{activeLegalDoc.title}</h3>
-                <p className="nc-legal-effective">Effective date: {activeLegalDoc.effectiveDate}</p>
-              </div>
-              <button
-                type="button"
-                className="nc-btn-secondary"
-                aria-label={`Close ${activeLegalDoc.title}`}
-                onClick={() => setLegalDocKey('')}
-              >
-                Close
-              </button>
-            </div>
-
-            <div className="nc-legal-doc-nav" role="tablist" aria-label="Legal documents">
-              {LEGAL_DOCUMENT_ORDER.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={legalDocKey === key}
-                  className="nc-settings-tab"
-                  onClick={() => setLegalDocKey(key)}
-                >
-                  {LEGAL_DOCUMENTS[key].title}
-                </button>
-              ))}
-            </div>
-
-            <div className="nc-legal-modal-body">
-              {activeLegalDoc.sections.map((section) => (
-                <section key={section.heading} className="nc-legal-section">
-                  <h4>{section.heading}</h4>
-                  {section.paragraphs.map((para, idx) => (
-                    <p key={idx}>{para}</p>
-                  ))}
-                </section>
-              ))}
-            </div>
-
-            <div className="nc-settings-actions nc-legal-modal-footer">
-              <button type="button" className="nc-btn-secondary" onClick={() => setLegalDocKey('')}>
-                Back to Privacy &amp; Legal
-              </button>
-              <button type="button" className="nc-btn-primary" onClick={() => setLegalDocKey('')}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <LegalReader selected={legalDocKey} onSelect={setLegalDocKey} />
+      {emailChallenge && <EmailCodeDialog key={emailChallenge} address={profile.professional_email}
+        busy={profileBusy} error={banner.type === 'err' ? banner.text : ''}
+        submit={code=>saveProfile(null,code)}
+        close={()=>{setEmailChallenge('');setBanner({type:'',text:''});}} />}
     </div>
   );
 }

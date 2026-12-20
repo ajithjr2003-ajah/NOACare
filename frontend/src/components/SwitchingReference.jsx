@@ -1,23 +1,162 @@
 import { useState } from 'react';
-import { AGENTS, INDICATIONS, getSwitchReference, getReferenceCoverage } from './switchingReference.mjs';
+import { AGENTS, INDICATIONS, getSwitchReference } from './switchingReference.mjs';
 import './SwitchingReference.css';
-const names={UFH:'Unfractionated heparin (UFH)',LMWH:'Low-molecular-weight heparin (LMWH)'};
-const name=v=>names[v]||v;
-const statusText={PRODUCT_LABEL_REFERENCE:'Product-label reference only',EXPERT_GUIDANCE_REFERENCE:'Expert guidance reference only',MANUAL_REVIEW_REQUIRED:'Manual review required'};
-export default function SwitchingReference(){
- const [from,setFrom]=useState(''); const [to,setTo]=useState(''); const [indication,setIndication]=useState(''); const [result,setResult]=useState(null); const [showCoverage,setShowCoverage]=useState(false);
- const coverage=getReferenceCoverage(indication); const count=coverage.filter(r=>r.status!=='MANUAL_REVIEW_REQUIRED').length;
- function reset(){setFrom('');setTo('');setIndication('');setResult(null);setShowCoverage(false);}
- return <div className="sw-reference">
- <div className="sw-notice"><strong>India · Adult switching reference</strong><p>Research and synthetic testing only. This is a documentary lookup, not a transition order. Do not stop, start, overlap or change anticoagulants using this page alone. Clinical authorization remains pending.</p></div>
- <div className="sw-grid"><section className="sw-panel"><h2>Choose a transition</h2><form onSubmit={e=>{e.preventDefault();setResult(getSwitchReference({from,to,indication}));}}>
- <label htmlFor="sw-from">Current anticoagulant</label><select id="sw-from" value={from} onChange={e=>{setFrom(e.target.value);setResult(null);}}><option value="">Select current drug</option>{AGENTS.map(a=><option key={a} value={a}>{name(a)}</option>)}</select>
- <div className="sw-arrow" aria-hidden="true">↓</div>
- <label htmlFor="sw-to">Intended anticoagulant</label><select id="sw-to" value={to} onChange={e=>{setTo(e.target.value);setResult(null);}}><option value="">Select intended drug</option>{AGENTS.map(a=><option key={a} value={a}>{name(a)}</option>)}</select>
- <label htmlFor="sw-indication">Adult indication</label><select id="sw-indication" value={indication} onChange={e=>{setIndication(e.target.value);setResult(null);}}><option value="">Select indication</option>{INDICATIONS.map(a=><option key={a}>{a}</option>)}</select>
- <div className="sw-actions"><button type="submit" className="sw-primary">Find switching reference</button><button type="button" onClick={reset}>Reset</button></div></form>
- <h3>Before any actual transition</h3><ul><li>Verify both exact products, strengths, routes and indications.</li><li>Review renal and hepatic function, bleeding, interactions and treatment phase.</li><li>Reconcile actual last dose, next scheduled administration, INR and monitoring where applicable.</li><li>Use the patient-specific assessment and clinician-approved protocol for a proposed plan.</li></ul></section>
- <section className="sw-panel" aria-live="polite"><h2>Switching evidence</h2>{!result?<p>Choose a directional pair and indication, then select Find switching reference.</p>:<><div className="sw-result"><strong>{name(from)} → {name(to)}</strong><span>{statusText[result.status]}</span></div>{result.reason&&<p role="alert" className="sw-hold">{result.reason}</p>}{result.product&&<><h3>Documentary product scope</h3><p>{result.product} · {result.side==='source'?'Outgoing product':'Intended product'}</p><p>{result.presentation}</p></>}{result.criterion&&<><h3>Recorded comparison criterion</h3><p>{result.criterion}</p></>}{result.requirement&&<><h3>Scope and verification requirements</h3><p>{result.requirement}</p></>}{result.source&&<><h3>Evidence source</h3><a href={result.source.url} target="_blank" rel="noopener noreferrer">{result.source.label}</a><p>Existing Update 92 source record; current revision and local protocol require verification.</p></>}<p className="sw-hold">No patient-specific INR or timing comparison, dose, bridging regimen or start/stop instruction is generated. Clinician review required.</p></>}</section></div>
- <section className="sw-panel sw-coverage"><h2>Directional coverage</h2><p>56 selectable India directions. {['NVAF','DVT','PE'].includes(indication)?`${count} have a scoped documentary reference for ${indication}; ${56-count} require manual review.`:'Select an indication to view scoped reference coverage.'} These counts do not represent clinically approved pathways.</p><button type="button" aria-expanded={showCoverage} onClick={()=>setShowCoverage(!showCoverage)}>{showCoverage?'Hide':'Show'} all directions</button>{showCoverage&&<div className="sw-table"><table><thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Evidence status</th></tr></thead><tbody>{coverage.map(r=><tr key={r.from+'-'+r.to}><td>{name(r.from)}</td><td>{name(r.to)}</td><td>{statusText[r.status]}</td></tr>)}</tbody></table></div>}</section>
- </div>;
+
+const names = {
+  UFH: 'Unfractionated heparin (UFH)',
+  LMWH: 'Low-molecular-weight heparin (LMWH)',
+};
+const displayName = (v) => names[v] || v;
+
+const statusLabel = {
+  PRODUCT_LABEL_REFERENCE: 'Timing criterion available',
+  EXPERT_GUIDANCE_REFERENCE: 'Guidance available (scoped)',
+  MANUAL_REVIEW_REQUIRED: 'Clinician review required',
+};
+
+export default function SwitchingReference() {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [indication, setIndication] = useState('');
+  const [result, setResult] = useState(null);
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    setResult(getSwitchReference({ from, to, indication }));
+  }
+
+  function reset() {
+    setFrom('');
+    setTo('');
+    setIndication('');
+    setResult(null);
+  }
+
+  return (
+    <div className="sw-reference">
+      <div className="sw-grid">
+        <section className="sw-panel" aria-label="Choose anticoagulant switch">
+          <h2>Select anticoagulant switch</h2>
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="sw-from">Current anticoagulant</label>
+            <select
+              id="sw-from"
+              value={from}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setResult(null);
+              }}
+            >
+              <option value="">Select current drug</option>
+              {AGENTS.map((a) => (
+                <option key={a} value={a}>{displayName(a)}</option>
+              ))}
+            </select>
+
+            <div className="sw-arrow" aria-hidden="true">↓</div>
+
+            <label htmlFor="sw-to">Intended anticoagulant</label>
+            <select
+              id="sw-to"
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setResult(null);
+              }}
+            >
+              <option value="">Select intended drug</option>
+              {AGENTS.map((a) => (
+                <option key={a} value={a}>{displayName(a)}</option>
+              ))}
+            </select>
+
+            <label htmlFor="sw-indication">Adult indication</label>
+            <select
+              id="sw-indication"
+              value={indication}
+              onChange={(e) => {
+                setIndication(e.target.value);
+                setResult(null);
+              }}
+            >
+              <option value="">Select indication</option>
+              {INDICATIONS.map((a) => (
+                <option key={a} value={a}>{a}</option>
+              ))}
+            </select>
+
+            <div className="sw-actions">
+              <button type="submit" className="sw-primary">Find switching guidance</button>
+              <button type="button" onClick={reset}>Reset</button>
+            </div>
+          </form>
+
+          <div className="sw-checklist">
+            <h3>Before switching</h3>
+            <ul>
+              <li>Confirm exact products, strengths, route, and indication.</li>
+              <li>Check actual last dose time, next scheduled dose, and INR (if on warfarin).</li>
+              <li>Verify renal function (CrCl), hepatic status, bleeding risk, and concomitant medicines.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="sw-panel" aria-live="polite" aria-label="Transition timing and dose guidance">
+          <h2>Next dose &amp; transition guidance</h2>
+
+          {!result ? (
+            <p className="sw-empty">
+              Select the current drug, intended drug, and indication, then click{' '}
+              <strong>Find switching guidance</strong> to view timing, dose/product info, and clinical precautions.
+            </p>
+          ) : (
+            <div className="sw-output">
+              <div className="sw-result">
+                <strong>{displayName(from)} → {displayName(to)}</strong>
+                <span className={`sw-badge sw-badge-${result.status === 'MANUAL_REVIEW_REQUIRED' ? 'warn' : 'ok'}`}>
+                  {statusLabel[result.status] || 'Review required'}
+                </span>
+              </div>
+
+              <div className="sw-info-block sw-info-timing">
+                <h3>When to give the next dose</h3>
+                {result.criterion ? (
+                  <p>{result.criterion}</p>
+                ) : (
+                  <p>{result.reason || 'No pair-specific timing criterion is available. Individual clinician review is required.'}</p>
+                )}
+              </div>
+
+              <div className="sw-info-block">
+                <h3>Dose &amp; product information</h3>
+                {result.product ? (
+                  <p>
+                    <strong>{result.product}</strong>
+                    {result.side ? ` (${result.side === 'source' ? 'outgoing' : 'intended'} product)` : ''}
+                    {result.presentation ? ` — ${result.presentation}` : ''}
+                  </p>
+                ) : (
+                  <p>No specific product strength is returned for this pair.</p>
+                )}
+                <p className="sw-muted">
+                  Exact dose and frequency must be confirmed per patient using age, weight, CrCl/renal function, hepatic status, bleeding risk, and drug interactions in the full <strong>NOAC Assessment</strong>.
+                </p>
+              </div>
+
+              {result.requirement && (
+                <div className="sw-info-block">
+                  <h3>Important clinical information</h3>
+                  <p>{result.requirement}</p>
+                </div>
+              )}
+
+              <p className="sw-hold">
+                This is a clinical decision support tool, not a prescribing order or clinical approval. Confirm timing, dose, and monitoring independently before changing therapy.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
 }

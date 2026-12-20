@@ -4,10 +4,11 @@ import {
 } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
 
 export const APP_METADATA = Object.freeze({
+  publicVersion: '1.06',
   applicationName: 'NOACare',
   applicationVersion: '2.4.0-india-hybrid-stage7',
-  buildIdentifier: 'noacare-india-ui-settings-units-v1',
-  baselineCommit: '8e0c0b0332462f98d983fad473f65f731f33dc4e',
+  buildIdentifier: 'noacare-workspace-1.06',
+  baselineCommit: '15b96caa5b1e303ed58248b773ce79483921d284',
   clinicalEngineVersion: HYBRID_ENGINE_VERSION,
   clinicalEvidenceVersion: HYBRID_REGISTRY_VERSION,
   supportedClinicalRegion: 'India (Primary) · Reference US/EU modes gated by deployment',

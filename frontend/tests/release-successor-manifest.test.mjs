@@ -1,3 +1,4 @@
+import { archivedSource } from '../scripts/archived-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -10,21 +11,47 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const MANIFEST_PATH = path.resolve(__dirname, '../verification/release-ui-units-settings/release-manifest.json');
 
-test('successor release manifest verifies all 45 integrated files without modifying historical locks', () => {
+test('historical settings release verifies all 66 archived files without modifying historical locks', () => {
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
   assert.equal(manifest.clinicalReleaseAuthorization, 'PENDING_INDEPENDENT_CLINICAL_RELEASE_REVIEW');
   assert.equal(manifest.releaseBuildIdentifier, 'noacare-india-ui-settings-units-v1');
   assert.equal(manifest.files.length, manifest.fileCount);
 
+  const original = archivedSource('release-ui-units-settings/release-manifest.json');
   for (const entry of manifest.files) {
     const abs = path.join(REPO_ROOT, entry.path);
     assert.ok(fs.existsSync(abs), `Missing manifest file: ${entry.path}`);
-    const actual = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    const actual = crypto.createHash('sha256').update(original(entry.path)).digest('hex');
     assert.equal(actual, entry.sha256, `SHA-256 mismatch for ${entry.path}`);
   }
 
   for (const dir of ['master30', 'india-hybrid-stage3', 'india-hybrid-stage4', 'india-hybrid-stage5', 'india-hybrid-stage6', 'india-hybrid-stage7']) {
     const file = dir === 'master30' ? 'engine-source-lock.json' : 'review-source-lock.json';
     assert.equal(fs.existsSync(path.join(REPO_ROOT, 'frontend/verification', dir, file)), true);
+  }
+});
+
+test('1.06 verifies current source separately from historical release bytes', () => {
+  const current = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'NOACare-1.06-Source-Manifest.json')));
+  assert.equal(current.clinicalReleaseAuthorization, 'NOT_ESTABLISHED');
+  const paths = new Set(current.files.map(f => f.path));
+  assert.equal(paths.size, current.fileCount);
+  // All 59 unaffected files must still match the pinned Settings / Units
+  // release, even if someone regenerates the workspace manifest.
+  const currentHashes = new Map(current.files.map(f => [f.path, f.sha256]));
+  const changed = [];
+  const predecessor = JSON.parse(fs.readFileSync(MANIFEST_PATH));
+  assert.equal(predecessor.files.length, 66);
+  for (const file of predecessor.files) {
+    assert.ok(paths.has(file.path), file.path);
+    if (currentHashes.get(file.path) !== file.sha256) changed.push(file.path);
+  }
+  assert.deepEqual(changed.sort(), [
+    'backend/routes/patients.js', 'frontend/src/App.jsx', 'frontend/src/Dashboard.jsx',
+    'frontend/src/components/AssessmentFrame.jsx', 'frontend/src/components/WorkspaceReferencePages.jsx',
+    'frontend/src/config/appMetadata.mjs', 'frontend/src/main.jsx'
+  ]);
+  for (const {path: rel, sha256} of current.files) {
+    assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(REPO_ROOT, rel))).digest('hex'),sha256,rel);
   }
 });

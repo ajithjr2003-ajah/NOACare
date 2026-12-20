@@ -1,3 +1,4 @@
+import { archivedSource } from '../scripts/archived-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,8 +11,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FRONTEND_ROOT = path.resolve(__dirname, '..');
 
-test('Stage 7 versioned source lock matches all 30 finalized frontend and backend files', () => {
-  const res = verifyStage7SourceLock();
+test('Stage 7 archived source lock matches all 30 finalized frontend and backend files', () => {
+  const res = verifyStage7SourceLock(undefined, archivedSource('india-hybrid-stage7/review-source-lock.json'));
   assert.equal(res.verified, true);
   assert.equal(res.baselineVersion, '2.4.0-india-hybrid-stage7');
   assert.equal(res.lockedFileCount, STAGE7_LOCKED_FILES.length);

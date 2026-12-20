@@ -706,7 +706,8 @@ const getClinicalOutcome = (medication = {}, contextIssue = null) => {
 export default function AssessmentReviewResult({
   assessmentData = {},
   onBack,
-  onDashboard
+  onDashboard,
+  reportMode = false
 }) {
   const patient = assessmentData.patient || {};
   const clinical = assessmentData.clinicalInfo || {};
@@ -778,7 +779,7 @@ export default function AssessmentReviewResult({
           <p className="review-eyebrow">NOACARE · PATIENT ASSESSMENT</p>
           <h1>Review &amp; Report</h1>
           <p className="review-subtitle">
-            Review the recorded information before completing this assessment.
+            {reportMode ? 'Completed assessment record. Current display safeguards apply to the saved information.' : 'Review the recorded information before completing this assessment.'}
           </p>
           <p className="review-subtitle review-candidate-note">
             The candidate NOAC is assessed separately from current anticoagulant therapy.
@@ -786,7 +787,7 @@ export default function AssessmentReviewResult({
           </p>
         </div>
 
-        <div className="review-step">STEP 05 / 05</div>
+        <div className="review-step">{reportMode ? 'SAVED RECORD' : 'STEP 05 / 05'}</div>
       </div>
 
       <div className="review-progress">
@@ -1076,7 +1077,7 @@ export default function AssessmentReviewResult({
         <span>Clinical approval must be performed independently.</span>
       </div>
 
-      <div className="review-actions">
+      {!reportMode && <div className="review-actions">
         <button
           type="button"
           className="review-back-button"
@@ -1102,7 +1103,7 @@ export default function AssessmentReviewResult({
             Finish recording →
           </button>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

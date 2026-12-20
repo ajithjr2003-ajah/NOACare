@@ -99,6 +99,7 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
+    req.sessionExpiresAt = Number(decoded.exp) * 1000;
     req.user = {
       id: String(decoded.sub),
       role: pilotConfig ? account.rows[0].professional_role : decoded.role,

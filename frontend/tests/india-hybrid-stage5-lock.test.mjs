@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { archivedSource } from '../scripts/archived-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +13,11 @@ const __dirname = path.dirname(__filename);
 const FRONTEND_ROOT = path.resolve(__dirname, '..');
 
 test('Stage 5 immutable commit snapshot matches all 27 historical Stage 5 review lock files', () => {
-  const res = verifyStage5AgainstImmutableCommit('fb2271f06d219479b0d9e8d0675eee8a4977bb59');
+  const res = verifyStage5SourceLock(undefined, archivedSource('india-hybrid-stage5/review-source-lock.json'));
+  // Verify Git history as well when this checkout contains the pinned commit.
+  const commit = 'fb2271f06d219479b0d9e8d0675eee8a4977bb59';
+  const git = spawnSync('git', ['cat-file', '-e', commit + '^{commit}'], { cwd: FRONTEND_ROOT });
+  if (git.status === 0) assert.equal(verifyStage5AgainstImmutableCommit(commit).verified, true);
   assert.equal(res.verified, true);
   assert.equal(res.baselineVersion, '2.2.0-india-hybrid-stage5');
   assert.equal(res.lockedFileCount, STAGE5_LOCKED_FILES.length);

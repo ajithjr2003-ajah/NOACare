@@ -135,6 +135,7 @@ router.post("/", async (req, res) => {
     return res.status(400).json({ success: false, code: "DEPLOYMENT_REGION_SCOPE", message: DEPLOYMENT_SCOPE_MESSAGE });
   }
   const rawPatientDataWithRegion = resolvedRegion.data;
+  delete rawPatientDataWithRegion._workspaceDraft;
   if (resolvedRegion.region === "India") delete rawPatientDataWithRegion.indiaRiskSnapshot;
   const patientUnitNormalization = normalizeSubmittedPatientUnits(rawPatientDataWithRegion);
   if (!patientUnitNormalization.ok) {
@@ -268,6 +269,7 @@ router.patch("/:patientId/assessment/:assessmentId", async (req, res) => {
     return res.status(400).json({ success: false, code: "DEPLOYMENT_REGION_SCOPE", message: DEPLOYMENT_SCOPE_MESSAGE });
   }
   const rawPatientDataWithRegion = resolvedRegion.data;
+  delete rawPatientDataWithRegion._workspaceDraft;
   if (resolvedRegion.region === "India") delete rawPatientDataWithRegion.indiaRiskSnapshot;
   const patientUnitNormalization = normalizeSubmittedPatientUnits(rawPatientDataWithRegion);
   if (!patientUnitNormalization.ok) {
@@ -359,7 +361,7 @@ router.patch("/:patientId/assessment/:assessmentId", async (req, res) => {
     }
     const updatedAssessment = await client.query(
       `UPDATE assessments
-       SET patient_data = COALESCE(patient_data, '{}'::jsonb) || $1::jsonb
+       SET patient_data = (COALESCE(patient_data, '{}'::jsonb) - '_workspaceDraft') || $1::jsonb
              || CASE WHEN ((COALESCE(patient_data, '{}'::jsonb) -> 'hybridModeLock') = 'true'::jsonb
                            OR (COALESCE(patient_data, '{}'::jsonb) -> 'medicationDetails' ? 'hybridAdaptiveReview'))
                      THEN jsonb_build_object('hybridAdaptiveReviewStale', true)
@@ -369,6 +371,7 @@ router.patch("/:patientId/assessment/:assessmentId", async (req, res) => {
            updated_at = NOW()
        WHERE id = $2 AND patient_id = $3 AND professional_id = $4
          AND status = 'draft' AND version = $5
+         AND (NOT (patient_data ? '_workspaceDraft') OR patient_data->'_workspaceDraft'->>'step' = '1')
          ${stepScopeSql.demographic}
          ${deploymentStoredSql}
        RETURNING id, status, current_step, version, updated_at`,
@@ -635,6 +638,7 @@ router.post("/:patientId/corrections", async (req, res) => {
 // Used to validate browser draft metadata before restoring it.
 // ==========================================
 router.get("/assessment/:assessmentId", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   const { assessmentId } = req.params;
   if (!isPostgresIdentity(assessmentId)) {
     return res.status(400).json({ success: false, message: "Invalid assessment ID." });
@@ -642,11 +646,13 @@ router.get("/assessment/:assessmentId", async (req, res) => {
 
   try {
     const result = await pool.query(
-      `SELECT a.id, a.patient_id, a.professional_id, a.status, a.current_step, a.version, a.patient_data, a.updated_at
+      `SELECT a.id, a.patient_id, a.professional_id, a.status, a.current_step, a.version, a.patient_data, a.updated_at, a.completed_at
        FROM assessments a
        JOIN patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id
-       WHERE a.id = $1 AND a.professional_id = $2 AND p.archived_at IS NULL`,
-      [assessmentId, req.user.id]
+       WHERE a.id = $1 AND a.professional_id = $2 AND p.archived_at IS NULL
+         AND EXISTS (SELECT 1 FROM public.healthcare_professionals h WHERE h.id = a.professional_id
+           AND h.account_status = 'active' AND h.token_version = $3)`,
+      [assessmentId, req.user.id, req.user.tokenVersion]
     );
 
     if (result.rowCount === 0) {
@@ -665,6 +671,72 @@ router.get("/assessment/:assessmentId", async (req, res) => {
 // GET PATIENT LIST
 // GET /api/patients
 // ==========================================
+
+// Report index contains metadata only. Clinical records are fetched individually.
+router.get("/reports", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const result = await pool.query(
+      `SELECT a.id, a.patient_id, p.patient_code, a.status, a.version,
+              a.current_step, a.created_at, a.updated_at, a.completed_at,
+              CASE WHEN a.patient_data->'medicationDetails'->>'noacUnderAssessment' IN
+                ('Apixaban','Rivaroxaban','Dabigatran','Edoxaban')
+                THEN a.patient_data->'medicationDetails'->>'noacUnderAssessment' END AS drug,
+              CASE WHEN a.patient_data->'clinicalInfo'->>'indication' IN
+                ('NVAF','DVT','PE','LVT','VTE','ORTHO_VTEP','CAD','PAD','ACS','ACUTELY_ILL_VTE_PROPHYLAXIS')
+                THEN a.patient_data->'clinicalInfo'->>'indication' END AS indication
+       FROM assessments a JOIN patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id
+       WHERE a.professional_id = $1 AND p.archived_at IS NULL
+         AND a.status IN ('draft','completed')
+         AND EXISTS (SELECT 1 FROM public.healthcare_professionals h
+           WHERE h.id = a.professional_id AND h.account_status = 'active' AND h.token_version = $2)
+       ORDER BY a.updated_at DESC NULLS LAST, a.id DESC`,
+      [req.user.id, req.user.tokenVersion]
+    );
+    return res.json({ success: true, assessments: result.rows });
+  } catch (error) {
+    logSafeError("REPORT INDEX ERROR:", error);
+    return res.status(500).json({ success: false, message: "Reports unavailable. Try refreshing." });
+  }
+});
+
+router.get("/analytics", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const days = Number(req.query.days ?? 90);
+  if (![30, 90, 365].includes(days)) return res.status(400).json({ success: false, message: "Invalid reporting period." });
+  try {
+    const result = await pool.query(
+      `WITH records AS (
+        SELECT a.status, a.created_at,
+          CASE WHEN lower(a.patient_data->'medicationDetails'->>'noacUnderAssessment') IN ('apixaban','rivaroxaban','dabigatran','edoxaban')
+               THEN initcap(a.patient_data->'medicationDetails'->>'noacUnderAssessment') ELSE 'Other / unrecorded' END AS drug,
+          CASE WHEN upper(a.patient_data->'clinicalInfo'->>'indication') IN ('NVAF','DVT','PE','LVT','VTE')
+               THEN upper(a.patient_data->'clinicalInfo'->>'indication') ELSE 'Other / unrecorded' END AS indication,
+          CASE WHEN jsonb_typeof(a.patient_data->'medicationDetails'->'interactionReview'->'alerts') = 'array'
+               THEN jsonb_array_length(a.patient_data->'medicationDetails'->'interactionReview'->'alerts') ELSE NULL END AS alerts
+        FROM assessments a JOIN patients p ON p.id = a.patient_id AND p.professional_id = a.professional_id
+        WHERE a.professional_id = $1 AND p.archived_at IS NULL
+          AND a.status IN ('draft', 'completed')
+          AND a.created_at >= NOW() - ($2::int * INTERVAL '1 day')
+          AND EXISTS (SELECT 1 FROM public.healthcare_professionals h WHERE h.id = a.professional_id
+            AND h.account_status = 'active' AND h.token_version = $3)
+      )
+      SELECT 'status' AS group_name, status::text AS label, count(*)::int AS count FROM records GROUP BY status
+      UNION ALL SELECT 'drug', drug, count(*)::int FROM records GROUP BY drug
+      UNION ALL SELECT 'indication', indication, count(*)::int FROM records GROUP BY indication
+      UNION ALL SELECT 'month', to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM'), count(*)::int FROM records GROUP BY 2
+      UNION ALL SELECT 'alerts', 'With recorded interaction alerts', count(*)::int FROM records WHERE alerts > 0
+      UNION ALL SELECT 'alerts', 'No alerts recorded in array', count(*)::int FROM records WHERE alerts = 0
+      UNION ALL SELECT 'alerts', 'Alert data unavailable', count(*)::int FROM records WHERE alerts IS NULL
+      ORDER BY group_name, label`,
+      [req.user.id, days, req.user.tokenVersion]
+    );
+    return res.json({ success: true, days, rows: result.rows });
+  } catch (error) {
+    logSafeError("ASSESSMENT ANALYTICS ERROR:", error);
+    return res.status(500).json({ success: false, message: "Assessment analytics are unavailable. Try again." });
+  }
+});
 
 router.get("/", async (req, res) => {
   try {
@@ -753,6 +825,48 @@ router.get("/", async (req, res) => {
 // PATCH /api/patients/assessment/:assessmentId
 // ==========================================
 
+// Unvalidated editing buffer. It is deliberately separate from committed clinical
+// fields, does not advance current_step and shares the assessment CAS version.
+router.patch("/assessment/:assessmentId/autosave", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { assessmentId } = req.params;
+  const { expectedVersion, step, regulatoryRegion, section } = req.body || {};
+  if (!isPostgresIdentity(assessmentId) || !isWritableAssessmentVersion(expectedVersion) ||
+      !Number.isInteger(step) || step < 1 || step > 4 ||
+      !["India", "USA", "EU"].includes(regulatoryRegion) || !deploymentRegionAllowed(regulatoryRegion) ||
+      (section !== null && (!section || typeof section !== "object" || Array.isArray(section))) ||
+      Buffer.byteLength(JSON.stringify(section ?? null)) > 750000) {
+    return res.status(400).json({ success: false, message: "Invalid draft editing buffer." });
+  }
+  try {
+    // Null explicitly discards an editing buffer. A normal autosave may only
+    // replace a buffer for its own step. No data is promoted to clinical fields.
+    const result = await pool.query(
+      `UPDATE assessments
+       SET patient_data = CASE WHEN $1::jsonb IS NULL THEN patient_data - '_workspaceDraft'
+                  ELSE jsonb_set(patient_data, '{_workspaceDraft}', $1::jsonb, true) END,
+           version = version + 1, updated_at = NOW()
+       WHERE id = $2 AND professional_id = $3 AND status = 'draft' AND version = $4
+         AND (current_step >= $5::integer OR (current_step = 1 AND $5::integer = 2))
+         AND patient_data->>'regulatoryRegion' = $6
+         AND (NOT (patient_data ? '_workspaceDraft') OR patient_data->'_workspaceDraft'->>'step' = $5::integer::text)
+         AND EXISTS (SELECT 1 FROM patients p WHERE p.id = assessments.patient_id
+           AND p.professional_id = assessments.professional_id AND p.archived_at IS NULL)
+         AND EXISTS (SELECT 1 FROM public.healthcare_professionals h WHERE h.id = assessments.professional_id
+           AND h.account_status = 'active' AND h.token_version = $7)
+       RETURNING id, version, current_step, status, updated_at`,
+      [section === null ? null : JSON.stringify({ step, section, regulatoryRegion }),
+        assessmentId, req.user.id, expectedVersion, step, regulatoryRegion, req.user.tokenVersion]
+    );
+    if (!result.rowCount) return res.status(409).json({ success: false, code: "ASSESSMENT_VERSION_CONFLICT",
+      message: "Draft changed, is unavailable, or has a different region. Reload the server draft before editing." });
+    return res.json({ success: true, assessment: result.rows[0] });
+  } catch (error) {
+    logSafeError("ASSESSMENT AUTOSAVE ERROR:", error);
+    return res.status(500).json({ success: false, message: "Draft could not be saved. Keep this page open and retry." });
+  }
+});
+
 router.patch("/assessment/:assessmentId", async (req, res) => {
   const { assessmentId } = req.params;
   const { clinicalInfo, regulatoryRegion, expectedVersion } = req.body || {};
@@ -803,7 +917,7 @@ router.patch("/assessment/:assessmentId", async (req, res) => {
     const result = await pool.query(
       `UPDATE assessments
        SET
-         patient_data = COALESCE(patient_data, '{}'::jsonb)
+         patient_data = (COALESCE(patient_data, '{}'::jsonb) - '_workspaceDraft')
            || jsonb_build_object('clinicalInfo', $1::jsonb)
            || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END
            || CASE WHEN ((COALESCE(patient_data, '{}'::jsonb) -> 'hybridModeLock') = 'true'::jsonb
@@ -817,6 +931,7 @@ router.patch("/assessment/:assessmentId", async (req, res) => {
          AND professional_id = $4
          AND status = 'draft'
          AND version = $5
+         AND (NOT (patient_data ? '_workspaceDraft') OR patient_data->'_workspaceDraft'->>'step' = '2')
          ${stepScopeSql.clinical}
          ${deploymentStoredSql}
          AND EXISTS (
@@ -918,7 +1033,7 @@ router.patch("/assessment/:assessmentId/laboratory", async (req, res) => {
     const result = await pool.query(
       `UPDATE assessments
        SET
-         patient_data = COALESCE(patient_data, '{}'::jsonb)
+         patient_data = (COALESCE(patient_data, '{}'::jsonb) - '_workspaceDraft')
            || jsonb_build_object('laboratoryVitals', $1::jsonb)
            || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END
            || CASE WHEN ((COALESCE(patient_data, '{}'::jsonb) -> 'hybridModeLock') = 'true'::jsonb
@@ -933,6 +1048,7 @@ router.patch("/assessment/:assessmentId/laboratory", async (req, res) => {
          AND status = 'draft'
          AND current_step >= 3
          AND version = $5
+         AND (NOT (patient_data ? '_workspaceDraft') OR patient_data->'_workspaceDraft'->>'step' = '3')
          ${stepScopeSql.later}
          ${deploymentStoredSql}
          AND EXISTS (
@@ -1077,7 +1193,7 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
     const result = await pool.query(
       `UPDATE assessments
        SET
-         patient_data = COALESCE(patient_data, '{}'::jsonb)
+         patient_data = (COALESCE(patient_data, '{}'::jsonb) - '_workspaceDraft')
            || jsonb_build_object('medicationDetails', $1::jsonb)
            || CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('regulatoryRegion', $2::text) END
            || CASE WHEN $6::boolean IS TRUE THEN jsonb_build_object('hybridModeLock', true, 'hybridAdaptiveReviewStale', false) ELSE '{}'::jsonb END,
@@ -1089,6 +1205,7 @@ router.patch("/assessment/:assessmentId/medications", async (req, res) => {
          AND status = 'draft'
          AND current_step >= 4
          AND version = $5
+         AND (NOT (patient_data ? '_workspaceDraft') OR patient_data->'_workspaceDraft'->>'step' = '4')
          ${stepScopeSql.later}
          ${deploymentStoredSql}
          AND ($6::boolean IS TRUE OR COALESCE((COALESCE(patient_data, '{}'::jsonb) -> 'hybridModeLock')::boolean, FALSE) IS NOT TRUE)
@@ -1213,6 +1330,11 @@ router.patch("/assessment/:assessmentId/complete", async (req, res) => {
     if (!deploymentRegionAllowed(existing.rows[0].patient_data?.regulatoryRegion)) {
       await client.query("ROLLBACK");
       return res.status(409).json({ success: false, code: "DEPLOYMENT_REGION_SCOPE", message: DEPLOYMENT_SCOPE_MESSAGE });
+    }
+    if (Object.hasOwn(existing.rows[0].patient_data || {}, "_workspaceDraft")) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ success: false, code: "ASSESSMENT_STEPS_INCOMPLETE",
+        message: "Unsubmitted draft edits remain. Resume and save that step before completing." });
     }
     const structuralValidation = validateAssessmentForCompletion(existing.rows[0].patient_data);
     const currentReviewIssues = currentIndiaReviewIssues(existing.rows[0].patient_data);

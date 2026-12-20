@@ -1,3 +1,4 @@
+const { withVerifiedAddress } = require("../security/emailOwnership");
 const { logSafeError } = require("../security/safeLogger");
 
 const express = require("express");
@@ -7,7 +8,6 @@ const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
 const pool = require("../config/db");
 const {
-  getEmailProviderConfig,
   sendTransactionalEmail,
   sendPasswordChangedNotificationEmail,
 } = require("../security/emailProvider");
@@ -165,6 +165,14 @@ router.get("/csrf", csrfBootstrapLimiter, (req, res) => {
 
 // ==========================================
 // RESTORE CURRENT COOKIE SESSION
+// A separate navigation key binds encrypted history entries to one signed session.
+// This value is never an API credential and cannot authorize access to a draft.
+function navigationKey(id, version, expiry) {
+  return crypto.createHmac("sha256", process.env.JWT_SECRET)
+    .update(JSON.stringify(["noacare-navigation-v1",String(id),Number(version || 0),expiry]))
+    .digest("base64");
+}
+
 // GET /api/auth/session
 // Returns only the safe professional profile; never returns JWT material.
 // ==========================================
@@ -191,6 +199,8 @@ router.get("/session", authMiddleware, async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      navigationKey: navigationKey(req.user.id,req.user.tokenVersion,req.sessionExpiresAt),
+      sessionRemainingMs: Math.max(0, req.sessionExpiresAt - Date.now()),
       user: result.rows[0]
     });
   } catch (error) {
@@ -207,7 +217,12 @@ router.get("/session", authMiddleware, async (req, res) => {
 // POST /api/auth/register
 // ==========================================
 
-router.post("/register", registerLimiter, strictCsrfProtection, async (req, res) => {  try {
+const verificationLimiter = rateLimit({windowMs: 15 * 60 * 1000, limit: 30,
+  standardHeaders:true, legacyHeaders:false, message:{success:false,message:"Wait before retrying verification."}});
+function limitRegistration(req,res,next) {
+  return (req.body?.challengeId && !pilot.config() ? verificationLimiter : registerLimiter)(req,res,next);
+}
+router.post("/register", limitRegistration, strictCsrfProtection, async (req, res) => {  try {
     const pilotConfig = pilot.config();
     const pilotEnrollment = pilotConfig ? pilot.enrollment(pilotConfig, req.body) : null;
     if (pilotConfig && !pilotEnrollment) return res.status(403).json({success:false,message:"Valid, unexpired organization access code and department required."});
@@ -384,13 +399,9 @@ router.post("/register", registerLimiter, strictCsrfProtection, async (req, res)
       });
     }
 
-    // 11. Hash password
-
-    const passwordHash = await bcrypt.hash(password, 12);
-
-    // 12. Activate account immediately upon registration
-
-    const result = await pool.query(
+    const createAccount = async (db) => {
+      const passwordHash = await bcrypt.hash(password, 12);
+      return db.query(
       `INSERT INTO healthcare_professionals (
         full_name,
         professional_email,
@@ -404,11 +415,11 @@ router.post("/register", registerLimiter, strictCsrfProtection, async (req, res)
         privacy_accepted,
         professional_declaration,
         account_status,
-        created_at
+        created_at, email_verified_at
       )
       VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, NOW()
+        $9, $10, $11, $12, NOW(), CASE WHEN $13::boolean THEN NOW() END
       )
       RETURNING
         id,
@@ -432,10 +443,17 @@ router.post("/register", registerLimiter, strictCsrfProtection, async (req, res)
         true,
         true,
         pilotEnrollment?.status || NEW_REGISTRATION_STATUS,
+        !pilotEnrollment,
       ]
     );
 
-    // 13. Registration successful
+    };
+    // Organization invitations retain the restricted, unverified enrollment path.
+    const result = pilotEnrollment ? await createAccount(pool) : await withVerifiedAddress({
+      pool, res, purpose:"register", owner:cleanEmail, email:cleanEmail, body:req.body,
+      fields:[cleanUsername,cleanName,cleanRole,cleanCountry,cleanInstitution,cleanRegistrationNumber,password]
+    }, createAccount);
+    if (res.headersSent) return;
 
     return res.status(201).json({
       success: true,
@@ -592,6 +610,8 @@ res.set("Cache-Control", "no-store");
 
 return res.status(200).json({
   success: true,
+  navigationKey: navigationKey(user.id,user.token_version,jwt.decode(token).exp * 1000),
+  sessionRemainingMs: Math.max(0, jwt.decode(token).exp * 1000 - Date.now()),
   message: "Login successful. Welcome to NOACare!",
   csrfToken,
   user: {
@@ -621,85 +641,8 @@ const recoveryLimiter = rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:t
 
 router.post("/forgot-password", recoveryLimiter, strictCsrfProtection, async (req, res) => {
   res.set("Cache-Control", "no-store");
-  const genericAccepted = () =>
-    res.status(202).json({
-      success: true,
-      message: "If an active eligible account matches that username or email, password reset instructions have been processed.",
-    });
-
-  try {
-    const pilotCfg = pilot.config();
-    if (pilotCfg) {
-      return res.status(400).json({
-        success: false,
-        pilotMode: true,
-        message: "Self-service email reset is disabled during pilot evaluation. Contact your Super Admin for an authorization recovery code.",
-      });
-    }
-
-    const identifierRaw = cleanString(req.body?.emailOrUsername || req.body?.email || req.body?.username).toLowerCase();
-    if (!identifierRaw || identifierRaw.length > 255) {
-      return res.status(400).json({ success: false, message: "Enter your username or registered professional email." });
-    }
-
-    const found = await pool.query(
-      `SELECT id, full_name, professional_email, username, account_status
-       FROM healthcare_professionals
-       WHERE (LOWER(username) = $1 OR LOWER(professional_email) = $1)
-         AND account_status = 'active'
-       LIMIT 1`,
-      [identifierRaw]
-    );
-    if (found.rowCount !== 1) {
-      return genericAccepted();
-    }
-
-    const account = found.rows[0];
-    const rawToken = crypto.randomBytes(32).toString("hex");
-    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-
-    try {
-      await pool.query(
-        `UPDATE public.password_reset_tokens SET used_at = NOW() WHERE professional_id = $1 AND used_at IS NULL`,
-        [account.id]
-      );
-      await pool.query(
-        `INSERT INTO public.password_reset_tokens (token_hash, professional_id, expires_at)
-         VALUES ($1, $2, $3)`,
-        [tokenHash, account.id, expiresAt]
-      );
-    } catch (dbErr) {
-      if (dbErr?.code === "42P01") {
-        return res.status(503).json({
-          success: false,
-          message: "Password reset token storage migration has not yet been applied.",
-        });
-      }
-      throw dbErr;
-    }
-
-    const frontendBase = cleanString(process.env.FRONTEND_URL).replace(/\/+$/, "");
-    const resetUrl = frontendBase ? `${frontendBase}/?resetToken=${rawToken}` : "";
-    const emailCfg = getEmailProviderConfig(process.env);
-    if (emailCfg && account.professional_email && resetUrl && typeof globalThis.fetch === "function") {
-      const mailRes = await sendTransactionalEmail({
-        to: account.professional_email,
-        subject: "NOACare Password Reset Request",
-        text: `Hello ${account.full_name},\n\nA password reset was requested for your NOACare account (${account.username}).\nUse this single-use link within 30 minutes:\n${resetUrl}\n\nIf you did not request this, sign out all devices from Settings.`,
-        idempotencyKey: `noacare-pw-reset/${tokenHash.slice(0, 24)}`,
-        env: process.env,
-      });
-      if (!mailRes.ok) {
-        logSafeError("FORGOT PASSWORD EMAIL PROVIDER REJECTED:", new Error(mailRes.status));
-      }
-    }
-
-    return genericAccepted();
-  } catch (error) {
-    logSafeError("FORGOT PASSWORD ERROR:", error);
-    return res.status(503).json({ success: false, message: "Password recovery service is temporarily unavailable." });
-  }
+  // Keep redemption of already-issued links available until they expire.
+  return res.status(410).json({success:false, message:"Open Forgot password on the sign-in page to request a verification code."});
 });
 
 router.post("/reset-password", recoveryLimiter, strictCsrfProtection, async (req,res) => {
@@ -825,7 +768,7 @@ router.post(
         success: true,
         expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
         resendCooldownSeconds: Math.floor(RESEND_COOLDOWN_MS / 1000),
-        message: "If an active eligible account matches that email address, a 6-digit verification code has been sent.",
+        message: "If an active eligible account matches that email address, check your inbox for a 6-digit verification code.",
       });
 
     try {
@@ -901,6 +844,22 @@ router.post(
       try {
         client = await pool.connect();
         await client.query("BEGIN");
+        const locked = await client.query("SELECT id FROM healthcare_professionals WHERE id=$1 AND lower(professional_email)=$2 AND account_status='active' FOR UPDATE",[account.id,email]);
+        if (!locked.rowCount) {
+          // Serialize concurrent resends for the same account before replacing a code.
+        const recentLocked = await client.query(
+          `SELECT 1 FROM public.password_reset_otp_challenges
+           WHERE professional_id=$1 AND purpose=$2
+             AND created_at > clock_timestamp() - $3::integer * interval '1 millisecond' LIMIT 1`,
+          [account.id, PURPOSE_PASSWORD_RECOVERY, RESEND_COOLDOWN_MS]
+        );
+        if (recentLocked.rowCount) {
+          await client.query("ROLLBACK");
+          return genericAccepted();
+        }
+        await client.query("ROLLBACK");
+          return genericAccepted();
+        }
         await client.query(
           `UPDATE public.password_reset_otp_challenges
            SET consumed_at = NOW()
@@ -946,16 +905,6 @@ router.post(
           )
           .catch(() => {});
         logSafeError("OTP EMAIL DISPATCH FAILED:", new Error(mailResult.status));
-        if (mailResult.status === "NOT_CONFIGURED") {
-          return res.status(503).json({
-            success: false,
-            message: "Email delivery service is not configured on this server. Contact support.",
-          });
-        }
-        return res.status(502).json({
-          success: false,
-          message: "Unable to send the verification code right now. Please try again later.",
-        });
       }
 
       return genericAccepted();
@@ -1006,7 +955,7 @@ router.post(
                   c.expires_at, c.verified_at, c.consumed_at, hp.account_status
            FROM public.password_reset_otp_challenges c
            JOIN public.healthcare_professionals hp ON hp.id = c.professional_id
-           WHERE LOWER(c.email_snapshot) = $1
+           WHERE LOWER(c.email_snapshot) = $1 AND LOWER(hp.professional_email) = LOWER(c.email_snapshot)
              AND c.purpose = $2
              AND c.consumed_at IS NULL
              AND c.verified_at IS NULL
@@ -1152,7 +1101,7 @@ router.post(
           `SELECT c.id, c.professional_id, hp.account_status, hp.professional_email, hp.full_name
            FROM public.password_reset_otp_challenges c
            JOIN public.healthcare_professionals hp ON hp.id = c.professional_id
-           WHERE c.reset_token_hash = $1
+           WHERE c.reset_token_hash = $1 AND LOWER(hp.professional_email) = LOWER(c.email_snapshot)
              AND c.purpose = $2
              AND c.verified_at IS NOT NULL
              AND c.consumed_at IS NULL
@@ -1321,7 +1270,7 @@ async function handleProfileUpdate(req, res) {
 
     const currentRes = await pool.query(
       `SELECT id, full_name, professional_email, username, professional_role,
-              hospital_or_organization, registration_number, country, account_status, password_hash
+              hospital_or_organization, registration_number, country, account_status, password_hash, token_version
        FROM healthcare_professionals
        WHERE id = $1 AND account_status = 'active'
        LIMIT 1`,
@@ -1331,6 +1280,9 @@ async function handleProfileUpdate(req, res) {
       return res.status(401).json({ success: false, message: "Your account session is no longer active." });
     }
     const existing = currentRes.rows[0];
+    if (Number(existing.token_version || 0) !== Number(req.user.tokenVersion)) {
+      return res.status(401).json({success:false,message:"Your session has changed. Sign in again."});
+    }
 
     const fullName = Object.hasOwn(body, "full_name") ? cleanString(body.full_name) : existing.full_name;
     const professionalEmail = Object.hasOwn(body, "professional_email") ? cleanString(body.professional_email).toLowerCase() : existing.professional_email;
@@ -1354,14 +1306,14 @@ async function handleProfileUpdate(req, res) {
     if (!allowedRoles.includes(professionalRole)) {
       return res.status(400).json({ success: false, message: "Select a valid healthcare professional role." });
     }
-    if (!registrationNumber || registrationNumber.length > 80) {
-      return res.status(400).json({ success: false, message: "Professional registration number is required (maximum 80 characters)." });
+    if (!registrationNumber || registrationNumber.length > 100) {
+      return res.status(400).json({ success: false, message: "Professional registration number is required (maximum 100 characters)." });
     }
-    if (hospitalOrOrganization.length > 150) {
-      return res.status(400).json({ success: false, message: "Institution must not exceed 150 characters." });
+    if (hospitalOrOrganization.length > 200) {
+      return res.status(400).json({ success: false, message: "Institution must not exceed 200 characters." });
     }
-    if (!country || country.length > 80) {
-      return res.status(400).json({ success: false, message: "Country is required (maximum 80 characters)." });
+    if (!country || country.length > 100) {
+      return res.status(400).json({ success: false, message: "Country is required (maximum 100 characters)." });
     }
 
     const sensitiveChanged =
@@ -1385,22 +1337,47 @@ async function handleProfileUpdate(req, res) {
       }
     }
 
-    const updated = await pool.query(
-      `UPDATE healthcare_professionals
-       SET full_name = $1,
-           professional_email = $2,
-           username = $3,
-           professional_role = $4,
-           registration_number = $5,
-           hospital_or_organization = $6,
-           country = $7
-       WHERE id = $8 AND account_status = 'active'
-       RETURNING id, full_name, professional_email, username, professional_role,
-                 hospital_or_organization, registration_number, country, account_status, created_at`,
-      [fullName, professionalEmail, username, professionalRole, registrationNumber, hospitalOrOrganization || existing.hospital_or_organization || "Not specified", country, req.user.id]
-    );
-    if (updated.rowCount !== 1) {
-      return res.status(409).json({ success: false, message: "Unable to update profile." });
+    const emailChanged = professionalEmail !== existing.professional_email.toLowerCase();
+    if (pilot.config() && (emailChanged || professionalRole !== existing.professional_role ||
+        registrationNumber !== existing.registration_number)) {
+      return res.status(403).json({success:false,message:"Organization-managed credentials cannot be changed here."});
+    }
+    if (emailChanged) {
+      const conflict = await pool.query("SELECT 1 FROM healthcare_professionals WHERE lower(professional_email)=$1 AND id<>$2",[professionalEmail,req.user.id]);
+      if (conflict.rowCount) return res.status(409).json({success:false,message:"This email address is unavailable."});
+    }
+    const save = async (db) => {
+      const result = await db.query(
+        `UPDATE healthcare_professionals SET full_name=$1, professional_email=$2, username=$3,
+          professional_role=$4, registration_number=$5, hospital_or_organization=$6, country=$7,
+          email_verified_at=CASE WHEN $8 THEN now() ELSE email_verified_at END,
+          token_version=COALESCE(token_version,0)+CASE WHEN $8 THEN 1 ELSE 0 END
+         WHERE id=$9 AND account_status='active' AND professional_email=$10
+           AND password_hash=$11 AND COALESCE(token_version,0)=$12
+         RETURNING id, full_name, professional_email, username, professional_role,
+              hospital_or_organization, registration_number, country, account_status, created_at`,
+        [fullName,professionalEmail,username,professionalRole,registrationNumber,hospitalOrOrganization || "Not specified",
+         country,emailChanged,req.user.id,existing.professional_email,existing.password_hash,Number(existing.token_version || 0)]);
+      if (result.rowCount !== 1) throw Object.assign(new Error("Concurrent profile change"),{code:"PROFILE_CONFLICT"});
+      if (emailChanged) {
+        await db.query("UPDATE public.password_reset_tokens SET used_at=now() WHERE professional_id=$1 AND used_at IS NULL",[req.user.id]);
+        await db.query("UPDATE public.password_reset_otp_challenges SET consumed_at=now() WHERE professional_id=$1 AND consumed_at IS NULL",[req.user.id]);
+      }
+      return result;
+    };
+    const updated = emailChanged ? await withVerifiedAddress({
+      pool,res,purpose:"email_change",owner:String(req.user.id),email:professionalEmail,body,
+      fields:[existing.professional_email,existing.token_version,fullName,username,professionalRole,registrationNumber,hospitalOrOrganization,country]
+    },save) : await save(pool);
+    if (res.headersSent) return;
+    if (emailChanged) {
+      res.clearCookie(getSessionCookieName(),getSessionCookieClearOptions());
+      res.clearCookie(getCsrfCookieName(),getCsrfCookieClearOptions());
+      void sendTransactionalEmail({to:existing.professional_email,subject:"NOACare account email changed",
+        text:"Your account email was changed. All sessions were revoked. If you did not authorize this, contact noacareissue@gmail.com immediately."})
+        .then(r=>{if (!r.ok) logSafeError("EMAIL CHANGE NOTICE FAILED",new Error(r.status));})
+        .catch(err=>logSafeError("EMAIL CHANGE NOTICE FAILED",err));
+      return res.json({success:true,reauthenticate:true,message:"Email verified. Sign in again with your new email."});
     }
     return res.status(200).json({
       success: true,
@@ -1411,6 +1388,7 @@ async function handleProfileUpdate(req, res) {
     if (error?.code === "23505") {
       return res.status(409).json({ success: false, message: "Username or professional email is already registered to another account." });
     }
+    if (error.code === "PROFILE_CONFLICT") return res.status(409).json({success:false,message:"Your account changed. Refresh before editing again."});
     logSafeError("UPDATE PROFILE ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to update profile right now." });
   }
@@ -1589,6 +1567,7 @@ router.post("/change-password", settingsLimiter, authMiddleware, cookieCsrfProte
       }
     );
     res.cookie(getSessionCookieName(), nextToken, getLoginSessionCookieOptions(false));
+    res.set("Cache-Control", "no-store");
     const nextCsrf = createCsrfToken();
     res.cookie(getCsrfCookieName(), nextCsrf, getCsrfCookieOptions());
 
@@ -1604,6 +1583,8 @@ router.post("/change-password", settingsLimiter, authMiddleware, cookieCsrfProte
     return res.status(200).json({
       success: true,
       csrfToken: nextCsrf,
+      navigationKey: navigationKey(row.id,nextVersion,jwt.decode(nextToken).exp * 1000),
+      sessionRemainingMs: Math.max(0, jwt.decode(nextToken).exp * 1000 - Date.now()),
       message: "Password changed successfully. All other active sessions have been revoked.",
     });
   } catch (error) {

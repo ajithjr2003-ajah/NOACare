@@ -10,6 +10,7 @@ import './ui/workspace95.css'
 import './ui/professional105.css'
 import './ui/clinical-design-system.css'
 import './ui/theme-appearance.css'
+import './ui/workspace104.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

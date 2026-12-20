@@ -1,4 +1,4 @@
-export const LEGAL_EFFECTIVE_DATE = '2026-12-19';
+export const LEGAL_EFFECTIVE_DATE = '2026-12-20';
 export const SUPPORT_CONTACT_EMAIL = 'noacareissue@gmail.com';
 export const CDSS_STATEMENT =
   'This is a clinical decision support tool, not a prescribing order or clinical approval.';
@@ -26,7 +26,7 @@ export const LEGAL_DOCUMENTS = Object.freeze({
       {
         heading: '3. Professional Account Information',
         paragraphs: [
-          'Account records include your full name, professional email address, username, professional role, registration number, institution or organization, country, account status, password hash (never plaintext), session token version, and saved UI/unit preferences (weight, height, serum creatinine units, and theme preference).',
+          'The browser stores navigation preferences and record identifiers for resuming saved work in this tab. Sign out before leaving a shared device. Account records include your full name, professional email address, username, professional role, registration number, institution or organization, country, account status, password hash (never plaintext), session token version, and saved UI/unit preferences (weight, height and serum creatinine units).',
         ],
       },
       {
@@ -38,13 +38,13 @@ export const LEGAL_DOCUMENTS = Object.freeze({
       {
         heading: '5. Purposes of Data Processing',
         paragraphs: [
-          'Information is processed solely to authenticate authorized users, enforce account and session security, persist user-selected unit and appearance preferences, generate deterministic clinical decision-support outputs, maintain owner-scoped assessment records, and process user-initiated support feedback.',
+          'Information is processed solely to authenticate authorized users, enforce account and session security, persist user-selected unit preferences, generate deterministic clinical decision-support outputs, maintain owner-scoped assessment records, and process user-initiated support feedback.',
         ],
       },
       {
         heading: '6. Authentication and Session Security',
         paragraphs: [
-          'Passwords are hashed with bcrypt prior to storage. Authenticated sessions use signed HTTP-only cookies paired with CSRF protection tokens and server-side token version checks. Changing a password or signing out from all devices increments the account token version to revoke prior active sessions. Password reset tokens are stored as cryptographic hashes and are single-use and time-limited.',
+          'Passwords are hashed with bcrypt prior to storage. Authenticated sessions use signed HTTP-only cookies paired with CSRF protection tokens and server-side token version checks. Changing a password or signing out from all devices increments the account token version to revoke prior active sessions. Registration and email changes use a time-limited email code. Email ownership alone does not verify professional qualifications. Password reset tokens are stored as cryptographic hashes and are single-use and time-limited.',
         ],
       },
       {
@@ -62,7 +62,7 @@ export const LEGAL_DOCUMENTS = Object.freeze({
       {
         heading: '9. Data Sharing and Service Providers',
         paragraphs: [
-          'NOACare does not sell personal information. Data is processed only by the hosting, database, and email delivery providers configured by the application operator (Vercel, Render, Neon PostgreSQL, and Resend or the configured server relay) as needed to deliver the requested functionality.',
+          'NOACare does not sell personal information. Data is processed only by the hosting, database, and email delivery providers configured by the application operator (Vercel, Render, Neon PostgreSQL, and Brevo or the configured transactional email service) as needed to deliver the requested functionality.',
         ],
       },
       {
