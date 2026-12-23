@@ -1,3 +1,4 @@
+import { canonicalSuccessorBytes, loadAbbottSuccessorManifest, readSuccessorSource } from '../scripts/abbott-successor-manifest.mjs';
 import { archivedSource } from '../scripts/archived-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,8 +32,8 @@ test('historical settings release verifies all 66 archived files without modifyi
   }
 });
 
-test('1.06 verifies current source separately from historical release bytes', () => {
-  const current = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'NOACare-1.06-Source-Manifest.json')));
+test('Abbott successor verifies current source separately from historical release bytes', () => {
+  const {predecessor: current,successor} = loadAbbottSuccessorManifest();
   assert.equal(current.clinicalReleaseAuthorization, 'NOT_ESTABLISHED');
   const paths = new Set(current.files.map(f => f.path));
   assert.equal(paths.size, current.fileCount);
@@ -51,7 +52,19 @@ test('1.06 verifies current source separately from historical release bytes', ()
     'frontend/src/components/AssessmentFrame.jsx', 'frontend/src/components/WorkspaceReferencePages.jsx',
     'frontend/src/config/appMetadata.mjs', 'frontend/src/main.jsx'
   ]);
-  for (const {path: rel, sha256} of current.files) {
-    assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(REPO_ROOT, rel))).digest('hex'),sha256,rel);
+  for (const {path: rel, sha256} of successor.files) {
+    assert.equal(crypto.createHash('sha256').update(readSuccessorSource(rel)).digest('hex'),sha256,rel);
   }
+});
+
+test('successor permits consistent checkout line endings only for explicitly changed paths', () => {
+  const changed = 'frontend/src/components/IndiaHybridCardsPanel.jsx';
+  const unchanged = 'frontend/src/App.jsx';
+  const lf = Buffer.from('a\nb\n');
+  const crlf = Buffer.from('a\r\nb\r\n');
+  assert.deepEqual(canonicalSuccessorBytes(changed,crlf),lf);
+  assert.deepEqual(canonicalSuccessorBytes(changed,lf),lf);
+  assert.deepEqual(canonicalSuccessorBytes(unchanged,crlf),crlf);
+  assert.throws(()=>canonicalSuccessorBytes(changed,Buffer.from('a\r\nb\n')),/Mixed or invalid/);
+  assert.throws(()=>canonicalSuccessorBytes(changed,Buffer.from([255])),/Invalid successor UTF-8/);
 });
