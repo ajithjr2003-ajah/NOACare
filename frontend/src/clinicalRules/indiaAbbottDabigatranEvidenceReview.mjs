@@ -1,6 +1,6 @@
 /**
  * India dabigatran evidence migration review, pinned to Abbott Dablexa v4.0.
- * Deliberately not connected to the clinical runtime or prescribing outputs.
+ * Documentary comparison only; cannot select or modify prescribing outputs.
  * Consumes an existing assessment only as comparison evidence; never issues a dose.
  */
 export const ABBOTT_DABIGATRAN_REVIEW_SOURCE = Object.freeze({
@@ -60,7 +60,16 @@ export function reviewIndiaAbbottDabigatranEvidence({
       typeof existingCard?.frequency !== 'string' ||
       !/^Twice daily(?:\s*\([^)]*\))?$/i.test(existingCard.frequency))
     reasons.push('STANDARD_REGIMEN_NOT_CONCORDANT');
-  if (existingCard?.evidenceTraceability?.indication !== indication)
+  const trace = existingCard?.evidenceTraceability;
+  // The actual validated VTE rule uses a combined indication label. Accept it
+  // only for acute DVT/PE with the specific audited acute-phase rule. Extended
+  // VTE still requires distinct phase-specific evidence and completed treatment.
+  const acuteCombinedRule = ['DVT','PE'].includes(indication) &&
+    trace?.ruleId === 'IN_HYB_DAB_VTE_STD_14' &&
+    trace?.indication === 'DVT/PE/EXTENDED_VTE' &&
+    existingCard?.treatmentPhase === 'AFTER_PARENTERAL_LEAD_IN' &&
+    priorVteTreatmentCompleted !== true;
+  if (trace?.indication !== indication && !acuteCombinedRule)
     reasons.push('EXISTING_SOURCE_INDICATION_MISMATCH');
   return Object.freeze({
     source: ABBOTT_DABIGATRAN_REVIEW_SOURCE,

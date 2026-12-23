@@ -32,3 +32,32 @@ Validation on a read-only connector-retrieved subset of the actual pinned reposi
 - 19 existing Stage 4–7 test cases: pass.
 - Full repository test suite/build/browser and production deployment checks not performed.
 - Existing source locks not modified. No database change or clinical activation.
+
+## Additive main hybrid-engine integration
+
+This second step adds the documentary comparison to the **already audited** dabigatran
+card and displays a short source/review line in the existing opt-in India hybrid panel.
+The independently selected Abbott reference is distinct from the source actually used by
+the existing rule. The current Pradaxa-derived clinical rule, dose, frequency, safety
+flags, conditional regimens and product holds are not replaced. No other ingredient card
+is modified. No flag, backend, or database change. No patient-facing or form-supplied
+assertion is treated as product approval.
+
+The comparison recognizes the existing combined VTE rule for acute DVT and PE only
+with its audited acute phase and 5–10 day lead-in. Extended VTE remains review-required
+when the baseline uses the combined acute-phase rule. A separate recurrence-phase rule
+requires clinical adjudication. The comparison requires stable renal function,
+explicitly excluded dialysis and bleeding, and reconciled empty medication lists.
+Documentary match is separate from clinical/product approval: runtime applicability
+remains unverified even for a match, and the review emits no numerical dose.
+
+Validation on connector-retrieved source pinned to a9c713632e0948903fb84b62903da1dba1284af6:
+- 67 targeted evidence/actual hybrid-engine integration tests, all passed.
+- Direct before/after parity across 1,080 scenarios (4,320 cards), varying indication,
+  age, renal function, bleeding, product profile and DDI: exact equality after removing
+  the additive Abbott documentary field.
+- Full repository lint, build, browser verification and clinical sign-off not performed
+  in this environment. Re-run full suite before any clinical release.
+- The existing opt-in setting was not changed. Controlled current PI and resolution of
+  the documented conflicts, independent product applicability and clinical review remain
+  required before using Abbott to select a new patient-specific regimen.

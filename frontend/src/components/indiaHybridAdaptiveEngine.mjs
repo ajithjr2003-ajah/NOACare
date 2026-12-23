@@ -37,6 +37,7 @@ import { normalizeWeightToKg, normalizeHeightToCm } from './clinicalUnits.mjs';
 import { normalizeSerumCreatinine } from './universalClinicalUnits.mjs';
 import { calculateCockcroftGault } from './cockcroftGault.mjs';
 import { validateIndiaHybridConsistency, buildCardOutputFlags, computeHybridInputDigest } from './indiaClinicalConsistencyValidator.mjs';
+import { compareAuditedIndiaAbbottDabigatran } from './indiaAbbottDabigatranAuditedComparison.mjs';
 import { buildIndiaAdaptiveQuestionnaire } from './indiaAdaptiveQuestionnaire.mjs';
 import { buildTreatmentDurationAndAdminGuidance, buildSpecialPopulationProfile } from './indiaTreatmentDurationAndAdmin.mjs';
 
@@ -770,7 +771,7 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
     followUpOverrides: rawInput.hybridFollowUpOverrides || null,
   });
 
-  return {
+  const result = {
     engineVersion: HYBRID_ENGINE_VERSION,
     region: 'INDIA',
     inputDigest,
@@ -789,5 +790,13 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
     universalDisclaimer: UNIVERSAL_CDSS_DISCLAIMER,
     requiresClinicianApproval: true,
     automatedPrescribing: false,
+  };
+  // Documentary review is additive and post-audit. Do not accept product
+  // applicability assertions from patient/form input or alter any dose card fields.
+  const abbottReview = compareAuditedIndiaAbbottDabigatran(rawInput, result);
+  return {
+    ...result,
+    cards: auditedCards.map((card) => card.drug === 'Dabigatran'
+      ? { ...card, abbottDocumentaryReview: abbottReview } : card),
   };
 }

@@ -163,6 +163,16 @@ export default function IndiaHybridCardsPanel({
                 {card.productContext?.isGenericInherited ? ' · Generic inheritance' : ''}
               </small>
 
+              {card.abbottDocumentaryReview && (
+                <small style={{ color: '#475569' }}>
+                  <a href={card.abbottDocumentaryReview.source.url} target="_blank" rel="noreferrer">Abbott Dablexa PI v4.0</a>
+                  {' · Primary documentary reference: '}
+                  {card.abbottDocumentaryReview.regimenConcordance === 'DOCUMENTARY_MATCH'
+                    ? 'existing regimen matches; product applicability unverified.'
+                    : 'review required; existing clinical decision unchanged.'}
+                </small>
+              )}
+
               {card.status === 'EVIDENCE_SUPPORTED' && card.dose && card.frequency ? (
                 <div className="hybrid-regimen-box hybrid-regimen-box--confirmed">
                   <div className="hybrid-regimen-main">
