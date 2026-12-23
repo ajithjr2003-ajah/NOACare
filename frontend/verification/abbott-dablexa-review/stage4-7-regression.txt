@@ -1,0 +1,27 @@
+✔ Stage 4 evidence registry exposes lifecycle stages and all 10 clinical subtypes (1.780469ms)
+✔ Structured subtypes & outputFlags distinguish confirmed numerical doses from conditional null doses (23.53908ms)
+✔ Mutation tests: Consistency Validator fails closed against leaked doses, threshold bypasses & contradictory states (4.313592ms)
+✔ Adaptive Clinical Questionnaire asks minimal questions & recalculates Dabigatran CrCl 30-50 immediately (6.487776ms)
+✔ DDI brand normalization, Switching matrix, Treatment duration & Special populations work uniformly (4.098261ms)
+✔ Stage 4 3,200-scenario (12,800 evaluation) suite and Stage 2 vs 3 vs 4 comparison pass with zero leakage (4345.151067ms)
+✔ Dabigatran clinician preference PREFER_150 cannot override age >=80, verapamil, or documented bleeding risk (73.700621ms)
+✔ Structured conditionalRegimens include doseMg, unit, indication, treatmentPhase, evidenceReference & conditions (3.847236ms)
+✔ Indian Brand Registry, TB Rifampicin combinations (Akurit) & Dual Antiplatelets (Ecosprin Gold) behave safely (21.490528ms)
+✔ Clinical calculators, unit equivalences, boundaries & switching zero-double-count matrix verify cleanly (3.056644ms)
+✔ Stage 6 version, executable rule specs, impact report & exact missing-evidence requests verify cleanly (1.426783ms)
+✔ Stage 6 Adaptive Questionnaire Q_RENAL_CAUTION_CONFIRM resolves CrCl 15-29 NVAF interactively (24.488525ms)
+✔ Stage 6 Consistency Validator rejects obsolete ruleId, non-INDIA region, blocking co-alerts & bad unit options (3.506962ms)
+✔ Metamorphic unit equivalence, 42-pair switching reconciliation, expanded brands & DDI catalog (8.121979ms)
+✔ Stage 7 Sanoxaban removal from selectable brands/UI while preserving historical records & references (1.248423ms)
+✔ Stage 7 Discrepancy Fixes: premature Extended VTE (<6m) blocked, missing hepatic status flagged, Indian antiplatelet brands caught (34.170676ms)
+✔ Stage 7 Multidrug DDI Intelligence: concurrent DOAC duplication, duplicate NSAIDs, DAPT+NSAID & scoped safe wording (0.757981ms)
+✔ Stage 7 Renal Lab Conflict, IBW/AdjBW Methodology, Validator Guard & Switching INR Gates (4.737394ms)
+✔ Stage 7 Evidence Maintenance Workflow keeps new manufacturer documents unactivated until clinical review (0.532779ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5099.335001
