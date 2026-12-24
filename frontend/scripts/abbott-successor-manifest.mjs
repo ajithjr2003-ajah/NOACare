@@ -160,7 +160,17 @@ const ingredientDdiSwitchChangedPaths=[
  'frontend/tests/india-hybrid-stage7.test.mjs',
 ];
 const ingredientDdiSwitchAddedPaths=['frontend/verification/india-ingredient-ddi-switching/results.json'];
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths,...ingredientRivaExtChangedPaths,...ingredientRivaExtAddedPaths,...ingredientEdoxRenalChangedPaths,...ingredientEdoxRenalAddedPaths,...ingredientDdiSwitchChangedPaths,...ingredientDdiSwitchAddedPaths]);
+const ingredientDdiSwitchManifestDigest='f0363fec7c16e9c4acbe54aa7583c6473b8175b9fcf60983198d413dbb9f2b97';
+const ingredientDualOralManifestPath='NOACare-1.06-Ingredient-Dual-Oral-Review-Source-Manifest.json';
+const ingredientDualOralChangedPaths=[
+ 'frontend/scripts/abbott-successor-manifest.mjs',
+ 'frontend/src/components/indiaIngredientEvidenceConsensus.mjs',
+ 'frontend/src/components/indiaIngredientReference.mjs',
+ 'frontend/src/components/IndiaIngredientReferencePanel.jsx',
+ 'frontend/src/components/indiaIngredientReference.test.mjs',
+];
+const ingredientDualOralAddedPaths=['frontend/verification/india-ingredient-dual-oral-review/results.json'];
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths,...ingredientRivaExtChangedPaths,...ingredientRivaExtAddedPaths,...ingredientEdoxRenalChangedPaths,...ingredientEdoxRenalAddedPaths,...ingredientDdiSwitchChangedPaths,...ingredientDdiSwitchAddedPaths,...ingredientDualOralChangedPaths,...ingredientDualOralAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -169,7 +179,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath && path !== ingredientRivaExtManifestPath && path !== ingredientEdoxRenalManifestPath && path !== ingredientDdiSwitchManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath && path !== ingredientRivaExtManifestPath && path !== ingredientEdoxRenalManifestPath && path !== ingredientDdiSwitchManifestPath && path !== ingredientDualOralManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -394,7 +404,9 @@ export function loadAbbottSuccessorManifest() {
      !same(edoxRenal.changed,edoxDelta)||!same(edoxRenal.added,edoxAdded)||
      edoxRenal.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid ingredient edoxaban preserved renal successor manifest delta');
-  const ddiSwitch=JSON.parse(readSuccessorSource(ingredientDdiSwitchManifestPath));
+  const ddiSwitchBytes=readSuccessorSource(ingredientDdiSwitchManifestPath);
+  if(sha(ddiSwitchBytes)!==ingredientDdiSwitchManifestDigest)throw Error('Historical ingredient DDI and switching manifest changed');
+  const ddiSwitch=JSON.parse(ddiSwitchBytes);
   const dsFiles=new Map(ddiSwitch.files.map(f=>[f.path,f.sha256]));
   const dsDelta=[...edoxFiles.keys()].filter(p=>dsFiles.has(p)&&edoxFiles.get(p)!==dsFiles.get(p)).sort();
   const dsAdded=[...dsFiles.keys()].filter(p=>!edoxFiles.has(p)).sort();
@@ -405,5 +417,16 @@ export function loadAbbottSuccessorManifest() {
      !same(ddiSwitch.changed,dsDelta)||!same(ddiSwitch.added,dsAdded)||
      ddiSwitch.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid ingredient DDI and switching successor manifest delta');
-  return {predecessor,successor:ddiSwitch};
+  const dualOral=JSON.parse(readSuccessorSource(ingredientDualOralManifestPath));
+  const dualFiles=new Map(dualOral.files.map(f=>[f.path,f.sha256]));
+  const dualDelta=[...dsFiles.keys()].filter(p=>dualFiles.has(p)&&dsFiles.get(p)!==dualFiles.get(p)).sort();
+  const dualAdded=[...dualFiles.keys()].filter(p=>!dsFiles.has(p)).sort();
+  if(dualOral.clinicalReleaseAuthorization!=='NOT_ESTABLISHED'||dualOral.baselineSha256!==ingredientDdiSwitchManifestDigest||
+     dualOral.fileCount!==ddiSwitch.fileCount+ingredientDualOralAddedPaths.length||dualOral.fileCount!==dualOral.files.length||
+     dualFiles.size!==dualOral.fileCount||[...dsFiles.keys()].some(p=>!dualFiles.has(p))||
+     !same(dualDelta,[...ingredientDualOralChangedPaths].sort())||!same(dualAdded,[...ingredientDualOralAddedPaths].sort())||
+     !same(dualOral.changed,dualDelta)||!same(dualOral.added,dualAdded)||
+     dualOral.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid ingredient dual oral review successor manifest delta');
+  return {predecessor,successor:dualOral};
 }

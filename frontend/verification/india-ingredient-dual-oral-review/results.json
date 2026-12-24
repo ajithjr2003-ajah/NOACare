@@ -1,0 +1,56 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Two explicitly scoped adult NVAF dual oral medicine lists; existing reference dose rules and complete shared DDI and clinical screening retained",
+  "newReviewableLists": [
+    {
+      "ingredient": "apixaban",
+      "medicines": [
+        "atenolol",
+        "famotidine"
+      ]
+    },
+    {
+      "ingredient": "rivaroxaban",
+      "medicines": [
+        "atorvastatin",
+        "omeprazole"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "document": "Pfizer India Eliquis PI, April 2025, section 4.5 p. 10",
+      "url": "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028"
+    },
+    {
+      "document": "Torrent Apixator PI, section 4.5 p. 8",
+      "url": "https://www.torrentpharma.com/pi/storage/Upload/PI_Sheet/3113.pdf"
+    },
+    {
+      "document": "Abbott Rivaxa India PI v5.0, section 4.5 p. 8",
+      "url": "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf"
+    },
+    {
+      "document": "Torrent Rovor India PI, section 4.5 p. 10",
+      "url": "https://www.torrentpharma.com/assets/ROVOR_PI_clean_b25aa49979.pdf"
+    },
+    {
+      "document": "EHRA 2021 NOAC Practical Guide, drug\u2013drug interactions and cumulative risk factors",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11636576/"
+    }
+  ],
+  "restrictions": [
+    "Individual pairwise evidence does not establish a tested combination or whole-regimen safety",
+    "Separate current-input-bound clinician confirmation of full regimen including co-medication interactions, cumulative exposure and bleeding risk is required",
+    "Unreviewed combinations, duplicate medicines, digoxin combinations, VTE combinations, unknown identities/routes, incomplete reconciliation, contraindications and switching remain held",
+    "Individual medication evidence status is shown without implying no DDI or overriding existing clinical alerts"
+  ],
+  "focusedTests": 142,
+  "focusedFailures": 0,
+  "clinicalCandidateEngineChanged": false,
+  "productionDatabaseModified": false,
+  "fullFrontendTests": 3216,
+  "lint": "FULL_FRONTEND_PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS",
+  "fullFrontendFailures": 0
+}

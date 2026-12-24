@@ -30,31 +30,51 @@ const corroboratedOralPairs=Object.freeze({
  apixaban:Object.freeze(['atenolol','famotidine']),
  rivaroxaban:Object.freeze(['omeprazole','atorvastatin','digoxin'])
 });
-function corroboratedOralMedicine(input,drug){
- if(input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(input.medications)||input.medications.length!==1)return null;
- const m=input.medications[0];
- if(!m||typeof m!=='object'||Array.isArray(m)||m.routeConfirmed!==true||norm(m.route)!=='oral'||m.ingredientResolutionStatus!=='resolved'||!Array.isArray(m.ingredients)||m.ingredients.length!==1)return null;
+// Pairwise observation is not evidence for a combined regimen. Only the
+// explicitly scoped two-medicine NVAF lists can reach independent review.
+const reviewableDualOralLists=Object.freeze({
+ apixaban:'atenolol|famotidine',
+ rivaroxaban:'atorvastatin|omeprazole'
+});
+function oralPairEvidence(m,drug){
+ const unresolved={ingredient:null,status:'IDENTITY_OR_ROUTE_REVIEW'};
+ if(!m||typeof m!=='object'||Array.isArray(m)||m.routeConfirmed!==true||norm(m.route)!=='oral'||m.ingredientResolutionStatus!=='resolved'||!Array.isArray(m.ingredients)||m.ingredients.length!==1)return unresolved;
  const member=m.ingredients[0];
  const name=norm(typeof member==='string'?member:member?.name||member?.genericName||member?.ingredient);
- if(!Object.hasOwn(corroboratedOralPairs,drug)||!corroboratedOralPairs[drug].includes(name))return null;
- // Require an explicit generic identity; do not infer the ingredient from a trade name.
+ if(member&&typeof member==='object'&&[member.name,member.genericName,member.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return unresolved;
  const resolvedRxNorm=m.source==='RxNorm'&&typeof m.rxnormId==='string'&&/^\d+$/.test(m.rxnormId);
- if((norm(m.genericName)!==name&&!resolvedRxNorm)||[m.genericName,m.activeIngredient,m.active_ingredient,m.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return null;
- return name;
+ if(!name||(norm(m.genericName)!==name&&!resolvedRxNorm)||[m.genericName,m.activeIngredient,m.active_ingredient,m.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return unresolved;
+ return {ingredient:name,status:Object.hasOwn(corroboratedOralPairs,drug)&&corroboratedOralPairs[drug].includes(name)?'PAIRWISE_DOCUMENTARY_AGREEMENT':'PAIRWISE_EVIDENCE_NOT_ESTABLISHED'};
+}
+function ingredientMedicationEvidence(input,drug){
+ const meds=input.medications;
+ if(input.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(meds)&&meds.length===0)return {status:'EMPTY_CONFIRMED',records:[]};
+ if(input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(meds)||meds.length===0)return {status:'RECONCILIATION_REQUIRED',records:[]};
+ const records=Array.from(meds,(m,index)=>({index,...oralPairEvidence(m,drug)}));
+ const allCorroborated=records.every(r=>r.status==='PAIRWISE_DOCUMENTARY_AGREEMENT');
+ if(allCorroborated&&records.length===1)return {status:'SINGLE_PAIR',records};
+ if(allCorroborated&&records.length===2&&input.clinicalInfo?.indication==='NVAF'&&
+    Object.hasOwn(reviewableDualOralLists,drug)&&records.map(r=>r.ingredient).sort().join('|')===reviewableDualOralLists[drug])
+  return {status:'MULTIPLE_PAIRWISE_REVIEW_REQUIRED',records};
+ return {status:'REVIEW_REQUIRED',records};
 }
 const number=v=>['number','string'].includes(typeof v)&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):NaN;
 export function ingredientEvidenceScope(input={}){
  const drug=norm(input.drug),c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{};
  const inventory=Object.hasOwn(sources,drug)?sources[drug]:[];
- const result=(status,reason)=>({status,reason,sources:inventory,actualProductAuthorized:false,clinicalReleaseAuthorized:false});
+ const medicationEvidence=ingredientMedicationEvidence(input,drug);
+ const result=(status,reason)=>({status,reason,sources:inventory,medicationEvidence,
+  multiplePairwiseReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED',
+  actualProductAuthorized:false,clinicalReleaseAuthorized:false});
  const hold=reason=>result('REVIEW_REQUIRED',reason);
  if(!inventory.length||!['india','in'].includes(norm(input.region)))return hold('Select a supported ingredient and India region.');
  if(!['NVAF','DVT','PE'].includes(c.indication))return hold('This ingredient reference covers adult NVAF, DVT and PE only; specialist review is required for other indications.');
  const crcl=number(l.crcl),age=number(p.age);
  if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||crcl<30)return hold('Individual renal or age review required; severe renal instructions differ between sources.');
- const empty=input.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(input.medications)&&input.medications.length===0;
- const coMedicine=empty?null:corroboratedOralMedicine(input,drug);
- if(!empty&&!coMedicine)return hold('Ingredient-wide interaction agreement has not been established for this medication list; complete the applicable product-level interaction review.');
+ const empty=medicationEvidence.status==='EMPTY_CONFIRMED';
+ const coMedicine=medicationEvidence.status==='SINGLE_PAIR'?medicationEvidence.records[0].ingredient:null;
+ const dualReview=medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED';
+ if(!empty&&!coMedicine&&!dualReview)return hold('Ingredient-wide interaction agreement has not been established for this medication list; review unresolved pairs, duplicate therapies and combined exposure.');
  if(c.indication==='NVAF'){
   if(!(age>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))return hold('Document an applicable NVAF stroke-risk factor.');
   if(c.cardioversionRequested!=='No')return hold('Confirm no procedural regimen is requested.');
@@ -98,7 +118,9 @@ export function ingredientEvidenceScope(input={}){
   }
   return result('LIMITED_DOCUMENTARY_AGREEMENT','PI and patient leaflet support a limited reference range; the national listing is not exact-product permission. Remaining elderly, inhibitor and renal conflicts stay excluded.');
  }
- return result('LIMITED_DOCUMENTARY_AGREEMENT',coMedicine
+ return result('LIMITED_DOCUMENTARY_AGREEMENT',dualReview
+  ? 'Each submitted NOAC/co-medication pair has documentary agreement, but the two-medicine combination was not established by those studies. Separate clinician review of all medicines, interactions between co-medications, cumulative exposure and bleeding risk is required before a hypothetical reference calculation.'
+  :coMedicine
   ? 'Reviewed Indian documents describe this single oral co-medication without a routine dose change from that pair alone. The shared interaction and clinical safety checks must still pass; no whole-regimen or actual-product clearance.'+(coMedicine==='digoxin'?' Retain clinically indicated digoxin monitoring.':'')
   : 'Reviewed sources support a limited routine reference pathway. Not all brands, interactions or special populations have been validated.');
 }

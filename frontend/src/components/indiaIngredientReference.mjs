@@ -185,6 +185,9 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  if(!source)return result('EVIDENCE_HELD','Applicable current Indian product evidence is unresolved. No patient-specific reference dose is generated.');
  if(ingredientOnly&&drug==='dabigatran'&&['DVT','PE'].includes(input.clinicalInfo?.indication)&&extendedReview?.dabigatranVteConsensusConfirmed!==true)return result('REFERENCE_CONFIRMATION_REQUIRED','Confirm the separate dabigatran VTE overlap review, including absence of individual dose-reduction factors, clinical stability and the completed original therapeutic parenteral course.');
  if(referenceConfirmed!==true)return result('REFERENCE_CONFIRMATION_REQUIRED','Verify the named reference product, current Indian authorization, label revision and applicable indication for this hypothetical comparison.');
+ if(ingredientOnly&&evidence.multiplePairwiseReviewRequired&&extendedReview?.multiplePairwiseReviewConfirmed!==true)
+  return result('REFERENCE_CONFIRMATION_REQUIRED','Separate clinician review of the entire two-medicine regimen is required. Pairwise label studies do not establish combined-regimen safety.');
+
  const clinical=input.clinicalInfo??{};
  const lesion=resolveMajorBleedingLesion(clinical,input.additionalSafety);
  if((ingredientOnly&&lesion!=='No')||((drug==='apixaban'||drug==='edoxaban'||abbottPrimary)&&lesion!==undefined&&lesion!=='No'))return result('SAFETY_HELD','Significant major-bleeding lesion reported or unresolved; no reference regimen.');

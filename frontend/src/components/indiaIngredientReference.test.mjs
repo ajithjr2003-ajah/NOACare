@@ -528,3 +528,67 @@ test('new Rivaxa–Rovor pair agreement retains renal dose and VTE phase safegua
   held(ingredientEvaluate({...dvt,medications:[...dvt.medications,verifiedOral('ketoconazole')]}));
  }
 });
+
+const dualReference=(i,confirmed=true)=>evaluate(i,ingredientPack(i.drug),true,false,true,{named105Confirmed:true,vteConfirmed:true,multiplePairwiseReviewConfirmed:confirmed});
+const dualMedication=(i,names)=>({...i,medications:names.map(name=>verifiedOral(name)),medicationReconciliationStatus:'COMPLETE'});
+for(const [drug,names,dose,frequency] of [['Apixaban',['atenolol','famotidine'],'5 mg','Twice daily'],['Rivaroxaban',['atorvastatin','omeprazole'],'20 mg','Once daily']]){
+ test('independently reviewed NVAF dual oral list is reference only: '+drug,()=>{
+  const i=dualMedication(ingredientInput(drug),names);
+  for(const meds of [i.medications,[...i.medications].reverse()]){
+   const r=dualReference({...i,medications:meds});
+   assert105(r,dose,frequency);
+   assert.equal(r.evidence.multiplePairwiseReviewRequired,true);
+   assert.equal(r.evidence.medicationEvidence.records.length,2);
+   assert.match(r.evidence.reason,/combination was not established/);
+   assert.equal(evaluateNoacDoseCandidate({...i,medications:meds}).candidate,null);
+  }
+  held(dualReference(i,false));held(dualReference(i,'true'));
+  const noReview=ingredientEvaluate(i);held(noReview);assert.equal(noReview.status,'REFERENCE_CONFIRMATION_REQUIRED');
+ });
+ test('dual oral review cannot override DDI, contraindications, identity or switching: '+drug,()=>{
+  const i=dualMedication(ingredientInput(drug),names);
+  for(const changes of [
+    {medicationReconciliationStatus:'INCOMPLETE'},
+    {medications:[...i.medications,verifiedOral('aspirin')]},
+    {medications:[...i.medications,verifiedOral('ketoconazole')]},
+    {medications:[i.medications[0],i.medications[0]]},
+    {medications:[i.medications[0],{...i.medications[1],routeConfirmed:false}]},
+    {medications:[i.medications[0],{...i.medications[1],genericName:'ketoconazole'}]},
+    {medications:[i.medications[0],{...i.medications[1],name:'ketoconazole'}]},
+    {clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Yes'}},
+    {laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},
+    {isSwitching:'Yes',currentAnticoagulant:'Warfarin'},
+    {clinicalInfo:{...i.clinicalInfo,indication:'DVT',treatmentPhase:'TREATMENT'}},
+    {medicationEntry:{name:'pending'}}
+  ])held(dualReference({...i,...changes}));
+ });
+}
+test('unreviewed combinations retain individual evidence without clearing the regimen',()=>{
+ const i=dualMedication(ingredientInput('Rivaroxaban'),['atorvastatin','digoxin']);
+ const r=dualReference(i);held(r);
+ assert.equal(r.evidence.medicationEvidence.records.filter(x=>x.status==='PAIRWISE_DOCUMENTARY_AGREEMENT').length,2);
+ assert.equal(r.evidence.multiplePairwiseReviewRequired,false);
+ const mixed=dualReference(dualMedication(ingredientInput('Rivaroxaban'),['atorvastatin','ketoconazole']));
+ held(mixed);assert.equal(mixed.evidence.medicationEvidence.records[1].status,'PAIRWISE_EVIDENCE_NOT_ESTABLISHED');
+});
+test('dual oral review UI is tied to current inputs and never persisted',()=>{
+ const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(panel,/multiplePairwiseReviewConfirmed:ingredientOnly&&multiplePairwiseKey===context&&referenceKey===context&&identityKey===key/);
+ assert.match(panel,/setMultiplePairwiseKey\(null\)/);
+ assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
+});
+
+test('dual oral reference retains independently calculated renal and age/weight adjustments',()=>{
+ const a=ingredientInput('Apixaban');a.patient={...a.patient,age:80,weight:60};
+ a.laboratoryVitals.crcl=calculateCockcroftGault({ageYears:80,weightKg:60,sex:'male',creatinineMgDl:1.1});
+ assert105(dualReference(dualMedication(a,['atenolol','famotidine'])),'2.5 mg','Twice daily');
+ const r=ingredientInput('Rivaroxaban',{laboratoryVitals:{...fixture.laboratoryVitals,serumCreatinine:1.8,serumCreatinineRaw:'1.8',crcl:calculateCockcroftGault({ageYears:70,weightKg:75,sex:'male',creatinineMgDl:1.8})}});
+ assert105(dualReference(dualMedication(r,['atorvastatin','omeprazole'])),'15 mg','Once daily');
+});
+test('malformed list and contradictory embedded ingredient identity do not become reviewed pairs',()=>{
+ const i=ingredientInput('Apixaban');
+ for(const medications of [Array(1),[verifiedOral('atenolol'),,],[verifiedOral('atenolol',{ingredients:[{name:'atenolol',genericName:'ketoconazole'}]}),verifiedOral('famotidine')]]){
+  const r=dualReference({...i,medications,medicationReconciliationStatus:'COMPLETE'});
+  held(r);assert.equal(r.evidence.multiplePairwiseReviewRequired,false);
+ }
+});
