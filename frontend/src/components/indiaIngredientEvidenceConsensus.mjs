@@ -12,7 +12,10 @@ const sources=Object.freeze({
   source('Cipla Rivazest monograph, indication/posology review','https://www.ciplamed.com/explore/resources/rivazest-rivaroxaban-monograph/')]),
  dabigatran:Object.freeze([
   source('Abbott Dablexa v4.0, §§4.1–4.5','https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf'),
-  source('Torrent AFOGATRAN, §§4.1–4.5','https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf')]),
+  source('Torrent AFOGATRAN, §§4.1–4.5 (VTE posology, indication mismatch)','https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf'),
+  source('CDSCO additional indication approval, 17 November 2014, row 33','https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadApprovalNewDrugs/2014.pdf'),
+  source('EMA Pradaxa product information, VTE posology (supporting, not Indian authorization)','https://www.ema.europa.eu/en/documents/product-information/pradaxa-epar-product-information_en.pdf'),
+  source('ASH 2020 VTE treatment guideline (supporting clinical evidence)','https://ashpublications.org/bloodadvances/article/4/19/4693/463998/American-Society-of-Hematology-2020-Guidelines-for')]),
  edoxaban:Object.freeze([
   source('Zuventus Supexa OD public PI, §§4.1–4.5','https://www.zuventus.com/products/supexa-od-15-tablets'),
   source('Zuventus Supexa OD patient leaflet, p.4','https://www.zuventus.com/sites/default/files/2025-05/Supexa%20OD%20tablet%20PIL.pdf'),
@@ -67,7 +70,17 @@ export function ingredientEvidenceScope(input={}){
   if(c.treatmentPhase==='EXTENDED')return hold('Extended-prevention presentation and risk criteria require product-specific evidence review.');
   if(c.indication==='DVT'&&crcl<50&&number(c.rivaroxabanTreatmentDay)>=22)return hold('Renal continuation options differ across reviewed inserts; individual product and prescriber review required.');
  }
- if(drug==='dabigatran'&&c.indication!=='NVAF')return hold('VTE indication and renal/interaction instructions differ between the reviewed dabigatran inserts; source-specific review required.');
+ if(drug==='dabigatran'&&c.indication!=='NVAF'){
+  // The national indication listing and Dablexa §4.1 establish ingredient-level
+  // documentary scope, NOT AFOGATRAN or other exact-product authorization.
+  // Dablexa §4.2 and Torrent §4.2 agree only in this conservative overlap.
+  const lead=number(c.initialParenteralDays);
+  if(age>=75||crcl<=50||!['TREATMENT','EXTENDED'].includes(c.treatmentPhase)||
+     norm(input.currentAnticoagulant)!==drug||norm(c.currentAnticoagulant)!==drug||
+     c.treatmentStatus!=='Already on NOAC'||!Number.isInteger(lead)||lead<5||lead>10)
+   return hold('Dabigatran VTE reference requires a documented ongoing regimen after a 5–10 day therapeutic parenteral course, age below 75 and CrCl above 50. Other dosing or switching scenarios need review.');
+  return result('LIMITED_DOCUMENTARY_AGREEMENT','CDSCO lists adult DVT/PE and recurrence indications; Dablexa and Torrent posology overlap for this narrow ongoing standard regimen. AFOGATRAN indication wording and other product authorizations remain unresolved. Individual GI, bleeding, age, kidney and interaction risks require review; no initiation or switching authorization.');
+ }
  if(drug==='edoxaban')return result('LIMITED_DOCUMENTARY_AGREEMENT','PI and patient leaflet support a limited reference range; the national listing is not exact-product permission. Remaining elderly, inhibitor and renal conflicts stay excluded.');
  return result('LIMITED_DOCUMENTARY_AGREEMENT',coMedicine
   ? 'Reviewed Indian documents describe this single oral co-medication without a routine dose change from that pair alone. The shared interaction and clinical safety checks must still pass; no whole-regimen or actual-product clearance.'

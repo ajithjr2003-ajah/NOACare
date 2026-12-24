@@ -177,6 +177,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  const supexaVte=drug==='edoxaban'&&['DVT','PE'].includes(input.clinicalInfo?.indication);
  if(supexaVte&&extendedReview?.vteConfirmed!==true)return result('EVIDENCE_HELD','Supexa OD VTE continuation requires separate documented lead-in and clinician review.');
  if(!source)return result('EVIDENCE_HELD','Applicable current Indian product evidence is unresolved. No patient-specific reference dose is generated.');
+ if(ingredientOnly&&drug==='dabigatran'&&['DVT','PE'].includes(input.clinicalInfo?.indication)&&extendedReview?.dabigatranVteConsensusConfirmed!==true)return result('REFERENCE_CONFIRMATION_REQUIRED','Confirm the separate dabigatran VTE overlap review, including absence of individual dose-reduction factors, clinical stability and the completed original therapeutic parenteral course.');
  if(referenceConfirmed!==true)return result('REFERENCE_CONFIRMATION_REQUIRED','Verify the named reference product, current Indian authorization, label revision and applicable indication for this hypothetical comparison.');
  const clinical=input.clinicalInfo??{};
  const lesion=resolveMajorBleedingLesion(clinical,input.additionalSafety);

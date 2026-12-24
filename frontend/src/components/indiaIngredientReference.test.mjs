@@ -453,3 +453,23 @@ test('ingredient pair is reachable using the real medication form RxNorm record 
  assert105(ingredientEvaluate(withMedication(i,m)),'5 mg','Twice daily');
  for(const patch of [{rxnormId:''},{source:'Manual'},{genericName:'ketoconazole'},{name:'ketoconazole'},{ingredients:[]},{routeConfirmed:false}])held(ingredientEvaluate(withMedication(i,{...m,...patch})));
 });
+
+const ingredientDabVte=(indication,phase='TREATMENT')=>{
+ const i=input105('Dabigatran',indication,{clinicalInfo:{majorBleedingLesion:'No',treatmentPhase:phase,priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6}});
+ return i;
+};
+const ingredientVteEval=(i,confirm=true,extra={})=>evaluate(i,ingredientPack(i.drug),true,false,false,{named105Confirmed:true,vteConfirmed:true,dabigatranVteConsensusConfirmed:confirm,...extra});
+for(const indication of ['DVT','PE'])for(const phase of ['TREATMENT','EXTENDED'])test('ingredient dabigatran ongoing '+indication+' '+phase+' documented reference only',()=>{
+ const i=ingredientDabVte(indication,phase);
+ const r=ingredientVteEval(i);
+ assert105(r,'150 mg','Twice daily');
+ assert.equal(r.evidence.clinicalReleaseAuthorized,false);assert.match(r.evidence.reason,/AFOGATRAN indication wording/);
+ assert.ok(r.evidence.sources.some(s=>s.name.includes('CDSCO')));
+ assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ held(ingredientVteEval(i,false));held(ingredientVteEval(i,'true'));held(ingredientVteEval(i,true,{named105Confirmed:false}));held(ingredientVteEval(i,true,{vteConfirmed:false}));
+});
+test('ingredient dabigatran VTE overlap rejects transitions, unresolved risks and nonoverlapping dosing',()=>{
+ const i=ingredientDabVte('PE');
+ for(const c of [{initialParenteralDays:4},{initialParenteralDays:11},{initialParenteralDays:null},{initialParenteralDays:5.5},{treatmentPhase:'INITIAL'},{treatmentPhase:'CONTINUATION'},{currentAnticoagulant:'None'},{treatmentStatus:'Newly diagnosed'},{activeCancer:'Yes'},{anemia:'Unknown'},{hestiaInstability:'Yes'},{hestiaThrombolysis:'Unknown'},{majorBleedingLesion:'Yes'},{activeMajorBleeding:'Unknown'},{treatmentPhase:'EXTENDED',completedTreatmentMonths:5.9}])held(ingredientVteEval({...i,clinicalInfo:{...i.clinicalInfo,...c}}));
+ for(const changes of [{isSwitching:'Yes'},{currentAnticoagulant:'Warfarin'},{medications:[verifiedOral('verapamil')],medicationReconciliationStatus:'COMPLETE'},{patient:{...i.patient,age:75}},{laboratoryVitals:{...i.laboratoryVitals,crcl:50}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}}])held(ingredientVteEval({...i,...changes}));
+});

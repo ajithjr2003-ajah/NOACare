@@ -117,7 +117,17 @@ const ingredientPairsChangedPaths=[
  'frontend/src/components/indiaIngredientReference.test.mjs',
 ];
 const ingredientPairsAddedPaths=['frontend/verification/india-ingredient-oral-pairs/results.json'];
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths]);
+const ingredientPairsManifestDigest='fb9d82193a903344eea2f9d8e5f30b9b395f0ce52efb664200f056f84a7f2639';
+const ingredientDabVteManifestPath='NOACare-1.06-Ingredient-Dabigatran-VTE-Source-Manifest.json';
+const ingredientDabVteChangedPaths=[
+ 'frontend/scripts/abbott-successor-manifest.mjs',
+ 'frontend/src/components/indiaIngredientEvidenceConsensus.mjs',
+ 'frontend/src/components/indiaIngredientReference.mjs',
+ 'frontend/src/components/IndiaIngredientReferencePanel.jsx',
+ 'frontend/src/components/indiaIngredientReference.test.mjs',
+];
+const ingredientDabVteAddedPaths=['frontend/verification/india-ingredient-dabigatran-vte/results.json'];
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -126,7 +136,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -299,7 +309,9 @@ export function loadAbbottSuccessorManifest() {
      !same(ingredientFirst.changed,ingredientDelta) || !same(ingredientFirst.added,ingredientAdded) ||
      ingredientFirst.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid ingredient-first reference successor manifest delta');
-  const pairs=JSON.parse(readSuccessorSource(ingredientPairsManifestPath));
+  const pairBytes=readSuccessorSource(ingredientPairsManifestPath);
+  if(sha(pairBytes)!==ingredientPairsManifestDigest)throw Error('Historical ingredient oral pairs manifest changed');
+  const pairs=JSON.parse(pairBytes);
   const pairFiles=new Map(pairs.files.map(f=>[f.path,f.sha256]));
   const pairDelta=[...ingredientFiles.keys()].filter(p=>pairFiles.has(p)&&ingredientFiles.get(p)!==pairFiles.get(p)).sort();
   const pairAdded=[...pairFiles.keys()].filter(p=>!ingredientFiles.has(p)).sort();
@@ -310,5 +322,16 @@ export function loadAbbottSuccessorManifest() {
      !same(pairs.changed,pairDelta)||!same(pairs.added,pairAdded)||
      pairs.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid ingredient oral pairs successor manifest delta');
-  return {predecessor,successor:pairs};
+  const dabVte=JSON.parse(readSuccessorSource(ingredientDabVteManifestPath));
+  const vteFiles=new Map(dabVte.files.map(f=>[f.path,f.sha256]));
+  const vteDelta=[...pairFiles.keys()].filter(p=>vteFiles.has(p)&&pairFiles.get(p)!==vteFiles.get(p)).sort();
+  const vteAdded=[...vteFiles.keys()].filter(p=>!pairFiles.has(p)).sort();
+  if(dabVte.clinicalReleaseAuthorization!=='NOT_ESTABLISHED'||dabVte.baselineSha256!==ingredientPairsManifestDigest||
+     dabVte.fileCount!==pairs.fileCount+ingredientDabVteAddedPaths.length||dabVte.fileCount!==dabVte.files.length||
+     vteFiles.size!==dabVte.fileCount||[...pairFiles.keys()].some(p=>!vteFiles.has(p))||
+     !same(vteDelta,[...ingredientDabVteChangedPaths].sort())||!same(vteAdded,[...ingredientDabVteAddedPaths].sort())||
+     !same(dabVte.changed,vteDelta)||!same(dabVte.added,vteAdded)||
+     dabVte.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid ingredient dabigatran VTE successor manifest delta');
+  return {predecessor,successor:dabVte};
 }

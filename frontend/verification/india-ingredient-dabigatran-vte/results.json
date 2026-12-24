@@ -1,0 +1,28 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Brand-optional documentary ongoing dabigatran DVT/PE treatment and extended prevention; existing Dablexa reference calculation reused",
+  "primaryEvidence": [
+    "Abbott Dablexa PI v4 section 4.1 and 4.2",
+    "CDSCO 2014 additional indication row 33"
+  ],
+  "corroboratingEvidence": [
+    "Torrent AFOGATRAN PI section 4.2 posology; section 4.1 omits VTE indication",
+    "EMA Pradaxa VTE posology; non-Indian supporting evidence",
+    "ASH 2020 VTE treatment guideline"
+  ],
+  "restrictions": [
+    "Ongoing same-drug treatment only, 5\u201310 completed therapeutic parenteral days",
+    "Conservative age below 75 and CrCl above 50, existing detailed named105 bounds and clinical checks",
+    "Confirmed empty reconciled medication list and separate clinical review including gastrointestinal and bleeding risk",
+    "Completed treatment and six-month threshold for extended prevention reference",
+    "Actual-product indication and authorization remain unresolved for other brands; no initiation or switching"
+  ],
+  "focusedTests": 126,
+  "focusedFailures": 0,
+  "clinicalCandidateEngineChanged": false,
+  "productionDatabaseModified": false,
+  "fullFrontendTests": 3197,
+  "fullFrontendFailures": 0,
+  "lint": "PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS"
+}
