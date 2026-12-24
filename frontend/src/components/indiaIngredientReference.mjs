@@ -1,5 +1,5 @@
 import { indiaMaintenanceContext, compareIndiaMaintenanceReference } from './indiaMaintenanceReference.mjs';
-import { NAMED105_SOURCES, namedDose105 } from './indiaNamedDose105.mjs';
+import { NAMED105_SOURCES, namedDose105, dabigatranNvafStandardOverlapApplicable } from './indiaNamedDose105.mjs';
 import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
 // A separate, hypothetical Indian reference-product calculation. Never an actual brand authorization.
 import { evaluateNoacDoseCandidate } from './noacDoseCandidateEngine.js';
@@ -235,11 +235,14 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
    ...(severeReferenceConfirmed?{apixabanSevereRenalConfirmed:true}:{}),
    ...(rivaroxabanReviewFlags??{}),
    indiaProduct:{profile:source.profile,currentLabelAndAuthorizationConfirmed:true}}});
+ const overlapApplicable=abbottPrimary&&dabigatranNvafStandardOverlapApplicable(input,pack.mode);
+ if(overlapApplicable&&extendedReview.dabigatranNvafStandardOverlapConfirmed!==true)
+  return result('REFERENCE_CONFIRMATION_REQUIRED','Separate clinician review and selection of the overlapping standard NVAF reference are required; age or renal function alone cannot select a regimen.');
  const namedMode=abbottPrimary?'dablexa':pack.mode;
  if(Object.hasOwn(NAMED105_SOURCES,namedMode)){
   // The entered brand is never rewritten as Dablexa. Only the hypothetical
   // reference uses the already guarded, non-prescribing Dablexa comparison.
-  const r=namedDose105({input,mode:namedMode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed});
+  const r=namedDose105({input,mode:namedMode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed,ingredientNvafOverlapReviewed:overlapApplicable&&extendedReview.dabigatranNvafStandardOverlapConfirmed===true});
   return result(r.status,r.reason,r.reference);
  }
  if(drug==='dabigatran'){

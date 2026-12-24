@@ -1,0 +1,155 @@
+{
+  "table": {
+    "Apixaban": {
+      "baseline": 225,
+      "reference": 187,
+      "held": 38,
+      "safetyTests": 1800,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "reference": 43,
+          "held": 2
+        },
+        "DVT": {
+          "reference": 36,
+          "held": 9
+        },
+        "PE": {
+          "reference": 36,
+          "held": 9
+        },
+        "EXTENDED_DVT": {
+          "reference": 36,
+          "held": 9
+        },
+        "EXTENDED_PE": {
+          "reference": 36,
+          "held": 9
+        }
+      }
+    },
+    "Rivaroxaban": {
+      "baseline": 225,
+      "reference": 106,
+      "held": 119,
+      "safetyTests": 1800,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "reference": 28,
+          "held": 17
+        },
+        "DVT": {
+          "reference": 26,
+          "held": 19
+        },
+        "PE": {
+          "reference": 0,
+          "held": 45
+        },
+        "EXTENDED_DVT": {
+          "reference": 26,
+          "held": 19
+        },
+        "EXTENDED_PE": {
+          "reference": 26,
+          "held": 19
+        }
+      }
+    },
+    "Dabigatran": {
+      "baseline": 225,
+      "reference": 44,
+      "held": 181,
+      "safetyTests": 1800,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "reference": 20,
+          "held": 25
+        },
+        "DVT": {
+          "reference": 6,
+          "held": 39
+        },
+        "PE": {
+          "reference": 6,
+          "held": 39
+        },
+        "EXTENDED_DVT": {
+          "reference": 6,
+          "held": 39
+        },
+        "EXTENDED_PE": {
+          "reference": 6,
+          "held": 39
+        }
+      }
+    },
+    "Edoxaban": {
+      "baseline": 225,
+      "reference": 105,
+      "held": 120,
+      "safetyTests": 1800,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "reference": 17,
+          "held": 28
+        },
+        "DVT": {
+          "reference": 22,
+          "held": 23
+        },
+        "PE": {
+          "reference": 22,
+          "held": 23
+        },
+        "EXTENDED_DVT": {
+          "reference": 22,
+          "held": 23
+        },
+        "EXTENDED_PE": {
+          "reference": 22,
+          "held": 23
+        }
+      }
+    }
+  },
+  "heldReasons": {
+    "Apixaban": {
+      "EVIDENCE_HELD: Individual renal or age review required; severe renal instructions differ between sources.": 38
+    },
+    "Rivaroxaban": {
+      "EVIDENCE_HELD: Individual renal or age review required; severe renal instructions differ between sources.": 45,
+      "EVIDENCE_HELD: The renal boundary requires explicit source review.": 8,
+      "EVIDENCE_HELD: Renal continuation options differ across reviewed inserts; individual product and prescriber review required.": 10,
+      "EVIDENCE_HELD: Indian acute PE indication wording conflicts across reviewed product documents; no ingredient-wide dose is established.": 36,
+      "EVIDENCE_HELD: This limited recurrence-prevention reference requires confirmed non-high recurrence risk, stable renal clearance at least 50, an empty reconciled medicine list and resolved bleeding, cancer and PE stability findings.": 20
+    },
+    "Dabigatran": {
+      "EVIDENCE_HELD: Individual renal or age review required; severe renal instructions differ between sources.": 45,
+      "SAFETY_HELD: Outside this conservative adult reference range. Individual renal, age, weight and blood-pressure review is required.": 16,
+      "EVIDENCE_HELD: Dabigatran VTE reference requires a documented ongoing regimen after a 5\u201310 day therapeutic parenteral course, age below 75 and CrCl above 50. Other dosing or switching scenarios need review.": 120
+    },
+    "Edoxaban": {
+      "EVIDENCE_HELD: Individual renal or age review required; severe renal instructions differ between sources.": 45,
+      "EVIDENCE_HELD: Higher clearance reference is limited to ongoing VTE, adult age below 80 and CrCl above 80 through 95. NVAF high-clearance and other individualized risks remain held.": 25,
+      "SAFETY_HELD: Elevated serum creatinine requires individual bleeding-risk review before a reference can be displayed.": 5,
+      "SAFETY_HELD: This conservative reference requires adult age below 80, weight at least 50 kg and stable CrCl 30 through 80 mL/min, or the separately confirmed ingredient-level ongoing VTE range through 95. Other cases need individualized review.": 45
+    }
+  },
+  "mismatch": [],
+  "unsafe": [],
+  "scope": "Synthetic documentary reference audit. Not clinical accuracy or eligibility.",
+  "previousReferenceCount": 428,
+  "currentReferenceCount": 442,
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "frontendRegression": {
+    "tests": 3229,
+    "pass": 3229,
+    "fail": 0
+  },
+  "productionBuild": "PASS"
+}

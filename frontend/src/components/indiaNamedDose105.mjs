@@ -12,14 +12,21 @@ const negative=(...values)=>values.every(v=>v==='No');
 const info=v=>typeof v==='string'&&['INFO','INFORMATIONAL'].includes(v.toUpperCase());
 // Invoke only after pack, history, renal measurement, stable renal status,
 // and pending medication checks in evaluateIndiaIngredientReference.
-export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfirmed}){
+export function dabigatranNvafStandardOverlapApplicable(input,mode){
+ const age=numeric(input?.patient?.age),crcl=numeric(input?.laboratoryVitals?.crcl);
+ return mode==='ingredient'&&String(input?.drug).toLowerCase()==='dabigatran'&&
+  input?.clinicalInfo?.indication==='NVAF'&&Number.isInteger(age)&&range(age,18,79)&&
+  crcl>30&&crcl<=150&&(age>=75||crcl<=50);
+}
+export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfirmed,ingredientNvafOverlapReviewed=false}){
  const source=NAMED105_SOURCES[mode];
  const hold=reason=>({status:'SAFETY_HELD',reason,reference:null});
  if(!source||attested!==true)return hold('Confirm current controlled product evidence and the complete product-specific clinical review before a reference calculation.');
  const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{},s=input.additionalSafety??{};
  const sanoxaban=mode==='sanoxaban',dablexa=mode==='dablexa',nvaf=c.indication==='NVAF';
  const age=numeric(p.age),weight=numeric(p.weight),crcl=numeric(l.crcl),scr=numeric(l.serumCreatinine),sbp=numeric(p.sbp);
- if(!Number.isInteger(age)||!range(age,18,74)||!range(weight,50,150)||!range(crcl,dablexa?50:sanoxaban?50:30,150)||dablexa&&crcl===50||!range(scr,0.1,2.25)||!range(sbp,100,160))return hold('Outside this conservative adult reference range. Individual renal, age, weight and blood-pressure review is required.');
+ const reviewedOverlap=dablexa&&ingredientNvafOverlapReviewed===true&&dabigatranNvafStandardOverlapApplicable(input,'ingredient');
+ if(!Number.isInteger(age)||!range(age,18,reviewedOverlap?79:74)||!range(weight,50,150)||!range(crcl,reviewedOverlap?30:dablexa?50:sanoxaban?50:30,150)||dablexa&&!reviewedOverlap&&crcl===50||!range(scr,0.1,2.25)||!range(sbp,100,160))return hold('Outside this conservative adult reference range. Individual renal, age, weight and blood-pressure review is required.');
  if(!negative(c.mechanicalValve,c.rheumaticMitralStenosis,c.antiphospholipidSyndrome,c.activeMajorBleeding,c.bleedingHistory,c.anemia,l.activeBleeding,l.liverDisease,l.cirrhosis,s.severeHypersensitivity,s.hepaticCoagulopathy,s.triplePositiveAPS,s.breastfeeding)||(!['male','m'].includes(String(p.sex).toLowerCase())&&c.pregnancy!=='No')||c.pregnancy==='Yes')return hold('Explicit negative contraindication, bleeding, hepatic and pregnancy findings required.');
  if(input.medicationReconciliationStatus!=='EMPTY_CONFIRMED'||!Array.isArray(input.medications)||input.medications.length!==0)return hold('This reference excludes all concomitant medicines; DDI assessment remains incomplete.');
  for(const [v,u] of [[l.alt,l.altUpperLimitNormal],[l.ast,l.astUpperLimitNormal],[l.bilirubin,l.bilirubinUpperLimitNormal]])if(!(numeric(v)>0&&numeric(u)>0&&numeric(v)<=numeric(u)))return hold('Document hepatic results within the supplied reference limits.');
@@ -32,7 +39,7 @@ export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfir
  }
  // Product-specific provenance flags alone can coexist with a *document reference*.
  // Any additional clinical finding, nonempty medication screen or blocking status holds it.
- const allowed=new Set(['DDI_INDIA_LABEL_CONFIRMATION_REQUIRED','DDI_SCREENING_INCOMPLETE',...(sanoxaban?['APIXABAN_WARNING_1']:dablexa?['INDIA_PRADAXA_SOURCE_VERIFICATION_PENDING','SOURCE_VERIFICATION_REQUIRED',...(!nvaf?['INDIA_VTE_PARENTERAL_LEAD_IN_CONFIRMATION']:[])]:['INDIA_RIVAROXABAN_BRAND_PI_FOUND_REGULATORY_CONFIRMATION_PENDING'])]);
+ const allowed=new Set(['DDI_INDIA_LABEL_CONFIRMATION_REQUIRED','DDI_SCREENING_INCOMPLETE',...(sanoxaban?['APIXABAN_WARNING_1']:dablexa?['INDIA_PRADAXA_SOURCE_VERIFICATION_PENDING','SOURCE_VERIFICATION_REQUIRED',...(!nvaf?['INDIA_VTE_PARENTERAL_LEAD_IN_CONFIRMATION']:[]),...(reviewedOverlap?['INDIA_AGE_75_TO_79_INDIVIDUAL_ASSESSMENT','INDIA_CRCL_30_TO_50_BLEEDING_REVIEW']:[])]:['INDIA_RIVAROXABAN_BRAND_PI_FOUND_REGULATORY_CONFIRMATION_PENDING'])]);
  const base=review?.ruleReview;
  if(review?.candidate||!base||!['INFO','REVIEW'].includes(base.clinicalStatus)||!emptyScreen||!Array.isArray(base.flags)||!Array.isArray(base.ddiAlerts)||base.ddiAlerts.some(a=>a.code!=='INDIA_LABEL_CONFIRMATION_REQUIRED'||!['REVIEW','INFO','INFORMATIONAL'].includes(String(a.severity).toUpperCase())||a.clinicalSeverity!=null&&!info(a.clinicalSeverity))||base.flags.some(f=>!f||(!info(f.severity)&&!(f.severity==='REVIEW'&&allowed.has(f.code)))||f.clinicalSeverity!=null&&!info(f.clinicalSeverity)))return hold('Shared clinical or interaction findings remain unresolved.');
  let dose,frequency,phase,ruleId;
@@ -60,7 +67,7 @@ export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfir
    if(input.currentAnticoagulant!=='Dabigatran'||c.currentAnticoagulant!=='Dabigatran'||c.treatmentStatus!=='Already on NOAC'||!Number.isInteger(lead)||!range(lead,5,10))return hold('Confirm ongoing dabigatran after the recorded 5–10 day therapeutic parenteral course. No initiation or transition.');
    if(c.treatmentPhase==='EXTENDED'&&(c.priorVteTreatmentCompleted!=='Yes'||!range(numeric(c.completedTreatmentMonths),6,120)))return hold('Verify completed prior treatment and the separate extended-prevention decision (conservative six-month reference scope).');
   }
-  dose='150 mg';frequency='Twice daily';phase=nvaf?'NVAF':c.treatmentPhase==='EXTENDED'?'Extended prevention reference':'Ongoing treatment reference';ruleId='IN_DABLEXA_'+(nvaf?'NVAF':c.treatmentPhase==='EXTENDED'?'VTE_EXTENDED':'VTE_CONTINUATION')+'_REFERENCE105';
+  dose='150 mg';frequency='Twice daily';phase=nvaf?'NVAF':c.treatmentPhase==='EXTENDED'?'Extended prevention reference':'Ongoing treatment reference';ruleId=reviewedOverlap?'IN_DABIGATRAN_NVAF_STANDARD_OVERLAP_REFERENCE': 'IN_DABLEXA_'+(nvaf?'NVAF':c.treatmentPhase==='EXTENDED'?'VTE_EXTENDED':'VTE_CONTINUATION')+'_REFERENCE105';
  }else if(nvaf){dose=crcl<50?'15 mg':'20 mg';frequency='Once daily';phase='NVAF';ruleId='IN_BAYER_NVAF_'+(crcl<50?'RENAL':'STANDARD')+'_REFERENCE105';}
  else{
   const day=numeric(c.rivaroxabanTreatmentDay);
@@ -68,5 +75,5 @@ export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfir
   if(day>1&&(input.currentAnticoagulant!=='Rivaroxaban'||c.currentAnticoagulant!=='Rivaroxaban'||c.treatmentStatus!=='Already on NOAC'))return hold('Confirm ongoing rivaroxaban and the verified initial regimen history.');
   dose=day<=21?'15 mg':'20 mg';frequency=day<=21?'Twice daily':'Once daily';phase=day<=21?'DVT initial phase reference':'DVT continuation reference';ruleId='IN_BAYER_DVT_'+(day<=21?'INITIAL':'CONTINUATION')+'_REFERENCE105';
  }
- return {status:'REFERENCE_REGIMEN_ONLY',reason:'Limited Indian product-document reference from the entered assessment. Product authorization, clinical DDI clearance and treatment decision remain held.',reference:{dose,frequency,ruleId,indication:c.indication,treatmentPhase:phase,instructions:[sanoxaban?'Public Sanoxaban label permits with or without food; verify current controlled PI.':dablexa?'Capsule formulation; confirm current controlled PI and swallow-whole instructions.':'15/20 mg label requires food.', 'Do not initiate, change or administer treatment from this reference. Independent clinical and product adjudication required.']}};
+ return {status:'REFERENCE_REGIMEN_ONLY',reason:reviewedOverlap?'Abbott Dablexa and Torrent AFOGATRAN overlap on the clinician-selected standard NVAF reference. The lower Torrent option remains an individual clinical decision; actual product and regimen remain unapproved.':'Limited Indian product-document reference from the entered assessment. Product authorization, clinical DDI clearance and treatment decision remain held.',reference:{dose,frequency,ruleId,indication:c.indication,treatmentPhase:phase,instructions:[sanoxaban?'Public Sanoxaban label permits with or without food; verify current controlled PI.':dablexa?'Capsule formulation; confirm current controlled PI and swallow-whole instructions.':'15/20 mg label requires food.', 'Do not initiate, change or administer treatment from this reference. Independent clinical and product adjudication required.']}};
 }

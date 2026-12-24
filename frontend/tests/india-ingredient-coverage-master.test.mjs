@@ -52,7 +52,7 @@ const variants=[
 function ingredientReference(x,confirmed=true){
  return evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:confirmed,identityConfirmed:false},confirmed,false,true,{
   named105Confirmed:confirmed,vteConfirmed:confirmed,recurrence105Confirmed:confirmed,
-  dabigatranVteConsensusConfirmed:confirmed,edoxabanPreservedRenalVteConfirmed:confirmed,
+  dabigatranNvafStandardOverlapConfirmed:confirmed,dabigatranVteConsensusConfirmed:confirmed,edoxabanPreservedRenalVteConfirmed:confirmed,
   apixabanRenalReviewConfirmed:confirmed,rivaroxabanReviewChoice:confirmed?'REVIEWED':''
  });
 }
@@ -115,7 +115,7 @@ test('India ingredient master audit: 900 baseline comparisons and 7200 safety va
  assert.deepEqual(mismatch,[]);
  // Retain an auditable floor, never change rule safety to hit the count.
  // A documented clinical safety tightening may deliberately update this test.
- for(const [drug,min] of Object.entries({Apixaban:187,Rivaroxaban:106,Dabigatran:30,Edoxaban:105}))assert.ok(table[drug].reference>=min,drug+' coverage regression or documented safety change requires review');
+ for(const [drug,min] of Object.entries({Apixaban:187,Rivaroxaban:106,Dabigatran:44,Edoxaban:105}))assert.ok(table[drug].reference>=min,drug+' coverage regression or documented safety change requires review');
 
 });
 test('unverified actual product is never inferred from hypothetical ingredient reference',()=>{
@@ -124,5 +124,40 @@ test('unverified actual product is never inferred from hypothetical ingredient r
   assert.ok(numeric(ingredientReference(x).reference));
   assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
   assert.equal(ingredientReference(x,false).reference,null);
+ }
+});
+
+test('dabigatran NVAF overlap needs explicit standard-reference selection and preserves candidate hold',()=>{
+ const p=products[2],phase=phases[0];
+ for(const [age,crcl] of [[66,40],[66,50],[75,76],[79,50],[79,31]]){
+  const x=fixture(p,phase,age,75,crcl);
+  const pack={mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true};
+  const r=ingredientReference(x);
+  assert.equal(r.reference?.ruleId,'IN_DABIGATRAN_NVAF_STANDARD_OVERLAP_REFERENCE',String([age,crcl,r.reason]));
+  assert.deepEqual([r.reference.dose,r.reference.frequency],['150 mg','Twice daily']);
+  assert.equal(r.candidate,null);
+  assert.equal(r.actionable,false);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  for(const flag of [undefined,false,'true',1]){
+   const noReview=evaluateIndiaIngredientReference(x,pack,true,false,false,{named105Confirmed:true,dabigatranNvafStandardOverlapConfirmed:flag});
+   assert.equal(noReview.reference,null);
+  }
+  assert.equal(evaluateIndiaIngredientReference(x,pack,true,false,false,{named105Confirmed:false,dabigatranNvafStandardOverlapConfirmed:true}).reference,null);
+  const named={mode:'dablexa',brand:'Dablexa',ingredient:x.drug,form:'capsule',strength:'150',identityConfirmed:true};
+  assert.equal(evaluateIndiaIngredientReference(x,named,true,false,false,{named105Confirmed:true,dabigatranNvafStandardOverlapConfirmed:true}).reference,null);
+ }
+});
+test('confirmed dabigatran overlap never overrides severe renal, age 80, VTE, or additional clinical findings',()=>{
+ const p=products[2],phase=phases[0];
+ for(const [age,crcl] of [[66,29],[66,30],[80,76],[80,50]])assert.equal(ingredientReference(fixture(p,phase,age,75,crcl)).reference,null);
+ for(const phase of phases.slice(1))assert.equal(ingredientReference(fixture(p,phase,75,75,50)).reference,null);
+ for(const mutate of [
+  x=>{x.clinicalInfo.bleedingHistory='Yes';},x=>{x.clinicalInfo.anemia='Yes';},
+  x=>{x.clinicalInfo.majorBleedingLesion='Unknown';},x=>{x.clinicalInfo.cardioversionRequested='Yes';},
+  x=>{x.laboratoryVitals.renalFunctionStability='UNSTABLE';},x=>{x.laboratoryVitals.alt=70;},
+  x=>{x.medications=['verapamil'];x.medicationReconciliationStatus='COMPLETE';}
+ ]){
+  const x=fixture(p,phase,75,75,50);mutate(x);
+  assert.equal(ingredientReference(x).reference,null);
  }
 });
