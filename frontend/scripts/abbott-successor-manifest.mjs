@@ -24,7 +24,14 @@ export const addedPaths = Object.freeze([
   'frontend/verification/abbott-dablexa-review/stage4-7-regression.txt',
   'frontend/verification/abbott-dablexa-review/test-results.txt',
 ]);
-const canonicalPaths = new Set([...changedPaths,...addedPaths]);
+export const guidelinesChangedPaths = Object.freeze([
+  'frontend/scripts/abbott-successor-manifest.mjs',
+  'frontend/src/components/workspaceReference.mjs',
+  'frontend/src/components/workspaceReference.test.mjs',
+]);
+export const abbottManifestDigest='37ea67b1b836bfe189d982f2dfa53b4df44f90b93632e6d87e5fd2f2eac7e41d';
+const abbottManifestPath='NOACare-1.06-Abbott-Source-Manifest.json';
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -33,7 +40,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -49,21 +56,35 @@ export function loadAbbottSuccessorManifest() {
   const bytes = canonicalSuccessorBytes(predecessorManifestPath, readFileSync(resolve(repoRoot,predecessorManifestPath)));
   if (sha(bytes) !== predecessorDigest) throw Error('Historical 1.06 manifest changed');
   const predecessor = JSON.parse(bytes);
-  const successor = JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Abbott-Source-Manifest.json')));
+  const abbottBytes=canonicalSuccessorBytes(abbottManifestPath,readFileSync(resolve(repoRoot,abbottManifestPath)));
+  if (sha(abbottBytes)!==abbottManifestDigest) throw Error('Historical Abbott successor manifest changed');
+  const abbott = JSON.parse(abbottBytes);
   const old = new Map(predecessor.files.map(f=>[f.path,f.sha256]));
-  const current = new Map(successor.files.map(f=>[f.path,f.sha256]));
+  const current = new Map(abbott.files.map(f=>[f.path,f.sha256]));
   const actualAdded = [...current.keys()].filter(p=>!old.has(p)).sort();
   const actualChanged = [...old.keys()].filter(p=>current.has(p)&&old.get(p)!==current.get(p)).sort();
   const same = (a,b)=>JSON.stringify(a)===JSON.stringify(b);
-  if (successor.clinicalReleaseAuthorization !== 'NOT_ESTABLISHED' ||
-      successor.baselineSha256 !== predecessorDigest ||
-      successor.fileCount !== successor.files.length ||
-      current.size !== successor.fileCount ||
-      successor.fileCount !== predecessor.fileCount + addedPaths.length ||
+  if (abbott.clinicalReleaseAuthorization !== 'NOT_ESTABLISHED' ||
+      abbott.baselineSha256 !== predecessorDigest ||
+      abbott.fileCount !== abbott.files.length ||
+      current.size !== abbott.fileCount ||
+      abbott.fileCount !== predecessor.fileCount + addedPaths.length ||
       [...old.keys()].some(p=>!current.has(p)) ||
       !same(actualAdded,[...addedPaths].sort()) ||
       !same(actualChanged,[...changedPaths].sort()) ||
-      !same(successor.added,actualAdded) || !same(successor.changed,actualChanged) ||
-      successor.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256))) throw Error('Invalid Abbott successor manifest delta');
+      !same(abbott.added,actualAdded) || !same(abbott.changed,actualChanged) ||
+      abbott.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256))) throw Error('Invalid Abbott successor manifest delta');
+  // A separately recorded presentation-only successor is bound to the exact
+  // Abbott manifest above. All other file digests remain unchanged.
+  const successor=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Abbott-Guidelines-Source-Manifest.json')));
+  const latest=new Map(successor.files.map(f=>[f.path,f.sha256]));
+  const delta=[...current.keys()].filter(p=>latest.has(p)&&current.get(p)!==latest.get(p)).sort();
+  if (successor.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
+      successor.baselineSha256!==abbottManifestDigest ||
+      successor.fileCount!==abbott.fileCount || successor.fileCount!==successor.files.length ||
+      latest.size!==successor.fileCount || [...current.keys()].some(p=>!latest.has(p)) ||
+      !same(delta,[...guidelinesChangedPaths].sort()) || !same(successor.changed,delta) ||
+      !same(successor.added,[]) || successor.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid Guidelines presentation successor manifest delta');
   return {predecessor,successor};
 }

@@ -1,9 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { indiaEvidenceOptions } from './indiaEvidenceNavigator.js';
 import { DOCUMENTS, findDocuments, reportOverview, filterReports, verifySession, assessmentReports, selectAssessmentReports, REPORT_FILTERS, reportCsv } from './workspaceReference.mjs';
 const sample=()=>({success:true,patients:[{id:1,patient_code:'SYN-01',assessment_count:2,latest_assessment_status:'completed',patient_data:{secret:'not projected'}},{id:'2',patient_code:'SYN-02',assessment_count:1,latest_assessment_status:'draft'},{id:3,patient_code:'SYN-03',assessment_count:0,latest_assessment_status:null}],summary:{draft_assessments:1,completed_assessments:2,total_assessments:3}});
-test('all 14 documentary records unique, reference-only and nonactionable',()=>{assert.equal(DOCUMENTS.length,14);assert.equal(new Set(DOCUMENTS.map(r=>r.id)).size,14);assert.ok(DOCUMENTS.every(r=>r.referenceOnly&&!r.actionable));});
+test('all 13 displayed documentary records unique, reference-only and nonactionable',()=>{assert.equal(DOCUMENTS.length,13);assert.equal(new Set(DOCUMENTS.map(r=>r.id)).size,13);assert.ok(DOCUMENTS.every(r=>r.referenceOnly&&!r.actionable));});
+test('retired Sanoxaban display is excluded without erasing underlying evidence',()=>{
+ assert.equal(findDocuments({query:'Sanoxaban'}).length,0);
+ assert.ok(!DOCUMENTS.some(r=>r.id==='SANOXABAN_DOCUMENT_ONLY'));
+ const archived=indiaEvidenceOptions('INDIA','apixaban').find(r=>r.id==='SANOXABAN_DOCUMENT_ONLY');
+ assert.ok(archived?.referenceOnly && !archived.actionable && archived.requiresClinicianApproval);
+ assert.equal(findDocuments({drug:'apixaban'}).some(r=>r.id==='PFIZER_INDIA_PI'),true);
+});
 for(const drug of ['apixaban','rivaroxaban','dabigatran','edoxaban'])test('India evidence filter '+drug,()=>{const rows=findDocuments({drug});assert.ok(rows.length);assert.ok(rows.every(r=>r.drug===drug&&r.category==='Indian product evidence'));});
 test('Bayer evidence presentation and hashes remain separate',()=>{const rows=findDocuments({query:'Bayer'});assert.equal(rows.length,3);assert.ok(rows.every(r=>!r.url&&/SHA-256: [a-f0-9]{64}/.test(r.note)));});
 test('foreign guidance segregated',()=>assert.equal(findDocuments({category:'International guideline'}).length,3));

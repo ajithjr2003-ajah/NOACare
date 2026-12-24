@@ -2,7 +2,9 @@ import { indiaEvidenceOptions } from './indiaEvidenceNavigator.js';
 import { BAYER_XARELTO_SOURCES } from './indiaBayerXareltoReview.mjs';
 const drugs=['apixaban','rivaroxaban','dabigatran','edoxaban'];
 export const DOCUMENTS=Object.freeze([
- ...drugs.flatMap(drug=>indiaEvidenceOptions('INDIA',drug).map(r=>({id:r.id,title:r.name,category:'Indian product evidence',drug,revision:r.document,scope:r.status,note:r.note,url:r.url}))),
+ // The historical Sanoxaban source stays in the evidence navigator; exclude
+ // only its retired display entry from the active Guidelines catalogue.
+ ...drugs.flatMap(drug=>indiaEvidenceOptions('INDIA',drug).filter(r=>r.id!=='SANOXABAN_DOCUMENT_ONLY').map(r=>({id:r.id,title:r.name,category:'Indian product evidence',drug,revision:r.document,scope:r.status,note:r.note,url:r.url}))),
  ...Object.entries(BAYER_XARELTO_SOURCES).map(([key,r])=>({id:'BAYER_'+key,title:'Bayer India Xarelto '+r.strength,category:'Indian product evidence',drug:'rivaroxaban',revision:r.revision+' · '+r.section,scope:'Manufacturer-supplied insert, documentary review',note:'Recorded SHA-256: '+r.sha256+'. Obtain the controlled insert from the manufacturer or hospital evidence custodian. Current pack verification required.'})),
  {id:'INDIA2022',title:'Indian NOAC expert recommendations (2022)',category:'Expert consensus',revision:'8 February 2022',scope:'Indian expert consensus on AF and VTE; not product authorization',note:'Context only; not a nationally approved prescribing label.',url:'https://link.springer.com/article/10.1007/s40119-022-00254-w'},
  {id:'AHA2023',title:'ACC/AHA/ACCP/HRS atrial fibrillation guideline (2023)',category:'International guideline',revision:'2023',scope:'US clinical guidance; contextual evidence only in India',note:'Do not transfer US product-specific instructions into the Indian engine.',url:'https://professional.heart.org/en/science-news/2023-acc-aha-accp-hrs-guideline-for-the-diagnosis-and-management-of-atrial-fibrillation/'},
