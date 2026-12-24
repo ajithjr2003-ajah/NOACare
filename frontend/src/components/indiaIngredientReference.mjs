@@ -293,7 +293,11 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   }else if(!noCurrent&&!maintenance?.eligible)return held('Confirm newly diagnosed NVAF or the separately verified same-drug maintenance comparison.');
   const numeric=v=>['string','number'].includes(typeof v)&&/^\d+(?:\.\d+)?$/.test(String(v).trim())?Number(v):NaN;
   const age=numeric(input.patient?.age),weight=numeric(input.patient?.weight),crcl=numeric(labs.crcl);
-  if(!Number.isInteger(age)||age<18||age>=80||!Number.isFinite(weight)||weight<50||!Number.isFinite(crcl)||crcl<30||crcl>80)return held('This conservative reference requires adult age below 80, weight at least 50 kg and stable CrCl 30 through 80 mL/min. Other cases need individualized review.');
+  const preservedVte=ingredientOnly&&supexaVte&&crcl>80&&crcl<=95;
+  if(preservedVte&&(extendedReview?.edoxabanPreservedRenalVteConfirmed!==true||
+      (clinical.indication==='PE'&&[clinical.hestiaInstability,clinical.hestiaThrombolysis].some(v=>v!=='No'))))
+   return held('Confirm the separate preserved renal VTE evidence review and explicit PE stability findings when applicable.');
+  if(!Number.isInteger(age)||age<18||age>=80||!Number.isFinite(weight)||weight<50||!Number.isFinite(crcl)||crcl<30||(crcl>80&&!preservedVte))return held('This conservative reference requires adult age below 80, weight at least 50 kg and stable CrCl 30 through 80 mL/min, or the separately confirmed ingredient-level ongoing VTE range through 95. Other cases need individualized review.');
   // Do not use a negative HAS-BLED renal answer to override objectively abnormal creatinine.
   if(!Number.isFinite(numeric(labs.serumCreatinine))||numeric(labs.serumCreatinine)>=2.26)return held('Elevated serum creatinine requires individual bleeding-risk review before a reference can be displayed.');
   const ingredient=extendedReview?.interactionConfirmed===true?singleOralIngredient(input):null;

@@ -1,0 +1,25 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Brand-optional ongoing DVT/PE documentary reference, stable CrCl >80 through 95 mL/min, existing standard/weight-adjusted rules reused",
+  "evidence": [
+    "Supexa OD India prescribing information section 4.2 and patient leaflet",
+    "CDSCO approval listing dated 20 February 2025",
+    "EMA Lixiana product information, indication-specific renal precautions",
+    "Hokusai-VTE trial"
+  ],
+  "restrictions": [
+    "Explicit VTE-specific review, same drug ongoing, documented parenteral lead-in, stable PE, existing risk and reconciliation checks",
+    "Older-adult conflicting Indian PI instructions, NVAF above 80, severe renal impairment and dialysis remain held",
+    "95 mL/min is a conservative documentary scope limit, not a VTE contraindication",
+    "Exact-product and clinical candidate gates unchanged"
+  ],
+  "focusedTests": 133,
+  "focusedFailures": 0,
+  "clinicalCandidateEngineChanged": false,
+  "productionDatabaseModified": false,
+  "fullFrontendTests": 3204,
+  "lint": "FULL_FRONTEND_PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS",
+  "fullFrontendFailures": 0,
+  "buildNote": "Vite direct Node invocation succeeded; npm wrapper lacked executable permission in scratch checkout."
+}

@@ -20,7 +20,9 @@ const sources=Object.freeze({
  edoxaban:Object.freeze([
   source('Zuventus Supexa OD public PI, §§4.1–4.5','https://www.zuventus.com/products/supexa-od-15-tablets'),
   source('Zuventus Supexa OD patient leaflet, p.4','https://www.zuventus.com/sites/default/files/2025-05/Supexa%20OD%20tablet%20PIL.pdf'),
-  source('CDSCO March 2025 approval list, p.1 row 5','https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadApprovalNewDrugs/List%20of%20New%20Drugs%20approvemar25.pdf')])
+  source('CDSCO March 2025 approval list, p.1 row 5','https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadApprovalNewDrugs/List%20of%20New%20Drugs%20approvemar25.pdf'),
+  source('EMA Lixiana §§4.2, 4.4 (supporting, not Indian authorization)','https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf'),
+  source('Hokusai-VTE randomized study, 2013 (supporting clinical evidence)','https://www.nejm.org/doi/full/10.1056/nejmoa1306638')])
 });
 const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
 // Explicitly corroborated co-medications only, not a general no-interaction list.
@@ -88,7 +90,14 @@ export function ingredientEvidenceScope(input={}){
    return hold('Dabigatran VTE reference requires a documented ongoing regimen after a 5–10 day therapeutic parenteral course, age below 75 and CrCl above 50. Other dosing or switching scenarios need review.');
   return result('LIMITED_DOCUMENTARY_AGREEMENT','CDSCO lists adult DVT/PE and recurrence indications; Dablexa and Torrent posology overlap for this narrow ongoing standard regimen. AFOGATRAN indication wording and other product authorizations remain unresolved. Individual GI, bleeding, age, kidney and interaction risks require review; no initiation or switching authorization.');
  }
- if(drug==='edoxaban')return result('LIMITED_DOCUMENTARY_AGREEMENT','PI and patient leaflet support a limited reference range; the national listing is not exact-product permission. Remaining elderly, inhibitor and renal conflicts stay excluded.');
+ if(drug==='edoxaban'){
+  if(crcl>80){
+   if(c.indication==='NVAF'||crcl>95||age>=80||!['TREATMENT','EXTENDED'].includes(c.treatmentPhase))
+    return hold('Higher clearance reference is limited to ongoing VTE, adult age below 80 and CrCl above 80 through 95. NVAF high-clearance and other individualized risks remain held.');
+   return result('LIMITED_DOCUMENTARY_AGREEMENT','Supexa VTE posology, EMA Lixiana and Hokusai-VTE support the existing weight-based standard/reduced regimen with preserved renal function. The high-clearance NVAF efficacy caution is separate; the 95 upper boundary is a conservative reference scope, not an Indian VTE contraindication. No product or treatment authorization.');
+  }
+  return result('LIMITED_DOCUMENTARY_AGREEMENT','PI and patient leaflet support a limited reference range; the national listing is not exact-product permission. Remaining elderly, inhibitor and renal conflicts stay excluded.');
+ }
  return result('LIMITED_DOCUMENTARY_AGREEMENT',coMedicine
   ? 'Reviewed Indian documents describe this single oral co-medication without a routine dose change from that pair alone. The shared interaction and clinical safety checks must still pass; no whole-regimen or actual-product clearance.'
   : 'Reviewed sources support a limited routine reference pathway. Not all brands, interactions or special populations have been validated.');

@@ -492,3 +492,26 @@ for(const indication of ['DVT','PE'])test('ingredient rivaroxaban standard recur
   held(ingredientRivaExtendedEval({...i,clinicalInfo:{...i.clinicalInfo,treatmentPhase:'TREATMENT',rivaroxabanTreatmentDay:22}}));
  }
 });
+
+const preservedEdoxVte=(indication,crcl=90,weight=75,phase='TREATMENT')=>{
+ const raw=String((140-70)*weight/(72*crcl));
+ const input=vteSup({patient:{weight},clinicalInfo:{indication,majorBleedingLesion:'No',hestiaInstability:'No',hestiaThrombolysis:'No',treatmentPhase:phase,priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6}});
+ return {...input,laboratoryVitals:{...input.laboratoryVitals,serumCreatinine:Number(raw),serumCreatinineRaw:raw,crcl:calculateCockcroftGault({ageYears:70,weightKg:weight,sex:'male',creatinineMgDl:raw})}};
+};
+const preservedEval=(i,confirm=true,extra={})=>evaluate(i,ingredientPack(i.drug),true,false,true,{vteConfirmed:true,recurrence105Confirmed:true,edoxabanPreservedRenalVteConfirmed:confirm,...extra});
+for(const indication of ['DVT','PE'])for(const phase of ['TREATMENT','EXTENDED'])test('ingredient edoxaban preserved renal '+indication+' '+phase+' reference only',()=>{
+ for(const [weight,dose] of [[75,'60 mg'],[60,'30 mg']]){
+  const i=preservedEdoxVte(indication,90,weight,phase),r=preservedEval(i);
+  assert105(r,dose,'Once daily');assert.equal(r.evidence.clinicalReleaseAuthorized,false);assert.match(r.evidence.reason,/NVAF efficacy caution/);
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  held(preservedEval(i,false));held(preservedEval(i,'true'));held(preservedEval(i,true,{vteConfirmed:false}));
+  if(phase==='EXTENDED')held(preservedEval(i,true,{recurrence105Confirmed:false}));
+  held(vteEval(i)); // named/product-specific pathway unchanged
+ }
+});
+test('ingredient edoxaban preserved renal VTE does not expand NVAF or uncertain cases',()=>{
+ const i=preservedEdoxVte('PE');
+ for(const patch of [{hestiaInstability:'Unknown'},{hestiaThrombolysis:'Yes'},{hestiaInstability:undefined},{activeCancer:'Yes'},{activeMajorBleeding:'Unknown'},{initialParenteralDays:4},{treatmentPhase:'INITIAL'},{indication:'NVAF'},{majorBleedingLesion:'Yes'}])held(preservedEval({...i,clinicalInfo:{...i.clinicalInfo,...patch}}));
+ for(const patch of [{isSwitching:'Yes'},{currentAnticoagulant:'None'},{medications:[verifiedOral('ketoconazole')],medicationReconciliationStatus:'COMPLETE'},{patient:{...i.patient,age:80}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,crcl:91}}])held(preservedEval({...i,...patch}));
+ held(preservedEval(preservedEdoxVte('PE',96)));
+});
