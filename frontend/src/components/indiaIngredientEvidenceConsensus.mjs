@@ -36,6 +36,34 @@ const reviewableDualOralLists=Object.freeze({
  apixaban:'atenolol|famotidine',
  rivaroxaban:'atorvastatin|omeprazole'
 });
+// Documentary findings are deliberately separate from the routine-reference
+// allowlist. A label-level factor is neither a clinical disposition nor a dose
+// selected for the patient. No mixed-list or source conflict clears a hold.
+const finding=(kind,detail,sections)=>Object.freeze({kind,detail,sections});
+const dablexaPk=finding('STUDIED_PK_REVIEW','Both Indian inserts describe a healthy-volunteer PK study without a material interaction. This does not establish patient-specific dosing or safety.','Dablexa §5.3 p. 19; AFOGATRAN §5.3 pharmacokinetic interactions p. 40');
+const dablexaDigoxin=finding('STUDIED_PK_REVIEW','Both Indian inserts describe a healthy-volunteer PK study without a material interaction. Retain clinically indicated digoxin monitoring; no patient-specific clearance.','Dablexa §5.3 p. 19; AFOGATRAN §5.3 pharmacokinetic interactions p. 40');
+const dablexaBlock=finding('CONTRAINDICATION_REVIEW','Both Indian inserts list this systemic inhibitor in contraindications. Dablexa has inconsistent provisions elsewhere for some inhibitors; do not substitute a reduced dose.','Dablexa §4.3; AFOGATRAN §4.3');
+const dablexaInhibitor=finding('EXPOSURE_REVIEW','P-gp inhibition can increase dabigatran exposure. Review renal function, indication, medicine formulation and timing; the Indian documents do not establish a universal dose adjustment.','Dablexa §§4.5–4.6, 5.3; AFOGATRAN §4.5');
+const edoxReduction=finding('LABEL_REDUCTION_FACTOR_REVIEW','Supexa OD PI and leaflet specify the 30 mg once-daily label reduction factor for this inhibitor; EMA Lixiana corroborates. Reconcile renal and weight factors without stacking reductions. This is not a patient dose.','Supexa §§4.2, 4.5 and PIL p. 4; Lixiana §§4.2, 4.5');
+const edoxNonReduction=finding('NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW','Supexa OD PI and EMA Lixiana do not specify an additional reduction solely for this inhibitor. Review increased exposure and all other patient factors; this is not clearance.','Supexa §§4.2, 4.5; Lixiana §§4.2, 4.5');
+const edoxConflict=finding('SOURCE_CONFLICT_REVIEW','The Supexa OD public PI lists additional inhibitors in one reduction provision that are not consistently addressed elsewhere. The EMA Lixiana reduction list does not establish an Indian product rule.','Supexa §§4.2, 4.5; Lixiana §§4.2, 4.5');
+const edoxDigoxin=finding('NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW','Supexa OD and EMA Lixiana describe no required edoxaban dose change solely for digoxin. The Supexa text varies in its reverse PK wording; retain clinically indicated digoxin monitoring.','Supexa §4.5; Lixiana §4.5');
+const documentaryFindings=Object.freeze({
+ dabigatran:Object.freeze({
+  atorvastatin:dablexaPk,digoxin:dablexaDigoxin,
+  ketoconazole:dablexaBlock,itraconazole:dablexaBlock,ciclosporin:dablexaBlock,cyclosporine:dablexaBlock,dronedarone:dablexaBlock,
+  verapamil:dablexaInhibitor,amiodarone:dablexaInhibitor,quinidine:dablexaInhibitor,clarithromycin:dablexaInhibitor
+ }),
+ edoxaban:Object.freeze({
+  ciclosporin:edoxReduction,cyclosporine:edoxReduction,dronedarone:edoxReduction,erythromycin:edoxReduction,ketoconazole:edoxReduction,
+  amiodarone:edoxNonReduction,quinidine:edoxNonReduction,verapamil:edoxNonReduction,digoxin:edoxDigoxin,
+  azithromycin:edoxConflict,clarithromycin:edoxConflict,itraconazole:edoxConflict,diltiazem:edoxConflict,ritonavir:edoxConflict
+ })
+});
+function documentedPairFinding(drug,ingredient){
+ const catalog=Object.hasOwn(documentaryFindings,drug)?documentaryFindings[drug]:null;
+ return catalog&&Object.hasOwn(catalog,ingredient)?catalog[ingredient]:null;
+}
 function oralPairEvidence(m,drug){
  const unresolved={ingredient:null,status:'IDENTITY_OR_ROUTE_REVIEW'};
  if(!m||typeof m!=='object'||Array.isArray(m)||m.routeConfirmed!==true||norm(m.route)!=='oral'||m.ingredientResolutionStatus!=='resolved'||!Array.isArray(m.ingredients)||m.ingredients.length!==1)return unresolved;
@@ -44,13 +72,19 @@ function oralPairEvidence(m,drug){
  if(member&&typeof member==='object'&&[member.name,member.genericName,member.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return unresolved;
  const resolvedRxNorm=m.source==='RxNorm'&&typeof m.rxnormId==='string'&&/^\d+$/.test(m.rxnormId);
  if(!name||(norm(m.genericName)!==name&&!resolvedRxNorm)||[m.genericName,m.activeIngredient,m.active_ingredient,m.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return unresolved;
- return {ingredient:name,status:Object.hasOwn(corroboratedOralPairs,drug)&&corroboratedOralPairs[drug].includes(name)?'PAIRWISE_DOCUMENTARY_AGREEMENT':'PAIRWISE_EVIDENCE_NOT_ESTABLISHED'};
+ const reviewFinding=documentedPairFinding(drug,name);
+ return {ingredient:name,status:Object.hasOwn(corroboratedOralPairs,drug)&&corroboratedOralPairs[drug].includes(name)?'PAIRWISE_DOCUMENTARY_AGREEMENT':'PAIRWISE_EVIDENCE_NOT_ESTABLISHED',...(reviewFinding?{reviewFinding}: {})};
 }
 function ingredientMedicationEvidence(input,drug){
  const meds=input.medications;
  if(input.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(meds)&&meds.length===0)return {status:'EMPTY_CONFIRMED',records:[]};
  if(input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(meds)||meds.length===0)return {status:'RECONCILIATION_REQUIRED',records:[]};
- const records=Array.from(meds,(m,index)=>({index,...oralPairEvidence(m,drug)}));
+ const adultIndiaScope=['india','in'].includes(norm(input.region))&&['NVAF','DVT','PE'].includes(input.clinicalInfo?.indication)&&Number.isInteger(number(input.patient?.age))&&number(input.patient?.age)>=18;
+ const records=Array.from(meds,(m,index)=>{
+  const record=oralPairEvidence(m,drug);
+  if(!adultIndiaScope)delete record.reviewFinding;
+  return {index,...record};
+ });
  const allCorroborated=records.every(r=>r.status==='PAIRWISE_DOCUMENTARY_AGREEMENT');
  if(allCorroborated&&records.length===1)return {status:'SINGLE_PAIR',records};
  if(allCorroborated&&records.length===2&&input.clinicalInfo?.indication==='NVAF'&&

@@ -1,0 +1,46 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Ingredient-mode documentary interaction findings per confirmed oral medicine for adult India NVAF/DVT/PE; not whole-regimen or patient-dose clearance",
+  "documentaryEntries": {
+    "dabigatran": 11,
+    "edoxaban": 14,
+    "includesCiclosporinCyclosporineSpellingAlias": true
+  },
+  "evidence": [
+    {
+      "document": "Abbott Dablexa v4.0, sections 4.3, 4.5, 4.6 and 5.3",
+      "url": "https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf"
+    },
+    {
+      "document": "Torrent AFOGATRAN, sections 4.3, 4.5 and 5.3",
+      "url": "https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf"
+    },
+    {
+      "document": "Supexa OD public PI, sections 4.2 and 4.5",
+      "url": "https://www.zuventus.com/products/supexa-od-15-tablets"
+    },
+    {
+      "document": "Supexa OD patient leaflet p. 4",
+      "url": "https://www.zuventus.com/sites/default/files/2025-05/Supexa%20OD%20tablet%20PIL.pdf"
+    },
+    {
+      "document": "EMA Lixiana, sections 4.2 and 4.5; supportive only",
+      "url": "https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf"
+    }
+  ],
+  "restrictions": [
+    "No new numerical patient dose or switching instruction",
+    "PK studies are not clinical clearance; digoxin monitoring retained",
+    "Edoxaban 30 mg once-daily label factor is not a patient dose and is never stacked",
+    "Conflicting source wording remains review-required",
+    "Existing curated clinical DDI alerts remain unchanged; multiple findings are not combined into a regimen"
+  ],
+  "focusedTests": 147,
+  "focusedFailures": 0,
+  "clinicalCandidateEngineChanged": false,
+  "productionDatabaseModified": false,
+  "fullFrontendTests": 3221,
+  "lint": "FULL_FRONTEND_PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS",
+  "fullFrontendFailures": 0
+}

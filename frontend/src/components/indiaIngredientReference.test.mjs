@@ -592,3 +592,50 @@ test('malformed list and contradictory embedded ingredient identity do not becom
   held(r);assert.equal(r.evidence.multiplePairwiseReviewRequired,false);
  }
 });
+
+test('dabigatran documentary pair findings identify studied, contraindication and exposure categories without clearing dose',()=>{
+ for(const [name,kind] of [
+  ['atorvastatin','STUDIED_PK_REVIEW'],['digoxin','STUDIED_PK_REVIEW'],
+  ...['ketoconazole','itraconazole','ciclosporin','cyclosporine','dronedarone'].map(m=>[m,'CONTRAINDICATION_REVIEW']),
+  ...['verapamil','amiodarone','quinidine','clarithromycin'].map(m=>[m,'EXPOSURE_REVIEW'])
+ ]){
+  const i=withMedication(ingredientInput('Dabigatran'),verifiedOral(name)),r=ingredientEvaluate(i);
+  held(r);assert.equal(r.evidence.status,'REVIEW_REQUIRED');assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,kind);
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ }
+});
+test('edoxaban label-only reduction and non-reduction factors preserve held patient regimen',()=>{
+ for(const [name,kind] of [
+  ...['ciclosporin','cyclosporine','dronedarone','erythromycin','ketoconazole'].map(m=>[m,'LABEL_REDUCTION_FACTOR_REVIEW']),
+  ...['amiodarone','quinidine','verapamil','digoxin'].map(m=>[m,'NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW']),
+  ...['azithromycin','clarithromycin','itraconazole','diltiazem','ritonavir'].map(m=>[m,'SOURCE_CONFLICT_REVIEW'])
+ ]){
+  const i=withMedication(ingredientInput('Edoxaban'),verifiedOral(name)),r=ingredientEvaluate(i);
+  held(r);assert.equal(r.evidence.status,'REVIEW_REQUIRED');assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,kind);
+  if(kind==='LABEL_REDUCTION_FACTOR_REVIEW'){assert.match(r.evidence.medicationEvidence.records[0].reviewFinding.detail,/30 mg once-daily label reduction factor/);assert.match(r.evidence.medicationEvidence.records[0].reviewFinding.detail,/not a patient dose/);}
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ }
+});
+test('multidrug documentary review preserves individual findings, never combines factors',()=>{
+ const i={...ingredientInput('Edoxaban'),medications:['dronedarone','ketoconazole','digoxin','aspirin'].map(n=>verifiedOral(n)),medicationReconciliationStatus:'COMPLETE'};
+ const r=ingredientEvaluate(i);held(r);
+ assert.deepEqual(r.evidence.medicationEvidence.records.map(x=>x.reviewFinding?.kind),['LABEL_REDUCTION_FACTOR_REVIEW','LABEL_REDUCTION_FACTOR_REVIEW','NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW',undefined]);
+ assert.equal(r.evidence.multiplePairwiseReviewRequired,false);
+ assert.equal(r.evidence.actualProductAuthorized,false);
+});
+test('documentary findings reject uncertain route, conflicting ingredient, missing reconciliation and off-scope patient',()=>{
+ const i=ingredientInput('Dabigatran');
+ for(const m of [verifiedOral('digoxin',{routeConfirmed:false}),verifiedOral('digoxin',{route:'Topical'}),verifiedOral('digoxin',{ingredients:[{name:'digoxin',genericName:'ketoconazole'}]}),verifiedOral('digoxin',{genericName:'ketoconazole'}),verifiedOral('digoxin',{ingredientResolutionStatus:'unresolved'}),verifiedOral('diclofenac')]){
+  const r=ingredientEvaluate(withMedication(i,m));held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding,undefined);
+ }
+ for(const changes of [{region:'EU'},{patient:{...i.patient,age:17}},{clinicalInfo:{...i.clinicalInfo,indication:'LVT'}},{medicationReconciliationStatus:'INCOMPLETE'}]){
+  const r=ingredientEvaluate({...withMedication(i,verifiedOral('digoxin')),...changes});
+  held(r);assert.ok(r.evidence.medicationEvidence.records.every(x=>!x.reviewFinding));
+ }
+});
+test('brand-independent documentary DDI display is non-prescribing and not persisted',()=>{
+ const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(panel,/Documentary interaction findings — clinician review required/);
+ assert.match(panel,/No clinical interaction clearance or patient dose is established/);
+ assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
+});
