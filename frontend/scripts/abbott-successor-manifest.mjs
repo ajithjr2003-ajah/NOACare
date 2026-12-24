@@ -62,7 +62,19 @@ export const fourDrugAuditAddedPaths=Object.freeze([
 ]);
 const supexaManifestPath='NOACare-1.06-Supexa-Reference-Source-Manifest.json';
 const supexaManifestDigest='66a14af6e3a292e8e9cc6b12fd46d9c59e8869224eb72c0b35d424d95ab6828e';
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths]);
+const auditManifestPath='NOACare-1.06-Four-Drug-Audit-Source-Manifest.json';
+const auditManifestDigest='e1e2a1933b910591477c1267c5954df57567dd6a4c3bab9239fb5775d64f8ff2';
+const renalManifestPath='NOACare-1.06-Renal-Continuation-UI-Source-Manifest.json';
+export const renalUiChangedPaths=Object.freeze([
+  'frontend/scripts/abbott-successor-manifest.mjs',
+  'frontend/src/components/MedicationDetails.jsx',
+  'frontend/tests/india-four-drug-coverage-audit.test.mjs',
+]);
+export const renalUiAddedPaths=Object.freeze([
+  'frontend/src/components/renalContinuationSelection.mjs',
+  'frontend/verification/india-renal-continuation-ui/results.json',
+]);
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -71,7 +83,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -165,7 +177,9 @@ export function loadAbbottSuccessorManifest() {
     throw Error('Invalid Supexa reference successor manifest delta');
   // Synthetic coverage audit evidence only. No production dosing source
   // changes are permitted by this successor's delta.
-  const audit=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Four-Drug-Audit-Source-Manifest.json')));
+  const auditBytes=canonicalSuccessorBytes(auditManifestPath,readFileSync(resolve(repoRoot,auditManifestPath)));
+  if(sha(auditBytes)!==auditManifestDigest)throw Error('Historical four-drug audit manifest changed');
+  const audit=JSON.parse(auditBytes);
   const auditFiles=new Map(audit.files.map(f=>[f.path,f.sha256]));
   const auditDelta=[...supexaFiles.keys()].filter(p=>auditFiles.has(p)&&supexaFiles.get(p)!==auditFiles.get(p)).sort();
   const auditAdded=[...auditFiles.keys()].filter(p=>!supexaFiles.has(p)).sort();
@@ -178,5 +192,20 @@ export function loadAbbottSuccessorManifest() {
       !same(audit.changed,auditDelta) || !same(audit.added,auditAdded) ||
       audit.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid four-drug coverage audit successor manifest delta');
-  return {predecessor,successor:audit};
+  // UI-only exclusivity and synthetic reviewed-path regression. The engine
+  // rule and label-evidence sources remain byte-identical.
+  const renal=JSON.parse(readFileSync(resolve(repoRoot,renalManifestPath)));
+  const renalFiles=new Map(renal.files.map(f=>[f.path,f.sha256]));
+  const renalDelta=[...auditFiles.keys()].filter(p=>renalFiles.has(p)&&auditFiles.get(p)!==renalFiles.get(p)).sort();
+  const renalAdded=[...renalFiles.keys()].filter(p=>!auditFiles.has(p)).sort();
+  if(renal.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
+      renal.baselineSha256!==auditManifestDigest ||
+      renal.fileCount!==audit.fileCount+renalUiAddedPaths.length || renal.fileCount!==renal.files.length ||
+      renalFiles.size!==renal.fileCount || [...auditFiles.keys()].some(p=>!renalFiles.has(p)) ||
+      !same(renalDelta,[...renalUiChangedPaths].sort()) ||
+      !same(renalAdded,[...renalUiAddedPaths].sort()) ||
+      !same(renal.changed,renalDelta) || !same(renal.added,renalAdded) ||
+      renal.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid renal continuation UI successor manifest delta');
+  return {predecessor,successor:renal};
 }

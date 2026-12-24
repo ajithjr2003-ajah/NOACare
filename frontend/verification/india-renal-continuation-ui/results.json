@@ -1,0 +1,25 @@
+{
+  "baselineCommit": "1ee8f132512177c0651359d2b9bd098b9f97aebc",
+  "date": "2026-12-24",
+  "scope": "Presentation-only exclusive assessment-bound prescriber selection; no clinical rule, product evidence, or safety gate changed.",
+  "source": "Abbott Rivaxa PI v5.0, 30 May 2024, section 4.2, page 3: https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf",
+  "syntheticReviewedCandidateCases": {
+    "apixaban": 45,
+    "rivaroxaban": 36
+  },
+  "unsafeOrIncompletePerturbations": 486,
+  "unsafeNumericalCandidates": 0,
+  "unchangedOriginalAuditScenarios": 6300,
+  "originalAuditUnsafeNumericalOutputs": 0,
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "note": "Synthetic fixture attestations are not real clinical approvals, marketed pack verification, or evidence of clinical accuracy. No production patient records used.",
+  "softwareVerification": {
+    "frontendNodeTestPassed": 3178,
+    "frontendNodeTestFailed": 0,
+    "eslintWarnings": 0,
+    "eslintErrors": 0,
+    "viteBuild": "PASS",
+    "node": "24.24.0",
+    "manifestEntriesVerified": 930
+  }
+}

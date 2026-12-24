@@ -16,6 +16,7 @@ import { normalizeSwitchPlanRegion, requiresSourceSwitchPresentation, buildSubmi
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { initialSwitchSelection, switchingIntentAgrees } from './assessmentStageConsistency.mjs';
 import { makeReviewInputBinding } from './reviewInputBinding.mjs';
+import { renalContinuationSelectionFlags } from './renalContinuationSelection.mjs';
 import { pendingMedicationEntryIssue } from './pendingMedicationEntry.mjs';
 import './MedicationDetails.css';
 import './MedicationDetailsProfessional.css';
@@ -742,7 +743,7 @@ const baseInteractionReview = useMemo(() => ({
     ['DVT', 'PE', 'VTE', 'DVT_PE', 'EXTENDED_VTE'].includes(String(clinicalInfo?.indication || '').toUpperCase());
   const euPradaxaOlderVteReviewConfirmed = isOlderPradaxaVte && pradaxaVerificationCurrent && pradaxaVerification.olderVte === true;
 
-  const [verifiedRivaroxabanRenalKey, setVerifiedRivaroxabanRenalKey] = useState(null);
+  const [rivaroxabanRenalSelection, setRivaroxabanRenalSelection] = useState(null);
   const canReviewRivaroxabanRenalContinuation = isRivaroxabanForReview &&
     (normalizedRegulatoryRegion === 'EU' || confirmedIndiaProfile === 'RIVAXA') &&
     ['DVT', 'PE'].includes(clinicalInfo?.indication) &&
@@ -752,7 +753,8 @@ const baseInteractionReview = useMemo(() => ({
     normalizedRegulatoryRegion, patient, clinicalInfo, laboratoryVitals, medications,
     effectiveMedicationReconciliationStatus, severeHypersensitivity, hepaticCoagulopathy, triplePositiveAPS, breastfeeding
   ]) : null;
-  const rivaroxabanRenalContinuationConfirmed = rivaroxabanRenalKey !== null && verifiedRivaroxabanRenalKey === rivaroxabanRenalKey;
+  const { rivaroxabanRenalContinuationConfirmed, rivaroxabanRenalStandardConfirmed } =
+    renalContinuationSelectionFlags(rivaroxabanRenalKey, rivaroxabanRenalSelection);
 
   const [verifiedRegionalSevereKey, setVerifiedRegionalSevereKey] = useState(null);
   const regionalSevereKey = rivaroxabanRenalKey !== null && Number(laboratoryVitals?.crcl) < 30 ? rivaroxabanRenalKey : null;
@@ -774,8 +776,6 @@ const baseInteractionReview = useMemo(() => ({
   const rivaroxabanRegionalSevereInitialOrStandardExtended = regionalSevereInitialOrExtendedKey !== null &&
     verifiedRegionalSevereInitialOrExtendedKey === regionalSevereInitialOrExtendedKey;
 
-  const [verifiedRivaroxabanStandardKey, setVerifiedRivaroxabanStandardKey] = useState(null);
-  const rivaroxabanRenalStandardConfirmed = rivaroxabanRenalKey !== null && verifiedRivaroxabanStandardKey === rivaroxabanRenalKey;
   const [verifiedUsRivaroxabanSevereKey, setVerifiedUsRivaroxabanSevereKey] = useState(null);
   const usRivaroxabanSevereKey = isRivaroxabanForReview && normalizedRegulatoryRegion === 'USA' &&
     ['DVT', 'PE'].includes(clinicalInfo?.indication) && Number(laboratoryVitals?.crcl) >= 15 && Number(laboratoryVitals?.crcl) < 30
@@ -2803,18 +2803,18 @@ const baseInteractionReview = useMemo(() => ({
                   </label>
                 )}
                 {canReviewRivaroxabanRenalContinuation && (
-                  <label className="md-field">
-                    <input type="checkbox" checked={rivaroxabanRenalContinuationConfirmed}
-                      onChange={event => setVerifiedRivaroxabanRenalKey(event.target.checked ? rivaroxabanRenalKey : null)} />
-                    <span>The prescriber confirmed bleeding risk outweighs recurrence risk and selected the label’s PK-based 15 mg continuation option.</span>
-                  </label>
-                )}
-                {canReviewRivaroxabanRenalContinuation && (
-                  <label className="md-field">
-                    <input type="checkbox" checked={rivaroxabanRenalStandardConfirmed}
-                      onChange={event => setVerifiedRivaroxabanStandardKey(event.target.checked ? rivaroxabanRenalKey : null)} />
-                    The prescriber assessed recurrence and bleeding risks, confirmed bleeding risk does not outweigh recurrence risk, and selected standard 20 mg continuation.
-                  </label>
+                  <div className="md-field">
+                    <label htmlFor="md-rivaroxaban-renal-continuation">Prescriber-confirmed renal continuation plan</label>
+                    <select id="md-rivaroxaban-renal-continuation"
+                      value={rivaroxabanRenalContinuationConfirmed ? 'PK_REDUCTION' : rivaroxabanRenalStandardConfirmed ? 'STANDARD' : ''}
+                      onChange={event => setRivaroxabanRenalSelection(event.target.value
+                        ? { key: rivaroxabanRenalKey, choice: event.target.value } : null)}>
+                      <option value="">Not confirmed — review required</option>
+                      <option value="STANDARD">Standard 20 mg — bleeding risk does not outweigh recurrence risk</option>
+                      <option value="PK_REDUCTION">PK-based 15 mg — bleeding risk outweighs recurrence risk</option>
+                    </select>
+                    <small>Select only the plan explicitly confirmed by the prescriber after assessing bleeding and recurrence risks. The reduced option is based on PK modelling, not clinical outcome studies in this setting.</small>
+                  </div>
                 )}
                 {usRivaroxabanSevereKey && (
                   <label className="md-field">

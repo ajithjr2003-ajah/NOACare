@@ -125,3 +125,58 @@ test('standard synthetic NVAF fixture: distinct candidate versus documentary ref
   assert.equal(held.outcome.candidate,null);assert.equal(held.documentary.reference,null);
  }
 });
+
+test('renal continuation UI allows exactly one explicit, assessment-bound selection',async()=>{
+  const {renalContinuationSelectionFlags: flags}=await import('../src/components/renalContinuationSelection.mjs');
+  const reduced={rivaroxabanRenalContinuationConfirmed:true,rivaroxabanRenalStandardConfirmed:false};
+  const standard={rivaroxabanRenalContinuationConfirmed:false,rivaroxabanRenalStandardConfirmed:true};
+  const neither={rivaroxabanRenalContinuationConfirmed:false,rivaroxabanRenalStandardConfirmed:false};
+  assert.deepEqual(flags('a',{key:'a',choice:'PK_REDUCTION'}),reduced);
+  assert.deepEqual(flags('a',{key:'a',choice:'STANDARD'}),standard);
+  for(const choice of [null,{}, {key:'b',choice:'STANDARD'}, {key:'a',choice:['STANDARD','PK_REDUCTION']}, {key:'a',choice:'UNKNOWN'}])assert.deepEqual(flags('a',choice),neither);
+  assert.deepEqual(flags(null,{key:null,choice:'STANDARD'}),neither);
+  const {readFileSync}=await import('node:fs');
+  const jsx=readFileSync(new URL('../src/components/MedicationDetails.jsx',import.meta.url),'utf8');
+  assert.match(jsx,/renalContinuationSelectionFlags\(rivaroxabanRenalKey, rivaroxabanRenalSelection\)/);
+  assert.match(jsx,/id="md-rivaroxaban-renal-continuation"/);
+  assert.doesNotMatch(jsx,/setVerifiedRivaroxaban(?:Renal|Standard)Key/);
+});
+
+test('synthetic reviewed renal pathways: existing candidates and unchanged safety gates',async t=>{
+  const {renalContinuationSelectionFlags: flags}=await import('../src/components/renalContinuationSelection.mjs');
+  const totals={apixaban:0,rivaroxaban:0,negative:0};
+  for(const phase of phases)for(const age of [66,75,80])for(const weight of [55,60,75]){
+    const product=products[0];
+    const x=fixture(product,phase,age,weight,20);
+    assert.equal(evaluate(product,x).outcome.candidate,null);
+    x.additionalSafety.apixabanSevereRenalConfirmed=true;
+    const reviewed=evaluate(product,x).outcome;
+    assert.ok(numeric(reviewed.candidate),JSON.stringify(reviewed));totals.apixaban++;
+    for(const variant of variants.slice(1)){
+      const unsafe=structuredClone(x);variant.apply(unsafe);
+      assert.equal(evaluate(product,unsafe).outcome.candidate,null,variant.id);totals.negative++;
+    }
+  }
+  const product=products[1], phase=phases[1];
+  for(const crcl of [20,40])for(const age of [66,75,80])for(const weight of [55,60,75]){
+    const x=fixture(product,phase,age,weight,crcl);
+    if(crcl===20)x.additionalSafety.rivaroxabanRegionalSevereContinuationConfirmed=true;
+    assert.equal(evaluate(product,x).outcome.candidate,null);
+    for(const [choice,dose] of [['STANDARD','20 mg'],['PK_REDUCTION','15 mg']]){
+      Object.assign(x.additionalSafety,flags('synthetic',{key:'synthetic',choice}));
+      const reviewed=evaluate(product,x).outcome;
+      assert.deepEqual([reviewed.candidate?.dose,reviewed.candidate?.frequency],[dose,'Once daily'],JSON.stringify(reviewed));
+      totals.rivaroxaban++;
+      for(const variant of variants.slice(1)){
+        const unsafe=structuredClone(x);variant.apply(unsafe);
+        assert.equal(evaluate(product,unsafe).outcome.candidate,null,variant.id);totals.negative++;
+      }
+      Object.assign(x.additionalSafety,flags('changed',{key:'synthetic',choice}));
+      assert.equal(evaluate(product,x).outcome.candidate,null,'Stale selection');
+    }
+    x.additionalSafety.rivaroxabanRenalContinuationConfirmed=true;
+    x.additionalSafety.rivaroxabanRenalStandardConfirmed=true;
+    assert.equal(evaluate(product,x).outcome.candidate,null,'Forged contradictory flags');
+  }
+  t.diagnostic(JSON.stringify(totals));
+});
