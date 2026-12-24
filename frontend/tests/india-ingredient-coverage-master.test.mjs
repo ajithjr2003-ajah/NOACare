@@ -52,7 +52,7 @@ const variants=[
 function ingredientReference(x,confirmed=true){
  return evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:confirmed,identityConfirmed:false},confirmed,false,true,{
   named105Confirmed:confirmed,vteConfirmed:confirmed,recurrence105Confirmed:confirmed,
-  dabigatranNvafStandardOverlapConfirmed:confirmed,dabigatranVteConsensusConfirmed:confirmed,edoxabanPreservedRenalVteConfirmed:confirmed,
+  dabigatranNvafStandardOverlapConfirmed:confirmed,dabigatranVteStandardOverlapConfirmed:confirmed,dabigatranVteConsensusConfirmed:confirmed,edoxabanPreservedRenalVteConfirmed:confirmed,
   apixabanRenalReviewConfirmed:confirmed,rivaroxabanReviewChoice:confirmed?'REVIEWED':''
  });
 }
@@ -115,7 +115,7 @@ test('India ingredient master audit: 900 baseline comparisons and 7200 safety va
  assert.deepEqual(mismatch,[]);
  // Retain an auditable floor, never change rule safety to hit the count.
  // A documented clinical safety tightening may deliberately update this test.
- for(const [drug,min] of Object.entries({Apixaban:187,Rivaroxaban:106,Dabigatran:44,Edoxaban:105}))assert.ok(table[drug].reference>=min,drug+' coverage regression or documented safety change requires review');
+ for(const [drug,min] of Object.entries({Apixaban:187,Rivaroxaban:116,Dabigatran:100,Edoxaban:105}))assert.ok(table[drug].reference>=min,drug+' coverage regression or documented safety change requires review');
 
 });
 test('unverified actual product is never inferred from hypothetical ingredient reference',()=>{
@@ -150,7 +150,10 @@ test('dabigatran NVAF overlap needs explicit standard-reference selection and pr
 test('confirmed dabigatran overlap never overrides severe renal, age 80, VTE, or additional clinical findings',()=>{
  const p=products[2],phase=phases[0];
  for(const [age,crcl] of [[66,29],[66,30],[80,76],[80,50]])assert.equal(ingredientReference(fixture(p,phase,age,75,crcl)).reference,null);
- for(const phase of phases.slice(1))assert.equal(ingredientReference(fixture(p,phase,75,75,50)).reference,null);
+ for(const phase of phases.slice(1)){
+  const x=fixture(p,phase,75,75,50);
+  assert.equal(evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true},true,false,false,{named105Confirmed:true,vteConfirmed:true,dabigatranVteConsensusConfirmed:true,dabigatranNvafStandardOverlapConfirmed:true}).reference,null);
+ }
  for(const mutate of [
   x=>{x.clinicalInfo.bleedingHistory='Yes';},x=>{x.clinicalInfo.anemia='Yes';},
   x=>{x.clinicalInfo.majorBleedingLesion='Unknown';},x=>{x.clinicalInfo.cardioversionRequested='Yes';},
@@ -158,6 +161,57 @@ test('confirmed dabigatran overlap never overrides severe renal, age 80, VTE, or
   x=>{x.medications=['verapamil'];x.medicationReconciliationStatus='COMPLETE';}
  ]){
   const x=fixture(p,phase,75,75,50);mutate(x);
+  assert.equal(ingredientReference(x).reference,null);
+ }
+});
+
+test('dabigatran reviewed VTE standard overlap is limited to ongoing treatment and independently reviewed recurrence prevention',()=>{
+ const p=products[2];
+ for(const phase of phases.slice(1))for(const [age,crcl] of [[66,40],[66,50],[75,76],[79,31]]){
+  const x=fixture(p,phase,age,75,crcl);
+  const pack={mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true};
+  const r=ingredientReference(x);
+  assert.equal(r.reference?.ruleId,'IN_DABIGATRAN_'+phase.indication+'_'+(phase.phase==='EXTENDED'?'EXTENDED':'CONTINUATION')+'_STANDARD_OVERLAP_REFERENCE',r.reason);
+  assert.deepEqual([r.reference.dose,r.reference.frequency],['150 mg','Twice daily']);
+  assert.equal(r.candidate,null);assert.equal(r.actionable,false);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  for(const flag of [undefined,false,1,'true']){
+   const opts={named105Confirmed:true,vteConfirmed:true,dabigatranVteConsensusConfirmed:true,dabigatranVteStandardOverlapConfirmed:flag};
+   assert.equal(evaluateIndiaIngredientReference(x,pack,true,false,false,opts).reference,null);
+  }
+ }
+});
+test('dabigatran VTE review never overrides unsafe context or named-product limits',()=>{
+ const p=products[2],phase=phases[2];
+ for(const [age,crcl] of [[80,76],[80,50],[66,29],[66,30]])assert.equal(ingredientReference(fixture(p,phase,age,75,crcl)).reference,null);
+ for(const patch of [
+  {initialParenteralDays:4},{initialParenteralDays:11},{hestiaInstability:'Unknown'},{hemodynamicallyUnstablePE:'Yes'},{activeCancer:'Yes'},{anemia:'Unknown'},{bleedingHistory:'Yes'},{treatmentPhase:'INITIAL'},
+  {treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'No',completedTreatmentMonths:5}
+ ]){
+  const x=fixture(p,phase,75,75,50);Object.assign(x.clinicalInfo,patch);
+  assert.equal(ingredientReference(x).reference,null,JSON.stringify(patch));
+ }
+ const x=fixture(p,phase,75,75,50);
+ const named={mode:'dablexa',brand:'Dablexa',ingredient:x.drug,form:'capsule',strength:'150',identityConfirmed:true};
+ assert.equal(evaluateIndiaIngredientReference(x,named,true,false,false,{named105Confirmed:true,vteConfirmed:true,dabigatranVteStandardOverlapConfirmed:true}).reference,null);
+});
+test('moderate renal rivaroxaban DVT continuation reference requires separate standard-plan selection',()=>{
+ const p=products[1],phase=phases[1];
+ for(const crcl of [30,40,49.9]){
+  const x=fixture(p,phase,66,60,crcl),pack={mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true};
+  const r=ingredientReference(x);
+  assert.deepEqual([r.reference?.dose,r.reference?.frequency],['20 mg','Once daily'],r.reason);
+  assert.equal(r.candidate,null);assert.equal(r.actionable,false);assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  for(const choice of ['',true,'STANDARD','PK_REDUCTION'])assert.equal(evaluateIndiaIngredientReference(x,pack,true,false,false,{rivaroxabanReviewChoice:choice}).reference,null);
+ }
+ for(const mutate of [
+  x=>{x.clinicalInfo.activeCancer='Unknown';},x=>{x.clinicalInfo.bleedingHistory='Yes';},
+  x=>{x.clinicalInfo.anemia='Unknown';},x=>{x.clinicalInfo.indication='PE';},
+  x=>{x.medications=['omeprazole'];x.medicationReconciliationStatus='COMPLETE';},
+  x=>{x.laboratoryVitals.renalReplacementStatus='INTERMITTENT_HEMODIALYSIS';},
+  x=>{x.isSwitching='Yes';}
+ ]){
+  const x=fixture(p,phase,66,60,40);mutate(x);
   assert.equal(ingredientReference(x).reference,null);
  }
 });

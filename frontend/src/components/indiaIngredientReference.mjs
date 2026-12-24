@@ -1,5 +1,5 @@
 import { indiaMaintenanceContext, compareIndiaMaintenanceReference } from './indiaMaintenanceReference.mjs';
-import { NAMED105_SOURCES, namedDose105, dabigatranNvafStandardOverlapApplicable } from './indiaNamedDose105.mjs';
+import { NAMED105_SOURCES, namedDose105, dabigatranNvafStandardOverlapApplicable, dabigatranVteStandardOverlapApplicable } from './indiaNamedDose105.mjs';
 import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
 // A separate, hypothetical Indian reference-product calculation. Never an actual brand authorization.
 import { evaluateNoacDoseCandidate } from './noacDoseCandidateEngine.js';
@@ -137,6 +137,7 @@ export function rivaroxabanReferenceReviewKind(input={},mode){
  const same=norm(input.currentAnticoagulant)==='rivaroxaban'&&norm(c.currentAnticoagulant)==='rivaroxaban'&&c.treatmentStatus==='Already on NOAC';
  const day=['string','number'].includes(typeof c.rivaroxabanTreatmentDay)?Number(c.rivaroxabanTreatmentDay):NaN;
  if(mode==='ingredient'){
+  if(c.indication==='DVT'&&['TREATMENT','CONTINUATION'].includes(c.treatmentPhase)&&same&&Number.isSafeInteger(day)&&day>=22&&crcl>=30&&crcl<50&&ingredientEvidenceScope(input).status==='LIMITED_DOCUMENTARY_AGREEMENT')return 'STANDARD_CONTINUATION_INGREDIENT';
   return c.treatmentPhase==='EXTENDED'&&same&&c.priorVteTreatmentCompleted==='Yes'&&
    c.extendedVteRecurrenceRisk==='NOT_HIGH'&&crcl>=50&&
    ingredientEvidenceScope(input).status==='LIMITED_DOCUMENTARY_AGREEMENT'?'STANDARD_EXTENDED_INGREDIENT':null;
@@ -160,6 +161,7 @@ function rivaroxabanReferenceReviewFlags(kind,choice,crcl){
   rivaroxabanRegionalSevereContinuationConfirmed:crcl<30,
  };
  if(choice==='REVIEWED'){
+  if(kind==='STANDARD_CONTINUATION_INGREDIENT')return {rivaroxabanRenalStandardConfirmed:true};
   if(kind==='STANDARD_EXTENDED_INGREDIENT')return {}; // Existing standard reference, no clinical override.
   if(['SEVERE_INITIAL','SEVERE_EXTENDED'].includes(kind))return {rivaroxabanRegionalSevereInitialOrStandardExtended:true};
   if(kind==='HIGH_EXTENDED')return {rivaroxabanExtendedHighRiskSelected:true,rivaroxabanExtendedModerateRiskBalanced:crcl<50};
@@ -226,6 +228,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  const rivaroxabanReviewFlags=rivaroxabanReferenceReviewFlags(rivaroxabanReviewKind,extendedReview?.rivaroxabanReviewChoice,labs.crcl);
  if(ingredientOnly&&drug==='rivaroxaban'&&clinical.treatmentPhase==='EXTENDED'&&rivaroxabanReviewKind!=='STANDARD_EXTENDED_INGREDIENT')
   return result('EVIDENCE_HELD','The limited ingredient-level extended prevention reference requires the documented prescriber review pathway.');
+ if(ingredientOnly&&drug==='rivaroxaban'&&clinical.indication==='DVT'&&labs.crcl>=30&&labs.crcl<50&&Number(clinical.rivaroxabanTreatmentDay)>=22&&clinical.treatmentPhase!=='EXTENDED'&&rivaroxabanReviewKind!=='STANDARD_CONTINUATION_INGREDIENT')return result('RENAL_REVIEW_REQUIRED','Confirm the limited standard moderate-renal DVT continuation review.');
  if(rivaroxabanReviewKind&&(!rivaroxabanReviewFlags||(!ingredientOnly&&!['10','15','20'].includes(pack.strength))))
   return result('RENAL_REVIEW_REQUIRED',ingredientOnly?'Confirm the prescriber-reviewed ingredient-level extended prevention reference and the unresolved presentation/authorization limitation.':'Confirm the prescriber-selected Rivaxa reference plan and a documented tablet strength (10, 15 or 20 mg).');
  const review=evaluateNoacDoseCandidate({region:'INDIA',drug,currentAnticoagulant:input.currentAnticoagulant,
@@ -238,11 +241,14 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  const overlapApplicable=abbottPrimary&&dabigatranNvafStandardOverlapApplicable(input,pack.mode);
  if(overlapApplicable&&extendedReview.dabigatranNvafStandardOverlapConfirmed!==true)
   return result('REFERENCE_CONFIRMATION_REQUIRED','Separate clinician review and selection of the overlapping standard NVAF reference are required; age or renal function alone cannot select a regimen.');
+ const vteOverlapApplicable=abbottPrimary&&dabigatranVteStandardOverlapApplicable(input,pack.mode);
+ if(vteOverlapApplicable&&extendedReview.dabigatranVteStandardOverlapConfirmed!==true)
+  return result('REFERENCE_CONFIRMATION_REQUIRED','Separate clinician selection of the standard ongoing VTE reference is required for this age/renal context; no lower or initial regimen is inferred.');
  const namedMode=abbottPrimary?'dablexa':pack.mode;
  if(Object.hasOwn(NAMED105_SOURCES,namedMode)){
   // The entered brand is never rewritten as Dablexa. Only the hypothetical
   // reference uses the already guarded, non-prescribing Dablexa comparison.
-  const r=namedDose105({input,mode:namedMode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed,ingredientNvafOverlapReviewed:overlapApplicable&&extendedReview.dabigatranNvafStandardOverlapConfirmed===true});
+  const r=namedDose105({input,mode:namedMode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed,ingredientNvafOverlapReviewed:overlapApplicable&&extendedReview.dabigatranNvafStandardOverlapConfirmed===true,ingredientVteOverlapReviewed:vteOverlapApplicable&&extendedReview.dabigatranVteStandardOverlapConfirmed===true});
   return result(r.status,r.reason,r.reference);
  }
  if(drug==='dabigatran'){
@@ -332,6 +338,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  const c=getDisplayableDoseCandidate(review);
  if(ingredientOnly&&severeReferenceApplicable&&c&&(c.dose!=='2.5 mg'||c.frequency!=='Twice daily'||clinical.indication!=='NVAF'))
   return result('SAFETY_HELD','Shared regimen does not match the limited severe-renal source overlap. Independent review required.');
+ if(ingredientOnly&&rivaroxabanReviewKind==='STANDARD_CONTINUATION_INGREDIENT'&&c&&(c.dose!=='20 mg'||c.frequency!=='Once daily'||clinical.indication!=='DVT'))return result('SAFETY_HELD','Shared regimen does not match the reviewed standard DVT continuation overlap.');
  if(!c)return {...result('SAFETY_HELD','Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.'),
   reviewIssues: Array.isArray(review?.flags)?[...new Set(review.flags.filter(f=>!['INFO','INFORMATIONAL'].includes(norm(f?.severity).toUpperCase()) || (f?.clinicalSeverity!=null&&!['INFO','INFORMATIONAL'].includes(norm(f.clinicalSeverity).toUpperCase()))).map(f=>f?.message).filter(m=>typeof m==='string'&&m.trim()))]:[]};
  return result('REFERENCE_REGIMEN_ONLY','Hypothetical reference-product calculation only. Actual brand authorization, equivalence, formulation and dose deliverability are not established.',{dose:c.dose,frequency:c.frequency,ruleId:c.ruleId,indication:c.indication,treatmentPhase:c.treatmentPhase,instructions:Array.isArray(c.instructions)?c.instructions.filter(x=>typeof x==='string'):[]});

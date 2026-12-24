@@ -18,14 +18,23 @@ export function dabigatranNvafStandardOverlapApplicable(input,mode){
   input?.clinicalInfo?.indication==='NVAF'&&Number.isInteger(age)&&range(age,18,79)&&
   crcl>30&&crcl<=150&&(age>=75||crcl<=50);
 }
-export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfirmed,ingredientNvafOverlapReviewed=false}){
+// Ongoing VTE only; explicit individual clinical selection, never a start/switch.
+export function dabigatranVteStandardOverlapApplicable(input,mode){
+ const age=numeric(input?.patient?.age),crcl=numeric(input?.laboratoryVitals?.crcl),c=input?.clinicalInfo??{};
+ return mode==='ingredient'&&String(input?.drug).toLowerCase()==='dabigatran'&&
+  ['DVT','PE'].includes(c.indication)&&['TREATMENT','EXTENDED'].includes(c.treatmentPhase)&&
+  Number.isInteger(age)&&range(age,18,79)&&crcl>30&&crcl<=150&&(age>=75||crcl<=50);
+}
+export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfirmed,ingredientNvafOverlapReviewed=false,ingredientVteOverlapReviewed=false}){
  const source=NAMED105_SOURCES[mode];
  const hold=reason=>({status:'SAFETY_HELD',reason,reference:null});
  if(!source||attested!==true)return hold('Confirm current controlled product evidence and the complete product-specific clinical review before a reference calculation.');
  const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{},s=input.additionalSafety??{};
  const sanoxaban=mode==='sanoxaban',dablexa=mode==='dablexa',nvaf=c.indication==='NVAF';
  const age=numeric(p.age),weight=numeric(p.weight),crcl=numeric(l.crcl),scr=numeric(l.serumCreatinine),sbp=numeric(p.sbp);
- const reviewedOverlap=dablexa&&ingredientNvafOverlapReviewed===true&&dabigatranNvafStandardOverlapApplicable(input,'ingredient');
+ const reviewedNvaf=dablexa&&ingredientNvafOverlapReviewed===true&&dabigatranNvafStandardOverlapApplicable(input,'ingredient');
+ const reviewedVte=dablexa&&ingredientVteOverlapReviewed===true&&dabigatranVteStandardOverlapApplicable(input,'ingredient');
+ const reviewedOverlap=reviewedNvaf||reviewedVte;
  if(!Number.isInteger(age)||!range(age,18,reviewedOverlap?79:74)||!range(weight,50,150)||!range(crcl,reviewedOverlap?30:dablexa?50:sanoxaban?50:30,150)||dablexa&&!reviewedOverlap&&crcl===50||!range(scr,0.1,2.25)||!range(sbp,100,160))return hold('Outside this conservative adult reference range. Individual renal, age, weight and blood-pressure review is required.');
  if(!negative(c.mechanicalValve,c.rheumaticMitralStenosis,c.antiphospholipidSyndrome,c.activeMajorBleeding,c.bleedingHistory,c.anemia,l.activeBleeding,l.liverDisease,l.cirrhosis,s.severeHypersensitivity,s.hepaticCoagulopathy,s.triplePositiveAPS,s.breastfeeding)||(!['male','m'].includes(String(p.sex).toLowerCase())&&c.pregnancy!=='No')||c.pregnancy==='Yes')return hold('Explicit negative contraindication, bleeding, hepatic and pregnancy findings required.');
  if(input.medicationReconciliationStatus!=='EMPTY_CONFIRMED'||!Array.isArray(input.medications)||input.medications.length!==0)return hold('This reference excludes all concomitant medicines; DDI assessment remains incomplete.');
@@ -34,7 +43,7 @@ export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfir
   if(c.cardioversionRequested!=='No'||![c.heartFailure,c.hypertension,c.diabetes,c.strokeHistory].includes('Yes')||!negative(c.hasbledHypertension,c.hasbledRenal,c.hasbledLiver,c.hasbledStroke,c.hasbledBleeding,c.hasbledDrugs,c.hasbledAlcohol))return hold('Confirm routine NVAF, an applicable stroke-risk factor and complete negative AF bleeding review.');
  }else{
   if(phaseConfirmed!==true||!['DVT','PE'].includes(c.indication)||!negative(c.activeCancer)||!['TREATMENT','EXTENDED'].includes(c.treatmentPhase))return hold('Verify the exact VTE treatment phase, clinical stability and previous treatment course.');
-  if(c.indication==='PE'&&(!negative(c.hestiaInstability,c.hestiaThrombolysis)||!range(numeric(p.heartRate),40,109)||!range(numeric(c.oxygenSaturation),90,100)))return hold('Uncertain or unstable PE requires specialist review.');
+  if(c.indication==='PE'&&(!negative(c.hestiaInstability,c.hestiaThrombolysis)||(reviewedVte&&c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'&&c.hemodynamicallyUnstablePE!==false)||!range(numeric(p.heartRate),40,109)||!range(numeric(c.oxygenSaturation),90,100)))return hold('Uncertain or unstable PE requires specialist review.');
   if(!sanoxaban&&!dablexa&&(c.indication!=='DVT'||c.treatmentPhase!=='TREATMENT'))return hold('Bayer acute PE and extended prevention presentation/indication discrepancies remain held.');
  }
  // Product-specific provenance flags alone can coexist with a *document reference*.
@@ -67,7 +76,7 @@ export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfir
    if(input.currentAnticoagulant!=='Dabigatran'||c.currentAnticoagulant!=='Dabigatran'||c.treatmentStatus!=='Already on NOAC'||!Number.isInteger(lead)||!range(lead,5,10))return hold('Confirm ongoing dabigatran after the recorded 5–10 day therapeutic parenteral course. No initiation or transition.');
    if(c.treatmentPhase==='EXTENDED'&&(c.priorVteTreatmentCompleted!=='Yes'||!range(numeric(c.completedTreatmentMonths),6,120)))return hold('Verify completed prior treatment and the separate extended-prevention decision (conservative six-month reference scope).');
   }
-  dose='150 mg';frequency='Twice daily';phase=nvaf?'NVAF':c.treatmentPhase==='EXTENDED'?'Extended prevention reference':'Ongoing treatment reference';ruleId=reviewedOverlap?'IN_DABIGATRAN_NVAF_STANDARD_OVERLAP_REFERENCE': 'IN_DABLEXA_'+(nvaf?'NVAF':c.treatmentPhase==='EXTENDED'?'VTE_EXTENDED':'VTE_CONTINUATION')+'_REFERENCE105';
+  dose='150 mg';frequency='Twice daily';phase=nvaf?'NVAF':c.treatmentPhase==='EXTENDED'?'Extended prevention reference':'Ongoing treatment reference';ruleId=reviewedNvaf?'IN_DABIGATRAN_NVAF_STANDARD_OVERLAP_REFERENCE':reviewedVte?'IN_DABIGATRAN_'+c.indication+'_'+(c.treatmentPhase==='EXTENDED'?'EXTENDED':'CONTINUATION')+'_STANDARD_OVERLAP_REFERENCE': 'IN_DABLEXA_'+(nvaf?'NVAF':c.treatmentPhase==='EXTENDED'?'VTE_EXTENDED':'VTE_CONTINUATION')+'_REFERENCE105';
  }else if(nvaf){dose=crcl<50?'15 mg':'20 mg';frequency='Once daily';phase='NVAF';ruleId='IN_BAYER_NVAF_'+(crcl<50?'RENAL':'STANDARD')+'_REFERENCE105';}
  else{
   const day=numeric(c.rivaroxabanTreatmentDay);
@@ -75,5 +84,5 @@ export function namedDose105({input,mode,review,emptyScreen,attested,phaseConfir
   if(day>1&&(input.currentAnticoagulant!=='Rivaroxaban'||c.currentAnticoagulant!=='Rivaroxaban'||c.treatmentStatus!=='Already on NOAC'))return hold('Confirm ongoing rivaroxaban and the verified initial regimen history.');
   dose=day<=21?'15 mg':'20 mg';frequency=day<=21?'Twice daily':'Once daily';phase=day<=21?'DVT initial phase reference':'DVT continuation reference';ruleId='IN_BAYER_DVT_'+(day<=21?'INITIAL':'CONTINUATION')+'_REFERENCE105';
  }
- return {status:'REFERENCE_REGIMEN_ONLY',reason:reviewedOverlap?'Abbott Dablexa and Torrent AFOGATRAN overlap on the clinician-selected standard NVAF reference. The lower Torrent option remains an individual clinical decision; actual product and regimen remain unapproved.':'Limited Indian product-document reference from the entered assessment. Product authorization, clinical DDI clearance and treatment decision remain held.',reference:{dose,frequency,ruleId,indication:c.indication,treatmentPhase:phase,instructions:[sanoxaban?'Public Sanoxaban label permits with or without food; verify current controlled PI.':dablexa?'Capsule formulation; confirm current controlled PI and swallow-whole instructions.':'15/20 mg label requires food.', 'Do not initiate, change or administer treatment from this reference. Independent clinical and product adjudication required.']}};
+ return {status:'REFERENCE_REGIMEN_ONLY',reason:reviewedOverlap?'Abbott Dablexa and Torrent AFOGATRAN overlap on the clinician-selected standard '+(reviewedNvaf?'NVAF':'ongoing VTE')+' reference. The lower Torrent option remains an individual clinical decision; actual product and regimen remain unapproved.':'Limited Indian product-document reference from the entered assessment. Product authorization, clinical DDI clearance and treatment decision remain held.',reference:{dose,frequency,ruleId,indication:c.indication,treatmentPhase:phase,instructions:[sanoxaban?'Public Sanoxaban label permits with or without food; verify current controlled PI.':dablexa?'Capsule formulation; confirm current controlled PI and swallow-whole instructions.':'15/20 mg label requires food.', 'Do not initiate, change or administer treatment from this reference. Independent clinical and product adjudication required.']}};
 }
