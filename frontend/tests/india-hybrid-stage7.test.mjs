@@ -236,3 +236,22 @@ test('Stage 7 Evidence Maintenance Workflow keeps new manufacturer documents una
   assert.equal(impact.requiresClinicalApprovalBeforeActivation, true);
   assert.ok(impact.affectedRuleIds.includes('IN_HYB_EDO_CD_15A'));
 });
+
+test('switching refuses malformed INR, renal values, lead-in and last-dose timestamps',()=>{
+ const base={ingredient:'apixaban',currentAnticoagulant:'Warfarin',isSwitching:'Yes',indication:'NVAF',crcl:70,inr:'1.8',lastDoseDate:'2026-12-18',lastDoseTime:'08:00'};
+ assert.equal(evaluateIndiaHybridSwitching(base).inrCheckStatus,'INR_ELIGIBLE');
+ for(const inr of [0,-1,false,true,[],[1.8],' ','0x1',NaN,Infinity]){
+  const r=evaluateIndiaHybridSwitching({...base,inr});assert.equal(r.inrCheckStatus,'INR_MISSING');assert.equal(r.status,'INPUT_REVIEW_REQUIRED');
+ }
+ for(const crcl of [null,0,-10,false,true,[],[70],' ','0x46',NaN,Infinity]){
+  const r=evaluateIndiaHybridSwitching({...base,ingredient:'dabigatran',crcl});assert.equal(r.renalTierApplied,'UNKNOWN_CRCL_REVIEW');assert.ok(r.requiredChecks.some(c=>c.includes('CrCl')));
+ }
+ for(const initialParenteralDays of [[5],true,'0x5',5.5,-5,' ',NaN,Infinity]){
+  const r=evaluateIndiaHybridSwitching({...base,ingredient:'dabigatran',indication:'DVT',initialParenteralDays});assert.ok(r.requiredChecks.some(c=>c.includes('>=5 days')));
+ }
+ for(const [lastDoseDate,lastDoseTime] of [['2026-02-30','08:00'],['2026-12-18','24:00'],['2026-12-18',''],['invalid','08:00']]){
+  const r=evaluateIndiaHybridSwitching({...base,lastDoseDate,lastDoseTime});assert.equal(r.lastDoseRecorded,false);
+ }
+ const r=evaluateIndiaHybridSwitching({...base,ingredient:'warfarin',currentAnticoagulant:'dabigatran',crcl:50});
+ assert.equal(r.renalTierApplied,'CRCL_50_SOURCE_CONFLICT');assert.ok(r.requiredChecks.some(c=>c.includes('bands')));
+});

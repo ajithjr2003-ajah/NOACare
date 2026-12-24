@@ -23,3 +23,18 @@ test('UFH expert guidance distinct',()=>assert.equal(lookup('UFH','Apixaban').st
 test('Supexa fondaparinux VTE only',()=>{assert.equal(lookup('Fondaparinux','Edoxaban').status,'MANUAL_REVIEW_REQUIRED');assert.equal(lookup('Fondaparinux','Edoxaban','PE').status,'PRODUCT_LABEL_REFERENCE');});
 test('no generic parenteral conversion',()=>assert.equal(lookup('UFH','LMWH').status,'MANUAL_REVIEW_REQUIRED'));
 test('warfarin reverse reference does not prescribe',()=>{const r=lookup('Edoxaban','Warfarin');assert.match(r.criterion,/No bridge regimen/);assert.equal(r.bridgingInstruction,false);});
+
+test('five NVAF dabigatran switching references have Abbott and Torrent agreement',()=>{
+ for(const [from,to] of [['Warfarin','Dabigatran'],['LMWH','Dabigatran'],['UFH','Dabigatran'],['Dabigatran','LMWH'],['Dabigatran','UFH']]){
+  const r=lookup(from,to);
+  assert.equal(r.ingredientAgreement.status,'LIMITED_DOCUMENTARY_AGREEMENT');
+  assert.equal(r.ingredientAgreement.actionable,false);
+  assert.equal(r.ingredientAgreement.actualProductAuthorized,false);
+  assert.equal(r.ingredientAgreement.sources.length,2);
+  assert.match(r.ingredientAgreement.note,/CrCl at least 30/);
+  for(const indication of ['DVT','PE','Other / unknown'])assert.equal(lookup(from,to,indication).ingredientAgreement,undefined);
+ }
+});
+test('no agreement inferred for dabigatran VKA overlap or unsupported directions',()=>{
+ for(const [a,b] of [['Dabigatran','Warfarin'],['Dabigatran','Fondaparinux'],['Fondaparinux','Dabigatran'],['Apixaban','Dabigatran']])assert.equal(lookup(a,b).ingredientAgreement,undefined);
+});

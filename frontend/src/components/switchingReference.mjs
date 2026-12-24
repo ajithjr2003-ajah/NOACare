@@ -17,6 +17,22 @@ const modes = Object.freeze({
  warfarinEliquis:'Product-specific VKA overlap and INR sampling protocol; verify assay timing and clinician plan.',
  warfarinXarelto:'Product-specific VKA overlap and INR sampling protocol; verify assay timing and clinician plan.'
 });
+// Cross-label agreement is documentary and narrower than product authorization.
+// Both PIs' NVAF sections support these five directions; VKA overlap bands,
+// VTE authorization discrepancies and other directions are not inferred.
+const DABIGATRAN_SWITCH_PAIR = new Set([
+ 'Warfarin>Dabigatran','LMWH>Dabigatran','UFH>Dabigatran','Dabigatran>LMWH','Dabigatran>UFH'
+]);
+const DABIGATRAN_SWITCH_SOURCES = Object.freeze([
+ Object.freeze({label:'Abbott Dablexa India PI v4.0, §4.2 pp. 3–4',url:'https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf'}),
+ Object.freeze({label:'Torrent AFOGATRAN India PI, §4.2 p. 4',url:'https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf'})
+]);
+function dabigatranAgreement(from,to,indication){
+ if(indication!=='NVAF'||!DABIGATRAN_SWITCH_PAIR.has(from+'>'+to))return {};
+ return {ingredientAgreement:{status:'LIMITED_DOCUMENTARY_AGREEMENT',ingredient:'Dabigatran',
+  note:'Abbott Dablexa and Torrent AFOGATRAN describe matching NVAF transition criteria within their overlapping renal eligibility (CrCl at least 30 mL/min). Verify renal function, exact product and patient-specific timing independently; this is not a switching plan.',
+  sources:DABIGATRAN_SWITCH_SOURCES,actualProductAuthorized:false,actionable:false}};
+}
 const safety = Object.freeze({ actionable:false, automaticDose:false, automaticStartTime:false, automaticStopOrder:false, bridgingInstruction:false, clinicianReviewRequired:true });
 const held = (reason, extra={}) => ({ ...safety, status:'MANUAL_REVIEW_REQUIRED', reason, ...extra });
 export function getSwitchReference({from='',to='',indication=''}={}) {
@@ -34,6 +50,6 @@ export function getSwitchReference({from='',to='',indication=''}={}) {
  if ((isIndiaExpertGuidanceCriterion(rule)||isIndiaAfogatranCriterion(rule))&&vte || isIndiaSupexaFondaCriterion(rule)&&!vte || isIndiaSupexaCriterion(rule)&&vte&&!isIndiaSupexaVteCriterion(rule) || isIndiaFondaparinuxCriterion(rule)&&!vte || rule.id==='IN_VKA_TO_RIVAXA_VTE_INR'&&!vte) return held('The selected indication is outside this existing comparison scope. No timing or INR criterion is displayed.',extra);
  const criterion=rule.mode==='inr' ? (to==='Edoxaban'?'Recorded label INR criterion: at or below 2.5.':to==='Rivaroxaban'?'Recorded VTE label INR criterion: at or below 2.5.':'Recorded label INR criterion: below 2.0.')+' No INR is assessed here.' : modes[rule.mode];
  if (!criterion) return held('Comparison type is not supported by this reference viewer.',extra);
- return {...safety,...extra,status:isIndiaExpertGuidanceCriterion(rule)?'EXPERT_GUIDANCE_REFERENCE':'PRODUCT_LABEL_REFERENCE',criterion};
+ return {...safety,...extra,...dabigatranAgreement(from,to,indication),status:isIndiaExpertGuidanceCriterion(rule)?'EXPERT_GUIDANCE_REFERENCE':'PRODUCT_LABEL_REFERENCE',criterion};
 }
 export function getReferenceCoverage(indication){return coverage.map(({from,to})=>({from,to,...getSwitchReference({from,to,indication})}));}

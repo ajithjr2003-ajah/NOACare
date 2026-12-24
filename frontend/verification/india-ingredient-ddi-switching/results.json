@@ -1,0 +1,47 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Ingredient-level reference DDI expansion plus NVAF dabigatran switching evidence agreement and strict numeric and timestamp validation in the hybrid switching prototype",
+  "evidence": [
+    {
+      "document": "Abbott Rivaxa India PI v5.0, section 4.5 p. 8",
+      "url": "https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf"
+    },
+    {
+      "document": "Torrent Rovor India PI section 4.5 p. 10",
+      "url": "https://www.torrentpharma.com/assets/ROVOR_PI_clean_b25aa49979.pdf"
+    },
+    {
+      "document": "Abbott Dablexa India PI v4.0, section 4.2 pp. 3\u20134 and section 4.3",
+      "url": "https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf"
+    },
+    {
+      "document": "Torrent AFOGATRAN India PI section 4.2 p. 4",
+      "url": "https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf"
+    }
+  ],
+  "addedOralPairs": [
+    "rivaroxaban\u2013atorvastatin",
+    "rivaroxaban\u2013digoxin"
+  ],
+  "additionalSwitchAgreementDirections": [
+    "Warfarin\u2192Dabigatran",
+    "LMWH\u2192Dabigatran",
+    "UFH\u2192Dabigatran",
+    "Dabigatran\u2192LMWH",
+    "Dabigatran\u2192UFH"
+  ],
+  "restrictions": [
+    "Single reconciled confirmed oral ingredient and full existing safety checks; clinically indicated digoxin monitoring retained",
+    "Switch evidence is non-actionable and NVAF-only; no new timing, start/stop order, dose or exact-product authorization",
+    "Conflicting Dablexa renal overlap at CrCl 50 remains review-required; invalid INR, renal data, lead-in or timestamps never count as verified"
+  ],
+  "focusedTests": 445,
+  "focusedFailures": 0,
+  "clinicalCandidateEngineChanged": false,
+  "hybridSwitchingPrototypeInputValidationChanged": true,
+  "productionDatabaseModified": false,
+  "fullFrontendTests": 3208,
+  "lint": "FULL_FRONTEND_PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS",
+  "fullFrontendFailures": 0
+}

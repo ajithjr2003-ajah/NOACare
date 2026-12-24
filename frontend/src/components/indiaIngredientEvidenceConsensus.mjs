@@ -28,7 +28,7 @@ const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
 // Explicitly corroborated co-medications only, not a general no-interaction list.
 const corroboratedOralPairs=Object.freeze({
  apixaban:Object.freeze(['atenolol','famotidine']),
- rivaroxaban:Object.freeze(['omeprazole'])
+ rivaroxaban:Object.freeze(['omeprazole','atorvastatin','digoxin'])
 });
 function corroboratedOralMedicine(input,drug){
  if(input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(input.medications)||input.medications.length!==1)return null;
@@ -99,6 +99,6 @@ export function ingredientEvidenceScope(input={}){
   return result('LIMITED_DOCUMENTARY_AGREEMENT','PI and patient leaflet support a limited reference range; the national listing is not exact-product permission. Remaining elderly, inhibitor and renal conflicts stay excluded.');
  }
  return result('LIMITED_DOCUMENTARY_AGREEMENT',coMedicine
-  ? 'Reviewed Indian documents describe this single oral co-medication without a routine dose change from that pair alone. The shared interaction and clinical safety checks must still pass; no whole-regimen or actual-product clearance.'
+  ? 'Reviewed Indian documents describe this single oral co-medication without a routine dose change from that pair alone. The shared interaction and clinical safety checks must still pass; no whole-regimen or actual-product clearance.'+(coMedicine==='digoxin'?' Retain clinically indicated digoxin monitoring.':'')
   : 'Reviewed sources support a limited routine reference pathway. Not all brands, interactions or special populations have been validated.');
 }

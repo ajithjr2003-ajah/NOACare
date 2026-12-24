@@ -6,6 +6,16 @@
  * refusing to invent overlap schedules or unverified transition windows.
  */
 
+import { indiaClinicalTimestamp } from './indiaSwitchClock.mjs';
+
+// Never coerce boolean, array, whitespace, hex or other malformed values
+// into a clinically documented number.
+function submittedPositiveNumber(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+(?:\.\d+)?$/.test(value.trim()))) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 export const SWITCHING_SUPPORT_TIERS = Object.freeze({
   EXECUTABLE_INDIA_PI: 'EXECUTABLE_INDIA_PI',
   PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE: 'PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE',
@@ -162,7 +172,9 @@ export function evaluateIndiaHybridSwitching({
   const spec = SWITCHING_MATRIX[key] || null;
   const requiredChecks = [];
 
-  const parsedInr = inr !== null && inr !== '' && Number.isFinite(Number(inr)) ? Number(inr) : null;
+  const parsedInr = submittedPositiveNumber(inr);
+  const renal = submittedPositiveNumber(crcl);
+  const lastDoseRecorded = indiaClinicalTimestamp(lastDoseDate, lastDoseTime) !== null;
   let inrCheckStatus = 'NOT_APPLICABLE';
   if (source === 'warfarin') {
     if (parsedInr === null) {
@@ -185,23 +197,24 @@ export function evaluateIndiaHybridSwitching({
     }
   }
 
-  if (!lastDoseDate || !lastDoseTime) {
+  if (!lastDoseRecorded) {
     requiredChecks.push('Record exact date and time of last administered anticoagulant dose.');
   }
-  if (target === 'dabigatran' && (crcl === null || crcl < 30)) {
+  if (target === 'dabigatran' && (renal === null || renal < 30)) {
     requiredChecks.push('Verify Cockcroft-Gault CrCl >=30 mL/min (Pradaxa India contraindicates <30 mL/min).');
   }
   const indUpper = String(indication || '').trim().toUpperCase();
-  const leadDays = initialParenteralDays !== null && initialParenteralDays !== '' && Number.isFinite(Number(initialParenteralDays))
-    ? Number(initialParenteralDays)
-    : null;
+  const submittedDays = submittedPositiveNumber(initialParenteralDays);
+  const leadDays = Number.isSafeInteger(submittedDays) ? submittedDays : null;
   if (['DVT', 'PE'].includes(indUpper) && ['dabigatran', 'edoxaban'].includes(target) && (leadDays === null || leadDays < 5)) {
     requiredChecks.push(`Acute VTE switching to ${target} requires >=5 days prior parenteral anticoagulation.`);
   }
 
   const renalTierApplied = key === 'dabigatran->warfarin'
-    ? (crcl === null ? 'UNKNOWN_CRCL_OVERLAP_UNSET' : crcl >= 50 ? 'CRCL_GE_50_3DAY_OVERLAP' : crcl >= 30 ? 'CRCL_30_49_2DAY_OVERLAP' : 'CRCL_LT_30_CONTRAINDICATED_IN_INDIA')
-    : (crcl !== null && crcl < 50 ? 'RENAL_MODIFIED_CLEARANCE_WATCH' : 'STANDARD_RENAL_WINDOW');
+    ? (renal === null ? 'UNKNOWN_CRCL_OVERLAP_UNSET' : renal === 50 ? 'CRCL_50_SOURCE_CONFLICT' : renal > 50 ? 'CRCL_GE_50_3DAY_OVERLAP' : renal >= 30 ? 'CRCL_30_49_2DAY_OVERLAP' : 'CRCL_LT_30_CONTRAINDICATED_IN_INDIA')
+    : (renal === null ? 'UNKNOWN_CRCL_REVIEW' : renal < 50 ? 'RENAL_MODIFIED_CLEARANCE_WATCH' : 'STANDARD_RENAL_WINDOW');
+  if (renal === null) requiredChecks.push('Verify valid current Cockcroft-Gault CrCl before interpreting transition timing.');
+  if (renalTierApplied === 'CRCL_50_SOURCE_CONFLICT') requiredChecks.push('At CrCl exactly 50, overlap bands in the Abbott insert intersect; obtain individual source adjudication.');
 
   // Handle Edoxaban (Supexa OD controlled PI unverified) and NOAC->NOAC transitions without inventing timings
   if (source === 'edoxaban' || target === 'edoxaban') {
@@ -218,13 +231,13 @@ export function evaluateIndiaHybridSwitching({
       source: 'Zuventus Supexa OD public reference (unverified controlled PI) + CDSCO 2025',
       inrCheckStatus,
       renalTierApplied,
-      lastDoseRecorded: Boolean(lastDoseDate && lastDoseTime),
+      lastDoseRecorded,
       requiredChecks,
     };
   }
 
   if (ORAL_AGENTS.has(source) && ORAL_AGENTS.has(target)) {
-    const crclWarn = target === 'dabigatran' && crcl !== null && crcl < 30;
+    const crclWarn = target === 'dabigatran' && renal !== null && renal < 30;
     return {
       requested: true,
       direction: key,
@@ -242,7 +255,7 @@ export function evaluateIndiaHybridSwitching({
       source: 'Singh et al., Cardiol Ther 2022;11:49-79, Table 11 (Indian expert consensus reference)',
       inrCheckStatus,
       renalTierApplied,
-      lastDoseRecorded: Boolean(lastDoseDate && lastDoseTime),
+      lastDoseRecorded,
       requiredChecks,
     };
   }
@@ -261,11 +274,11 @@ export function evaluateIndiaHybridSwitching({
         : SWITCHING_SUPPORT_TIERS.PARTIALLY_SUPPORTED_CLINICAL_GUIDANCE,
       status: inrCheckStatus === 'HOLD_WAIT_INR_ABOVE_THRESHOLD'
         ? 'HOLD_WAIT_INR_ABOVE_THRESHOLD'
-        : 'EVIDENCE_MAPPED_REQUIRES_CLINICIAN_CONFIRMATION',
+        : inrCheckStatus === 'INR_MISSING' ? 'INPUT_REVIEW_REQUIRED' : 'EVIDENCE_MAPPED_REQUIRES_CLINICIAN_CONFIRMATION',
       ...spec,
       inrCheckStatus,
       renalTierApplied,
-      lastDoseRecorded: Boolean(lastDoseDate && lastDoseTime),
+      lastDoseRecorded,
       requiredChecks,
     };
   }

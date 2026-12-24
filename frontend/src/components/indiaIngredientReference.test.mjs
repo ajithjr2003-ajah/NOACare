@@ -415,7 +415,7 @@ test('ingredient-only concordant documented treatment phases use existing calcul
 });
 
 test('ingredient-only corroborated oral pairs reuse unchanged full clinical and interaction evaluation',()=>{
- for(const [drug,medicine,dose,frequency] of [['Apixaban','atenolol','5 mg','Twice daily'],['Apixaban','famotidine','5 mg','Twice daily'],['Rivaroxaban','omeprazole','20 mg','Once daily']]){
+ for(const [drug,medicine,dose,frequency] of [['Apixaban','atenolol','5 mg','Twice daily'],['Apixaban','famotidine','5 mg','Twice daily'],['Rivaroxaban','omeprazole','20 mg','Once daily'],['Rivaroxaban','atorvastatin','20 mg','Once daily'],['Rivaroxaban','digoxin','20 mg','Once daily']]){
   const i=withMedication(ingredientInput(drug),verifiedOral(medicine));
   const r=ingredientEvaluate(i);
   assert105(r,dose,frequency);assert.equal(r.evidence.clinicalReleaseAuthorized,false);
@@ -430,7 +430,7 @@ test('ingredient-only corroborated oral pairs reuse unchanged full clinical and 
  }
 });
 test('ingredient-only uncorroborated medication pairs and other agents remain held',()=>{
- for(const [drug,med] of [['Apixaban','omeprazole'],['Apixaban','paracetamol'],['Rivaroxaban','atorvastatin'],['Rivaroxaban','digoxin'],['Rivaroxaban','atenolol'],['Dabigatran','famotidine'],['Edoxaban','omeprazole']]){
+ for(const [drug,med] of [['Apixaban','omeprazole'],['Apixaban','paracetamol'],['Rivaroxaban','atenolol'],['Dabigatran','famotidine'],['Edoxaban','omeprazole']]){
   const r=ingredientEvaluate(withMedication(ingredientInput(drug),verifiedOral(med)));
   held(r);assert.equal(r.evidence.status,'REVIEW_REQUIRED');
  }
@@ -514,4 +514,17 @@ test('ingredient edoxaban preserved renal VTE does not expand NVAF or uncertain 
  for(const patch of [{hestiaInstability:'Unknown'},{hestiaThrombolysis:'Yes'},{hestiaInstability:undefined},{activeCancer:'Yes'},{activeMajorBleeding:'Unknown'},{initialParenteralDays:4},{treatmentPhase:'INITIAL'},{indication:'NVAF'},{majorBleedingLesion:'Yes'}])held(preservedEval({...i,clinicalInfo:{...i.clinicalInfo,...patch}}));
  for(const patch of [{isSwitching:'Yes'},{currentAnticoagulant:'None'},{medications:[verifiedOral('ketoconazole')],medicationReconciliationStatus:'COMPLETE'},{patient:{...i.patient,age:80}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,crcl:91}}])held(preservedEval({...i,...patch}));
  held(preservedEval(preservedEdoxVte('PE',96)));
+});
+
+test('new Rivaxa–Rovor pair agreement retains renal dose and VTE phase safeguards',()=>{
+ const renal=ingredientInput('Rivaroxaban',{laboratoryVitals:{...fixture.laboratoryVitals,serumCreatinine:1.8,serumCreatinineRaw:'1.8',crcl:calculateCockcroftGault({ageYears:70,weightKg:75,sex:'male',creatinineMgDl:1.8})}});
+ for(const medicine of ['atorvastatin','digoxin']){
+  const r=ingredientEvaluate(withMedication(renal,verifiedOral(medicine)));
+  assert105(r,'15 mg','Once daily');
+  if(medicine==='digoxin')assert.match(r.evidence.reason,/digoxin monitoring/);
+  const dvt=withMedication(ingredientInput('Rivaroxaban',{currentAnticoagulant:'Rivaroxaban',clinicalInfo:{indication:'DVT',treatmentStatus:'Already on NOAC',currentAnticoagulant:'Rivaroxaban',treatmentPhase:'TREATMENT',rivaroxabanTreatmentDay:22}}),verifiedOral(medicine));
+  assert105(ingredientEvaluate(dvt),'20 mg','Once daily');
+  held(ingredientEvaluate({...dvt,clinicalInfo:{...dvt.clinicalInfo,indication:'PE'}}));
+  held(ingredientEvaluate({...dvt,medications:[...dvt.medications,verifiedOral('ketoconazole')]}));
+ }
 });

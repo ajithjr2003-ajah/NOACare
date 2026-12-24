@@ -143,6 +143,16 @@ export default function SwitchingReference() {
                 </p>
               </div>
 
+              {result.ingredientAgreement && (
+                <div className="sw-info-block">
+                  <h3>Ingredient-level evidence agreement</h3>
+                  <p>{result.ingredientAgreement.note}</p>
+                  <ul>{result.ingredientAgreement.sources.map(source => (
+                    <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>
+                  ))}</ul>
+                </div>
+              )}
+
               {result.requirement && (
                 <div className="sw-info-block">
                   <h3>Important clinical information</h3>
