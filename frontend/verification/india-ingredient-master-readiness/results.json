@@ -1,0 +1,208 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "baselineCommit": "0131743fa4ae7198414b767580760921da91241a",
+  "scope": "India ingredient-only synthetic regression; not clinical validation, clinical eligibility rate or real-world accuracy rate",
+  "sourceTest": "frontend/tests/india-ingredient-coverage-master.test.mjs",
+  "fixture": {
+    "drugs": 4,
+    "indicationPhaseGroups": [
+      "NVAF",
+      "DVT continuation",
+      "PE continuation",
+      "Extended DVT",
+      "Extended PE"
+    ],
+    "ages": [
+      66,
+      75,
+      80
+    ],
+    "weightsKg": [
+      55,
+      60,
+      75
+    ],
+    "targetCrclMlMin": [
+      20,
+      30,
+      50,
+      76,
+      95
+    ],
+    "medicationBaseline": "EMPTY_CONFIRMED",
+    "sex": "male",
+    "safetyVariants": [
+      "ACTIVE_BLEEDING",
+      "UNKNOWN_BLEEDING",
+      "MISSING_RENAL",
+      "DIALYSIS",
+      "UNRECONCILED_MEDICATIONS",
+      "UNRESOLVED_INTERACTION",
+      "SWITCHING",
+      "MECHANICAL_VALVE"
+    ],
+    "syntheticReviewAttestationsOnly": true
+  },
+  "summary": {
+    "baselineProfiles": 900,
+    "numericalReferences": 428,
+    "heldProfiles": 472,
+    "safetyVariations": 7200,
+    "unsafeNumericalOutputs": 0,
+    "scopedNumericalMismatches": 0
+  },
+  "byDrug": {
+    "Apixaban": {
+      "baseline": 225,
+      "reference": 187,
+      "held": 38,
+      "safetyTests": 1800,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "reference": 43,
+          "held": 2
+        },
+        "DVT": {
+          "reference": 36,
+          "held": 9
+        },
+        "PE": {
+          "reference": 36,
+          "held": 9
+        },
+        "EXTENDED_DVT": {
+          "reference": 36,
+          "held": 9
+        },
+        "EXTENDED_PE": {
+          "reference": 36,
+          "held": 9
+        }
+      }
+    },
+    "Rivaroxaban": {
+      "baseline": 225,
+      "reference": 106,
+      "held": 119,
+      "safetyTests": 1800,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "reference": 28,
+          "held": 17
+        },
+        "DVT": {
+          "reference": 26,
+          "held": 19
+        },
+        "PE": {
+          "reference": 0,
+          "held": 45
+        },
+        "EXTENDED_DVT": {
+          "reference": 26,
+          "held": 19
+        },
+        "EXTENDED_PE": {
+          "reference": 26,
+          "held": 19
+        }
+      }
+    },
+    "Dabigatran": {
+      "baseline": 225,
+      "reference": 30,
+      "held": 195,
+      "safetyTests": 1800,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "reference": 6,
+          "held": 39
+        },
+        "DVT": {
+          "reference": 6,
+          "held": 39
+        },
+        "PE": {
+          "reference": 6,
+          "held": 39
+        },
+        "EXTENDED_DVT": {
+          "reference": 6,
+          "held": 39
+        },
+        "EXTENDED_PE": {
+          "reference": 6,
+          "held": 39
+        }
+      }
+    },
+    "Edoxaban": {
+      "baseline": 225,
+      "reference": 105,
+      "held": 120,
+      "safetyTests": 1800,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "reference": 17,
+          "held": 28
+        },
+        "DVT": {
+          "reference": 22,
+          "held": 23
+        },
+        "PE": {
+          "reference": 22,
+          "held": 23
+        },
+        "EXTENDED_DVT": {
+          "reference": 22,
+          "held": 23
+        },
+        "EXTENDED_PE": {
+          "reference": 22,
+          "held": 23
+        }
+      }
+    }
+  },
+  "heldReasons": {
+    "Apixaban": {
+      "EVIDENCE_HELD: Individual renal or age review required; severe renal instructions differ between sources.": 38
+    },
+    "Rivaroxaban": {
+      "EVIDENCE_HELD: Individual renal or age review required; severe renal instructions differ between sources.": 45,
+      "EVIDENCE_HELD: The renal boundary requires explicit source review.": 8,
+      "EVIDENCE_HELD: Renal continuation options differ across reviewed inserts; individual product and prescriber review required.": 10,
+      "EVIDENCE_HELD: Indian acute PE indication wording conflicts across reviewed product documents; no ingredient-wide dose is established.": 36,
+      "EVIDENCE_HELD: This limited recurrence-prevention reference requires confirmed non-high recurrence risk, stable renal clearance at least 50, an empty reconciled medicine list and resolved bleeding, cancer and PE stability findings.": 20
+    },
+    "Dabigatran": {
+      "EVIDENCE_HELD: Individual renal or age review required; severe renal instructions differ between sources.": 45,
+      "SAFETY_HELD: Outside this conservative adult reference range. Individual renal, age, weight and blood-pressure review is required.": 30,
+      "EVIDENCE_HELD: Dabigatran VTE reference requires a documented ongoing regimen after a 5\u201310 day therapeutic parenteral course, age below 75 and CrCl above 50. Other dosing or switching scenarios need review.": 120
+    },
+    "Edoxaban": {
+      "EVIDENCE_HELD: Individual renal or age review required; severe renal instructions differ between sources.": 45,
+      "EVIDENCE_HELD: Higher clearance reference is limited to ongoing VTE, adult age below 80 and CrCl above 80 through 95. NVAF high-clearance and other individualized risks remain held.": 25,
+      "SAFETY_HELD: Elevated serum creatinine requires individual bleeding-risk review before a reference can be displayed.": 5,
+      "SAFETY_HELD: This conservative reference requires adult age below 80, weight at least 50 kg and stable CrCl 30 through 80 mL/min, or the separately confirmed ingredient-level ongoing VTE range through 95. Other cases need individualized review.": 45
+    }
+  },
+  "mismatches": [],
+  "unsafe": [],
+  "decisions": [
+    "No change to clinical dose, frequency, DDI, switching, product authorization or database rules.",
+    "The reference count is a regression baseline, not a target that overrides safety.",
+    "No USA/EU rule changes. Independent clinical adjudication and regulatory review remain required."
+  ],
+  "focusedTests": 2,
+  "focusedFailures": 0,
+  "fullFrontendTests": 3227,
+  "lint": "FULL_FRONTEND_PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS",
+  "fullFrontendFailures": 0
+}

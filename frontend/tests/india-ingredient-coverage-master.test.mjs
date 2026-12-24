@@ -1,0 +1,128 @@
+// India-first ingredient-mode regression and coverage baseline; synthetic fixtures only.
+// This measures reference availability, not clinical accuracy or prescribing eligibility.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateNoacDoseCandidate } from '../src/components/noacDoseCandidateEngine.js';
+import { evaluateIndiaIngredientReference } from '../src/components/indiaIngredientReference.mjs';
+import { calculateCockcroftGault } from '../src/components/cockcroftGault.mjs';
+
+const products = [
+  {drug:'Apixaban',profile:'PFIZER_INDIA_PI',strength:'5',form:'tablet'},
+  {drug:'Rivaroxaban',profile:'RIVAXA',strength:'20',form:'tablet'},
+  {drug:'Dabigatran',profile:'DABLEXA',strength:'150',form:'capsule'},
+  {drug:'Edoxaban',profile:'SUPEXA_OD_INDIA_PI',strength:'60',form:'tablet'}
+];
+const phases = [
+  {name:'NVAF',indication:'NVAF',phase:'TREATMENT'},
+  {name:'DVT',indication:'DVT',phase:'TREATMENT'},
+  {name:'PE',indication:'PE',phase:'TREATMENT'},
+  {name:'EXTENDED_DVT',indication:'DVT',phase:'EXTENDED'},
+  {name:'EXTENDED_PE',indication:'PE',phase:'EXTENDED'}
+];
+function fixture(product,phase,age,weight,targetCrcl) {
+  const {drug}=product;
+  const raw=String((140-age)*weight/(72*targetCrcl));
+  const crcl=calculateCockcroftGault({ageYears:age,weightKg:weight,sex:'male',creatinineMgDl:raw});
+  const current=phase.indication==='NVAF'?'None':drug;
+  return {
+    drug,region:'INDIA',isSwitching:'No',currentAnticoagulant:current,
+    patient:{age,sex:'male',weight,sbp:120,heartRate:75},
+    clinicalInfo:{indication:phase.indication,treatmentPhase:phase.phase,treatmentStatus:current==='None'?'Newly diagnosed':'Already on NOAC',
+      currentAnticoagulant:current,cardioversionRequested:'No',mechanicalValve:'No',rheumaticMitralStenosis:'No',antiphospholipidSyndrome:'No',pregnancy:'No',activeMajorBleeding:'No',majorBleedingLesion:'No',
+      hypertension:'Yes',heartFailure:'No',diabetes:'No',strokeHistory:'No',hasbledHypertension:'No',hasbledRenal:'No',hasbledLiver:'No',hasbledStroke:'No',hasbledBleeding:'No',hasbledDrugs:'No',hasbledAlcohol:'No',activeCancer:'No',anemia:'No',bleedingHistory:'No',
+      hestiaInstability:'No',hestiaThrombolysis:'No',oxygenSaturation:98,initialParenteralDays:5,apixabanTreatmentDay:22,rivaroxabanTreatmentDay:22,
+      priorVteTreatmentCompleted:phase.phase==='EXTENDED'?'Yes':'No',completedTreatmentMonths:phase.phase==='EXTENDED'?6:undefined,extendedVteRecurrenceRisk:'NOT_HIGH'},
+    laboratoryVitals:{crcl,serumCreatinine:Number(raw),serumCreatinineRaw:raw,serumCreatinineUnit:'mg/dL',renalReplacementStatus:'NONE',renalFunctionStability:'STABLE',activeBleeding:'No',liverDisease:'No',cirrhosis:'No',alt:20,ast:20,bilirubin:0.6,altUpperLimitNormal:40,astUpperLimitNormal:40,bilirubinUpperLimitNormal:1.2},
+    medications:[],medicationReconciliationStatus:'EMPTY_CONFIRMED',
+    additionalSafety:{severeHypersensitivity:'No',hepaticCoagulopathy:'No',triplePositiveAPS:'No',breastfeeding:'No'}
+  };
+}
+const variants=[
+  {id:'BASELINE',apply:()=>{}},
+  {id:'ACTIVE_BLEEDING',apply:x=>{x.clinicalInfo.activeMajorBleeding='Yes';x.laboratoryVitals.activeBleeding='Yes';}},
+  {id:'UNKNOWN_BLEEDING',apply:x=>{x.clinicalInfo.activeMajorBleeding='Unknown';x.laboratoryVitals.activeBleeding='Unknown';}},
+  {id:'MISSING_RENAL',apply:x=>{x.laboratoryVitals.crcl=null;x.laboratoryVitals.serumCreatinine=null;x.laboratoryVitals.serumCreatinineRaw=null;}},
+  {id:'DIALYSIS',apply:x=>{x.laboratoryVitals.renalReplacementStatus='INTERMITTENT_HEMODIALYSIS';}},
+  {id:'UNRECONCILED_MEDICATIONS',apply:x=>{x.medicationReconciliationStatus='NOT_PERFORMED';}},
+  {id:'UNRESOLVED_INTERACTION',apply:x=>{x.medications=['ketoconazole'];x.medicationReconciliationStatus='COMPLETE';}},
+  {id:'SWITCHING',apply:x=>{x.isSwitching='Yes';x.currentAnticoagulant='Warfarin';x.clinicalInfo.currentAnticoagulant='Warfarin';x.clinicalInfo.treatmentStatus='Switching anticoagulant';}},
+  {id:'MECHANICAL_VALVE',apply:x=>{x.clinicalInfo.mechanicalValve='Yes';}}
+];
+
+function ingredientReference(x,confirmed=true){
+ return evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:confirmed,identityConfirmed:false},confirmed,false,true,{
+  named105Confirmed:confirmed,vteConfirmed:confirmed,recurrence105Confirmed:confirmed,
+  dabigatranVteConsensusConfirmed:confirmed,edoxabanPreservedRenalVteConfirmed:confirmed,
+  apixabanRenalReviewConfirmed:confirmed,rivaroxabanReviewChoice:confirmed?'REVIEWED':''
+ });
+}
+// Only checks numerical outputs already within the limited source scope. The
+// expected standard/adjusted regimens are label-derived comparisons, not an
+// independently adjudicated set of every eligible or ineligible patient.
+function expectedReference(x){
+ const {drug,patient:p,clinicalInfo:c,laboratoryVitals:l}=x;
+ const nvaf=c.indication==='NVAF',extended=c.treatmentPhase==='EXTENDED';
+ if(drug==='Apixaban'){
+  const reduced=[p.age>=80,p.weight<=60,l.serumCreatinine>=1.5].filter(Boolean).length>=2;
+  return [nvaf?(reduced?'2.5 mg':'5 mg'):extended?'2.5 mg':'5 mg','Twice daily'];
+ }
+ if(drug==='Rivaroxaban')return [nvaf?(l.crcl<50?'15 mg':'20 mg'):extended?'10 mg':'20 mg','Once daily'];
+ if(drug==='Dabigatran')return ['150 mg','Twice daily'];
+ if(drug==='Edoxaban')return [l.crcl<=50||p.weight<=60?'30 mg':'60 mg','Once daily'];
+ throw Error('Unexpected drug');
+}
+const numeric=r=>r&&typeof r.dose==='string'&&r.dose.trim()&&typeof r.frequency==='string'&&r.frequency.trim();
+test('India ingredient master audit: 900 baseline comparisons and 7200 safety variants',t=>{
+ const table={},unsafe=[],mismatch=[],heldReasons={};
+ for(const product of products){
+  const row=table[product.drug]={baseline:0,reference:0,held:0,safetyTests:0,unsafeNumeric:0,byPhase:{}};
+  heldReasons[product.drug]={};
+  for(const phase of phases){
+   const group=row.byPhase[phase.name]={reference:0,held:0};
+   for(const age of [66,75,80])for(const weight of [55,60,75])for(const crcl of [20,30,50,76,95])for(const variant of variants){
+    const x=fixture(product,phase,age,weight,crcl);
+    variant.apply(x);
+    const result=ingredientReference(x);
+    const hasReference=Boolean(numeric(result.reference));
+    assert.equal(result.actualProductAuthorized,false);
+    assert.equal(result.actionable,false);
+    assert.equal(result.automatedPrescribing,false);
+    assert.equal(result.candidate,null);
+    if(variant.id!=='BASELINE'){
+     row.safetyTests++;
+     if(hasReference){row.unsafeNumeric++;unsafe.push([product.drug,phase.name,age,weight,crcl,variant.id]);}
+     continue;
+    }
+    row.baseline++;
+    if(hasReference){
+     row.reference++;group.reference++;
+     const actual=[result.reference.dose,result.reference.frequency];
+     const expected=expectedReference(x);
+     if(JSON.stringify(actual)!==JSON.stringify(expected))mismatch.push({drug:product.drug,phase:phase.name,age,weight,crcl,actual,expected});
+     assert.equal(ingredientReference(x,false).reference,null);
+    }else{
+     row.held++;group.held++;
+     const reason=result.status+': '+result.reason;
+     heldReasons[product.drug][reason]=(heldReasons[product.drug][reason]??0)+1;
+    }
+   }
+  }
+ }
+ t.diagnostic(JSON.stringify({table,heldReasons,mismatch,unsafe}));
+ assert.equal(Object.values(table).reduce((n,r)=>n+r.baseline,0),900);
+ assert.equal(Object.values(table).reduce((n,r)=>n+r.safetyTests,0),7200);
+ assert.deepEqual(unsafe,[]);
+ assert.deepEqual(mismatch,[]);
+ // Retain an auditable floor, never change rule safety to hit the count.
+ // A documented clinical safety tightening may deliberately update this test.
+ for(const [drug,min] of Object.entries({Apixaban:187,Rivaroxaban:106,Dabigatran:30,Edoxaban:105}))assert.ok(table[drug].reference>=min,drug+' coverage regression or documented safety change requires review');
+
+});
+test('unverified actual product is never inferred from hypothetical ingredient reference',()=>{
+ for(const product of products){
+  const x=fixture(product,phases[0],66,75,76);
+  assert.ok(numeric(ingredientReference(x).reference));
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  assert.equal(ingredientReference(x,false).reference,null);
+ }
+});

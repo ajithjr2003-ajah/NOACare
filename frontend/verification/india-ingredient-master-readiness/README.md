@@ -1,0 +1,16 @@
+# NOACare India-first master readiness
+## Intended release scope
+Ingredient-first adult India NVAF, acute and ongoing DVT/PE, and extended VTE prevention, as clinically and regulatorily applicable. Dose, frequency, drug interactions, switching and clinical alerts must be evaluated as separate but consistent outputs. LVT, pediatric and unsupported scenarios remain specialist-only until specifically validated. No USA or EU feature expansion in this India readiness stage.
+## Current audit
+The fixed grid tests synthetic adult cases and deliberate safety perturbations. It measures documentary reference availability and scoped dose/frequency agreement, not real-world prescription accuracy or the proportion of truly clinically eligible cases. The baseline reference count must not drive unsafe expansion. Review each held scenario against evidence to distinguish missing inputs, unsupported/contradictory sources, contraindications, specialist review and implementation defects.
+## Clinical release criteria
+1. Construct a versioned India evidence inventory for each rule, with explicit indication, I.P. formulation, presentation, renal method, age, weight, treatment phase, interaction route, switching history, source section and regulatory applicability. Resolve conflicting documents rather than choosing a convenient dose.
+2. Independently adjudicate expected outcomes using clinical expertise, current applicable Indian product documents and reliable corroborative clinical evidence. Record whether each scenario should yield a numerical candidate, conditional clinician-selected option, contraindication, missing-data alert or specialist review. Include switching time and lead-in, DDI severity and management, and regimen duration in the gold-standard data.
+3. Validate the clinical calculator, UI, saved assessments and PDFs against the adjudicated dataset. Check boundaries, unit errors, contradictory observations, unknown values, multi-medicine combinations, product identity, acute vs extended phases and switching in both directions. No unresolved critical discrepancies or unsafe numerical outputs in the tested cases.
+4. Independently evaluate real-world clinical performance using an appropriately governed validation protocol; report coverage over clinically eligible and adequately documented cases, incorrect-dose outcomes, unsafe outputs, and appropriate holds separately. A finite test suite cannot establish zero real-world errors.
+5. Confirm applicable CDSCO requirements, intended use, clinical validation and release authorization before clinical activation. Freeze the independently validated India baseline, monitor evidence updates and regressions, then evaluate US and EU labels separately; do not transplant Indian doses across regions.
+## Reference framework
+- CDSCO, Guidance Document on Medical Device Software under MDR-2017, July 2026: https://www.cdsco.gov.in/opencms/export/sites/CDSCO_WEB/Pdf-documents/Guidance-document-on-Medical-Device-Software-under-MDR-2017.pdf
+- IMDRF, SaMD Clinical Evaluation, N41 (2017): https://www.imdrf.org/sites/default/files/docs/imdrf/final/technical/imdrf-tech-170921-samd-n41-clinical-evaluation_1.pdf
+
+This report does not authorize clinical deployment or prescribing. No production records or database were accessed or modified.
