@@ -39,7 +39,15 @@ export const doseHoldPresentationChangedPaths = Object.freeze([
 ]);
 const guidelinesManifestPath='NOACare-1.06-Abbott-Guidelines-Source-Manifest.json';
 const guidelinesManifestDigest='546ae308c1f5abac02d6e4eae5767a67e9d6b7233a678c952fc60fb8721e8c42';
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths]);
+export const abbottPrimaryReferenceChangedPaths = Object.freeze([
+  'frontend/scripts/abbott-successor-manifest.mjs',
+  'frontend/src/components/IndiaIngredientReferencePanel.jsx',
+  'frontend/src/components/indiaIngredientReference.mjs',
+  'frontend/src/components/indiaIngredientReference.test.mjs',
+]);
+const dosePresentationManifestPath='NOACare-1.06-Dose-Hold-Presentation-Source-Manifest.json';
+const dosePresentationManifestDigest='b9c9741bb089e2f307c250ab5a3bf284a2444a529b4d37bdda780149f0228022';
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -48,7 +56,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -97,7 +105,9 @@ export function loadAbbottSuccessorManifest() {
       !same(successor.added,[]) || successor.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid Guidelines presentation successor manifest delta');
   // The next successor changes presentation and its regression tests only.
-  const presentation=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Dose-Hold-Presentation-Source-Manifest.json')));
+  const presentationBytes=canonicalSuccessorBytes(dosePresentationManifestPath,readFileSync(resolve(repoRoot,dosePresentationManifestPath)));
+  if(sha(presentationBytes)!==dosePresentationManifestDigest) throw Error('Historical dose-hold presentation manifest changed');
+  const presentation=JSON.parse(presentationBytes);
   const display=new Map(presentation.files.map(f=>[f.path,f.sha256]));
   const presentationDelta=[...latest.keys()].filter(p=>display.has(p)&&latest.get(p)!==display.get(p)).sort();
   if (presentation.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
@@ -108,5 +118,18 @@ export function loadAbbottSuccessorManifest() {
       !same(presentation.changed,presentationDelta) || !same(presentation.added,[]) ||
       presentation.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid dose-hold presentation successor manifest delta');
-  return {predecessor,successor:presentation};
+  // The current successor changes the transient reference selector and
+  // synthetic tests. It is not a clinical release or an actual-brand rule.
+  const primary=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Abbott-Primary-Reference-Source-Manifest.json')));
+  const comparison=new Map(primary.files.map(f=>[f.path,f.sha256]));
+  const primaryDelta=[...display.keys()].filter(p=>comparison.has(p)&&display.get(p)!==comparison.get(p)).sort();
+  if (primary.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
+      primary.baselineSha256!==dosePresentationManifestDigest ||
+      primary.fileCount!==presentation.fileCount || primary.fileCount!==primary.files.length ||
+      comparison.size!==primary.fileCount || [...display.keys()].some(p=>!comparison.has(p)) ||
+      !same(primaryDelta,[...abbottPrimaryReferenceChangedPaths].sort()) ||
+      !same(primary.changed,primaryDelta) || !same(primary.added,[]) ||
+      primary.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid Abbott primary reference successor manifest delta');
+  return {predecessor,successor:primary};
 }

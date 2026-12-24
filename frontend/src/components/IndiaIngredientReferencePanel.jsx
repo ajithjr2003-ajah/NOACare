@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import IndiaRegimenReconciliationPanel from './IndiaRegimenReconciliationPanel.jsx';
-import { evaluateIndiaIngredientReference, indiaReferenceProfileForPack, indiaReferenceStrengthStatus, indiaNamedReferencePack } from './indiaIngredientReference.mjs';
+import { evaluateIndiaIngredientReference, indiaReferenceProfileForPack, indiaReferenceStrengthStatus, indiaNamedReferencePack, usesAbbottPrimaryReference } from './indiaIngredientReference.mjs';
 export default function IndiaIngredientReferencePanel({input,mode,continuityObservations}){
  const named=indiaNamedReferencePack(mode,input.drug);
  const [brand,setBrand]=useState(named?.brand??'');
@@ -15,19 +15,22 @@ export default function IndiaIngredientReferencePanel({input,mode,continuityObse
  const [recurrence105Key,setRecurrence105Key]=useState(null);
  const [maintenanceKey,setMaintenanceKey]=useState(null);
  const drug=input.drug;
- const source=indiaReferenceProfileForPack(drug,mode);
- const key=JSON.stringify([mode,brand,strength,form,drug]);
+ const referencePreference='DABLEXA_PRIMARY';
+ const abbottPrimary=usesAbbottPrimaryReference(drug,mode,referencePreference);
+ const source=indiaReferenceProfileForPack(drug,mode,referencePreference);
+ const key=JSON.stringify([mode,brand,strength,form,drug,source?.profile]);
  const context=JSON.stringify([key,input]);
  const pack={mode,brand,strength,form,ingredient:drug,identityConfirmed:identityKey===key};
- const newNamed=['bayer','dablexa','sanoxaban'].includes(mode);
+ const newNamed=abbottPrimary||['bayer','dablexa','sanoxaban'].includes(mode);
  const vte=['DVT','PE'].includes(input.clinicalInfo?.indication);
  const extendedConfirmed=extendedKey===context&&referenceKey===context&&identityKey===key;
- const result=evaluateIndiaIngredientReference(input,pack,referenceKey===context,afogatranKey===context,supexaKey===context,{individualizedConfirmed:extendedConfirmed&&!vte,interactionConfirmed:extendedConfirmed,named105Confirmed:newNamed&&named105Key===context&&referenceKey===context&&identityKey===key,vteConfirmed:extendedConfirmed&&vte||newNamed&&vte&&named105Key===context&&referenceKey===context&&identityKey===key,recurrence105Confirmed:recurrence105Key===context&&extendedConfirmed,maintenanceConfirmed:maintenanceKey===context&&referenceKey===context&&identityKey===key});
+ const result=evaluateIndiaIngredientReference(input,pack,referenceKey===context,afogatranKey===context,supexaKey===context,{referencePreference,individualizedConfirmed:extendedConfirmed&&!vte,interactionConfirmed:extendedConfirmed,named105Confirmed:newNamed&&named105Key===context&&referenceKey===context&&identityKey===key,vteConfirmed:extendedConfirmed&&vte||newNamed&&vte&&named105Key===context&&referenceKey===context&&identityKey===key,recurrence105Confirmed:recurrence105Key===context&&extendedConfirmed,maintenanceConfirmed:maintenanceKey===context&&referenceKey===context&&identityKey===key});
  const strengthStatus=indiaReferenceStrengthStatus(result.reference,pack);
  function reset(){setIdentityKey(null);setReferenceKey(null);setAfogatranKey(null);setSupexaKey(null);setExtendedKey(null);setNamed105Key(null);setRecurrence105Key(null);setMaintenanceKey(null);}
  return <div className="md-candidate-callout" role="note">
   <strong>{named ? `${named.brand} — named Indian reference calculation only` : 'Other brand / generic — Indian reference calculation only'}</strong>
   <p>The actual product is not verified by NOACare. This separate comparison never clears the clinical hold, saves a dose, authorizes a switch or issues a prescription. Do not enter patient identifiers here.</p>
+  {abbottPrimary&&<p><strong>Primary documentary reference: Abbott Dablexa.</strong> Only the separately verified reference is calculated; actual brand eligibility, interaction clearance and clinical dosing remain unresolved.</p>}
   {mode==='other'&&<label>Brand on pack <input type="text" maxLength={100} value={brand} onChange={e=>{setBrand(e.target.value);reset();}} /></label>}
   <label>Strength per unit (mg) {named?<select value={strength} onChange={e=>{setStrength(e.target.value);reset();}}><option value="">Select labelled strength</option>{named.strengths.map(value=><option key={value} value={String(value)}>{value}</option>)}</select>:<input type="text" inputMode="decimal" maxLength={9} value={strength} onChange={e=>{setStrength(e.target.value);reset();}} />}</label>
   {named?.drug==='edoxaban'&&<p>15 mg Supexa OD is excluded from this monotherapy reference pathway.</p>}

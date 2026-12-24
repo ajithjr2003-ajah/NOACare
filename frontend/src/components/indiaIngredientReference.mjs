@@ -98,25 +98,32 @@ export function indiaReferenceStrengthStatus(reference,pack){
  if(!dose||!Number.isFinite(strength)||strength<=0)return 'NOT_ASSESSED';
  return Number(dose[1])===strength?'SAME_NUMERIC_STRENGTH_NOT_VERIFIED':'DIFFERENT_STRENGTH_REQUIRES_PHARMACIST_REVIEW';
 }
-export function indiaReferenceProfileForPack(drug,mode){
+// Current UI preference is explicit, so previously recorded AFOGATRAN
+// research comparisons retain their original source and are never silently migrated.
+export const usesAbbottPrimaryReference = (drug,mode,preference) =>
+ norm(drug)==='dabigatran' && ['generic','other'].includes(mode) && preference==='DABLEXA_PRIMARY';
+export function indiaReferenceProfileForPack(drug,mode,preference){
+ if(usesAbbottPrimaryReference(drug,mode,preference))return NAMED105_SOURCES.dablexa;
  const named=indiaNamedReferencePack(mode,drug);
  return named&&Object.hasOwn(NAMED105_SOURCES,mode)?NAMED105_SOURCES[mode]:indiaReferenceProfile(drug);
 }
 export function evaluateIndiaIngredientReference(input={},pack={},referenceConfirmed=false,afogatranReviewConfirmed=false,supexaReviewConfirmed=false,extendedReview={}){
- const drug=norm(input.drug),source=indiaReferenceProfileForPack(drug,pack?.mode);
+ const drug=norm(input.drug),source=indiaReferenceProfileForPack(drug,pack?.mode,extendedReview?.referencePreference);
+ const abbottPrimary=usesAbbottPrimaryReference(drug,pack?.mode,extendedReview?.referencePreference);
  const result=(status,reason,reference=null)=>({status,reason,reference,source,referenceOnly:true,actionable:false,automatedPrescribing:false,requiresClinicianApproval:true,actualProductAuthorized:false,candidate:null});
  if(!['india','in'].includes(norm(input.region)))return result('NOT_APPLICABLE','Indian reference only.');
  if(!validIndiaPack(pack,drug))return result('IDENTITY_REQUIRED','Confirm the single active ingredient, oral formulation and labelled strength on the actual pack.');
+ if(abbottPrimary&&![75,110,150].includes(Number(pack.strength)))return result('IDENTITY_REQUIRED','The Abbott comparison is limited to the documented oral capsule strengths. Verify the actual product presentation separately.');
  if(input.clinicalInfo?.indication==='LVT')return result('LVT_SPECIALIST_REVIEW',INDIA_LVT_GUIDANCE.text);
  if(!['NVAF','DVT','PE'].includes(input.clinicalInfo?.indication))return result('SCOPE_HELD','Indian reference calculation is limited to NVAF and VTE (DVT or PE).');
- if(drug==='dabigatran'&&pack.mode!=='dablexa'&&input.clinicalInfo?.indication!=='NVAF')return result('EVIDENCE_HELD','AFOGATRAN VTE indication authorization remains unresolved.');
+ if(drug==='dabigatran'&&source?.profile!=='DABLEXA'&&input.clinicalInfo?.indication!=='NVAF')return result('EVIDENCE_HELD','AFOGATRAN VTE indication authorization remains unresolved.');
  const supexaVte=drug==='edoxaban'&&['DVT','PE'].includes(input.clinicalInfo?.indication);
  if(supexaVte&&extendedReview?.vteConfirmed!==true)return result('EVIDENCE_HELD','Supexa OD VTE continuation requires separate documented lead-in and clinician review.');
  if(!source)return result('EVIDENCE_HELD','Applicable current Indian product evidence is unresolved. No patient-specific reference dose is generated.');
  if(referenceConfirmed!==true)return result('REFERENCE_CONFIRMATION_REQUIRED','Verify the named reference product, current Indian authorization, label revision and applicable indication for this hypothetical comparison.');
  const clinical=input.clinicalInfo??{};
  const lesion=resolveMajorBleedingLesion(clinical,input.additionalSafety);
- if(drug==='apixaban'&&lesion!==undefined&&lesion!=='No')return result('SAFETY_HELD','Significant major-bleeding lesion reported or unresolved; no Indian apixaban reference regimen.');
+ if((drug==='apixaban'||abbottPrimary)&&lesion!==undefined&&lesion!=='No')return result('SAFETY_HELD','Significant major-bleeding lesion reported or unresolved; no reference regimen.');
  const current=norm(input.currentAnticoagulant),clinicalCurrent=norm(clinical.currentAnticoagulant);
  const noCurrent=current==='none'&&['','none'].includes(clinicalCurrent)&&clinical.treatmentStatus==='Newly diagnosed';
  const sameCurrent=current===drug&&['',drug].includes(clinicalCurrent)&&clinical.treatmentStatus==='Already on NOAC';
@@ -147,8 +154,11 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   medicationReconciliationStatus:input.medicationReconciliationStatus,apixabanProfile:drug==='apixaban'?source.profile:undefined,
   additionalSafety:{severeHypersensitivity:s.severeHypersensitivity,hepaticCoagulopathy:s.hepaticCoagulopathy,triplePositiveAPS:s.triplePositiveAPS,breastfeeding:s.breastfeeding,
    indiaProduct:{profile:source.profile,currentLabelAndAuthorizationConfirmed:true}}});
- if(Object.hasOwn(NAMED105_SOURCES,pack.mode)){
-  const r=namedDose105({input,mode:pack.mode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed});
+ const namedMode=abbottPrimary?'dablexa':pack.mode;
+ if(Object.hasOwn(NAMED105_SOURCES,namedMode)){
+  // The entered brand is never rewritten as Dablexa. Only the hypothetical
+  // reference uses the already guarded, non-prescribing Dablexa comparison.
+  const r=namedDose105({input,mode:namedMode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed});
   return result(r.status,r.reason,r.reference);
  }
  if(drug==='dabigatran'){

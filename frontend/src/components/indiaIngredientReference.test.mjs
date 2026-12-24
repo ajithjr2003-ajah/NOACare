@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { evaluateIndiaIngredientReference as evaluate, validIndiaPack, indiaReferenceProfile } from './indiaIngredientReference.mjs';
+import { evaluateIndiaIngredientReference as evaluate, validIndiaPack, indiaReferenceProfile, indiaReferenceProfileForPack } from './indiaIngredientReference.mjs';
 import { calculateCockcroftGault } from './cockcroftGault.mjs';
 import { evaluateNoacDoseCandidate } from './noacDoseCandidateEngine.js';
 const fixture={region:'INDIA',drug:'Apixaban',isSwitching:'No',currentAnticoagulant:'None',patient:{age:70,sex:'male',weight:75},clinicalInfo:{indication:'NVAF',treatmentStatus:'Newly diagnosed',activeMajorBleeding:'No',mechanicalValve:'No',rheumaticMitralStenosis:'No',pregnancy:'No'},laboratoryVitals:{crcl:calculateCockcroftGault({ageYears:70,weightKg:75,sex:'male',creatinineMgDl:1.1}),serumCreatinine:1.1,serumCreatinineRaw:'1.1',serumCreatinineUnit:'mg/dL',renalReplacementStatus:'NONE',renalFunctionStability:'STABLE',activeBleeding:'No',liverDisease:'No',cirrhosis:'No',alt:20,ast:20,bilirubin:0.6,altUpperLimitNormal:40,astUpperLimitNormal:40,bilirubinUpperLimitNormal:1.2},medicationReconciliationStatus:'EMPTY_CONFIRMED',medications:[],additionalSafety:{severeHypersensitivity:'No',hepaticCoagulopathy:'No',triplePositiveAPS:'No',breastfeeding:'No'}};
@@ -164,3 +164,64 @@ test('Eliquis entered pack strength must be a documented Indian presentation',()
 });
 
 test('Indian apixaban reference cannot bypass the lesion finding',()=>{for(const v of ['Yes','Unknown',null,['No']]){const r=run({clinicalInfo:{...fixture.clinicalInfo,majorBleedingLesion:v},additionalSafety:{...fixture.additionalSafety,majorBleedingLesion:'No'}});held(r);assert.equal(r.status,'SAFETY_HELD');}assert.equal(run({clinicalInfo:{...fixture.clinicalInfo,majorBleedingLesion:'No'}}).reference?.dose,'5 mg');});
+
+
+// Abbott is the primary documentary reference for current generic/other-brand
+// UI selections. AFOGATRAN historical and named comparisons stay separate.
+const abbottOptions={referencePreference:'DABLEXA_PRIMARY',named105Confirmed:true,vteConfirmed:true};
+const abbottGeneric=pack('Dabigatran',{mode:'generic',brand:'',strength:'150'});
+const abbottCustom=pack('Dabigatran',{mode:'other',brand:'Synthetic dabigatran brand',strength:'150'});
+const abbottEval=(input,enteredPack=abbottGeneric,options=abbottOptions,confirmed=true)=>
+ evaluate(input,enteredPack,confirmed,false,false,options);
+test('Abbott primary selection is scoped to generic and other-brand dabigatran only',()=>{
+ for(const mode of ['generic','other'])assert.equal(indiaReferenceProfileForPack('Dabigatran',mode,'DABLEXA_PRIMARY').profile,'DABLEXA');
+ assert.equal(indiaReferenceProfileForPack('Dabigatran','afogatran','DABLEXA_PRIMARY').profile,'AFOGATRAN');
+ assert.equal(indiaReferenceProfileForPack('Dabigatran','generic').profile,'AFOGATRAN');
+ assert.equal(indiaReferenceProfileForPack('Apixaban','generic','DABLEXA_PRIMARY').profile,'PFIZER_INDIA_PI');
+ assert.equal(indiaReferenceProfileForPack('Rivaroxaban','other','DABLEXA_PRIMARY').profile,'RIVAXA');
+ assert.equal(indiaReferenceProfileForPack('Edoxaban','generic','DABLEXA_PRIMARY').profile,'SUPEXA_OD_INDIA_PI');
+});
+for(const indication of ['NVAF','DVT','PE'])test('Abbott primary '+indication+' generic and custom reference agrees with named comparison, never actual regimen',()=>{
+ const x=input105('Dabigatran',indication);
+ const named=run105(x,dablexa105);
+ for(const p of [abbottGeneric,abbottCustom]){
+  const r=abbottEval(x,p);
+  assert105(r,'150 mg','Twice daily');assert.deepEqual(r.reference,named.reference);
+  assert.equal(r.source.profile,'DABLEXA');assert.equal(r.referenceOnly,true);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+ }
+});
+for(const indication of ['DVT','PE'])test('Abbott primary '+indication+' completed-course reference only with explicit phase',()=>{
+ const i=input105('Dabigatran',indication,{clinicalInfo:{treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6}});
+ assert105(abbottEval(i),'150 mg','Twice daily');
+ held(abbottEval(i,abbottGeneric,{...abbottOptions,vteConfirmed:false}));
+ held(abbottEval({...i,clinicalInfo:{...i.clinicalInfo,completedTreatmentMonths:5.99}}));
+ held(abbottEval({...i,isSwitching:'Yes'}));
+});
+test('Abbott primary requires separate pack, reference and clinical confirmations',()=>{
+ const i=input105('Dabigatran');
+ for(const p of [{...abbottGeneric,identityConfirmed:false},{...abbottGeneric,strength:'42'},{...abbottCustom,brand:'Eliquis 5 mg'},{...abbottCustom,form:'tablet'}])held(abbottEval(i,p));
+ held(abbottEval(i,abbottGeneric,abbottOptions,false));
+ held(abbottEval(i,abbottGeneric,{...abbottOptions,named105Confirmed:false}));
+ held(abbottEval(i,abbottGeneric,{...abbottOptions,named105Confirmed:'true'}));
+});
+test('Abbott primary preserves contraindications, uncertain renal and medicine findings',()=>{
+ const i=input105('Dabigatran');
+ for(const raw of ['1.95','3','8']){
+  const labs={...i.laboratoryVitals,serumCreatinineRaw:raw,serumCreatinine:Number(raw),crcl:calculateCockcroftGault({ageYears:70,weightKg:75,sex:'male',creatinineMgDl:raw})};
+  held(abbottEval({...i,laboratoryVitals:labs}));
+ }
+ for(const name of ['dronedarone','ketoconazole','verapamil','paracetamol'])held(abbottEval({...i,medications:[name],medicationReconciliationStatus:'COMPLETE'}));
+ for(const changes of [{activeMajorBleeding:'Yes'},{activeMajorBleeding:'Unknown'},{majorBleedingLesion:'Yes'},{majorBleedingLesion:'Unknown'},{mechanicalValve:'Yes'},{cardioversionRequested:'Yes'},{indication:'LVT'}])held(abbottEval({...i,clinicalInfo:{...i.clinicalInfo,...changes}}));
+ held(abbottEval({...i,laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'HD'}}));
+ held(abbottEval({...i,medicationReconciliationStatus:'NOT_PERFORMED'}));
+ held(abbottEval({...i,medicationEntry:{name:'pending'}}));
+});
+test('current UI selects Abbott preference in its transient, source-bound comparison only',()=>{
+ const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(panel,/referencePreference='DABLEXA_PRIMARY'/);
+ assert.match(panel,/indiaReferenceProfileForPack\(drug,mode,referencePreference\)/);
+ assert.match(panel,/const newNamed=abbottPrimary\|\|/);
+ assert.match(panel,/source\?\.profile\]\)/);
+ assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
+});
