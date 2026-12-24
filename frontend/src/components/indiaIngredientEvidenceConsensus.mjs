@@ -103,15 +103,22 @@ export function ingredientEvidenceScope(input={}){
  const hold=reason=>result('REVIEW_REQUIRED',reason);
  if(!inventory.length||!['india','in'].includes(norm(input.region)))return hold('Select a supported ingredient and India region.');
  if(!['NVAF','DVT','PE'].includes(c.indication))return hold('This ingredient reference covers adult NVAF, DVT and PE only; specialist review is required for other indications.');
- const crcl=number(l.crcl),age=number(p.age);
- if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||crcl<30)return hold('Individual renal or age review required; severe renal instructions differ between sources.');
+ const crcl=number(l.crcl),age=number(p.age),weight=number(p.weight),scr=number(l.serumCreatinine);
  const empty=medicationEvidence.status==='EMPTY_CONFIRMED';
+ // Pfizer India applies the two-of-three NVAF criteria; Torrent Apixator
+ // specifies reduction at CrCl 15–29. Only their common reduced-regimen
+ // subset is permitted, never a general severe-kidney-disease rule.
+ const severeApixabanOverlap=drug==='apixaban'&&c.indication==='NVAF'&&crcl>=15&&crcl<30&&
+  Number.isFinite(weight)&&weight>0&&Number.isFinite(scr)&&scr>0&&
+  [age>=80,weight<=60,scr>=1.5].filter(Boolean).length>=2&&empty;
+ if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||(crcl<30&&!severeApixabanOverlap))return hold('Individual renal or age review required; severe renal instructions differ between sources.');
  const coMedicine=medicationEvidence.status==='SINGLE_PAIR'?medicationEvidence.records[0].ingredient:null;
  const dualReview=medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED';
  if(!empty&&!coMedicine&&!dualReview)return hold('Ingredient-wide interaction agreement has not been established for this medication list; review unresolved pairs, duplicate therapies and combined exposure.');
  if(c.indication==='NVAF'){
   if(!(age>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))return hold('Document an applicable NVAF stroke-risk factor.');
   if(c.cardioversionRequested!=='No')return hold('Confirm no procedural regimen is requested.');
+  if(severeApixabanOverlap)return result('LIMITED_DOCUMENTARY_AGREEMENT','Pfizer India two-of-three reduction criteria and Torrent Apixator severe-renal NVAF instructions overlap for this submitted profile. Limited stable non-dialysis reference with no concomitant medicines and separate clinician renal/bleeding review. These documents differ outside the overlap; no actual product or regimen is authorized.');
  }else{
   if(!['TREATMENT','INITIAL','CONTINUATION','EXTENDED'].includes(c.treatmentPhase))return hold('Confirm the treatment phase.');
   const same=norm(input.currentAnticoagulant)===drug&&norm(c.currentAnticoagulant)===drug&&c.treatmentStatus==='Already on NOAC';

@@ -639,3 +639,54 @@ test('brand-independent documentary DDI display is non-prescribing and not persi
  assert.match(panel,/No clinical interaction clearance or patient dose is established/);
  assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
 });
+
+const severeApixOverlapInput=(age,weight,scr)=>ingredientInput('Apixaban',{
+ patient:{...ingredientInput('Apixaban').patient,age,weight},
+ laboratoryVitals:{...ingredientInput('Apixaban').laboratoryVitals,serumCreatinine:scr,serumCreatinineRaw:String(scr),crcl:calculateCockcroftGault({ageYears:age,weightKg:weight,sex:'male',creatinineMgDl:scr})}
+});
+const severeApixOverlapEval=(i,reviewed=true)=>evaluate(i,ingredientPack(i.drug),true,false,false,{apixabanRenalReviewConfirmed:reviewed});
+test('severe renal NVAF source overlap reuses reduced-dose shared candidate solely as ingredient reference',()=>{
+ for(const [age,weight,scr] of [[80,75,2.5],[70,60,2.5],[80,72,4],[80,72,2.0001]]){
+  const i=severeApixOverlapInput(age,weight,scr);
+  assert.ok(i.laboratoryVitals.crcl>=15&&i.laboratoryVitals.crcl<30);
+  const r=severeApixOverlapEval(i);
+  assert105(r,'2.5 mg','Twice daily');
+  assert.match(r.evidence.reason,/overlap/);
+  assert.equal(r.referenceOnly,true);
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  const no=severeApixOverlapEval(i,false);held(no);assert.equal(no.status,'RENAL_REVIEW_REQUIRED');
+  held(severeApixOverlapEval(i,'true'));
+ }
+});
+test('severe renal overlap does not extrapolate to one-criterion NVAF, VTE, dialysis or unsafe histories',()=>{
+ const i=severeApixOverlapInput(80,72,4);
+ held(severeApixOverlapEval(severeApixOverlapInput(70,75,3.5)));
+ held(severeApixOverlapEval(severeApixOverlapInput(80,72,4.01)));
+ for(const changes of [
+  {clinicalInfo:{...i.clinicalInfo,indication:'DVT',treatmentPhase:'TREATMENT',apixabanTreatmentDay:1}},
+  {clinicalInfo:{...i.clinicalInfo,indication:'PE',treatmentPhase:'TREATMENT',apixabanTreatmentDay:1}},
+  {laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},
+  {laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNKNOWN'}},
+  {laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}},
+  {laboratoryVitals:{...i.laboratoryVitals,serumCreatinineRaw:'2.5'}},
+  {clinicalInfo:{...i.clinicalInfo,majorBleedingLesion:'Yes'}},
+  {clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Yes'}},
+  {clinicalInfo:{...i.clinicalInfo,cardioversionRequested:'Yes'}},
+  {medications:[verifiedOral('atenolol')],medicationReconciliationStatus:'COMPLETE'},
+  {medications:[verifiedOral('ketoconazole')],medicationReconciliationStatus:'COMPLETE'},
+  {medicationReconciliationStatus:'INCOMPLETE'},
+  {isSwitching:'Yes',currentAnticoagulant:'Warfarin'}
+ ])held(severeApixOverlapEval({...i,...changes}));
+});
+test('CrCl 30 resumes ordinary ingredient NVAF criteria without severe renal review',()=>{
+ const i=severeApixOverlapInput(80,72,2);
+ assert.equal(i.laboratoryVitals.crcl,30);
+ assert105(severeApixOverlapEval(i,false),'2.5 mg','Twice daily');
+ assert.doesNotMatch(severeApixOverlapEval(i,false).evidence.reason,/severe-renal/);
+});
+test('ingredient severe renal review uses context-bound separate confirmation without persistence',()=>{
+ const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(panel,/overlapping Pfizer India and Torrent Apixator severe-renal NVAF criteria/);
+ assert.match(panel,/apixabanRenalKey===context&&referenceKey===context&&identityKey===key/);
+ assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
+});

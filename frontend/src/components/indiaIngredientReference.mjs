@@ -118,7 +118,8 @@ export function apixabanReferenceRenalReviewApplicable(input={},mode){
  const labs=input.laboratoryVitals;
  const crcl=labs?.crcl;
  return ['india','in'].includes(norm(input.region))&&norm(input.drug)==='apixaban'&&
-  ['generic','other'].includes(mode)&&['NVAF','DVT','PE'].includes(input.clinicalInfo?.indication)&&
+  (['generic','other'].includes(mode)&&['NVAF','DVT','PE'].includes(input.clinicalInfo?.indication)||
+   mode==='ingredient'&&input.clinicalInfo?.indication==='NVAF'&&ingredientEvidenceScope(input).status==='LIMITED_DOCUMENTARY_AGREEMENT')&&
   typeof crcl==='number'&&Number.isFinite(crcl)&&crcl>=15&&crcl<30&&
   labs?.renalFunctionStability==='STABLE'&&labs?.renalReplacementStatus==='NONE'&&
   renalMeasurementAgrees(input.patient,labs)&&resolveMajorBleedingLesion(input.clinicalInfo,input.additionalSafety)==='No';
@@ -326,6 +327,8 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   return attachMaintenance(result('REFERENCE_REGIMEN_ONLY','Hypothetical Supexa OD comparison using concordant PI and patient leaflet instructions only. Main candidate remains held; no actual product or regimen is approved.',{dose:crcl<=50||weight<=60?'30 mg':'60 mg',frequency:'Once daily',ruleId:extendedVte?(crcl<=50?'IN_SUPEXA_EXTENDED_REFERENCE_RENAL105':weight<=60?'IN_SUPEXA_EXTENDED_REFERENCE_LOW_WEIGHT105':'IN_SUPEXA_EXTENDED_REFERENCE_STANDARD105'):supexaVte?(crcl<=50?'IN_SUPEXA_VTE_REFERENCE_RENAL':weight<=60?'IN_SUPEXA_VTE_REFERENCE_LOW_WEIGHT':'IN_SUPEXA_VTE_REFERENCE_STANDARD'):crcl<=50?'IN_SUPEXA_NVAF_REFERENCE_RENAL':weight<=60?'IN_SUPEXA_NVAF_REFERENCE_LOW_WEIGHT':'IN_SUPEXA_NVAF_REFERENCE_STANDARD',indication:clinical.indication,treatmentPhase:extendedVte?'Extended prevention reference only':supexaVte?'Ongoing treatment reference only':'Reference only',instructions:['Verify actual marketed presentation, current label, renal monitoring and prescriber assessment. No prescription or administration order.']}));
  }
  const c=getDisplayableDoseCandidate(review);
+ if(ingredientOnly&&severeReferenceApplicable&&c&&(c.dose!=='2.5 mg'||c.frequency!=='Twice daily'||clinical.indication!=='NVAF'))
+  return result('SAFETY_HELD','Shared regimen does not match the limited severe-renal source overlap. Independent review required.');
  if(!c)return {...result('SAFETY_HELD','Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.'),
   reviewIssues: Array.isArray(review?.flags)?[...new Set(review.flags.filter(f=>!['INFO','INFORMATIONAL'].includes(norm(f?.severity).toUpperCase()) || (f?.clinicalSeverity!=null&&!['INFO','INFORMATIONAL'].includes(norm(f.clinicalSeverity).toUpperCase()))).map(f=>f?.message).filter(m=>typeof m==='string'&&m.trim()))]:[]};
  return result('REFERENCE_REGIMEN_ONLY','Hypothetical reference-product calculation only. Actual brand authorization, equivalence, formulation and dose deliverability are not established.',{dose:c.dose,frequency:c.frequency,ruleId:c.ruleId,indication:c.indication,treatmentPhase:c.treatmentPhase,instructions:Array.isArray(c.instructions)?c.instructions.filter(x=>typeof x==='string'):[]});

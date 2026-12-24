@@ -1,0 +1,32 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Adult NVAF apixaban ingredient-only reference, stable non-dialysis CrCl at least 15 and below 30, overlapping Pfizer India and Torrent Apixator reduced-regimen criteria only",
+  "evidence": [
+    {
+      "document": "Pfizer India Eliquis PI, LPDELI042025, section 4.2 pp. 2\u20134: two-of-three reduction criteria",
+      "url": "https://labeling.pfizer.com/ShowLabeling.aspx?id=14028"
+    },
+    {
+      "document": "Torrent Apixator PI, sections 4.2, 4.4: severe-renal NVAF reduced regimen",
+      "url": "https://www.torrentpharma.com/pi/storage/Upload/PI_Sheet/3113.pdf"
+    },
+    {
+      "document": "EMA Eliquis section 4.2 and 4.4: supportive, not Indian authorization",
+      "url": "https://www.ema.europa.eu/en/documents/product-information/eliquis-epar-product-information_en.pdf"
+    }
+  ],
+  "restrictions": [
+    "At least two Pfizer criteria (age >=80, weight <=60 kg, serum creatinine >=1.5 mg/dL) and severe-renal NVAF Torrent criterion",
+    "No concomitant medicines, reproducible unrounded Cockcroft\u2013Gault calculation and separate clinician renal, bleeding and monitoring review",
+    "One-criterion severe renal NVAF, CrCl below 15, dialysis, severe renal VTE, uncertain stability, active bleeding, switching and unresolved DDI remain held in ingredient path",
+    "The two Indian PIs are not interchangeable; no exact-product permission or new clinical candidate rule"
+  ],
+  "focusedTests": 151,
+  "focusedFailures": 0,
+  "clinicalCandidateEngineChanged": false,
+  "productionDatabaseModified": false,
+  "fullFrontendTests": 3225,
+  "lint": "FULL_FRONTEND_PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS",
+  "fullFrontendFailures": 0
+}
