@@ -55,7 +55,14 @@ export const supexaReferenceChangedPaths = Object.freeze([
 ]);
 const primaryManifestPath='NOACare-1.06-Abbott-Primary-Reference-Source-Manifest.json';
 const primaryManifestDigest='557ae10800b5a2d9838099959c523c701402ed186a2ae22472fba5df00c2fb88';
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths]);
+export const fourDrugAuditChangedPaths=Object.freeze(['frontend/scripts/abbott-successor-manifest.mjs']);
+export const fourDrugAuditAddedPaths=Object.freeze([
+  'frontend/tests/india-four-drug-coverage-audit.test.mjs',
+  'frontend/verification/india-four-drug-coverage-audit/results.json',
+]);
+const supexaManifestPath='NOACare-1.06-Supexa-Reference-Source-Manifest.json';
+const supexaManifestDigest='66a14af6e3a292e8e9cc6b12fd46d9c59e8869224eb72c0b35d424d95ab6828e';
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -64,7 +71,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -143,7 +150,9 @@ export function loadAbbottSuccessorManifest() {
     throw Error('Invalid Abbott primary reference successor manifest delta');
   // Supexa source-scoped extended reference reachability and negative
   // evidence consistency checks; this is not a new clinical dose rule.
-  const supexa=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Supexa-Reference-Source-Manifest.json')));
+  const supexaBytes=canonicalSuccessorBytes(supexaManifestPath,readFileSync(resolve(repoRoot,supexaManifestPath)));
+  if(sha(supexaBytes)!==supexaManifestDigest)throw Error('Historical Supexa reference manifest changed');
+  const supexa=JSON.parse(supexaBytes);
   const supexaFiles=new Map(supexa.files.map(f=>[f.path,f.sha256]));
   const supexaDelta=[...comparison.keys()].filter(p=>supexaFiles.has(p)&&comparison.get(p)!==supexaFiles.get(p)).sort();
   if(supexa.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
@@ -154,5 +163,20 @@ export function loadAbbottSuccessorManifest() {
       !same(supexa.changed,supexaDelta) || !same(supexa.added,[]) ||
       supexa.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid Supexa reference successor manifest delta');
-  return {predecessor,successor:supexa};
+  // Synthetic coverage audit evidence only. No production dosing source
+  // changes are permitted by this successor's delta.
+  const audit=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Four-Drug-Audit-Source-Manifest.json')));
+  const auditFiles=new Map(audit.files.map(f=>[f.path,f.sha256]));
+  const auditDelta=[...supexaFiles.keys()].filter(p=>auditFiles.has(p)&&supexaFiles.get(p)!==auditFiles.get(p)).sort();
+  const auditAdded=[...auditFiles.keys()].filter(p=>!supexaFiles.has(p)).sort();
+  if(audit.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
+      audit.baselineSha256!==supexaManifestDigest ||
+      audit.fileCount!==supexa.fileCount+fourDrugAuditAddedPaths.length || audit.fileCount!==audit.files.length ||
+      auditFiles.size!==audit.fileCount || [...supexaFiles.keys()].some(p=>!auditFiles.has(p)) ||
+      !same(auditDelta,[...fourDrugAuditChangedPaths].sort()) ||
+      !same(auditAdded,[...fourDrugAuditAddedPaths].sort()) ||
+      !same(audit.changed,auditDelta) || !same(audit.added,auditAdded) ||
+      audit.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid four-drug coverage audit successor manifest delta');
+  return {predecessor,successor:audit};
 }

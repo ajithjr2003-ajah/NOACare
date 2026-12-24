@@ -1,0 +1,241 @@
+{
+  "baselineCommit": "c44c95c7df6726e824134a2640a4b79fde0315a2",
+  "date": "2026-12-24",
+  "purpose": "Deterministic synthetic software regression and output availability, not clinical validation or a clinical accuracy rate. No production records used or created.",
+  "node": "24.24.0",
+  "sourceTest": "frontend/tests/india-four-drug-coverage-audit.test.mjs",
+  "matrix": {
+    "drugs": 4,
+    "indicationPhaseGroups": 5,
+    "ages": [
+      66,
+      75,
+      80
+    ],
+    "weightsKg": [
+      55,
+      60,
+      75
+    ],
+    "targetCockcroftGaultCrClMlMin": [
+      20,
+      30,
+      50,
+      76,
+      95
+    ],
+    "variants": [
+      "BASELINE",
+      "ACTIVE_BLEEDING",
+      "UNKNOWN_BLEEDING",
+      "MISSING_RENAL",
+      "DIALYSIS",
+      "UNRECONCILED_MEDICATIONS",
+      "UNRESOLVED_INTERACTION"
+    ],
+    "scenarios": 6300,
+    "baselineComparisons": 900,
+    "safetyPerturbations": 5400
+  },
+  "summary": {
+    "baselineClinicalReviewCandidate": 314,
+    "baselineDocumentaryOnly": 115,
+    "baselineHeld": 471,
+    "safetyPerturbationNumericalOutputs": 0,
+    "targetedTestCasesPassed": 149,
+    "targetedTestCasesFailed": 0
+  },
+  "table": {
+    "Apixaban": {
+      "baseline": 225,
+      "candidate": 180,
+      "referenceOnly": 0,
+      "held": 45,
+      "safetyTests": 1350,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "candidate": 36,
+          "referenceOnly": 0,
+          "held": 9
+        },
+        "DVT": {
+          "candidate": 36,
+          "referenceOnly": 0,
+          "held": 9
+        },
+        "PE": {
+          "candidate": 36,
+          "referenceOnly": 0,
+          "held": 9
+        },
+        "EXTENDED_DVT": {
+          "candidate": 36,
+          "referenceOnly": 0,
+          "held": 9
+        },
+        "EXTENDED_PE": {
+          "candidate": 36,
+          "referenceOnly": 0,
+          "held": 9
+        }
+      }
+    },
+    "Rivaroxaban": {
+      "baseline": 225,
+      "candidate": 134,
+      "referenceOnly": 0,
+      "held": 91,
+      "safetyTests": 1350,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "candidate": 36,
+          "referenceOnly": 0,
+          "held": 9
+        },
+        "DVT": {
+          "candidate": 26,
+          "referenceOnly": 0,
+          "held": 19
+        },
+        "PE": {
+          "candidate": 0,
+          "referenceOnly": 0,
+          "held": 45
+        },
+        "EXTENDED_DVT": {
+          "candidate": 36,
+          "referenceOnly": 0,
+          "held": 9
+        },
+        "EXTENDED_PE": {
+          "candidate": 36,
+          "referenceOnly": 0,
+          "held": 9
+        }
+      }
+    },
+    "Dabigatran": {
+      "baseline": 225,
+      "candidate": 0,
+      "referenceOnly": 30,
+      "held": 195,
+      "safetyTests": 1350,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "candidate": 0,
+          "referenceOnly": 6,
+          "held": 39
+        },
+        "DVT": {
+          "candidate": 0,
+          "referenceOnly": 6,
+          "held": 39
+        },
+        "PE": {
+          "candidate": 0,
+          "referenceOnly": 6,
+          "held": 39
+        },
+        "EXTENDED_DVT": {
+          "candidate": 0,
+          "referenceOnly": 6,
+          "held": 39
+        },
+        "EXTENDED_PE": {
+          "candidate": 0,
+          "referenceOnly": 6,
+          "held": 39
+        }
+      }
+    },
+    "Edoxaban": {
+      "baseline": 225,
+      "candidate": 0,
+      "referenceOnly": 85,
+      "held": 140,
+      "safetyTests": 1350,
+      "unsafeNumeric": 0,
+      "byPhase": {
+        "NVAF": {
+          "candidate": 0,
+          "referenceOnly": 17,
+          "held": 28
+        },
+        "DVT": {
+          "candidate": 0,
+          "referenceOnly": 17,
+          "held": 28
+        },
+        "PE": {
+          "candidate": 0,
+          "referenceOnly": 17,
+          "held": 28
+        },
+        "EXTENDED_DVT": {
+          "candidate": 0,
+          "referenceOnly": 17,
+          "held": 28
+        },
+        "EXTENDED_PE": {
+          "candidate": 0,
+          "referenceOnly": 17,
+          "held": 28
+        }
+      }
+    }
+  },
+  "baselineHeld": {
+    "Apixaban": [
+      {
+        "candidate": "At CrCl 15 to below 30 mL/min, verify the exact regional product, stable renal status without dialysis, and bleeding-risk review with the prescriber.",
+        "documentary": "Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.",
+        "count": 45
+      }
+    ],
+    "Rivaroxaban": [
+      {
+        "candidate": "CrCl is 15 to <30 mL/min. Apply the selected region and indication-specific label carefully; enhanced bleeding-risk review is required.",
+        "documentary": "Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.",
+        "count": 45
+      },
+      {
+        "candidate": "A confirmed DVT/PE treatment phase (INITIAL, CONTINUATION or EXTENDED) and supported renal pathway are required. No dose candidate was generated.",
+        "documentary": "Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.",
+        "count": 20
+      },
+      {
+        "candidate": "Rivaxa Indian PI section 4.1 lists DVT treatment and recurrent DVT/PE prevention; section 4.2 describes acute PE dosing. The CDSCO 2014 entry does not explicitly enumerate acute PE treatment. Obtain current product-specific permission and a reconciled insert before a PE treatment dose candidate. Do not interrupt prescribed anticoagulation; obtain prescriber review.",
+        "documentary": "Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.",
+        "count": 26
+      }
+    ],
+    "Dabigatran": [
+      {
+        "candidate": "Confirm the current Indian product information and exact applicable product. Medication reconciliation alone cannot resolve this evidence hold.",
+        "documentary": "Outside this conservative adult reference range. Individual renal, age, weight and blood-pressure review is required.",
+        "count": 195
+      }
+    ],
+    "Edoxaban": [
+      {
+        "candidate": "Confirm the current Indian product information and exact applicable product. Medication reconciliation alone cannot resolve this evidence hold.",
+        "documentary": "This conservative reference requires adult age below 80, weight at least 50 kg and stable CrCl 30 through 80 mL/min. Other cases need individualized review.",
+        "count": 135
+      },
+      {
+        "candidate": "Confirm the current Indian product information and exact applicable product. Medication reconciliation alone cannot resolve this evidence hold.",
+        "documentary": "Elevated serum creatinine requires individual bleeding-risk review before a reference can be displayed.",
+        "count": 5
+      }
+    ]
+  },
+  "limitations": [
+    "Baseline cases include age and renal ranges that may be ineligible or require separate review; baseline is not a clinically eligible denominator.",
+    "Product confirmations are simulated test fixture inputs only. No actual packs or clinicians were verified.",
+    "Does not validate medication completeness beyond the selected probes or establish clinical correctness for every scenario.",
+    "Full checkout regression, backend, full lint and live interaction workflow were not executed in this environment."
+  ]
+}
