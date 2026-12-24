@@ -26,6 +26,7 @@ import switchingLabelEvidenceMatrix from '../clinicalRules/switching-label-evide
 import { evaluateNoacDoseCandidate } from './noacDoseCandidateEngine';
 import IndiaIngredientReferencePanel from './IndiaIngredientReferencePanel.jsx';
 import IndiaDoseOutcomePanel from './IndiaDoseOutcomePanel.jsx';
+import { indiaProductEvidenceOnlyDdiHold, indiaProductEvidenceHoldMessage } from './indiaDoseOutcome.mjs';
 import { INDIA_HOSPITAL_FORMULARY } from '../clinicalRules/indiaHospitalFormulary';
 import { countUnresolvedMedicationEntries, getEffectiveMedicationReconciliationStatus } from './medicationReconciliation';
 import { API_BASE_URL } from '../config/api';
@@ -2666,7 +2667,9 @@ const baseInteractionReview = useMemo(() => ({
                 ? ' Screening execution and medication coverage checks completed; this does not establish that the regimen is safe.'
                 : interactionReview.screeningStatus === 'NOT_RUN'
                   ? ' No NOAC interaction screen was run. Select a NOAC to begin assessment.'
-                  : ' Screening coverage is incomplete. Resolve all unidentified or unclassified medicines and confirm medication reconciliation.'}
+                  : !pendingMedicationIssue && indiaProductEvidenceOnlyDdiHold(interactionReview)
+                    ? ' ' + indiaProductEvidenceHoldMessage
+                    : ' Screening coverage is incomplete. Resolve all unidentified or unclassified medicines and confirm medication reconciliation.'}
             </p>
             <div className="md-screening-disclaimer">
               {pendingMedicationIssue ? pendingMedicationIssue : interactionReview.disclaimer}
@@ -3059,7 +3062,7 @@ const baseInteractionReview = useMemo(() => ({
 
           {normalizedRegulatoryRegion === 'INDIA' && <IndiaDoseOutcomePanel assessment={{
             region:regulatoryRegion, indication:clinicalInfo?.indication, drug:anticoagulantForReview,
-            profile:confirmedIndiaProfile, doseReview:doseCandidateReview, ddi:boundInteractionReview,
+            profile:confirmedIndiaProfile, doseReview:doseCandidateReview, ddi:boundInteractionReview, ddiContextIssue:pendingMedicationIssue,
             switching:switchingReview, isSwitching, target:newAnticoagulant
           }} continuityObservations={continuityObservations} regimenInput={{region:regulatoryRegion,drug:anticoagulantForReview,currentAnticoagulant,currentDose,currentFrequency,isSwitching,clinicalInfo,patient,laboratoryVitals,medications,adherence,missedDoses,medicationReconciliationStatus:effectiveMedicationReconciliationStatus}} />}
 

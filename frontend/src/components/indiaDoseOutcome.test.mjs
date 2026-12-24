@@ -27,3 +27,40 @@ test('unknown flags and malformed dose contract cannot display a dose',()=>{cons
 test('foreign regions retain existing display flow',()=>{for(const region of ['USA','EU',undefined])assert.equal(indiaDoseOutcome({...fixture(),region}),null);});
 test('generic held reference gives existing safety reasons without creating candidate',()=>{const p={mode:'other',brand:'Synthetic unlisted',ingredient:'Apixaban',form:'tablet',strength:'5',identityConfirmed:true};const r=evaluateIndiaIngredientReference({...input,clinicalInfo:{...input.clinicalInfo,activeMajorBleeding:'Yes'}},p,true);assert.equal(r.reference,null);assert.equal(r.candidate,null);assert.ok(r.reviewIssues.some(x=>/bleeding/i.test(x)));});
 test('live and saved UI consume outcome; live helper is not saved as a prescription',()=>{const step4=readFileSync(new URL('./MedicationDetails.jsx',import.meta.url),'utf8');const step5=readFileSync(new URL('./AssessmentReviewResult.jsx',import.meta.url),'utf8');assert.match(step4,/<IndiaDoseOutcomePanel assessment=/);assert.match(step5,/if \(indian\) unboundCandidate = indiaOutcome\?\.candidate/);assert.match(step5,/reviewInputBindingIssue\(medication\?\.interactionReview\?\.reviewInputBinding,inputContext\)/);assert.doesNotMatch(step4,/doseCandidateReview:\s*indiaDoseOutcome/);});
+
+test('synthetic live-case replay: confirmed empty list plus unverified product is an evidence hold, not a missing medication list',()=>{
+ const patient={...input.patient,age:66,weight:74};
+ const laboratoryVitals={...input.laboratoryVitals,crcl:calculateCockcroftGault({ageYears:66,weightKg:74,sex:'male',creatinineMgDl:1}),serumCreatinine:1,serumCreatinineRaw:'1.0'};
+ for(const [drug,profile] of [['Apixaban','PFIZER_INDIA_PI'],['Rivaroxaban','RIVAXA']]){
+  for(const confirmed of [false,true]){
+   // Test fixture only: no real pack, clinical record, or attestation is created.
+   const indiaProduct={profile,currentLabelAndAuthorizationConfirmed:confirmed};
+   const x={...input,drug,patient,laboratoryVitals,apixabanProfile:drug==='Apixaban'?profile:undefined,additionalSafety:{...input.additionalSafety,indiaProduct}};
+   const ddi=analyzeNoacInteractions({anticoagulant:drug,medications:[],medicationReconciliationStatus:'EMPTY_CONFIRMED',crcl:laboratoryVitals.crcl,indication:'NVAF',regulatoryRegion:'INDIA',indiaProduct});
+   const doseReview=evaluateNoacDoseCandidate(x);
+   const outcome=indiaDoseOutcome({region:'INDIA',indication:'NVAF',drug,profile,doseReview,ddi,isSwitching:'No'});
+   if(confirmed){
+    assert.equal(outcome.status,'CANDIDATE_FOR_CLINICIAN_REVIEW',JSON.stringify(outcome));
+    assert.ok(outcome.dose);assert.ok(outcome.frequency);assert.equal(outcome.actionable,false);
+   }else{
+    held(outcome);assert.deepEqual(ddi.coverageIssues,['INDIA_LABEL_CONFIRMATION_REQUIRED']);
+    assert.ok(outcome.issues.some(s=>s.includes('Medication reconciliation alone cannot resolve')));
+    assert.ok(!outcome.issues.some(s=>s.startsWith('Complete or repeat medication reconciliation')));
+    for(const unsafeDDI of [{...ddi,coverageIssues:['INDIA_LABEL_CONFIRMATION_REQUIRED','MEDICATION_RECONCILIATION_NOT_CONFIRMED']},{...ddi,alerts:[...ddi.alerts,{code:'OTHER',severity:'HIGH'}]}]){
+     const review=indiaDoseOutcome({region:'INDIA',indication:'NVAF',drug,profile,doseReview,ddi:unsafeDDI,isSwitching:'No'});
+     held(review);
+     assert.ok(review.issues.some(s=>s.startsWith('Complete or repeat medication reconciliation')));
+    }
+   }
+  }
+ }
+});
+
+test('unfinished medicine entry cannot be mistaken for product-evidence-only hold',()=>{
+ const f=fixture();
+ const ddi=analyzeNoacInteractions({anticoagulant:'Apixaban',medications:[],medicationReconciliationStatus:'EMPTY_CONFIRMED',crcl:76.06,indication:'NVAF',regulatoryRegion:'INDIA',indiaProduct:{profile:'PFIZER_INDIA_PI',currentLabelAndAuthorizationConfirmed:false}});
+ const result=indiaDoseOutcome({...f,ddi,ddiContextIssue:'Unfinished medicine entry'});
+ held(result);
+ assert.ok(result.issues.includes('Unfinished medicine entry'));
+ assert.ok(result.issues.some(s=>s.startsWith('Complete or repeat medication reconciliation')));
+});

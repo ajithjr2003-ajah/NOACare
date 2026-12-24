@@ -8,6 +8,21 @@ const info = value => ['INFO', 'INFORMATIONAL'].includes(norm(value));
 const blocking = value => /BLOCK|CONTRAINDICAT|CRITICAL|^HIGH$/.test(norm(value));
 const profileFor = drug => norm(drug)==='APIXABAN'?'PFIZER_INDIA_PI':norm(drug)==='RIVAROXABAN'?'RIVAXA':null;
 const text = value => typeof value === 'string' && value.trim() ? value.trim() : '';
+// Distinguish an evidence hold from missing medicine reconciliation. This is
+// presentation only: neither the screen status nor any dose gate is relaxed.
+export const indiaProductEvidenceOnlyDdiHold = (ddi) =>
+  ['INDIA','IN'].includes(norm(ddi?.regulatoryRegion)) &&
+  ddi?.screeningStatus === 'INCOMPLETE' && ddi?.screeningCompleted === false &&
+  Array.isArray(ddi.coverageIssues) && ddi.coverageIssues.length === 1 &&
+  ddi.coverageIssues[0] === 'INDIA_LABEL_CONFIRMATION_REQUIRED' &&
+  Array.isArray(ddi.alerts) && ddi.alerts.length === 1 &&
+  ddi.alerts[0]?.code === 'INDIA_LABEL_CONFIRMATION_REQUIRED' &&
+  norm(ddi.alerts[0]?.severity) === 'REVIEW' &&
+  (ddi.alerts[0]?.clinicalSeverity == null || norm(ddi.alerts[0].clinicalSeverity) === 'REVIEW');
+
+export const indiaProductEvidenceHoldMessage =
+  'Confirm the current Indian product information and exact applicable product. Medication reconciliation alone cannot resolve this evidence hold.';
+
 export function indiaDoseOutcome({ region, indication, drug, profile, doseReview, ddi, switching, isSwitching, target, contextIssue, ddiContextIssue, switchContextIssue } = {}) {
   if (!['INDIA','IN'].includes(norm(region))) return null;
   const issues = [];
@@ -19,8 +34,13 @@ export function indiaDoseOutcome({ region, indication, drug, profile, doseReview
   const ddiComplete = ddi?.screeningStatus === 'COMPLETED' && ddi?.screeningCompleted === true && Array.isArray(ddi.alerts) && !ddiContextIssue && !interactionReviewContextIssue(ddi,{region,indication,drug});
   const unresolvedDdi = alerts.some(a=>!info(a?.clinicalSeverity??a?.severity)||(a?.severity!=null&&!info(a.severity)));
   const ddiStatus = !ddiComplete?'INCOMPLETE':unresolvedDdi?'REVIEW_REQUIRED':'SCREENED_NO_UNRESOLVED_ALERTS';
-  if (!ddiComplete) add('Complete or repeat medication reconciliation and DDI screening for the selected drug and indication.');
-  if (unresolvedDdi) add('Resolve the recorded drug interactions with the prescriber or pharmacist. Do not apply a blanket dose reduction.');
+  const evidenceOnly = !ddiContextIssue && !interactionReviewContextIssue(ddi,{region,indication,drug}) &&
+    indiaProductEvidenceOnlyDdiHold(ddi);
+  if (evidenceOnly) add(indiaProductEvidenceHoldMessage);
+  else {
+    if (!ddiComplete) add('Complete or repeat medication reconciliation and DDI screening for the selected drug and indication.');
+    if (unresolvedDdi) add('Resolve the recorded drug interactions with the prescriber or pharmacist. Do not apply a blanket dose reduction.');
+  }
   add(ddiContextIssue);
   const switchComplete = isSwitching==='Yes' && !switchContextIssue && norm(target)===norm(drug) && !!norm(target) &&
     switching?.status==='REVIEW_REQUIRED' && switching?.severity==='REVIEW' && switching?.actionable===false &&

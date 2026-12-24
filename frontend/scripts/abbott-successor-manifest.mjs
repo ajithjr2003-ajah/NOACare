@@ -31,7 +31,15 @@ export const guidelinesChangedPaths = Object.freeze([
 ]);
 export const abbottManifestDigest='37ea67b1b836bfe189d982f2dfa53b4df44f90b93632e6d87e5fd2f2eac7e41d';
 const abbottManifestPath='NOACare-1.06-Abbott-Source-Manifest.json';
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths]);
+export const doseHoldPresentationChangedPaths = Object.freeze([
+  'frontend/scripts/abbott-successor-manifest.mjs',
+  'frontend/src/components/MedicationDetails.jsx',
+  'frontend/src/components/indiaDoseOutcome.mjs',
+  'frontend/src/components/indiaDoseOutcome.test.mjs',
+]);
+const guidelinesManifestPath='NOACare-1.06-Abbott-Guidelines-Source-Manifest.json';
+const guidelinesManifestDigest='546ae308c1f5abac02d6e4eae5767a67e9d6b7233a678c952fc60fb8721e8c42';
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -40,7 +48,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -76,7 +84,9 @@ export function loadAbbottSuccessorManifest() {
       abbott.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256))) throw Error('Invalid Abbott successor manifest delta');
   // A separately recorded presentation-only successor is bound to the exact
   // Abbott manifest above. All other file digests remain unchanged.
-  const successor=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Abbott-Guidelines-Source-Manifest.json')));
+  const guidelinesBytes=canonicalSuccessorBytes(guidelinesManifestPath,readFileSync(resolve(repoRoot,guidelinesManifestPath)));
+  if(sha(guidelinesBytes)!==guidelinesManifestDigest) throw Error('Historical Guidelines successor manifest changed');
+  const successor=JSON.parse(guidelinesBytes);
   const latest=new Map(successor.files.map(f=>[f.path,f.sha256]));
   const delta=[...current.keys()].filter(p=>latest.has(p)&&current.get(p)!==latest.get(p)).sort();
   if (successor.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
@@ -86,5 +96,17 @@ export function loadAbbottSuccessorManifest() {
       !same(delta,[...guidelinesChangedPaths].sort()) || !same(successor.changed,delta) ||
       !same(successor.added,[]) || successor.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid Guidelines presentation successor manifest delta');
-  return {predecessor,successor};
+  // The next successor changes presentation and its regression tests only.
+  const presentation=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Dose-Hold-Presentation-Source-Manifest.json')));
+  const display=new Map(presentation.files.map(f=>[f.path,f.sha256]));
+  const presentationDelta=[...latest.keys()].filter(p=>display.has(p)&&latest.get(p)!==display.get(p)).sort();
+  if (presentation.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
+      presentation.baselineSha256!==guidelinesManifestDigest ||
+      presentation.fileCount!==successor.fileCount || presentation.fileCount!==presentation.files.length ||
+      display.size!==presentation.fileCount || [...latest.keys()].some(p=>!display.has(p)) ||
+      !same(presentationDelta,[...doseHoldPresentationChangedPaths].sort()) ||
+      !same(presentation.changed,presentationDelta) || !same(presentation.added,[]) ||
+      presentation.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid dose-hold presentation successor manifest delta');
+  return {predecessor,successor:presentation};
 }
