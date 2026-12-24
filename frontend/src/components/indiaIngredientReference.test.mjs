@@ -413,3 +413,43 @@ test('ingredient-only concordant documented treatment phases use existing calcul
   held(ingredientEvaluate({...i,clinicalInfo:{...i.clinicalInfo,treatmentPhase:''}}));
  }
 });
+
+test('ingredient-only corroborated oral pairs reuse unchanged full clinical and interaction evaluation',()=>{
+ for(const [drug,medicine,dose,frequency] of [['Apixaban','atenolol','5 mg','Twice daily'],['Apixaban','famotidine','5 mg','Twice daily'],['Rivaroxaban','omeprazole','20 mg','Once daily']]){
+  const i=withMedication(ingredientInput(drug),verifiedOral(medicine));
+  const r=ingredientEvaluate(i);
+  assert105(r,dose,frequency);assert.equal(r.evidence.clinicalReleaseAuthorized,false);
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  for(const [field,value] of [['routeConfirmed',false],['route','Topical'],['ingredientResolutionStatus','unresolved'],['genericName','ketoconazole'],['name','ketoconazole'],['activeIngredient','ketoconazole'],['ingredients',[medicine,'aspirin']]])held(ingredientEvaluate(withMedication(ingredientInput(drug),verifiedOral(medicine,{[field]:value}))));
+  held(ingredientEvaluate({...i,medicationReconciliationStatus:'EMPTY_CONFIRMED'}));
+  held(ingredientEvaluate({...i,medications:[...i.medications,verifiedOral('aspirin')]}));
+  held(ingredientEvaluate({...i,medications:[...i.medications,...i.medications]}));
+  held(ingredientEvaluate({...i,clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Yes'}}));
+  held(ingredientEvaluate({...i,laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}}));
+  held(ingredientEvaluate({...i,medicationEntry:{name:'unreconciled'}}));
+ }
+});
+test('ingredient-only uncorroborated medication pairs and other agents remain held',()=>{
+ for(const [drug,med] of [['Apixaban','omeprazole'],['Apixaban','paracetamol'],['Rivaroxaban','atorvastatin'],['Rivaroxaban','digoxin'],['Rivaroxaban','atenolol'],['Dabigatran','famotidine'],['Edoxaban','omeprazole']]){
+  const r=ingredientEvaluate(withMedication(ingredientInput(drug),verifiedOral(med)));
+  held(r);assert.equal(r.evidence.status,'REVIEW_REQUIRED');
+ }
+});
+test('corroborated oral pair does not replace indication, phase or renal dose logic',()=>{
+ const reduced=ingredientInput('Apixaban');reduced.patient={...reduced.patient,age:80,weight:60};reduced.laboratoryVitals.crcl=calculateCockcroftGault({ageYears:80,weightKg:60,sex:'male',creatinineMgDl:1.1});
+ const a=withMedication(reduced,verifiedOral('famotidine'));
+ assert105(ingredientEvaluate(a),'2.5 mg','Twice daily');
+ const renal=ingredientInput('Rivaroxaban',{laboratoryVitals:{...fixture.laboratoryVitals,serumCreatinine:1.8,serumCreatinineRaw:'1.8',crcl:calculateCockcroftGault({ageYears:70,weightKg:75,sex:'male',creatinineMgDl:1.8})}});
+ assert105(ingredientEvaluate(withMedication(renal,verifiedOral('omeprazole'))),'15 mg','Once daily');
+ for(const [drug,medicine,day,dose,frequency] of [['Apixaban','atenolol',7,'10 mg','Twice daily'],['Apixaban','famotidine',8,'5 mg','Twice daily'],['Rivaroxaban','omeprazole',22,'20 mg','Once daily']]){
+  const i=withMedication(ingredientInput(drug,{currentAnticoagulant:drug,clinicalInfo:{indication:'DVT',treatmentStatus:'Already on NOAC',currentAnticoagulant:drug,treatmentPhase:'TREATMENT',apixabanTreatmentDay:day,rivaroxabanTreatmentDay:day}}),verifiedOral(medicine));
+  assert105(ingredientEvaluate(i),dose,frequency);
+  held(ingredientEvaluate({...i,clinicalInfo:{...i.clinicalInfo,treatmentPhase:''}}));
+ }
+});
+test('ingredient pair is reachable using the real medication form RxNorm record shape',()=>{
+ const i=ingredientInput('Apixaban');
+ const m={name:'atenolol 50 MG Oral Tablet',source:'RxNorm',rxnormId:'197380',ingredients:[{name:'atenolol'}],ingredientResolutionStatus:'resolved',route:'Oral',routeConfirmed:true,dose:'50 mg',frequency:'Once daily'};
+ assert105(ingredientEvaluate(withMedication(i,m)),'5 mg','Twice daily');
+ for(const patch of [{rxnormId:''},{source:'Manual'},{genericName:'ketoconazole'},{name:'ketoconazole'},{ingredients:[]},{routeConfirmed:false}])held(ingredientEvaluate(withMedication(i,{...m,...patch})));
+});

@@ -4,21 +4,38 @@
 const source=(name,url)=>Object.freeze({name,url});
 const sources=Object.freeze({
  apixaban:Object.freeze([
-  source('Pfizer India Eliquis, April 2025, §§4.1–4.4','https://labeling.pfizer.com/ShowLabeling.aspx?id=14028'),
-  source('Torrent Apixator, §§4.1–4.4','https://www.torrentpharma.com/pi/storage/Upload/PI_Sheet/3113.pdf')]),
+  source('Pfizer India Eliquis, April 2025, §§4.1–4.5','https://labeling.pfizer.com/ShowLabeling.aspx?id=14028'),
+  source('Torrent Apixator, §§4.1–4.5','https://www.torrentpharma.com/pi/storage/Upload/PI_Sheet/3113.pdf')]),
  rivaroxaban:Object.freeze([
-  source('Abbott Rivaxa v5.0, §§4.1–4.4','https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf'),
-  source('Torrent Rovor, §§4.1–4.4','https://www.torrentpharma.com/assets/ROVOR_PI_clean_b25aa49979.pdf'),
+  source('Abbott Rivaxa v5.0, §§4.1–4.5','https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf'),
+  source('Torrent Rovor, §§4.1–4.5','https://www.torrentpharma.com/assets/ROVOR_PI_clean_b25aa49979.pdf'),
   source('Cipla Rivazest monograph, indication/posology review','https://www.ciplamed.com/explore/resources/rivazest-rivaroxaban-monograph/')]),
  dabigatran:Object.freeze([
-  source('Abbott Dablexa v4.0, §§4.1–4.4','https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf'),
-  source('Torrent AFOGATRAN, §§4.1–4.4','https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf')]),
+  source('Abbott Dablexa v4.0, §§4.1–4.5','https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf'),
+  source('Torrent AFOGATRAN, §§4.1–4.5','https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf')]),
  edoxaban:Object.freeze([
   source('Zuventus Supexa OD public PI, §§4.1–4.5','https://www.zuventus.com/products/supexa-od-15-tablets'),
   source('Zuventus Supexa OD patient leaflet, p.4','https://www.zuventus.com/sites/default/files/2025-05/Supexa%20OD%20tablet%20PIL.pdf'),
   source('CDSCO March 2025 approval list, p.1 row 5','https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadApprovalNewDrugs/List%20of%20New%20Drugs%20approvemar25.pdf')])
 });
 const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
+// Explicitly corroborated co-medications only, not a general no-interaction list.
+const corroboratedOralPairs=Object.freeze({
+ apixaban:Object.freeze(['atenolol','famotidine']),
+ rivaroxaban:Object.freeze(['omeprazole'])
+});
+function corroboratedOralMedicine(input,drug){
+ if(input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(input.medications)||input.medications.length!==1)return null;
+ const m=input.medications[0];
+ if(!m||typeof m!=='object'||Array.isArray(m)||m.routeConfirmed!==true||norm(m.route)!=='oral'||m.ingredientResolutionStatus!=='resolved'||!Array.isArray(m.ingredients)||m.ingredients.length!==1)return null;
+ const member=m.ingredients[0];
+ const name=norm(typeof member==='string'?member:member?.name||member?.genericName||member?.ingredient);
+ if(!Object.hasOwn(corroboratedOralPairs,drug)||!corroboratedOralPairs[drug].includes(name))return null;
+ // Require an explicit generic identity; do not infer the ingredient from a trade name.
+ const resolvedRxNorm=m.source==='RxNorm'&&typeof m.rxnormId==='string'&&/^\d+$/.test(m.rxnormId);
+ if((norm(m.genericName)!==name&&!resolvedRxNorm)||[m.genericName,m.activeIngredient,m.active_ingredient,m.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return null;
+ return name;
+}
 const number=v=>['number','string'].includes(typeof v)&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):NaN;
 export function ingredientEvidenceScope(input={}){
  const drug=norm(input.drug),c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{};
@@ -29,7 +46,9 @@ export function ingredientEvidenceScope(input={}){
  if(!['NVAF','DVT','PE'].includes(c.indication))return hold('This ingredient reference covers adult NVAF, DVT and PE only; specialist review is required for other indications.');
  const crcl=number(l.crcl),age=number(p.age);
  if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||crcl<30)return hold('Individual renal or age review required; severe renal instructions differ between sources.');
- if(input.medicationReconciliationStatus!=='EMPTY_CONFIRMED'||!Array.isArray(input.medications)||input.medications.length!==0)return hold('Ingredient-wide interaction agreement has not been established for this medication list; complete the applicable product-level interaction review.');
+ const empty=input.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(input.medications)&&input.medications.length===0;
+ const coMedicine=empty?null:corroboratedOralMedicine(input,drug);
+ if(!empty&&!coMedicine)return hold('Ingredient-wide interaction agreement has not been established for this medication list; complete the applicable product-level interaction review.');
  if(c.indication==='NVAF'){
   if(!(age>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))return hold('Document an applicable NVAF stroke-risk factor.');
   if(c.cardioversionRequested!=='No')return hold('Confirm no procedural regimen is requested.');
@@ -50,5 +69,7 @@ export function ingredientEvidenceScope(input={}){
  }
  if(drug==='dabigatran'&&c.indication!=='NVAF')return hold('VTE indication and renal/interaction instructions differ between the reviewed dabigatran inserts; source-specific review required.');
  if(drug==='edoxaban')return result('LIMITED_DOCUMENTARY_AGREEMENT','PI and patient leaflet support a limited reference range; the national listing is not exact-product permission. Remaining elderly, inhibitor and renal conflicts stay excluded.');
- return result('LIMITED_DOCUMENTARY_AGREEMENT','Reviewed sources support a limited routine reference pathway. Not all brands, interactions or special populations have been validated.');
+ return result('LIMITED_DOCUMENTARY_AGREEMENT',coMedicine
+  ? 'Reviewed Indian documents describe this single oral co-medication without a routine dose change from that pair alone. The shared interaction and clinical safety checks must still pass; no whole-regimen or actual-product clearance.'
+  : 'Reviewed sources support a limited routine reference pathway. Not all brands, interactions or special populations have been validated.');
 }

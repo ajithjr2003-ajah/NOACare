@@ -1,0 +1,40 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Single reconciled oral co-medication in ingredient-first transient reference only",
+  "reviewedPairs": [
+    {
+      "ingredient": "apixaban",
+      "coMedicine": "atenolol",
+      "sources": [
+        "Pfizer Eliquis India LPDELI042025 section 4.5 p.10",
+        "Torrent Apixator section 4.5"
+      ]
+    },
+    {
+      "ingredient": "apixaban",
+      "coMedicine": "famotidine",
+      "sources": [
+        "Pfizer Eliquis India LPDELI042025 section 4.5 p.10",
+        "Torrent Apixator section 4.5"
+      ]
+    },
+    {
+      "ingredient": "rivaroxaban",
+      "coMedicine": "omeprazole",
+      "sources": [
+        "Abbott Rivaxa v5.0 section 4.5 p.8",
+        "Torrent Rovor section 4.5 p.10",
+        "Cipla Rivazest pharmacokinetics monograph"
+      ]
+    }
+  ],
+  "focusedTests": 121,
+  "focusedFailures": 0,
+  "clinicalCandidateEngineChanged": false,
+  "productionDatabaseModified": false,
+  "limitations": "No other medicines or combinations newly permitted; actual product gates and independent clinical validation remain unchanged.",
+  "fullFrontendTests": 3192,
+  "fullFrontendFailures": 0,
+  "lint": "PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS"
+}
