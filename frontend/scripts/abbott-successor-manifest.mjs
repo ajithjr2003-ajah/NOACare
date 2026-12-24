@@ -85,7 +85,18 @@ export const apixabanReferenceChangedPaths=Object.freeze([
 export const apixabanReferenceAddedPaths=Object.freeze([
   'frontend/verification/india-apixaban-renal-reference/results.json',
 ]);
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths]);
+const apixabanReferenceManifestDigest='946a8de4e9875e787566a9650b97f8e28070a4872eee92ed77e67d919ed3e3ad';
+const rivaroxabanReferenceManifestPath='NOACare-1.06-Rivaroxaban-Reviewed-Reference-Source-Manifest.json';
+export const rivaroxabanReferenceChangedPaths=Object.freeze([
+  'frontend/scripts/abbott-successor-manifest.mjs',
+  'frontend/src/components/IndiaIngredientReferencePanel.jsx',
+  'frontend/src/components/indiaIngredientReference.mjs',
+  'frontend/src/components/indiaIngredientReference.test.mjs',
+]);
+export const rivaroxabanReferenceAddedPaths=Object.freeze([
+  'frontend/verification/india-rivaroxaban-reviewed-reference/results.json',
+]);
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -94,7 +105,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -221,7 +232,9 @@ export function loadAbbottSuccessorManifest() {
       renal.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid renal continuation UI successor manifest delta');
   // Transient Eliquis reference review only. No actual-brand or clinical release.
-  const apixabanReference=JSON.parse(readFileSync(resolve(repoRoot,apixabanReferenceManifestPath)));
+  const apixabanReferenceBytes=canonicalSuccessorBytes(apixabanReferenceManifestPath,readFileSync(resolve(repoRoot,apixabanReferenceManifestPath)));
+  if(sha(apixabanReferenceBytes)!==apixabanReferenceManifestDigest)throw Error('Historical apixaban reference manifest changed');
+  const apixabanReference=JSON.parse(apixabanReferenceBytes);
   const referenceFiles=new Map(apixabanReference.files.map(f=>[f.path,f.sha256]));
   const referenceDelta=[...renalFiles.keys()].filter(p=>referenceFiles.has(p)&&renalFiles.get(p)!==referenceFiles.get(p)).sort();
   const referenceAdded=[...referenceFiles.keys()].filter(p=>!renalFiles.has(p)).sort();
@@ -234,5 +247,19 @@ export function loadAbbottSuccessorManifest() {
       !same(apixabanReference.changed,referenceDelta) || !same(apixabanReference.added,referenceAdded) ||
       apixabanReference.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid apixaban renal reference successor manifest delta');
-  return {predecessor,successor:apixabanReference};
+  // Reviewed Rivaxa reference only; acute PE evidence and actual-brand gates unchanged.
+  const rivaroxabanReference=JSON.parse(readFileSync(resolve(repoRoot,rivaroxabanReferenceManifestPath)));
+  const rivaroxabanFiles=new Map(rivaroxabanReference.files.map(f=>[f.path,f.sha256]));
+  const rivaroxabanDelta=[...referenceFiles.keys()].filter(p=>rivaroxabanFiles.has(p)&&referenceFiles.get(p)!==rivaroxabanFiles.get(p)).sort();
+  const rivaroxabanAdded=[...rivaroxabanFiles.keys()].filter(p=>!referenceFiles.has(p)).sort();
+  if(rivaroxabanReference.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
+      rivaroxabanReference.baselineSha256!==apixabanReferenceManifestDigest ||
+      rivaroxabanReference.fileCount!==apixabanReference.fileCount+rivaroxabanReferenceAddedPaths.length || rivaroxabanReference.fileCount!==rivaroxabanReference.files.length ||
+      rivaroxabanFiles.size!==rivaroxabanReference.fileCount || [...referenceFiles.keys()].some(p=>!rivaroxabanFiles.has(p)) ||
+      !same(rivaroxabanDelta,[...rivaroxabanReferenceChangedPaths].sort()) ||
+      !same(rivaroxabanAdded,[...rivaroxabanReferenceAddedPaths].sort()) ||
+      !same(rivaroxabanReference.changed,rivaroxabanDelta) || !same(rivaroxabanReference.added,rivaroxabanAdded) ||
+      rivaroxabanReference.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid rivaroxaban reviewed reference successor manifest delta');
+  return {predecessor,successor:rivaroxabanReference};
 }

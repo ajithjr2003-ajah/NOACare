@@ -1,0 +1,40 @@
+{
+  "baselineCommit": "2a66ae6d3c2cd9417637c967f03815d0cb07a5b4",
+  "date": "2026-12-24",
+  "scope": "Transient hypothetical Rivaxa comparison using existing guarded DVT and extended recurrence rules only; actual-product candidate and acute PE hold unchanged.",
+  "source": "Abbott Rivaxa PI 5.0 dated 30 May 2024, sections 4.1 and 4.2: https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf",
+  "acutePEEvidenceReview": [
+    {
+      "source": "CDSCO 2014 list p. 5 row 22 and 2019 Technical Committee p. 2",
+      "url": "https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadCommitteeFiles/46thTechnicalCommitteejuly19.pdf",
+      "finding": "DVT treatment and recurrent DVT/PE prevention expressly listed; no explicit acute PE treatment permission established."
+    },
+    {
+      "source": "Torrent Rovor PI 4.1 and 4.2",
+      "url": "https://www.torrentpharma.com/assets/ROVOR_PI_clean_b25aa49979.pdf",
+      "finding": "Indication and dosing wording also differ; not a resolution for Rivaxa."
+    },
+    {
+      "source": "Cipla Rivazest monograph",
+      "url": "https://www.ciplamed.com/explore/resources/rivazest-rivaroxaban-monograph/",
+      "finding": "Acute PE treatment expressly listed. Separate product-specific lead; current controlled insert and marketing permission not established by this monograph. No extrapolation to Rivaxa."
+    }
+  ],
+  "syntheticReviewedReferenceCases": 22,
+  "unsafeIncompleteOrUnconfirmedReferenceTests": 388,
+  "unsafeNumericalReferences": 0,
+  "actualProductAuthorizations": 0,
+  "focusedTestsPassed": 110,
+  "focusedTestsFailed": 0,
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "note": "No production data accessed. Software regression, not patient-level clinical validation.",
+  "softwareVerification": {
+    "frontendNodeTestPassed": 3181,
+    "frontendNodeTestFailed": 0,
+    "eslintWarnings": 0,
+    "eslintErrors": 0,
+    "viteBuild": "PASS",
+    "node": "24.24.0",
+    "manifestEntriesVerified": 932
+  }
+}

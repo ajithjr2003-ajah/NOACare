@@ -337,3 +337,44 @@ test('reviewed severe renal Eliquis comparison is transient and separate from th
  assert.match(ui,/apixabanRenalReviewConfirmed:apixabanRenalConfirmed/);
  assert.doesNotMatch(ui,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
 });
+
+test('reviewed Rivaxa reference options reuse existing DVT and extended prevention rules only',()=>{
+ const scenarios=[
+  ['DVT','TREATMENT',1,20,null,'REVIEWED','15 mg','Twice daily for 21 days'],
+  ['DVT','TREATMENT',22,20,null,'STANDARD','20 mg','Once daily'],
+  ['DVT','TREATMENT',22,20,null,'PK_REDUCTION','15 mg','Once daily'],
+  ['DVT','TREATMENT',22,40,null,'STANDARD','20 mg','Once daily'],
+  ['DVT','TREATMENT',22,40,null,'PK_REDUCTION','15 mg','Once daily'],
+  ...['DVT','PE'].flatMap(i=>[[i,'EXTENDED',null,20,'NOT_HIGH','REVIEWED','10 mg','Once daily'],[i,'EXTENDED',null,40,'HIGH','REVIEWED','20 mg','Once daily'],[i,'EXTENDED',null,76,'HIGH','REVIEWED','20 mg','Once daily']])
+ ];
+ for(const mode of ['generic','other'])for(const [indication,treatmentPhase,day,crcl,risk,choice,dose,frequency] of scenarios){
+  const raw=String((140-70)*75/(72*crcl));
+  const labs={...fixture.laboratoryVitals,serumCreatinineRaw:raw,serumCreatinine:Number(raw),crcl:calculateCockcroftGault({ageYears:70,weightKg:75,sex:'male',creatinineMgDl:raw})};
+  const clinicalInfo={...fixture.clinicalInfo,indication,treatmentPhase,rivaroxabanTreatmentDay:day,majorBleedingLesion:'No',currentAnticoagulant:'Rivaroxaban',treatmentStatus:'Already on NOAC',priorVteTreatmentCompleted:treatmentPhase==='EXTENDED'?'Yes':'Unknown',completedTreatmentMonths:treatmentPhase==='EXTENDED'?6:undefined,extendedVteRecurrenceRisk:risk,hemodynamicallyUnstablePE:'No'};
+  const x={...fixture,drug:'Rivaroxaban',currentAnticoagulant:'Rivaroxaban',clinicalInfo,laboratoryVitals:labs};
+  const p=pack('Rivaroxaban',{mode,brand:mode==='other'?'Rovor':'',strength:'20'});
+  const check=(i=x,pk=p,c=choice,confirmed=true)=>evaluate(i,pk,confirmed,false,false,{rivaroxabanReviewChoice:c});
+  held(check(x,p,''));held(check(x,p,true));held(check(x,p,choice,false));held(check(x,{...p,identityConfirmed:false}));held(check(x,{...p,strength:'2.5'}));
+  const result=check();assert.deepEqual([result.reference?.dose,result.reference?.frequency],[dose,frequency],JSON.stringify(result));
+  assert.equal(result.candidate,null);assert.equal(result.actualProductAuthorized,false);assert.equal(result.actionable,false);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  for(const patch of [
+   {laboratoryVitals:{...labs,activeBleeding:'Yes'}},{laboratoryVitals:{...labs,activeBleeding:'Unknown'}},
+   {laboratoryVitals:{...labs,renalReplacementStatus:'INTERMITTENT_HEMODIALYSIS'}},
+   {laboratoryVitals:{...labs,renalFunctionStability:'UNKNOWN'}},{laboratoryVitals:{...labs,serumCreatinineRaw:undefined}},
+   {clinicalInfo:{...clinicalInfo,majorBleedingLesion:'Yes'}},{clinicalInfo:{...clinicalInfo,majorBleedingLesion:'Unknown'}},
+   {medicationReconciliationStatus:'NOT_PERFORMED'},{medicationReconciliationStatus:'COMPLETE',medications:['ketoconazole']},
+   {isSwitching:'Yes'}
+  ])held(check({...x,...patch}));
+  if(treatmentPhase==='EXTENDED'){
+   held(check({...x,clinicalInfo:{...clinicalInfo,priorVteTreatmentCompleted:'No'}}));
+   held(check({...x,clinicalInfo:{...clinicalInfo,completedTreatmentMonths:5}}));
+  }
+  if(indication==='PE')for(const finding of ['Yes','Unknown'])held(check({...x,clinicalInfo:{...clinicalInfo,hemodynamicallyUnstablePE:finding}}));
+  // Even a valid synthetic review choice is no acute PE authorization.
+  held(check({...x,clinicalInfo:{...clinicalInfo,indication:'PE',treatmentPhase:'TREATMENT',rivaroxabanTreatmentDay:22}}));
+ }
+ const ui=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(ui,/rivaroxabanReview\?\.context===context&&referenceKey===context&&identityKey===key/);
+ assert.doesNotMatch(ui,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
+});

@@ -122,6 +122,42 @@ export function apixabanReferenceRenalReviewApplicable(input={},mode){
   labs?.renalFunctionStability==='STABLE'&&labs?.renalReplacementStatus==='NONE'&&
   renalMeasurementAgrees(input.patient,labs)&&resolveMajorBleedingLesion(input.clinicalInfo,input.additionalSafety)==='No';
 }
+// Reviewed Rivaxa reference pathways only. Acute PE treatment continues to
+// be held by the exact-product evidence gate; no source substitution.
+export function rivaroxabanReferenceReviewKind(input={},mode){
+ const c=input.clinicalInfo??{}, labs=input.laboratoryVitals??{}, crcl=labs.crcl;
+ if(!['india','in'].includes(norm(input.region))||norm(input.drug)!=='rivaroxaban'||
+  !['generic','other'].includes(mode)||!['DVT','PE'].includes(c.indication)||
+  typeof crcl!=='number'||!Number.isFinite(crcl)||crcl<15||
+  labs.renalFunctionStability!=='STABLE'||labs.renalReplacementStatus!=='NONE'||
+  !renalMeasurementAgrees(input.patient,labs)||resolveMajorBleedingLesion(c,input.additionalSafety)!=='No'||
+  input.isSwitching!=='No')return null;
+ const same=norm(input.currentAnticoagulant)==='rivaroxaban'&&norm(c.currentAnticoagulant)==='rivaroxaban'&&c.treatmentStatus==='Already on NOAC';
+ const day=['string','number'].includes(typeof c.rivaroxabanTreatmentDay)?Number(c.rivaroxabanTreatmentDay):NaN;
+ if(c.treatmentPhase==='EXTENDED'){
+  const months=['string','number'].includes(typeof c.completedTreatmentMonths)?Number(c.completedTreatmentMonths):NaN;
+  if(!same||c.priorVteTreatmentCompleted!=='Yes'||!Number.isFinite(months)||months<6)return null;
+  if(c.extendedVteRecurrenceRisk==='NOT_HIGH'&&crcl<30)return 'SEVERE_EXTENDED';
+  if(c.extendedVteRecurrenceRisk==='HIGH'&&crcl>=30)return 'HIGH_EXTENDED';
+  return null;
+ }
+ if(c.indication!=='DVT'||!Number.isSafeInteger(day)||day<1)return null;
+ if(['TREATMENT','CONTINUATION'].includes(c.treatmentPhase)&&day>=22&&crcl<50&&same)return 'CONTINUATION';
+ const newStart=norm(input.currentAnticoagulant)==='none'&&['','none'].includes(norm(c.currentAnticoagulant))&&c.treatmentStatus==='Newly diagnosed'&&day===1;
+ if(['TREATMENT','INITIAL'].includes(c.treatmentPhase)&&day<=21&&crcl<30&&(same||newStart))return 'SEVERE_INITIAL';
+ return null;
+}
+function rivaroxabanReferenceReviewFlags(kind,choice,crcl){
+ if(kind==='CONTINUATION'&&['STANDARD','PK_REDUCTION'].includes(choice))return {
+  rivaroxabanRenalContinuationConfirmed:choice==='PK_REDUCTION',rivaroxabanRenalStandardConfirmed:choice==='STANDARD',
+  rivaroxabanRegionalSevereContinuationConfirmed:crcl<30,
+ };
+ if(choice==='REVIEWED'){
+  if(['SEVERE_INITIAL','SEVERE_EXTENDED'].includes(kind))return {rivaroxabanRegionalSevereInitialOrStandardExtended:true};
+  if(kind==='HIGH_EXTENDED')return {rivaroxabanExtendedHighRiskSelected:true,rivaroxabanExtendedModerateRiskBalanced:crcl<50};
+ }
+ return null;
+}
 export function evaluateIndiaIngredientReference(input={},pack={},referenceConfirmed=false,afogatranReviewConfirmed=false,supexaReviewConfirmed=false,extendedReview={}){
  const drug=norm(input.drug),source=indiaReferenceProfileForPack(drug,pack?.mode,extendedReview?.referencePreference);
  const abbottPrimary=usesAbbottPrimaryReference(drug,pack?.mode,extendedReview?.referencePreference);
@@ -168,11 +204,16 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  const severeReferenceConfirmed=severeReferenceApplicable&&extendedReview?.apixabanRenalReviewConfirmed===true;
  if(severeReferenceApplicable&&!severeReferenceConfirmed)
   return result('RENAL_REVIEW_REQUIRED','Confirm the separate clinician renal review for this hypothetical Eliquis comparison.');
+ const rivaroxabanReviewKind=rivaroxabanReferenceReviewKind(input,pack.mode);
+ const rivaroxabanReviewFlags=rivaroxabanReferenceReviewFlags(rivaroxabanReviewKind,extendedReview?.rivaroxabanReviewChoice,labs.crcl);
+ if(rivaroxabanReviewKind&&(!rivaroxabanReviewFlags||!['10','15','20'].includes(pack.strength)))
+  return result('RENAL_REVIEW_REQUIRED','Confirm the prescriber-selected Rivaxa reference plan and a documented tablet strength (10, 15 or 20 mg).');
  const review=evaluateNoacDoseCandidate({region:'INDIA',drug,currentAnticoagulant:input.currentAnticoagulant,
   patient:input.patient,clinicalInfo:clinical,laboratoryVitals:input.laboratoryVitals,medications:input.medications,
   medicationReconciliationStatus:input.medicationReconciliationStatus,apixabanProfile:drug==='apixaban'?source.profile:undefined,
   additionalSafety:{severeHypersensitivity:s.severeHypersensitivity,hepaticCoagulopathy:s.hepaticCoagulopathy,triplePositiveAPS:s.triplePositiveAPS,breastfeeding:s.breastfeeding,
    ...(severeReferenceConfirmed?{apixabanSevereRenalConfirmed:true}:{}),
+   ...(rivaroxabanReviewFlags??{}),
    indiaProduct:{profile:source.profile,currentLabelAndAuthorizationConfirmed:true}}});
  const namedMode=abbottPrimary?'dablexa':pack.mode;
  if(Object.hasOwn(NAMED105_SOURCES,namedMode)){
