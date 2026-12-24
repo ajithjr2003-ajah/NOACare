@@ -282,3 +282,58 @@ test('Supexa extended review UI is source-scoped rather than restricted to named
  assert.match(panel,/recurrence105Key===context&&extendedConfirmed&&supexaKey===context/);
  assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
 });
+
+test('generic and other apixaban comparisons require a documented tablet strength',()=>{
+ for(const mode of ['generic','other'])for(const strength of ['2.5','5','10','42','2.500']){
+  const p=pack('Apixaban',{mode,brand:mode==='generic'?'':'Elixaban',strength});
+  const r=run({},p);
+  if(['2.5','5'].includes(strength)){
+   assert.ok(r.reference);assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);
+  }else held(r);
+ }
+});
+
+test('reviewed severe renal Eliquis comparison is transient and separate from the actual-brand candidate',()=>{
+ const labs={...fixture.laboratoryVitals,serumCreatinine:3.5,serumCreatinineRaw:'3.5',
+  crcl:calculateCockcroftGault({ageYears:70,weightKg:75,sex:'male',creatinineMgDl:3.5})};
+ const input={...fixture,laboratoryVitals:labs,clinicalInfo:{...fixture.clinicalInfo,majorBleedingLesion:'No'}};
+ for(const mode of ['generic','other'])for(const [indication,phase,day,expected] of [
+  ['NVAF','TREATMENT',null,'5 mg'],['DVT','TREATMENT',7,'10 mg'],['DVT','TREATMENT',8,'5 mg'],
+  ['PE','TREATMENT',7,'10 mg'],['PE','TREATMENT',8,'5 mg'],['DVT','EXTENDED',null,'2.5 mg'],['PE','EXTENDED',null,'2.5 mg']
+ ]){
+  const x={...input,clinicalInfo:{...input.clinicalInfo,indication,treatmentPhase:phase,apixabanTreatmentDay:day,completedTreatmentMonths:phase==='EXTENDED'?6:undefined,hemodynamicallyUnstablePE:'No'}};
+  const p=pack('Apixaban',{mode,brand:mode==='other'?'Elixaban':''});
+  const reviewed=y=>evaluate(y,p,true,false,false,{apixabanRenalReviewConfirmed:true});
+  const noReview=evaluate(x,p,true);held(noReview);assert.equal(noReview.status,'RENAL_REVIEW_REQUIRED');
+  held(evaluate(x,p,true,false,false,{apixabanRenalReviewConfirmed:'true'}));
+  const result=reviewed(x);
+  assert.equal(result.reference?.dose,expected,JSON.stringify(result));assert.equal(result.reference.frequency,'Twice daily');
+  assert.equal(result.candidate,null);assert.equal(result.actualProductAuthorized,false);assert.equal(result.actionable,false);assert.equal(result.automatedPrescribing,false);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  for(const patch of [
+   {laboratoryVitals:{...labs,activeBleeding:'Yes'}},
+   {laboratoryVitals:{...labs,activeBleeding:'Unknown'}},
+   {laboratoryVitals:{...labs,crcl:14}},
+   {laboratoryVitals:{...labs,renalReplacementStatus:'INTERMITTENT_HEMODIALYSIS'}},
+   {laboratoryVitals:{...labs,renalFunctionStability:'UNKNOWN'}},
+   {laboratoryVitals:{...labs,serumCreatinineRaw:undefined}},
+   {laboratoryVitals:{...labs,liverDisease:'Yes',cirrhosis:'Yes'}},
+   {clinicalInfo:{...x.clinicalInfo,majorBleedingLesion:'Yes'}},
+   {clinicalInfo:{...x.clinicalInfo,majorBleedingLesion:'Unknown'}},
+   {clinicalInfo:{...x.clinicalInfo,majorBleedingLesion:undefined}},
+   {medicationReconciliationStatus:'NOT_PERFORMED'},
+   {medicationReconciliationStatus:'COMPLETE',medications:['ketoconazole']},
+   {isSwitching:'Yes'},
+  ])held(reviewed({...x,...patch}));
+  held(evaluate(x,{...p,identityConfirmed:false},true,false,false,{apixabanRenalReviewConfirmed:true}));
+  held(evaluate(x,p,false,false,false,{apixabanRenalReviewConfirmed:true}));
+  held(evaluate({...x,additionalSafety:{...x.additionalSafety,apixabanSevereRenalConfirmed:true}},p,true));
+  if(indication==='PE'){
+   for(const finding of ['Yes','Unknown'])held(reviewed({...x,clinicalInfo:{...x.clinicalInfo,hemodynamicallyUnstablePE:finding}}));
+  }
+ }
+ const ui=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(ui,/apixabanRenalKey===context&&referenceKey===context&&identityKey===key/);
+ assert.match(ui,/apixabanRenalReviewConfirmed:apixabanRenalConfirmed/);
+ assert.doesNotMatch(ui,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
+});

@@ -1,0 +1,23 @@
+{
+  "baselineCommit": "50a43742361d020eb2b32705e9b06e4f09bdf8a3",
+  "date": "2026-12-24",
+  "source": "Pfizer India Eliquis PI LPDELI042025 sections 2, 4.2, 4.4: https://labeling.pfizer.com/ShowLabeling.aspx?id=14028",
+  "scope": "Transient hypothetical reference-product calculation only, reusing existing Pfizer India renal review rules without altering clinical candidate rules or actual-brand evidence.",
+  "syntheticReviewedReferenceCases": 14,
+  "unsafeIncompleteOrUnconfirmedReferenceTests": 264,
+  "unsafeNumericalReferences": 0,
+  "actualProductAuthorizations": 0,
+  "focusedTestsPassed": 109,
+  "focusedTestsFailed": 0,
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "note": "No actual brand equivalence, authorization or prescribing clearance is established. No production patient records accessed.",
+  "softwareVerification": {
+    "frontendNodeTestPassed": 3180,
+    "frontendNodeTestFailed": 0,
+    "eslintWarnings": 0,
+    "eslintErrors": 0,
+    "viteBuild": "PASS",
+    "node": "24.24.0",
+    "manifestEntriesVerified": 931
+  }
+}

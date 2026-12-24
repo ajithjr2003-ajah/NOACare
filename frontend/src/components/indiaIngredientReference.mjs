@@ -17,6 +17,7 @@ const profiles = Object.freeze({
 });
 const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
 const ingredients=['apixaban','rivaroxaban','dabigatran','edoxaban'];
+export const APIXABAN_REFERENCE_STRENGTHS=Object.freeze(['2.5','5']);
 // Exact ingredient only, no substring, brand inference, uncertain route or multi-drug plan.
 function singleOralIngredient(input){
  if(input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(input.medications)||input.medications.length!==1)return null;
@@ -85,6 +86,9 @@ export function validIndiaPack(pack,drug){
  if(Object.hasOwn(documentedStrengths,bareName)&&!documentedStrengths[bareName].includes(Number(pack.strength)))return false;
  // The unresolved 15 mg edoxaban monotherapy provision is excluded even through a generic/custom pathway.
  if(ingredient==='edoxaban'&&Number(pack?.strength)===15)return false;
+ // The Pfizer comparison is restricted to the two documented tablet strengths.
+ // This does not establish the availability or equivalence of another brand.
+ if(ingredient==='apixaban'&&!APIXABAN_REFERENCE_STRENGTHS.includes(pack?.strength))return false;
  if(name&&(/\d\s*mg\s*(?:\/|\+)|\d\s*(?:mcg|µg|g)\b/i.test(name)||(/\d\s*mg\b/i.test(name)&&!namedStrength)))return false;
  if(namedStrength&&Number(namedStrength[1])!==Number(pack.strength))return false;
  return Boolean(pack && ingredients.includes(ingredient) && norm(pack.ingredient)===ingredient &&
@@ -106,6 +110,17 @@ export function indiaReferenceProfileForPack(drug,mode,preference){
  if(usesAbbottPrimaryReference(drug,mode,preference))return NAMED105_SOURCES.dablexa;
  const named=indiaNamedReferencePack(mode,drug);
  return named&&Object.hasOwn(NAMED105_SOURCES,mode)?NAMED105_SOURCES[mode]:indiaReferenceProfile(drug);
+}
+// Reachability of the existing severe-renal Eliquis pathway for hypothetical
+// reference calculations only. No inference of actual product eligibility.
+export function apixabanReferenceRenalReviewApplicable(input={},mode){
+ const labs=input.laboratoryVitals;
+ const crcl=labs?.crcl;
+ return ['india','in'].includes(norm(input.region))&&norm(input.drug)==='apixaban'&&
+  ['generic','other'].includes(mode)&&['NVAF','DVT','PE'].includes(input.clinicalInfo?.indication)&&
+  typeof crcl==='number'&&Number.isFinite(crcl)&&crcl>=15&&crcl<30&&
+  labs?.renalFunctionStability==='STABLE'&&labs?.renalReplacementStatus==='NONE'&&
+  renalMeasurementAgrees(input.patient,labs)&&resolveMajorBleedingLesion(input.clinicalInfo,input.additionalSafety)==='No';
 }
 export function evaluateIndiaIngredientReference(input={},pack={},referenceConfirmed=false,afogatranReviewConfirmed=false,supexaReviewConfirmed=false,extendedReview={}){
  const drug=norm(input.drug),source=indiaReferenceProfileForPack(drug,pack?.mode,extendedReview?.referencePreference);
@@ -149,10 +164,15 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  // explicitly concerns that hypothetical product. No actual product confirmation is returned,
  // persisted, or sent into the real assessment/switching pathway. Do not copy overrides.
  const s=input.additionalSafety??{};
+ const severeReferenceApplicable=apixabanReferenceRenalReviewApplicable(input,pack.mode);
+ const severeReferenceConfirmed=severeReferenceApplicable&&extendedReview?.apixabanRenalReviewConfirmed===true;
+ if(severeReferenceApplicable&&!severeReferenceConfirmed)
+  return result('RENAL_REVIEW_REQUIRED','Confirm the separate clinician renal review for this hypothetical Eliquis comparison.');
  const review=evaluateNoacDoseCandidate({region:'INDIA',drug,currentAnticoagulant:input.currentAnticoagulant,
   patient:input.patient,clinicalInfo:clinical,laboratoryVitals:input.laboratoryVitals,medications:input.medications,
   medicationReconciliationStatus:input.medicationReconciliationStatus,apixabanProfile:drug==='apixaban'?source.profile:undefined,
   additionalSafety:{severeHypersensitivity:s.severeHypersensitivity,hepaticCoagulopathy:s.hepaticCoagulopathy,triplePositiveAPS:s.triplePositiveAPS,breastfeeding:s.breastfeeding,
+   ...(severeReferenceConfirmed?{apixabanSevereRenalConfirmed:true}:{}),
    indiaProduct:{profile:source.profile,currentLabelAndAuthorizationConfirmed:true}}});
  const namedMode=abbottPrimary?'dablexa':pack.mode;
  if(Object.hasOwn(NAMED105_SOURCES,namedMode)){
