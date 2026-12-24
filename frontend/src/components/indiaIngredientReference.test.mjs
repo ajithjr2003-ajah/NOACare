@@ -225,3 +225,60 @@ test('current UI selects Abbott preference in its transient, source-bound compar
  assert.match(panel,/source\?\.profile\]\)/);
  assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
 });
+
+// Supexa OD primary documentary comparison: all current pack selectors expose
+// the same independently attested extended-prevention comparison, never a dose candidate.
+const supexaGeneric=pack('Edoxaban',{mode:'generic',brand:'',strength:'60'});
+const supexaOther=pack('Edoxaban',{mode:'other',brand:'Synthetic edoxaban brand',strength:'30'});
+const supexaNamed=pack('Edoxaban',{mode:'supexa',brand:'Supexa OD',strength:'60'});
+const supexaExtended=(i,p,options={vteConfirmed:true,recurrence105Confirmed:true})=>evaluate(i,p,true,false,true,options);
+for(const indication of ['DVT','PE']){
+ test('Supexa '+indication+' extended-prevention standard reference for named, generic and other-brand selectors',()=>{
+  const i=vteSup({clinicalInfo:{indication,treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,hestiaInstability:'No',hestiaThrombolysis:'No'}});
+  const expected=supexaExtended(i,supexaNamed);
+  for(const p of [supexaNamed,supexaGeneric,supexaOther]){
+   const r=supexaExtended(i,p);
+   assert105(r,'60 mg','Once daily');
+   assert.deepEqual(r.reference,expected.reference);
+   assert.equal(r.source.profile,'SUPEXA_OD_INDIA_PI');
+   assert.equal(r.referenceOnly,true);
+   assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  }
+ });
+ test('Supexa '+indication+' extended-prevention renal/weight reference does not stack reductions',()=>{
+  const i=vteSup({patient:{age:68,weight:60},clinicalInfo:{indication,treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,hestiaInstability:'No',hestiaThrombolysis:'No'}});
+  i.laboratoryVitals={...i.laboratoryVitals,serumCreatinineRaw:'1.5',serumCreatinine:1.5,crcl:calculateCockcroftGault({ageYears:68,weightKg:60,sex:'male',creatinineMgDl:1.5})};
+  for(const p of [supexaGeneric,supexaOther])assert105(supexaExtended(i,p),'30 mg','Once daily');
+ });
+ test('Supexa '+indication+' generic and other-brand extended review stays held with missing phase/course, unsafe findings or attestations',()=>{
+  const i=vteSup({clinicalInfo:{indication,treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,hestiaInstability:'No',hestiaThrombolysis:'No'}});
+  for(const p of [supexaGeneric,supexaOther]){
+   for(const options of [{vteConfirmed:true},{recurrence105Confirmed:true},{vteConfirmed:true,recurrence105Confirmed:'true'}])held(supexaExtended(i,p,options));
+   for(const change of [{priorVteTreatmentCompleted:'Unknown'},{completedTreatmentMonths:5.99},{initialParenteralDays:4},{majorBleedingLesion:'Yes'},{majorBleedingLesion:'Unknown'}])held(supexaExtended({...i,clinicalInfo:{...i.clinicalInfo,...change}},p));
+   for(const bad of [{...p,identityConfirmed:false},{...p,strength:'15'},{...p,form:'capsule'}])held(supexaExtended(i,bad));
+   held(supexaExtended({...i,isSwitching:'Yes'},p));
+   held(supexaExtended({...i,medications:['dronedarone'],medicationReconciliationStatus:'COMPLETE'},p));
+   held(supexaExtended({...i,laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}},p));
+  }
+ });
+}
+test('Supexa PE treatment reference refuses explicitly unstable, unknown or discordant PE findings',()=>{
+ for(const p of [supexaGeneric,supexaOther,supexaNamed]){
+  const i=vteSup({clinicalInfo:{indication:'PE',hestiaInstability:'No',hestiaThrombolysis:'No'}});
+  assert105(supexaExtended(i,p),'60 mg','Once daily');
+  for(const change of [{hestiaInstability:'Yes'},{hestiaInstability:'Unknown'},{hestiaThrombolysis:'Yes'},{hestiaThrombolysis:'Unknown'},{hestiaThrombolysis:undefined},{hemodynamicallyUnstablePE:'Yes'},{hemodynamicallyUnstablePE:'Unknown'}])held(supexaExtended({...i,clinicalInfo:{...i.clinicalInfo,...change}},p));
+ }
+});
+test('Supexa generic NVAF reference does not override significant bleeding lesion',()=>{
+ for(const p of [supexaGeneric,supexaOther,supexaNamed]){
+  assert105(seval(sup(),p),'60 mg','Once daily');
+  for(const status of ['Yes','Unknown'])held(seval(sup({clinicalInfo:{majorBleedingLesion:status}}),p));
+ }
+});
+test('Supexa extended review UI is source-scoped rather than restricted to named selector, and resets dependent confirmation',()=>{
+ const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(panel,/source\?\.profile==='SUPEXA_OD_INDIA_PI'&&vte&&input\.clinicalInfo\?\.treatmentPhase==='EXTENDED'/);
+ assert.match(panel,/setExtendedKey\(e\.target\.checked\?context:null\);setRecurrence105Key\(null\)/);
+ assert.match(panel,/recurrence105Key===context&&extendedConfirmed&&supexaKey===context/);
+ assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
+});

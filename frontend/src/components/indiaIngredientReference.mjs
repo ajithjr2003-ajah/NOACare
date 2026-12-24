@@ -123,7 +123,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  if(referenceConfirmed!==true)return result('REFERENCE_CONFIRMATION_REQUIRED','Verify the named reference product, current Indian authorization, label revision and applicable indication for this hypothetical comparison.');
  const clinical=input.clinicalInfo??{};
  const lesion=resolveMajorBleedingLesion(clinical,input.additionalSafety);
- if((drug==='apixaban'||abbottPrimary)&&lesion!==undefined&&lesion!=='No')return result('SAFETY_HELD','Significant major-bleeding lesion reported or unresolved; no reference regimen.');
+ if((drug==='apixaban'||drug==='edoxaban'||abbottPrimary)&&lesion!==undefined&&lesion!=='No')return result('SAFETY_HELD','Significant major-bleeding lesion reported or unresolved; no reference regimen.');
  const current=norm(input.currentAnticoagulant),clinicalCurrent=norm(clinical.currentAnticoagulant);
  const noCurrent=current==='none'&&['','none'].includes(clinicalCurrent)&&clinical.treatmentStatus==='Newly diagnosed';
  const sameCurrent=current===drug&&['',drug].includes(clinicalCurrent)&&clinical.treatmentStatus==='Already on NOAC';
@@ -201,7 +201,16 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   if(supexaReviewConfirmed!==true)return held('Complete the Supexa OD-specific eligibility and bleeding-risk review before displaying a hypothetical reference.');
   if(clinical.cardioversionRequested!=null&&clinical.cardioversionRequested!=='No')return held('Procedural assessment must be explicitly excluded.');
   const extendedVte=supexaVte&&clinical.treatmentPhase==='EXTENDED'&&extendedReview?.recurrence105Confirmed===true&&clinical.priorVteTreatmentCompleted==='Yes'&&/^\d+(?:\.\d+)?$/.test(String(clinical.completedTreatmentMonths??''))&&Number(clinical.completedTreatmentMonths)>=6&&Number(clinical.completedTreatmentMonths)<=120;
-  if(extendedVte&&clinical.indication==='PE'&&(clinical.hestiaInstability!=='No'||clinical.hestiaThrombolysis!=='No'))return held('Document haemodynamic stability and absence of reperfusion requirements for the extended PE reference.');
+  // The VTE attestation explicitly excludes unstable PE. Structured findings,
+  // when recorded, must agree with it. Extended prevention already requires
+  // both fields even for older records. No positive/unknown entry is cleared.
+  if(supexaVte&&clinical.indication==='PE'){
+   const recorded=[clinical.hestiaInstability,clinical.hestiaThrombolysis];
+   const oldStatus=clinical.hemodynamicallyUnstablePE;
+   if(((extendedVte||recorded.some(v=>v!=null))&&!recorded.every(v=>v==='No'))||
+      (oldStatus!=null&&oldStatus!=='No'&&oldStatus!==false))
+    return held('Document haemodynamic stability and absence of reperfusion requirements for the PE reference.');
+  }
   if(supexaVte){
    if(!sameCurrent||clinicalCurrent!==drug||(clinical.treatmentPhase!=='TREATMENT'&&!extendedVte)||!['number','string'].includes(typeof clinical.initialParenteralDays)||!/^\d+$/.test(String(clinical.initialParenteralDays??''))||Number(clinical.initialParenteralDays)<5||Number(clinical.initialParenteralDays)>365||![clinical.activeCancer,clinical.anemia,clinical.bleedingHistory].every(v=>v==='No'))return held('VTE continuation or separately verified extended prevention only: confirm current edoxaban, original therapeutic parenteral course, no active cancer, anaemia or bleeding history. No initiation or switch.');
   }else if(!noCurrent&&!maintenance?.eligible)return held('Confirm newly diagnosed NVAF or the separately verified same-drug maintenance comparison.');

@@ -47,7 +47,15 @@ export const abbottPrimaryReferenceChangedPaths = Object.freeze([
 ]);
 const dosePresentationManifestPath='NOACare-1.06-Dose-Hold-Presentation-Source-Manifest.json';
 const dosePresentationManifestDigest='b9c9741bb089e2f307c250ab5a3bf284a2444a529b4d37bdda780149f0228022';
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths]);
+export const supexaReferenceChangedPaths = Object.freeze([
+  'frontend/scripts/abbott-successor-manifest.mjs',
+  'frontend/src/components/IndiaIngredientReferencePanel.jsx',
+  'frontend/src/components/indiaIngredientReference.mjs',
+  'frontend/src/components/indiaIngredientReference.test.mjs',
+]);
+const primaryManifestPath='NOACare-1.06-Abbott-Primary-Reference-Source-Manifest.json';
+const primaryManifestDigest='557ae10800b5a2d9838099959c523c701402ed186a2ae22472fba5df00c2fb88';
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -56,7 +64,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -120,7 +128,9 @@ export function loadAbbottSuccessorManifest() {
     throw Error('Invalid dose-hold presentation successor manifest delta');
   // The current successor changes the transient reference selector and
   // synthetic tests. It is not a clinical release or an actual-brand rule.
-  const primary=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Abbott-Primary-Reference-Source-Manifest.json')));
+  const primaryBytes=canonicalSuccessorBytes(primaryManifestPath,readFileSync(resolve(repoRoot,primaryManifestPath)));
+  if(sha(primaryBytes)!==primaryManifestDigest)throw Error('Historical Abbott primary reference manifest changed');
+  const primary=JSON.parse(primaryBytes);
   const comparison=new Map(primary.files.map(f=>[f.path,f.sha256]));
   const primaryDelta=[...display.keys()].filter(p=>comparison.has(p)&&display.get(p)!==comparison.get(p)).sort();
   if (primary.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
@@ -131,5 +141,18 @@ export function loadAbbottSuccessorManifest() {
       !same(primary.changed,primaryDelta) || !same(primary.added,[]) ||
       primary.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid Abbott primary reference successor manifest delta');
-  return {predecessor,successor:primary};
+  // Supexa source-scoped extended reference reachability and negative
+  // evidence consistency checks; this is not a new clinical dose rule.
+  const supexa=JSON.parse(readFileSync(resolve(repoRoot,'NOACare-1.06-Supexa-Reference-Source-Manifest.json')));
+  const supexaFiles=new Map(supexa.files.map(f=>[f.path,f.sha256]));
+  const supexaDelta=[...comparison.keys()].filter(p=>supexaFiles.has(p)&&comparison.get(p)!==supexaFiles.get(p)).sort();
+  if(supexa.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
+      supexa.baselineSha256!==primaryManifestDigest ||
+      supexa.fileCount!==primary.fileCount || supexa.fileCount!==supexa.files.length ||
+      supexaFiles.size!==supexa.fileCount || [...comparison.keys()].some(p=>!supexaFiles.has(p)) ||
+      !same(supexaDelta,[...supexaReferenceChangedPaths].sort()) ||
+      !same(supexa.changed,supexaDelta) || !same(supexa.added,[]) ||
+      supexa.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid Supexa reference successor manifest delta');
+  return {predecessor,successor:supexa};
 }
