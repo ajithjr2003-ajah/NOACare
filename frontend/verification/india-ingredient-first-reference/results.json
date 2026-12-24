@@ -1,0 +1,17 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Brand-optional transient documentary reference comparison, not actual-product dosing or prescribing",
+  "focusedTests": 117,
+  "focusedFailures": 0,
+  "unresolved": [
+    "Not all brand PIs reviewed",
+    "Conflicting indication and renal instructions",
+    "Nonempty medication lists require product-level review",
+    "No independent clinical validation"
+  ],
+  "productionDatabaseModified": false,
+  "fullFrontendTests": 3188,
+  "fullFrontendFailures": 0,
+  "lint": "PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS"
+}

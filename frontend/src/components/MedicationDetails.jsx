@@ -1851,8 +1851,8 @@ const baseInteractionReview = useMemo(() => ({
               {normalizedRegulatoryRegion === 'INDIA' && noacUnderAssessment && (
                 <div className="md-candidate-callout" role="note">
                   <strong>Indian hospital formulary reference</strong>
-                  <label>Actual product pathway <select value={indiaPackMode} onChange={e=>{setIndiaPackMode(e.target.value);setIndiaProductVerification(null);}}>
-                    <option value="">Select product pathway</option>
+                  <label>Product verification (optional for ingredient reference) <select value={indiaPackMode} onChange={e=>{setIndiaPackMode(e.target.value);setIndiaProductVerification(null);}}>
+                    <option value="">Ingredient only — no brand selected</option>
                     <option value="exact">Exact configured reference product (verify pack below)</option>
                     {indiaDocumentaryOptions(noacUnderAssessment).map(option=><option key={option.mode} value={option.mode}>{option.label}</option>)}
                     <option value="generic">Generic / ingredient-labelled product</option>
@@ -1861,7 +1861,7 @@ const baseInteractionReview = useMemo(() => ({
                   {indiaPackMode === 'bayer' && noacUnderAssessment === 'Rivaroxaban' && <IndiaBayerXareltoPanel />}
                   {indiaDocumentaryProduct(indiaPackMode,noacUnderAssessment) && <p>Named source-review selection only; no pack verification or therapeutic activation. Reconcile medicines and obtain independent product review.</p>}
                   {indiaPackMode === 'dablexa' && noacUnderAssessment === 'Dabigatran' && <p>Review-only pathway: <a href="https://abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf" target="_blank" rel="noopener noreferrer">Dablexa PI v4.0</a>. Renal and P-gp instructions conflict with contraindications. Reconcile medicines below; no numerical candidate is authorized.</p>}
-                  {((indiaPackMode === 'other' || indiaPackMode === 'generic') || (indiaPackMode === 'afogatran' && noacUnderAssessment === 'Dabigatran') || (indiaPackMode === 'supexa' && noacUnderAssessment === 'Edoxaban') || (indiaPackMode === 'dablexa' && noacUnderAssessment === 'Dabigatran') || (indiaPackMode === 'bayer' && noacUnderAssessment === 'Rivaroxaban')) && <IndiaIngredientReferencePanel key={`${noacUnderAssessment}-${indiaPackMode}`} mode={indiaPackMode} continuityObservations={continuityObservations} input={{
+                  {(indiaPackMode === '' || (indiaPackMode === 'other' || indiaPackMode === 'generic') || (indiaPackMode === 'afogatran' && noacUnderAssessment === 'Dabigatran') || (indiaPackMode === 'supexa' && noacUnderAssessment === 'Edoxaban') || (indiaPackMode === 'dablexa' && noacUnderAssessment === 'Dabigatran') || (indiaPackMode === 'bayer' && noacUnderAssessment === 'Rivaroxaban')) && <IndiaIngredientReferencePanel key={`${noacUnderAssessment}-${indiaPackMode}`} mode={indiaPackMode || 'ingredient'} continuityObservations={continuityObservations} input={{
                     drug:noacUnderAssessment,region:regulatoryRegion,currentAnticoagulant,currentDose,currentFrequency,isSwitching,patient,clinicalInfo,laboratoryVitals,medications,adherence,missedDoses,
                     medicationReconciliationStatus:effectiveMedicationReconciliationStatus,medicationEntry,selectedRxNormId,selectedDrugDetails,
                     additionalSafety:{severeHypersensitivity,hepaticCoagulopathy,triplePositiveAPS,breastfeeding}

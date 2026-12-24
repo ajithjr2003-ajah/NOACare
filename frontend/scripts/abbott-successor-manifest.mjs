@@ -96,7 +96,20 @@ export const rivaroxabanReferenceChangedPaths=Object.freeze([
 export const rivaroxabanReferenceAddedPaths=Object.freeze([
   'frontend/verification/india-rivaroxaban-reviewed-reference/results.json',
 ]);
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths]);
+const rivaroxabanReferenceManifestDigest='21f6563436c229fde8f5cc381a9fe0d62e2412994890151fa8b3357b2d1f870c';
+const ingredientFirstManifestPath='NOACare-1.06-Ingredient-First-Reference-Source-Manifest.json';
+const ingredientFirstChangedPaths=[
+ 'frontend/scripts/abbott-successor-manifest.mjs',
+ 'frontend/src/components/MedicationDetails.jsx',
+ 'frontend/src/components/IndiaIngredientReferencePanel.jsx',
+ 'frontend/src/components/indiaIngredientReference.mjs',
+ 'frontend/src/components/indiaIngredientReference.test.mjs',
+];
+const ingredientFirstAddedPaths=[
+ 'frontend/src/components/indiaIngredientEvidenceConsensus.mjs',
+ 'frontend/verification/india-ingredient-first-reference/results.json',
+];
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -105,7 +118,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -248,7 +261,9 @@ export function loadAbbottSuccessorManifest() {
       apixabanReference.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid apixaban renal reference successor manifest delta');
   // Reviewed Rivaxa reference only; acute PE evidence and actual-brand gates unchanged.
-  const rivaroxabanReference=JSON.parse(readFileSync(resolve(repoRoot,rivaroxabanReferenceManifestPath)));
+  const rivaroxabanBytes=canonicalSuccessorBytes(rivaroxabanReferenceManifestPath,readFileSync(resolve(repoRoot,rivaroxabanReferenceManifestPath)));
+  if(sha(rivaroxabanBytes)!==rivaroxabanReferenceManifestDigest)throw Error('Historical rivaroxaban reference manifest changed');
+  const rivaroxabanReference=JSON.parse(rivaroxabanBytes);
   const rivaroxabanFiles=new Map(rivaroxabanReference.files.map(f=>[f.path,f.sha256]));
   const rivaroxabanDelta=[...referenceFiles.keys()].filter(p=>rivaroxabanFiles.has(p)&&referenceFiles.get(p)!==rivaroxabanFiles.get(p)).sort();
   const rivaroxabanAdded=[...rivaroxabanFiles.keys()].filter(p=>!referenceFiles.has(p)).sort();
@@ -261,5 +276,18 @@ export function loadAbbottSuccessorManifest() {
       !same(rivaroxabanReference.changed,rivaroxabanDelta) || !same(rivaroxabanReference.added,rivaroxabanAdded) ||
       rivaroxabanReference.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid rivaroxaban reviewed reference successor manifest delta');
-  return {predecessor,successor:rivaroxabanReference};
+  const ingredientFirst=JSON.parse(readSuccessorSource(ingredientFirstManifestPath));
+  const ingredientFiles=new Map(ingredientFirst.files.map(f=>[f.path,f.sha256]));
+  const ingredientDelta=[...rivaroxabanFiles.keys()].filter(p=>ingredientFiles.has(p)&&rivaroxabanFiles.get(p)!==ingredientFiles.get(p)).sort();
+  const ingredientAdded=[...ingredientFiles.keys()].filter(p=>!rivaroxabanFiles.has(p)).sort();
+  if(ingredientFirst.clinicalReleaseAuthorization!=='NOT_ESTABLISHED' ||
+     ingredientFirst.baselineSha256!==rivaroxabanReferenceManifestDigest ||
+     ingredientFirst.fileCount!==rivaroxabanReference.fileCount+ingredientFirstAddedPaths.length || ingredientFirst.fileCount!==ingredientFirst.files.length ||
+     ingredientFiles.size!==ingredientFirst.fileCount || [...rivaroxabanFiles.keys()].some(p=>!ingredientFiles.has(p)) ||
+     !same(ingredientDelta,[...ingredientFirstChangedPaths].sort()) ||
+     !same(ingredientAdded,[...ingredientFirstAddedPaths].sort()) ||
+     !same(ingredientFirst.changed,ingredientDelta) || !same(ingredientFirst.added,ingredientAdded) ||
+     ingredientFirst.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid ingredient-first reference successor manifest delta');
+  return {predecessor,successor:ingredientFirst};
 }

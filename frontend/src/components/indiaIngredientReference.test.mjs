@@ -378,3 +378,38 @@ test('reviewed Rivaxa reference options reuse existing DVT and extended preventi
  assert.match(ui,/rivaroxabanReview\?\.context===context&&referenceKey===context&&identityKey===key/);
  assert.doesNotMatch(ui,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
 });
+
+// Ingredient-only documentary references do not confer actual product authorization.
+const ingredientPack=drug=>({mode:'ingredient',ingredient:drug,ingredientOnlyConfirmed:true,identityConfirmed:false});
+const ingredientInput=(drug,extra={})=>({...input105(drug,'NVAF',extra),...extra,drug,clinicalInfo:{...input105(drug,'NVAF',extra).clinicalInfo,majorBleedingLesion:'No',...extra.clinicalInfo}});
+const ingredientEvaluate=(i,p=ingredientPack(i.drug),confirmed=true)=>evaluate(i,p,confirmed,false,true,{named105Confirmed:true,vteConfirmed:true});
+for(const [drug,dose,frequency] of [['Apixaban','5 mg','Twice daily'],['Rivaroxaban','20 mg','Once daily'],['Dabigatran','150 mg','Twice daily'],['Edoxaban','60 mg','Once daily']])test('ingredient-only stable NVAF reference '+drug,()=>{
+ const i=ingredientInput(drug),r=ingredientEvaluate(i);
+ assert105(r,dose,frequency);assert.equal(r.referenceOnly,true);assert.equal(r.evidence.clinicalReleaseAuthorized,false);assert.ok(r.evidence.sources.length>=2);
+ assert.equal(validIndiaPack(ingredientPack(drug),drug),false);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+});
+test('ingredient-only confirmation cannot assert a brand, strength or actual product authorization',()=>{
+ const i=ingredientInput('Apixaban');
+ for(const change of [{ingredientOnlyConfirmed:false},{identityConfirmed:true},{brand:'Eliquis'},{strength:'5'},{form:'tablet'},{ingredient:'Edoxaban'}])held(ingredientEvaluate(i,{...ingredientPack(i.drug),...change}));
+ held(ingredientEvaluate(i,ingredientPack(i.drug),false));
+});
+test('ingredient-only unresolved data, unsafe findings and nonconcordant evidence stay held',()=>{
+ for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban']){
+  const i=ingredientInput(drug);
+  for(const change of [{clinicalInfo:{activeMajorBleeding:'Yes'}},{clinicalInfo:{majorBleedingLesion:'Unknown'}},{clinicalInfo:{majorBleedingLesion:'Yes'}},{clinicalInfo:{cardioversionRequested:'Unknown'}},{clinicalInfo:{mechanicalValve:'Yes'}},{laboratoryVitals:{activeBleeding:'Unknown'}},{laboratoryVitals:{renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{crcl:null}},{medications:['ketoconazole']},{medicationReconciliationStatus:'INCOMPLETE'},{isSwitching:'Yes'}]){
+   const modified={...i,...change,clinicalInfo:{...i.clinicalInfo,...change.clinicalInfo},laboratoryVitals:{...i.laboratoryVitals,...change.laboratoryVitals}};
+   held(ingredientEvaluate(modified));
+  }
+ }
+ for(const drug of ['Dabigatran','Rivaroxaban']){
+  const i=ingredientInput(drug,{clinicalInfo:{indication:'PE'}});
+  held(ingredientEvaluate(i));assert.equal(ingredientEvaluate(i).evidence.status,'REVIEW_REQUIRED');
+ }
+});
+test('ingredient-only concordant documented treatment phases use existing calculations',()=>{
+ for(const [drug,day,dose,frequency] of [['Apixaban',1,'10 mg','Twice daily'],['Apixaban',8,'5 mg','Twice daily'],['Rivaroxaban',1,'15 mg','Twice daily for 21 days'],['Rivaroxaban',22,'20 mg','Once daily']]){
+  const i=ingredientInput(drug,{currentAnticoagulant:drug,clinicalInfo:{indication:'DVT',treatmentStatus:'Already on NOAC',currentAnticoagulant:drug,treatmentPhase:'TREATMENT',apixabanTreatmentDay:day,rivaroxabanTreatmentDay:day}});
+  assert105(ingredientEvaluate(i),dose,frequency);
+  held(ingredientEvaluate({...i,clinicalInfo:{...i.clinicalInfo,treatmentPhase:''}}));
+ }
+});
