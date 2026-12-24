@@ -9,7 +9,8 @@ const sources=Object.freeze({
  rivaroxaban:Object.freeze([
   source('Abbott Rivaxa v5.0, §§4.1–4.5','https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf'),
   source('Torrent Rovor, §§4.1–4.5','https://www.torrentpharma.com/assets/ROVOR_PI_clean_b25aa49979.pdf'),
-  source('Cipla Rivazest monograph, indication/posology review','https://www.ciplamed.com/explore/resources/rivazest-rivaroxaban-monograph/')]),
+  source('Cipla Rivazest monograph, indication/posology review','https://www.ciplamed.com/explore/resources/rivazest-rivaroxaban-monograph/'),
+  source('CDSCO additional indication record, 2 September 2014, row 22 (15/20 mg; recurrence indication, not 10 mg authorization)','https://www.cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadApprovalMarketingFDC/snd2014ne.pdf')]),
  dabigatran:Object.freeze([
   source('Abbott Dablexa v4.0, §§4.1–4.5','https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf'),
   source('Torrent AFOGATRAN, §§4.1–4.5 (VTE posology, indication mismatch)','https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf'),
@@ -67,7 +68,13 @@ export function ingredientEvidenceScope(input={}){
  if(drug==='rivaroxaban'){
   if(c.indication==='NVAF'&&crcl===50)return hold('The renal boundary requires explicit source review.');
   if(c.indication==='PE'&&c.treatmentPhase!=='EXTENDED')return hold('Indian acute PE indication wording conflicts across reviewed product documents; no ingredient-wide dose is established.');
-  if(c.treatmentPhase==='EXTENDED')return hold('Extended-prevention presentation and risk criteria require product-specific evidence review.');
+  if(c.treatmentPhase==='EXTENDED'){
+   if(crcl<50||c.extendedVteRecurrenceRisk!=='NOT_HIGH'||!empty||
+      [c.activeCancer,c.anemia,c.bleedingHistory].some(v=>v!=='No')||
+      (c.indication==='PE'&&(c.hestiaInstability!=='No'||c.hestiaThrombolysis!=='No'||(c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'))))
+    return hold('This limited recurrence-prevention reference requires confirmed non-high recurrence risk, stable renal clearance at least 50, an empty reconciled medicine list and resolved bleeding, cancer and PE stability findings.');
+   return result('LIMITED_DOCUMENTARY_AGREEMENT','Abbott, Torrent and Cipla public documents agree on standard extended recurrence prevention after at least six months. CDSCO lists recurrence prevention for 15/20 mg; specific 10 mg authorization and actual product eligibility remain unestablished. Prescriber review required; acute PE treatment remains held.');
+  }
   if(c.indication==='DVT'&&crcl<50&&number(c.rivaroxabanTreatmentDay)>=22)return hold('Renal continuation options differ across reviewed inserts; individual product and prescriber review required.');
  }
  if(drug==='dabigatran'&&c.indication!=='NVAF'){

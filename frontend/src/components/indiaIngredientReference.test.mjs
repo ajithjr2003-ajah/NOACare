@@ -473,3 +473,22 @@ test('ingredient dabigatran VTE overlap rejects transitions, unresolved risks an
  for(const c of [{initialParenteralDays:4},{initialParenteralDays:11},{initialParenteralDays:null},{initialParenteralDays:5.5},{treatmentPhase:'INITIAL'},{treatmentPhase:'CONTINUATION'},{currentAnticoagulant:'None'},{treatmentStatus:'Newly diagnosed'},{activeCancer:'Yes'},{anemia:'Unknown'},{hestiaInstability:'Yes'},{hestiaThrombolysis:'Unknown'},{majorBleedingLesion:'Yes'},{activeMajorBleeding:'Unknown'},{treatmentPhase:'EXTENDED',completedTreatmentMonths:5.9}])held(ingredientVteEval({...i,clinicalInfo:{...i.clinicalInfo,...c}}));
  for(const changes of [{isSwitching:'Yes'},{currentAnticoagulant:'Warfarin'},{medications:[verifiedOral('verapamil')],medicationReconciliationStatus:'COMPLETE'},{patient:{...i.patient,age:75}},{laboratoryVitals:{...i.laboratoryVitals,crcl:50}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}}])held(ingredientVteEval({...i,...changes}));
 });
+
+const ingredientRivaExtended=indication=>{
+ const i=input105('Rivaroxaban',indication,{clinicalInfo:{majorBleedingLesion:'No',treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,extendedVteRecurrenceRisk:'NOT_HIGH',hestiaInstability:'No',hestiaThrombolysis:'No'}});
+ return {...i,drug:'Rivaroxaban'};
+};
+const ingredientRivaExtendedEval=(i,choice='REVIEWED')=>evaluate(i,ingredientPack(i.drug),true,false,false,{rivaroxabanReviewChoice:choice});
+for(const indication of ['DVT','PE'])test('ingredient rivaroxaban standard recurrence prevention '+indication+' reference only',()=>{
+ const i=ingredientRivaExtended(indication),r=ingredientRivaExtendedEval(i);
+ assert105(r,'10 mg','Once daily');assert.match(r.evidence.reason,/10 mg authorization/);assert.equal(r.evidence.clinicalReleaseAuthorized,false);
+ assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const choice of ['',true,'STANDARD','PK_REDUCTION'])held(ingredientRivaExtendedEval(i,choice));
+ for(const c of [{extendedVteRecurrenceRisk:'HIGH'},{extendedVteRecurrenceRisk:'Unknown'},{completedTreatmentMonths:5.9},{priorVteTreatmentCompleted:'No'},{activeCancer:'Unknown'},{anemia:'Yes'},{bleedingHistory:'Unknown'},{majorBleedingLesion:'Yes'},{activeMajorBleeding:'Unknown'}])held(ingredientRivaExtendedEval({...i,clinicalInfo:{...i.clinicalInfo,...c}}));
+ for(const changes of [{isSwitching:'Yes'},{currentAnticoagulant:'None'},{medications:[verifiedOral('omeprazole')],medicationReconciliationStatus:'COMPLETE'},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,crcl:40}}])held(ingredientRivaExtendedEval({...i,...changes}));
+ if(indication==='PE'){
+  for(const val of ['Yes','Unknown',undefined])for(const field of ['hestiaInstability','hestiaThrombolysis'])held(ingredientRivaExtendedEval({...i,clinicalInfo:{...i.clinicalInfo,[field]:val}}));
+  for(const val of ['Yes','Unknown'])held(ingredientRivaExtendedEval({...i,clinicalInfo:{...i.clinicalInfo,hemodynamicallyUnstablePE:val}}));
+  held(ingredientRivaExtendedEval({...i,clinicalInfo:{...i.clinicalInfo,treatmentPhase:'TREATMENT',rivaroxabanTreatmentDay:22}}));
+ }
+});

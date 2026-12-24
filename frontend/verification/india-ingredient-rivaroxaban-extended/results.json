@@ -1,0 +1,24 @@
+{
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "scope": "Brand-optional documentary standard extended DVT/PE prevention; existing rule reused",
+  "evidence": [
+    "Abbott Rivaxa v5.0 section 4.2",
+    "Torrent Rovor section 4.2",
+    "Cipla Rivazest monograph",
+    "CDSCO 2014 row 22 additional recurrence indication for 15/20 mg"
+  ],
+  "restrictions": [
+    "Same drug ongoing, completed at least six months, prescriber-confirmed non-high risk",
+    "Stable CrCl at least 50, empty reconciled medications, no cancer/anemia/bleeding history, stable PE",
+    "Explicit reference review; 10 mg exact-product authorization remains unestablished",
+    "Acute PE, high recurrence risk, individualized renal and interaction scenarios remain held"
+  ],
+  "focusedTests": 128,
+  "focusedFailures": 0,
+  "clinicalCandidateEngineChanged": false,
+  "productionDatabaseModified": false,
+  "fullFrontendTests": 3199,
+  "fullFrontendFailures": 0,
+  "lint": "CHANGED_FILES_PASS_ZERO_WARNINGS",
+  "productionBuild": "PASS"
+}

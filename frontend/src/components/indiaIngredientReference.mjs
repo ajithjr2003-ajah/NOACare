@@ -128,13 +128,18 @@ export function apixabanReferenceRenalReviewApplicable(input={},mode){
 export function rivaroxabanReferenceReviewKind(input={},mode){
  const c=input.clinicalInfo??{}, labs=input.laboratoryVitals??{}, crcl=labs.crcl;
  if(!['india','in'].includes(norm(input.region))||norm(input.drug)!=='rivaroxaban'||
-  !['generic','other'].includes(mode)||!['DVT','PE'].includes(c.indication)||
+  !['generic','other','ingredient'].includes(mode)||!['DVT','PE'].includes(c.indication)||
   typeof crcl!=='number'||!Number.isFinite(crcl)||crcl<15||
   labs.renalFunctionStability!=='STABLE'||labs.renalReplacementStatus!=='NONE'||
   !renalMeasurementAgrees(input.patient,labs)||resolveMajorBleedingLesion(c,input.additionalSafety)!=='No'||
   input.isSwitching!=='No')return null;
  const same=norm(input.currentAnticoagulant)==='rivaroxaban'&&norm(c.currentAnticoagulant)==='rivaroxaban'&&c.treatmentStatus==='Already on NOAC';
  const day=['string','number'].includes(typeof c.rivaroxabanTreatmentDay)?Number(c.rivaroxabanTreatmentDay):NaN;
+ if(mode==='ingredient'){
+  return c.treatmentPhase==='EXTENDED'&&same&&c.priorVteTreatmentCompleted==='Yes'&&
+   c.extendedVteRecurrenceRisk==='NOT_HIGH'&&crcl>=50&&
+   ingredientEvidenceScope(input).status==='LIMITED_DOCUMENTARY_AGREEMENT'?'STANDARD_EXTENDED_INGREDIENT':null;
+ }
  if(c.treatmentPhase==='EXTENDED'){
   const months=['string','number'].includes(typeof c.completedTreatmentMonths)?Number(c.completedTreatmentMonths):NaN;
   if(!same||c.priorVteTreatmentCompleted!=='Yes'||!Number.isFinite(months)||months<6)return null;
@@ -154,6 +159,7 @@ function rivaroxabanReferenceReviewFlags(kind,choice,crcl){
   rivaroxabanRegionalSevereContinuationConfirmed:crcl<30,
  };
  if(choice==='REVIEWED'){
+  if(kind==='STANDARD_EXTENDED_INGREDIENT')return {}; // Existing standard reference, no clinical override.
   if(['SEVERE_INITIAL','SEVERE_EXTENDED'].includes(kind))return {rivaroxabanRegionalSevereInitialOrStandardExtended:true};
   if(kind==='HIGH_EXTENDED')return {rivaroxabanExtendedHighRiskSelected:true,rivaroxabanExtendedModerateRiskBalanced:crcl<50};
  }
@@ -214,8 +220,10 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   return result('RENAL_REVIEW_REQUIRED','Confirm the separate clinician renal review for this hypothetical Eliquis comparison.');
  const rivaroxabanReviewKind=rivaroxabanReferenceReviewKind(input,pack.mode);
  const rivaroxabanReviewFlags=rivaroxabanReferenceReviewFlags(rivaroxabanReviewKind,extendedReview?.rivaroxabanReviewChoice,labs.crcl);
- if(rivaroxabanReviewKind&&(!rivaroxabanReviewFlags||!['10','15','20'].includes(pack.strength)))
-  return result('RENAL_REVIEW_REQUIRED','Confirm the prescriber-selected Rivaxa reference plan and a documented tablet strength (10, 15 or 20 mg).');
+ if(ingredientOnly&&drug==='rivaroxaban'&&clinical.treatmentPhase==='EXTENDED'&&rivaroxabanReviewKind!=='STANDARD_EXTENDED_INGREDIENT')
+  return result('EVIDENCE_HELD','The limited ingredient-level extended prevention reference requires the documented prescriber review pathway.');
+ if(rivaroxabanReviewKind&&(!rivaroxabanReviewFlags||(!ingredientOnly&&!['10','15','20'].includes(pack.strength))))
+  return result('RENAL_REVIEW_REQUIRED',ingredientOnly?'Confirm the prescriber-reviewed ingredient-level extended prevention reference and the unresolved presentation/authorization limitation.':'Confirm the prescriber-selected Rivaxa reference plan and a documented tablet strength (10, 15 or 20 mg).');
  const review=evaluateNoacDoseCandidate({region:'INDIA',drug,currentAnticoagulant:input.currentAnticoagulant,
   patient:input.patient,clinicalInfo:clinical,laboratoryVitals:input.laboratoryVitals,medications:input.medications,
   medicationReconciliationStatus:input.medicationReconciliationStatus,apixabanProfile:drug==='apixaban'?source.profile:undefined,
