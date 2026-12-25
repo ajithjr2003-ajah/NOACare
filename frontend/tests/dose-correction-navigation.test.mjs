@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {doseCorrectionRoute as route,doseCorrectionDecision as decide,focusDoseCorrection as focus,doseFlagCorrectionTarget as flagRoute} from '../src/components/doseCorrectionNavigation.mjs';
+import {indiaDoseResolutionGuide as guide} from '../src/components/indiaDoseResolutionGuide.mjs';
+import {indiaDoseOutcome} from '../src/components/indiaDoseOutcome.mjs';
+
+const context={step:5,activeAssessment:true,dirtySteps:[]};
+const expected={age:1,body:1,bp:1,indication:2,treatment:2,clinicalBleeding:2,lesion:2,priorBleeding:2,anemia:2,valveAps:2,nvaf:2,procedure:2,hasbled:2,cancer:2,phase:2,recurrence:2,apixabanDay:2,rivaroxabanDay:2,leadIn:2,pe:2,creatinine:3,renal:3,liver:3,laboratoryBleeding:3,current:4,medication:4,switching:4,safety:4,coagulopathy:4,product:4};
+const source=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
+for(const [key,step] of Object.entries(expected))test('correction route '+key+' opens existing step '+step,()=>{
+ const result=decide(key,context);
+ assert.equal(result.allowed,true);assert.equal(result.target.step,step);assert.equal(route(key),result.target);
+ const form=source('components/'+['','PatientDetails','ClinicalInfo','LaboratoryVitals','MedicationDetails'][step]+'.jsx');
+ const target=result.target;
+ if(target.id.startsWith('ci-'))assert.ok(form.includes('name="'+target.id.slice(3)+'"'),target.id);
+ else if(target.id.startsWith('lv-'))assert.ok(form.includes('name="'+target.id.slice(3)+'"'),target.id);
+ else if(target.id==='patient-sbp')assert.match(form,/\['sbp', 'SBP'/);
+ else assert.ok(form.includes('id="'+target.id+'"'),target.id);
+ if(target.fallback)assert.ok(form.includes('id="'+target.fallback+'"'),target.fallback);
+});
+test('only active Step 4/5 backward or same-step actions are allowed; unsubmitted edits stay protected',()=>{
+ for(const invalid of ['__proto__','constructor','https://example.test','',null,{}])assert.equal(decide(invalid,context).allowed,false);
+ for(const patch of [{step:2},{activeAssessment:false},{saving:true},{autoBusy:true},{conflict:true}])assert.equal(decide('age',{...context,...patch}).allowed,false);
+ assert.equal(decide('age',{...context,step:4,dirtySteps:[4]}).reason,'SAVE_CURRENT_STEP');
+ assert.equal(decide('medication',{...context,step:4,dirtySteps:[4]}).allowed,true);
+});
+test('focus targets the requested field or its conditional parent, never a different step',()=>{
+ const calls=[],element={focus:options=>calls.push(['focus',options]),scrollIntoView:options=>calls.push(['scroll',options])};
+ const doc={getElementById:id=>id==='ci-apixabanTreatmentDay'?element:null};
+ assert.equal(focus('apixabanDay',2,doc),true);assert.equal(calls.length,2);
+ assert.equal(focus('apixabanDay',3,doc),false);assert.equal(calls.length,2);
+ const fallback={getElementById:id=>id==='nc-dose-treatment'?element:null};
+ assert.equal(focus('apixabanDay',2,fallback),true);assert.equal(calls.length,4);
+ assert.equal(focus('apixabanDay',2,{getElementById:()=>null}),false);
+});
+test('separate clinical, laboratory and medication safety tasks use the actual form, not default negative answers',()=>{
+ const base={region:'India',drug:'Apixaban',indication:'NVAF'};
+ const input={...base,clinicalInfo:{activeMajorBleeding:'Yes'},laboratoryVitals:{activeBleeding:'Unknown'},medication:{additionalSafety:{hepaticCoagulopathy:'Yes'}}};
+ const r=guide(input),task=target=>r.tasks.find(t=>t.target===target);
+ assert.equal(task('clinicalBleeding').kind,'CLINICAL_REVIEW');assert.equal(task('laboratoryBleeding').kind,'VERIFY_INFORMATION');assert.equal(task('coagulopathy').destination.step,4);
+ assert.equal(task('laboratoryBleeding').destination.step,3);assert.equal(task('clinicalBleeding').destination.step,2);
+ assert.equal(r.candidate,null);assert.equal(r.documentaryOptions.length,0);
+ assert.equal(input.clinicalInfo.activeMajorBleeding,'Yes');
+});
+test('flag navigation is advisory, with an evidence-review fallback',()=>{
+ for(const [code,target] of [['DDI_SCREENING_INCOMPLETE','medication'],['INDIA_PI_NOT_VERIFIED','product'],['ACTIVE_MAJOR_BLEEDING','clinicalBleeding'],['MISSING_CRCL','creatinine'],['INDIA_CARDIOVERSION_HELD','procedure'],['UNKNOWN_CODE','product']])assert.equal(flagRoute(code),target);
+});
+test('real India outcome retains blocked state and routes its existing messages without selecting a dose',()=>{
+ const outcome=indiaDoseOutcome({region:'India',drug:'Apixaban',indication:'NVAF',isSwitching:'No',doseReview:{status:'CONTRAINDICATED',candidate:null,flags:[{severity:'BLOCK',code:'ACTIVE_MAJOR_BLEEDING',message:'Active bleeding recorded.'}]}});
+ assert.equal(outcome.status,'BLOCKED');assert.equal(outcome.candidate,null);assert.equal(outcome.dose,null);
+ assert.equal(outcome.issueActions.find(i=>i.message==='Active bleeding recorded.').target,'clinicalBleeding');
+ assert.deepEqual(outcome.issueActions.map(i=>i.message),outcome.issues);
+});
+test('correction controls are wired into original Steps 4 and 5 and disabled in completed reports',()=>{
+ const app=source('App.jsx'),frame=source('components/AssessmentFrame.jsx'),review=source('components/AssessmentReviewResult.jsx'),meds=source('components/MedicationDetails.jsx'),link=source('components/DoseCorrectionLink.jsx'),clinical=source('components/ClinicalInfo.jsx');
+ assert.equal((app.match(/onDoseCorrection=\{openDoseCorrection\}/g)||[]).length,2);
+ assert.match(app,/if\(decision\.target\.step!==assessmentStep\)changeAssessmentStep\(decision\.target\.step\)/);
+ assert.match(frame,/focusDoseCorrection\(correctionFocus\.key,activeStep,document\)/);
+ assert.match(review,/onCorrect=\{reportMode \? undefined : onDoseCorrection\}/);
+ assert.match(meds,/onCorrect=\{onDoseCorrection\}/);
+ assert.match(link,/type="button"/);assert.doesNotMatch(link,/fetch\(|localStorage|sessionStorage|onNext|submit/);
+ const nvaf=clinical.slice(clinical.indexOf('id="nc-dose-nvaf"'),clinical.indexOf('id="nc-dose-vte"'));
+ for(const key of ['anemia','bleedingHistory','hasbledHypertension'])assert.ok(nvaf.includes('name="'+key+'"'));
+});
+test('documentary evidence-only hold is linked to product review, not misleading medication reconciliation',()=>{
+ const input={region:'India',drug:'Apixaban',indication:'NVAF',medication:{medicationReconciliationStatus:'EMPTY_CONFIRMED',medications:[]},outcome:{productEvidenceOnly:true,ddiStatus:'INCOMPLETE',candidate:null,status:'REVIEW_REQUIRED'}};
+ const r=guide(input);assert.ok(r.tasks.some(t=>t.target==='product'));assert.ok(!r.tasks.some(t=>t.target==='medication'));assert.equal(r.candidate,null);assert.equal(r.documentaryOptions.length,0);
+});

@@ -1,3 +1,4 @@
+import { focusDoseCorrection } from './doseCorrectionNavigation.mjs';
 import { useEffect } from 'react';
 import './AssessmentFrame.css';
 import { LoadingStatus } from '../ui/WorkspaceFeedback.jsx';
@@ -21,6 +22,7 @@ export default function AssessmentFrame({
   saving = false,
   draftStatus = '',
   draftControls,
+  correctionFocus,
   onExit,
   onEdit,
   step,
@@ -31,9 +33,10 @@ export default function AssessmentFrame({
 }) {
   const activeStep = Number(step);
   useEffect(() => {
+    if (correctionFocus?.step===activeStep&&focusDoseCorrection(correctionFocus.key,activeStep,document)) return;
     window.scrollTo({ top: 0, behavior: 'auto' });
     document.getElementById('nc81-assessment-content')?.focus({ preventScroll: true });
-  }, [activeStep]);
+  }, [activeStep,correctionFocus]);
   return (
     <>
     {saving && <LoadingStatus>Saving assessment. Please wait…</LoadingStatus>}
@@ -132,6 +135,7 @@ export default function AssessmentFrame({
         To resume a server-saved draft, use the Patient List. Do not enter real patient data in this restricted deployment.
       </p>
       <main id="nc81-assessment-content" tabIndex={-1} className="nc-assessment-content" data-assessment-step={activeStep}>
+        {correctionFocus?.step===activeStep&&<p className="nc-save-note" role="status">Review the selected fields using the clinical record. Use Next to validate and continue to the recalculated review.</p>}
         <div key={activeStep} className="nc-page-transition">
           {children}
         </div>

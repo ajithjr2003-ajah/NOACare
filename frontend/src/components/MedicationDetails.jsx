@@ -247,6 +247,7 @@ function MedicationDetails({
   initialData = {},
   onBack,
   onNext,
+  onDoseCorrection,
   onDraftChange
 }) {
   const [currentAnticoagulant, setCurrentAnticoagulant] = useState(
@@ -1807,7 +1808,7 @@ const baseInteractionReview = useMemo(() => ({
           </section>
 
           {/* NOAC CANDIDATE UNDER ASSESSMENT */}
-          <section className="md-card md-candidate-card">
+          <section className="md-card md-candidate-card" id="nc-dose-product" tabIndex={-1}>
             <div className="md-section-heading">
               <span className="md-section-number">02</span>
               <div>
@@ -1900,7 +1901,7 @@ const baseInteractionReview = useMemo(() => ({
 
           {/* SWITCHING */}
 
-          <section className="md-card">
+          <section className="md-card" id="nc-dose-switching" tabIndex={-1}>
             <div className="md-section-heading">
               <span className="md-section-number">03</span>
               <div>
@@ -2266,7 +2267,7 @@ const baseInteractionReview = useMemo(() => ({
 
           {/* OTHER MEDICATIONS */}
 
-          <section className="md-card">
+          <section className="md-card" id="nc-dose-medications" tabIndex={-1}>
             <div className="md-section-heading">
               <span className="md-section-number">04</span>
               <div>
@@ -2748,7 +2749,7 @@ const baseInteractionReview = useMemo(() => ({
 
           {/* DRUG-SPECIFIC RULE INPUTS */}
           {['Apixaban', 'Dabigatran', 'Edoxaban', 'Rivaroxaban'].includes(anticoagulantForReview) && (
-            <section className="md-card md-interaction-card">
+            <section className="md-card md-interaction-card" id="nc-dose-med-safety" tabIndex={-1}>
               <div className="md-section-heading">
                 <span className="md-section-number">05</span>
                 <div>
@@ -3064,7 +3065,7 @@ const baseInteractionReview = useMemo(() => ({
             region:regulatoryRegion, indication:clinicalInfo?.indication, drug:anticoagulantForReview,
             profile:confirmedIndiaProfile, doseReview:doseCandidateReview, ddi:boundInteractionReview, ddiContextIssue:pendingMedicationIssue,
             switching:switchingReview, isSwitching, target:newAnticoagulant
-          }} continuityObservations={continuityObservations} regimenInput={{region:regulatoryRegion,drug:anticoagulantForReview,currentAnticoagulant,currentDose,currentFrequency,isSwitching,clinicalInfo,patient,laboratoryVitals,medications,adherence,missedDoses,medicationReconciliationStatus:effectiveMedicationReconciliationStatus,additionalSafety:{severeHypersensitivity,hepaticCoagulopathy,triplePositiveAPS,breastfeeding}}} />}
+          }} onCorrect={onDoseCorrection} continuityObservations={continuityObservations} regimenInput={{region:regulatoryRegion,drug:anticoagulantForReview,currentAnticoagulant,currentDose,currentFrequency,isSwitching,clinicalInfo,patient,laboratoryVitals,medications,adherence,missedDoses,medicationReconciliationStatus:effectiveMedicationReconciliationStatus,additionalSafety:{severeHypersensitivity,hepaticCoagulopathy,triplePositiveAPS,breastfeeding}}} />}
 
           <IndiaContinuityRecordPanel context={continuityInput} record={indiaContinuityRecord} onRecord={setIndiaContinuityRecord}/>
 

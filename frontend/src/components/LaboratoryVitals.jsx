@@ -124,7 +124,7 @@ function Field({ label, name, value, onChange, unit, placeholder = 'Enter value'
   return <label className="lv-field">
     <span>{label}</span>
     <div className="lv-input-wrap">
-      <input type="number" min="0" step={step} name={name} value={value} onChange={onChange} placeholder={placeholder} />
+      <input type="number" min="0" step={step} id={`lv-${name}`} name={name} value={value} onChange={onChange} placeholder={placeholder} />
       {unit && <small>{unit}</small>}
     </div>
   </label>;
@@ -133,7 +133,7 @@ function Field({ label, name, value, onChange, unit, placeholder = 'Enter value'
 function SelectField({ label, name, value, onChange, options }) {
   return <label className="lv-field">
     <span>{label}</span>
-    <select name={name} value={value} onChange={onChange}>
+    <select id={`lv-${name}`} name={name} value={value} onChange={onChange}>
       {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   </label>;
@@ -277,7 +277,7 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
           <p className="lv-helper">Representative adult reference intervals (not universal cutoffs). Use the reporting laboratory's validated interval when available; interpret by age, sex, pregnancy status, method and clinical context.</p>
         </section>
 
-        <section className="lv-card">
+        <section className="lv-card" id="nc-dose-renal" tabIndex={-1}>
           <div className="lv-card-heading"><div><span className="lv-section-number">02</span><h2>Renal Profile</h2><p>Renal function informs drug-specific eligibility and dose assessment.</p></div><span className="lv-card-icon">RENAL</span></div>
           <div className="lv-fields-grid">
             <SelectField label="Serum creatinine unit (converts existing value)" name="serumCreatinineUnit" value={values.serumCreatinineUnit} onChange={update} options={SUPPORTED_CREATININE_UNITS} />
@@ -302,7 +302,7 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
           <div className="lv-info-note"><strong>Important:</strong> eGFR ≥90 is generally G1, but does not by itself establish normal kidney health. CKD classification also depends on kidney-damage markers and persistence. NOAC renal dosing is indication- and drug-specific. Do not substitute eGFR for Cockcroft–Gault CrCl where CrCl is specified.</div>
         </section>
 
-        <section className="lv-card">
+        <section className="lv-card" id="nc-dose-liver" tabIndex={-1}>
           <div className="lv-card-heading"><div><span className="lv-section-number">03</span><h2>Liver Profile &amp; Coagulation</h2><p>Record hepatic and baseline coagulation information.</p></div><span className="lv-card-icon">LIVER</span></div>
           <div className="lv-fields-grid">
             <Field label="AST" name="ast" value={values.ast} onChange={update} unit="U/L" placeholder="e.g. 25" />

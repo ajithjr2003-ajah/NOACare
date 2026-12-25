@@ -1,3 +1,4 @@
+import { doseCorrectionRoute } from './doseCorrectionNavigation.mjs';
 import { renalMeasurementAgrees } from './renalMeasurement.mjs';
 // Presentation/readiness only. Never returns a candidate, patient dose, frequency,
 // authorization, or instructions to start, stop or switch treatment.
@@ -47,35 +48,50 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
  if(!['INDIA','IN'].includes(norm(region))||!hasOwn(sources,key)||!['NVAF','DVT','PE'].includes(ind))return null;
  const p=patient??{},c=clinicalInfo??{},l=laboratoryVitals??{},m=medication??{},s=m.additionalSafety??m;
  const tasks=[];
- const add=(section,message)=>tasks.push({section,message});
+ const add=(section,message,target,review=false)=>tasks.push({section,message,target,kind:review?'CLINICAL_REVIEW':'VERIFY_INFORMATION'});
  const adult=validAge(p.age);
- if(!adult)add('Patient Details','Confirm adult age; children need specialist dosing review.');
- if(!knownSex(p.sex)||!positive(p.weight))add('Patient Details','Confirm sex used for renal estimation and measured body weight.');
- if(!rawValid(l)||!positive(l.serumCreatinine)||!positive(l.crcl)||!renalMeasurementAgrees(p,l))add('Laboratory & Vitals','Enter serum creatinine with its unit and verify calculated Cockcroft–Gault clearance.');
- if(l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE')add('Laboratory & Vitals','Resolve renal stability and dialysis/renal replacement status.');
- if(![l.alt,l.ast,l.bilirubin,l.altUpperLimitNormal,l.astUpperLimitNormal,l.bilirubinUpperLimitNormal].every(positive)||!no(l.liverDisease)||!no(l.cirrhosis)||!no(s.hepaticCoagulopathy))add('Laboratory & Vitals','Verify hepatic results, liver disease and coagulopathy.');
- if(![c.activeMajorBleeding,l.activeBleeding,c.majorBleedingLesion,c.bleedingHistory,c.anemia].every(no))add('Clinical Information','Resolve active bleeding and significant bleeding-lesion findings; do not assume absence.');
- if(![c.mechanicalValve,c.rheumaticMitralStenosis,c.antiphospholipidSyndrome,s.severeHypersensitivity,s.triplePositiveAPS,s.breastfeeding].every(no)||(!['MALE','M'].includes(norm(p.sex))&&!no(c.pregnancy))||c.pregnancy==='Yes')add('Clinical Information','Verify valve/APS status, hypersensitivity and pregnancy/breastfeeding precautions.');
- if(norm(c.indication)!==ind)add('Clinical Information','Reconcile the clinical indication with the selected assessment.');
- if(ind==='NVAF'&&(!no(c.cardioversionRequested)||!(number(p.age)>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes'))))add('Clinical Information','Verify NVAF stroke-prevention eligibility and whether a procedural regimen is requested.');
- if(!positive(p.sbp))add('Patient Details','Confirm measured blood pressure.');
- if(ind==='NVAF'&&![c.hasbledHypertension,c.hasbledRenal,c.hasbledLiver,c.hasbledStroke,c.hasbledBleeding,c.hasbledDrugs,c.hasbledAlcohol].every(no))add('Clinical Information','Review incomplete or positive bleeding-risk factors before interpreting reference options.');
+ if(!adult)add('Patient Details','Confirm age from the record; children need specialist dosing review.','age',Number.isFinite(number(p.age))&&number(p.age)<18);
+ if(!knownSex(p.sex)||!positive(p.weight))add('Patient Details','Confirm sex used for renal estimation and measured body weight.','body');
+ if(!rawValid(l)||!positive(l.serumCreatinine)||!positive(l.crcl)||!renalMeasurementAgrees(p,l))add('Laboratory & Vitals','Enter serum creatinine with its unit and verify calculated Cockcroft–Gault clearance.','creatinine');
+ if(l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE')add('Laboratory & Vitals','Verify renal stability and dialysis status; actual instability or dialysis requires specialist review.','renal',l.renalFunctionStability==='UNSTABLE'||Boolean(l.renalReplacementStatus&& !['NONE','UNKNOWN'].includes(l.renalReplacementStatus)));
+ if(![l.alt,l.ast,l.bilirubin,l.altUpperLimitNormal,l.astUpperLimitNormal,l.bilirubinUpperLimitNormal].every(positive)||!no(l.liverDisease)||!no(l.cirrhosis))add('Laboratory & Vitals','Verify hepatic results and liver disease status.','liver',l.liverDisease==='Yes'||l.cirrhosis==='Yes');
+ if(!no(s.hepaticCoagulopathy))add('Medication Details','Verify hepatic coagulopathy; a positive finding requires clinician review.','coagulopathy',s.hepaticCoagulopathy==='Yes');
+ for(const [value,section,message,target] of [
+  [c.activeMajorBleeding,'Clinical Information','Verify active major bleeding; a positive finding requires urgent clinician review.','clinicalBleeding'],
+  [c.majorBleedingLesion,'Clinical Information','Verify significant major-bleeding lesion status.','lesion'],
+  [c.bleedingHistory,'Clinical Information','Confirm documented bleeding history.','priorBleeding'],
+  [c.anemia,'Clinical Information','Confirm anaemia status using the clinical record.','anemia'],
+  [l.activeBleeding,'Laboratory & Vitals','Verify current bleeding status; a positive finding requires urgent clinician review.','laboratoryBleeding']
+ ])if(!no(value))add(section,message,target,value==='Yes');
+ if(![c.mechanicalValve,c.rheumaticMitralStenosis,c.antiphospholipidSyndrome].every(no)||(!['MALE','M'].includes(norm(p.sex))&&!no(c.pregnancy))||c.pregnancy==='Yes')add('Clinical Information','Verify valve/APS status and pregnancy precautions.','valveAps',[c.mechanicalValve,c.rheumaticMitralStenosis,c.antiphospholipidSyndrome,c.pregnancy].includes('Yes'));
+ if(![s.severeHypersensitivity,s.triplePositiveAPS,s.breastfeeding].every(no))add('Medication Details','Verify hypersensitivity, triple-positive APS and breastfeeding precautions.','safety',[s.severeHypersensitivity,s.triplePositiveAPS,s.breastfeeding].includes('Yes'));
+ if(norm(c.indication)!==ind)add('Clinical Information','Reconcile the clinical indication with the selected assessment.','indication');
+ if(ind==='NVAF'){
+  if(!no(c.cardioversionRequested))add('Clinical Information','Verify whether a procedural regimen is requested.','procedure',c.cardioversionRequested==='Yes');
+  if(!(number(p.age)>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))add('Clinical Information','Review documented NVAF stroke-prevention eligibility.','nvaf',true);
+ }
+ if(!positive(p.sbp))add('Patient Details','Confirm measured blood pressure.','bp');
+ if(ind==='NVAF'&&![c.hasbledHypertension,c.hasbledRenal,c.hasbledLiver,c.hasbledStroke,c.hasbledBleeding,c.hasbledDrugs,c.hasbledAlcohol].every(no))add('Clinical Information','Review incomplete or positive bleeding-risk factors before interpreting reference options.','hasbled',[c.hasbledHypertension,c.hasbledRenal,c.hasbledLiver,c.hasbledStroke,c.hasbledBleeding,c.hasbledDrugs,c.hasbledAlcohol].includes('Yes'));
  if(ind!=='NVAF'){
-  if(!no(c.activeCancer))add('Clinical Information','Resolve active cancer status and indication-specific treatment review.');
-  if(!validPhase(c))add('Clinical Information','Confirm acute, continuation or extended VTE treatment phase.');
-  if(norm(c.treatmentPhase)==='EXTENDED'&&(c.priorVteTreatmentCompleted!=='Yes'||number(c.completedTreatmentMonths)<6||!Number.isFinite(number(c.completedTreatmentMonths))))add('Clinical Information','Verify completed prior anticoagulant treatment and recurrence-prevention decision.');
-  if(key==='APIXABAN'&&norm(c.treatmentPhase)!=='EXTENDED'&&(!Number.isSafeInteger(number(c.apixabanTreatmentDay))||!positive(c.apixabanTreatmentDay)))add('Clinical Information','Confirm apixaban treatment day.');
-  if(key==='RIVAROXABAN'&&norm(c.treatmentPhase)!=='EXTENDED'&&(!Number.isSafeInteger(number(c.rivaroxabanTreatmentDay))||!positive(c.rivaroxabanTreatmentDay)))add('Clinical Information','Confirm rivaroxaban treatment day.');
-  if(['DABIGATRAN','EDOXABAN'].includes(key)&&(!Number.isSafeInteger(number(c.initialParenteralDays))||number(c.initialParenteralDays)<5))add('Clinical Information','Verify original therapeutic parenteral anticoagulation course.');
-  if(ind==='PE'&&(!no(c.hestiaInstability)||!no(c.hestiaThrombolysis)||c.hemodynamicallyUnstablePE==='Yes'))add('Clinical Information','Verify PE stability and reperfusion requirements.');
+  if(!no(c.activeCancer))add('Clinical Information','Verify active cancer status and indication-specific treatment review.','cancer',c.activeCancer==='Yes');
+  if(!validPhase(c))add('Clinical Information','Confirm acute, continuation or extended VTE treatment phase.','phase');
+  if(norm(c.treatmentPhase)==='EXTENDED'&&(c.priorVteTreatmentCompleted!=='Yes'||number(c.completedTreatmentMonths)<6||!Number.isFinite(number(c.completedTreatmentMonths))))add('Clinical Information','Verify completed prior anticoagulant treatment and recurrence-prevention decision.','recurrence',c.priorVteTreatmentCompleted==='No');
+  if(key==='APIXABAN'&&norm(c.treatmentPhase)!=='EXTENDED'&&(!Number.isSafeInteger(number(c.apixabanTreatmentDay))||!positive(c.apixabanTreatmentDay)))add('Clinical Information','Confirm apixaban treatment day.','apixabanDay');
+  if(key==='RIVAROXABAN'&&norm(c.treatmentPhase)!=='EXTENDED'&&(!Number.isSafeInteger(number(c.rivaroxabanTreatmentDay))||!positive(c.rivaroxabanTreatmentDay)))add('Clinical Information','Confirm rivaroxaban treatment day.','rivaroxabanDay');
+  if(['DABIGATRAN','EDOXABAN'].includes(key)&&(!Number.isSafeInteger(number(c.initialParenteralDays))||number(c.initialParenteralDays)<5))add('Clinical Information','Verify original therapeutic parenteral anticoagulation course.','leadIn',Number.isFinite(number(c.initialParenteralDays))&&number(c.initialParenteralDays)<5);
+  if(ind==='PE'&&(!no(c.hestiaInstability)||!no(c.hestiaThrombolysis)||c.hemodynamicallyUnstablePE==='Yes'))add('Clinical Information','Verify PE stability and reperfusion requirements.','pe',[c.hestiaInstability,c.hestiaThrombolysis,c.hemodynamicallyUnstablePE].includes('Yes'));
  }
  const empty=m.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(m.medications)&&m.medications.length===0;
- const complete=m.medicationReconciliationStatus==='COMPLETE'&&Array.isArray(m.medications)&&m.medications.length>0&&outcome?.ddiStatus==='SCREENED_NO_UNRESOLVED_ALERTS';
- if((!empty&&!complete)||outcome?.ddiStatus!=='SCREENED_NO_UNRESOLVED_ALERTS')add('Medication Details','Reconcile all medicines and resolve interaction findings.');
- if(m.isSwitching!=='No'||outcome?.switchStatus!=='NOT_REQUESTED')add('Medication Details','Resolve switching intent and prior/target regimen with the prescriber.');
+ const complete=m.medicationReconciliationStatus==='COMPLETE'&&Array.isArray(m.medications)&&m.medications.length>0;
+ if((!empty&&!complete)||(outcome?.productEvidenceOnly!==true&&outcome?.ddiStatus!=='SCREENED_NO_UNRESOLVED_ALERTS'))add('Medication Details','Reconcile all medicines and resolve interaction findings with the prescriber.','medication',outcome?.ddiStatus==='REVIEW_REQUIRED');
+ if(outcome?.productEvidenceOnly===true)add('Medication Details','Verify applicable current Indian product information; reconciliation alone cannot resolve this evidence hold.','product',true);
+ if(m.isSwitching!=='No'||outcome?.switchStatus!=='NOT_REQUESTED')add('Medication Details','Verify switching intent and prior/target regimen with the prescriber.','switching',m.isSwitching==='Yes');
  const current=norm(m.currentAnticoagulant),clinicalCurrent=norm(c.currentAnticoagulant);
  if(!((current==='NONE'&&['','NONE'].includes(clinicalCurrent)&&c.treatmentStatus==='Newly diagnosed')||
-    (current===key&&clinicalCurrent===key&&c.treatmentStatus==='Already on NOAC')))add('Medication Details','Reconcile current anticoagulant and treatment history.');
+    (current===key&&clinicalCurrent===key&&c.treatmentStatus==='Already on NOAC'))){
+  add('Clinical Information','Reconcile recorded treatment status and current anticoagulant.','treatment');
+  add('Medication Details','Reconcile the medication record with clinical treatment history.','current');
+ }
  // Numerical documentary examples are never offered in an incomplete or blocked
  // assessment. Source links and completion instructions still work for those cases.
  const canShow=outcome?.status==='REVIEW_REQUIRED'&&outcome?.candidate===null&&outcome?.ddiStatus==='SCREENED_NO_UNRESOLVED_ALERTS'&&tasks.length===0&&number(l.crcl)>=30&&number(p.sbp)>=100&&number(p.sbp)<=160&&
@@ -84,6 +100,6 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
   !(key==='EDOXABAN'&&(number(p.age)>=80||number(l.crcl)>80))&&!(key==='DABIGATRAN'&&number(p.age)>=80)&&
   (!['DABIGATRAN','EDOXABAN'].includes(key)||ind==='NVAF'||(norm(m.currentAnticoagulant)===key&&norm(c.currentAnticoagulant)===key&&c.treatmentStatus==='Already on NOAC'))&&
   !(key==='DABIGATRAN'&&ind!=='NVAF'&&number(c.initialParenteralDays)>10);
- return {tasks,sources:sources[key],documentaryOptions:canShow?[...library[key][ind==='NVAF'?'NVAF':'VTE']]:[],
+ return {tasks:tasks.map(task=>({...task,destination:doseCorrectionRoute(task.target)})),sources:sources[key],documentaryOptions:canShow?[...library[key][ind==='NVAF'?'NVAF':'VTE']]:[],
   referenceOnly:true,patientDose:null,patientFrequency:null,candidate:null,actionable:false,automatedPrescribing:false};
 }

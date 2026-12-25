@@ -1,3 +1,4 @@
+import { doseFlagCorrectionTarget } from './doseCorrectionNavigation.mjs';
 import { indiaAuthorizationHold109 } from './indiaAuthorization109.mjs';
 // Presentation only. Never manufactures a dose, modifies a clinical rule or approves a switch.
 import { getDisplayableDoseCandidate } from './doseCandidateDisplayGuard.js';
@@ -26,7 +27,8 @@ export const indiaProductEvidenceHoldMessage =
 export function indiaDoseOutcome({ region, indication, drug, profile, doseReview, ddi, switching, isSwitching, target, contextIssue, ddiContextIssue, switchContextIssue } = {}) {
   if (!['INDIA','IN'].includes(norm(region))) return null;
   const issues = [];
-  const add = (v) => { if (text(v) && !issues.includes(text(v))) issues.push(text(v)); };
+  const issueActions = [];
+  const add = (v, target='product') => { if (text(v) && !issues.includes(text(v))) { issues.push(text(v)); issueActions.push({message:text(v),target}); } };
   const flags = Array.isArray(doseReview?.flags) ? doseReview.flags : [];
   const alerts = Array.isArray(ddi?.alerts) ? ddi.alerts : [];
   const blocked = [doseReview?.status, switching?.status, switching?.severity].some(blocking) ||
@@ -38,25 +40,25 @@ export function indiaDoseOutcome({ region, indication, drug, profile, doseReview
     indiaProductEvidenceOnlyDdiHold(ddi);
   if (evidenceOnly) add(indiaProductEvidenceHoldMessage);
   else {
-    if (!ddiComplete) add('Complete or repeat medication reconciliation and DDI screening for the selected drug and indication.');
-    if (unresolvedDdi) add('Resolve the recorded drug interactions with the prescriber or pharmacist. Do not apply a blanket dose reduction.');
+    if (!ddiComplete) add('Complete or repeat medication reconciliation and DDI screening for the selected drug and indication.','medication');
+    if (unresolvedDdi) add('Resolve the recorded drug interactions with the prescriber or pharmacist. Do not apply a blanket dose reduction.','medication');
   }
-  add(ddiContextIssue);
+  add(ddiContextIssue,'medication');
   const switchComplete = isSwitching==='Yes' && !switchContextIssue && norm(target)===norm(drug) && !!norm(target) &&
     switching?.status==='REVIEW_REQUIRED' && switching?.severity==='REVIEW' && switching?.actionable===false &&
     switching?.automatedPrescribing===false && switching?.requiresClinicianApproval===true && switching?.assessmentCompleteness==='COMPLETE_SUBMITTED_PLAN_REVIEW';
   const switchStatus = isSwitching==='No'?'NOT_REQUESTED':switchComplete?'SUBMITTED_PLAN_REVIEWED':isSwitching==='Yes'?'REVIEW_REQUIRED':'INTENT_REQUIRED';
-  if (switchStatus==='INTENT_REQUIRED') add('Confirm whether anticoagulant switching is intended.');
+  if (switchStatus==='INTENT_REQUIRED') add('Confirm whether anticoagulant switching is intended.','switching');
   if (switchStatus==='REVIEW_REQUIRED') {
-    add('Complete the source/target product, treatment phase, last-dose history, applicable INR or timing checks, and submitted transition plan.');
-    if (Array.isArray(switching?.integrationReasons)) switching.integrationReasons.forEach(add);
+    add('Complete the source/target product, treatment phase, last-dose history, applicable INR or timing checks, and submitted transition plan.','switching');
+    if (Array.isArray(switching?.integrationReasons)) switching.integrationReasons.forEach(reason=>add(reason,'switching'));
   }
-  add(switchContextIssue);
+  add(switchContextIssue,'switching');
   const expected = profileFor(drug);
   if (!expected || profile!==expected) add('Confirm the applicable current Indian product evidence. Unresolved or unverified product rules cannot generate a patient regimen.');
-  if (!['NVAF','DVT','PE'].includes(norm(indication))) add(norm(indication)==='LVT'?'LVT requires specialist-directed management; no automated dose or switch.':'Select an in-scope indication.');
+  if (!['NVAF','DVT','PE'].includes(norm(indication))) add(norm(indication)==='LVT'?'LVT requires specialist-directed management; no automated dose or switch.':'Select an in-scope indication.','indication');
   add(contextIssue);
-  for (const f of flags) if (!info(f?.severity)||(f?.clinicalSeverity!=null&&!info(f.clinicalSeverity))) add(text(f?.message)||'Resolve an incomplete clinical safety check.');
+  for (const f of flags) if (!info(f?.severity)||(f?.clinicalSeverity!=null&&!info(f.clinicalSeverity))) add(text(f?.message)||'Resolve an incomplete clinical safety check.',doseFlagCorrectionTarget(f?.code));
   const c = getDisplayableDoseCandidate(gateSwitchingDoseCandidate(doseReview, switching, isSwitching));
   // Old completed records are retained, but a previously displayed acute-PE
   // candidate cannot establish present eligibility after the evidence hold.
@@ -66,5 +68,5 @@ export function indiaDoseOutcome({ region, indication, drug, profile, doseReview
   add(candidateIssue);
   const candidate = !blocked && !issues.length && c && !candidateIssue ? c : null;
   if (!candidate) add(text(doseReview?.reason)||'Repeat the assessment after the required patient data and safety checks are available.');
-  return {status:candidate?'CANDIDATE_FOR_CLINICIAN_REVIEW':blocked?'BLOCKED':'REVIEW_REQUIRED', dose:candidate?.dose??null,frequency:candidate?.frequency??null, candidate, ddiStatus,switchStatus,issues,requiresClinicianApproval:true,actionable:false,automatedPrescribing:false};
+  return {status:candidate?'CANDIDATE_FOR_CLINICIAN_REVIEW':blocked?'BLOCKED':'REVIEW_REQUIRED', dose:candidate?.dose??null,frequency:candidate?.frequency??null, candidate, ddiStatus,switchStatus,issues,issueActions,productEvidenceOnly:evidenceOnly,requiresClinicianApproval:true,actionable:false,automatedPrescribing:false};
 }

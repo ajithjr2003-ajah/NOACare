@@ -1,3 +1,4 @@
+import { doseCorrectionDecision } from './components/doseCorrectionNavigation.mjs';
 import { EmailCodeDialog, LegalLinks, LegalReader } from './components/AccountDialogs.jsx';
 import { indiaOnly, deploymentRegionAllowed, DEPLOYMENT_SCOPE_MESSAGE } from './components/deploymentScope.mjs';
 import { indiaIndicationAllowed, INDIA_SCOPE_MESSAGE } from './components/indiaIndicationScope.mjs';
@@ -82,6 +83,7 @@ function App() {
   const notify = (message, kind = 'error') => setNotice({ message, kind });
   const resetProgress = () => {
     scopeRef.current += 1;
+    setDoseCorrectionFocus(null);
     setNeedsSave(false);
     lastBuffer.current = null;
     observedForm.current = null;
@@ -164,6 +166,7 @@ function App() {
 
   // NOACare five-step assessment draft state (declared before restoreSession effect).
   const [assessmentStep, setAssessmentStep] = useState(1);
+  const [doseCorrectionFocus, setDoseCorrectionFocus] = useState(null);
   const [databasePatientId, setDatabasePatientId] = useState(null);
   const [databaseAssessmentId, setDatabaseAssessmentId] = useState(null);
   const [assessmentVersion, setAssessmentVersion] = useState(1);
@@ -489,6 +492,7 @@ function App() {
       notify('Save this step with Next, or discard its unsubmitted edits before going back.', 'info');
       return;
     }
+    setDoseCorrectionFocus(null);
     setAssessmentStep(nextStep);
     const key = getDraftStorageKey();
     if (!key) return;
@@ -507,6 +511,17 @@ function App() {
     } catch {
       console.error('NOACare draft step could not be saved');
     }
+  };
+
+  const openDoseCorrection = key => {
+    const decision=doseCorrectionDecision(key,{step:assessmentStep,saving:saving.current,autoBusy:autoBusy.current,conflict:conflictRef.current,dirtySteps,activeAssessment:page==='assessment'&&Boolean(databaseAssessmentId)});
+    if(!decision.allowed){
+      const messages={WAIT_FOR_SAVE:'Wait for the current save to finish, then try again.',RELOAD_CONFLICT:'Reload the latest server draft before editing.',SAVE_CURRENT_STEP:'Use Next to save and validate Medication Details before returning to an earlier step, or discard its unsubmitted edits.',UNAVAILABLE:'This correction is available only in an active assessment.'};
+      notify(messages[decision.reason], 'info');
+      return;
+    }
+    if(decision.target.step!==assessmentStep)changeAssessmentStep(decision.target.step);
+    setDoseCorrectionFocus({key,step:decision.target.step});
   };
 
   const startAssessment = async () => {
@@ -1723,7 +1738,7 @@ if (assessmentStep === 1) {
     <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
-    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
+    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit} correctionFocus={doseCorrectionFocus}
       step={1}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
@@ -1825,7 +1840,7 @@ if (assessmentStep === 2) {
     <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
-    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
+    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit} correctionFocus={doseCorrectionFocus}
       step={2}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
@@ -1909,7 +1924,7 @@ if (assessmentStep === 3) {
     <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
-    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
+    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit} correctionFocus={doseCorrectionFocus}
       step={3}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
@@ -1984,13 +1999,14 @@ if (assessmentStep === 4) {
     <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
-    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
+    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit} correctionFocus={doseCorrectionFocus}
       step={4}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
       registeredCountry={currentUser?.country}
     >
       <MedicationDetails
+        onDoseCorrection={openDoseCorrection}
         patient={assessmentData.patient || {}}
         clinicalInfo={assessmentData.clinicalInfo || {}}
         laboratoryVitals={assessmentData.laboratoryVitals || {}}
@@ -2066,13 +2082,14 @@ if (assessmentStep === 5) {
     <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
-    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
+    <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit} correctionFocus={doseCorrectionFocus}
       step={5}
       regulatoryRegion={selectedRegulatoryRegion}
       onRegulatoryRegionChange={handleRegulatoryRegionChange}
       registeredCountry={currentUser?.country}
     >
       <AssessmentReviewResult
+        onDoseCorrection={openDoseCorrection}
         assessmentData={{ ...assessmentData, regulatoryRegion: selectedRegulatoryRegion }}
         onBack={() => changeAssessmentStep(4)}
         onDashboard={submitOnce(async () => {

@@ -1,0 +1,7 @@
+# Actionable dose-resolution navigation — 25 December 2026
+
+In the active India assessment, Steps 4 and 5 expose navigation buttons alongside the existing completion checks and clinical/evidence hold messages. The buttons lead to the original form control or section (with focus and scrolling). Conditional fields fall back to their containing section. Step 4 edits stay protected by the existing save/discard guard; after an earlier correction, Next validates and saves through Step 4 before Step 5 is recalculated. No alternative data store, auto-filled answers, new API, or clinical dose logic has been added. Completed reports remain read-only. Positive findings are not instructions to change the answer; genuine clinical holds require clinician review. Unknown answers are not assumed negative.
+
+The readiness guide now locates bleeding, renal, hepatic, product, DDI, treatment-phase and transition fields in their actual steps. Documentary-only DDI holds lead to product review. Existing anaemia, previous bleeding and hypertension questions are now accessible in the Indian NVAF form; original score calculation and dose rules remain intact.
+
+Verification: 492 focused tests passed (37 new navigation tests); changed JSX parsed successfully and targeted ESLint completed without warnings. Tested against a partial source closure, not a complete production build or authenticated browser interaction. No real patient data or production database records were accessed or modified. Clinical release authorization remains unestablished.

@@ -1,14 +1,22 @@
+import DoseCorrectionLink from './DoseCorrectionLink.jsx';
 import { indiaDoseResolutionGuide } from './indiaDoseResolutionGuide.mjs';
 
-export default function IndiaDoseResolutionGuide({ input, outcome }) {
+export default function IndiaDoseResolutionGuide({ input, outcome, onCorrect }) {
   const guide=indiaDoseResolutionGuide({...input,outcome});
-  if(!guide||outcome?.candidate)return null;
+  if(outcome?.candidate)return null;
+  const editable=typeof onCorrect==='function';
+  if(!guide)return editable?<div className="review-dose-candidate-note"><button type="button" className="nc-dose-correction-link" onClick={()=>onCorrect('product')}>Review NOAC selection and evidence · Step 4</button></div>:null;
   return <div className="review-dose-candidate-note">
+    {outcome?.status==='BLOCKED'&&<p role="alert"><strong>Clinical hold:</strong> Review actual findings with the treating clinician. Do not change accurate positive findings to obtain a dose.</p>}
     {guide.tasks.length>0&&<>
       <strong>Information to verify before a dose can be assessed</strong>
-      <ul>{guide.tasks.map(({section,message})=><li key={message}><strong>{section}:</strong> {message}</li>)}</ul>
-      <p>Correct the relevant assessment step and recalculate. Missing information is not a negative safety finding.</p>
+      <ul className="nc-dose-correction-list">{guide.tasks.map(({section,message,target,kind,destination})=><li key={target}>
+        <strong>{section}:</strong> {message}
+        {editable&&destination&&<DoseCorrectionLink target={target} onCorrect={onCorrect} verb={kind==='CLINICAL_REVIEW'?'Review':'Open'}/>}
+      </li>)}</ul>
+      <p>{editable?'Enter verified information only, then use Next through Medication Details to recalculate.':'Review the original assessment with the treating clinician.'} Missing information is not a negative safety finding. Accurate positive findings must remain recorded.</p>
     </>}
+    {editable&&<button type="button" className="nc-dose-correction-link" onClick={()=>onCorrect('product')}>Review NOAC selection and evidence · Step 4</button>}
     <details>
       <summary>Indian prescribing information — reference library, not a patient dose</summary>
       <p>No dose or frequency has been selected for this patient. These documents require independent confirmation of the actual product, indication and individual risks.</p>

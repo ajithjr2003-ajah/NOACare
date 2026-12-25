@@ -246,7 +246,7 @@ const update = (e) => {
 
         <div className="patient-form-column">
 
-          <section className="patient-card">
+          <section className="patient-card" id="nc-dose-demographics" tabIndex={-1}>
             <div className="patient-card-heading">
               <span>👤</span>
               <h2>Demographics</h2>

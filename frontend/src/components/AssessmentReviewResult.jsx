@@ -1,3 +1,4 @@
+import DoseCorrectionLink from './DoseCorrectionLink.jsx';
 import {IndiaContinuitySummary} from './IndiaContinuityRecordPanel.jsx';
 import IndiaHybridCardsPanel from './IndiaHybridCardsPanel.jsx';
 import { isHybridEngineEnabled } from '../config/hybridEngineFlag.mjs';
@@ -459,7 +460,7 @@ function ClinicalRuleReviewPanel({ medication, contextIssue }) {
 
 
 
-function DoseCandidateReviewPanel({ medication, region, indication, patient, clinicalInfo, laboratoryVitals }) {
+function DoseCandidateReviewPanel({ medication, region, indication, patient, clinicalInfo, laboratoryVitals, onCorrect }) {
   const labelReference = getIndiaDoseLabelReference({ region, indication,
     drug: medication?.noacUnderAssessment, profile: medication?.apixabanProfile });
   const result = medication?.doseCandidateReview;
@@ -568,7 +569,7 @@ function DoseCandidateReviewPanel({ medication, region, indication, patient, cli
           <p>{labelReference.source}. Verify current product authorisation, renal and hepatic function, interactions and contraindications independently.</p>
         </details>
       )}
-      {indian&&!candidate&&<IndiaDoseResolutionGuide input={{region,indication,drug:medication?.noacUnderAssessment,patient,clinicalInfo,laboratoryVitals,medication}} outcome={indiaOutcome}/>}
+      {indian&&!candidate&&<IndiaDoseResolutionGuide input={{region,indication,drug:medication?.noacUnderAssessment,patient,clinicalInfo,laboratoryVitals,medication}} outcome={indiaOutcome} onCorrect={onCorrect}/>}
       {result?.evidence && (
         <div className="review-dose-candidate-note">
           <h4>Regional evidence configuration</h4>
@@ -581,7 +582,7 @@ function DoseCandidateReviewPanel({ medication, region, indication, patient, cli
           <h4>Dose and frequency assessment</h4>
 
           {indiaOutcome && <><p><strong>DDI outcome:</strong> {formatValue(indiaOutcome.ddiStatus)}. <strong>Switching outcome:</strong> {formatValue(indiaOutcome.switchStatus)}.</p>
-            {indiaOutcome.issues.length>0&&<><strong>Resolve before recalculation</strong><ul>{groupExactMessages(indiaOutcome.issues).map(({message,count})=><li key={message}>{message}{count>1 && <small> ({count} identical occurrences)</small>}</li>)}</ul></>}
+            {indiaOutcome.issues.length>0&&<><strong>Resolve before recalculation</strong><ul>{groupExactMessages(indiaOutcome.issues).map(({message,count})=><li key={message}>{message}{count>1 && <small> ({count} identical occurrences)</small>}<DoseCorrectionLink target={indiaOutcome.issueActions?.find(item=>item.message===message)?.target??'product'} onCorrect={onCorrect}/></li>)}</ul></>}
             <p>Re-enter missing or corrected clinical information and repeat Medication Details. No estimated patient dose is supplied from assumed data.</p></>}
 
           <p>
@@ -708,6 +709,7 @@ const getClinicalOutcome = (medication = {}, contextIssue = null) => {
 export default function AssessmentReviewResult({
   assessmentData = {},
   onBack,
+  onDoseCorrection,
   onDashboard,
   reportMode = false
 }) {
@@ -897,7 +899,7 @@ export default function AssessmentReviewResult({
             <div className="review-summary-grid">{integrated108.rows.map(row=><div className="review-summary-card" key={row.key}><span>{row.label}</span><strong>{formatValue(row.status).replaceAll('_',' ')}</strong></div>)}</div>
             <p>Assessment documentation only. A held result is not clearance; independent clinical validation and clinician approval remain required.</p>
           </section>}
-          <DoseCandidateReviewPanel medication={medication} region={assessmentData.regulatoryRegion} indication={clinical.indication} patient={patient} clinicalInfo={clinical} laboratoryVitals={labs} />
+          <DoseCandidateReviewPanel medication={medication} region={assessmentData.regulatoryRegion} indication={clinical.indication} patient={patient} clinicalInfo={clinical} laboratoryVitals={labs} onCorrect={reportMode ? undefined : onDoseCorrection} />
           <ClinicalRuleReviewPanel medication={medication} contextIssue={auxiliaryIssue} />
           {medication.isSwitching === 'Yes' && (
             <section id="nc81-switch" className="review-rule-panel">

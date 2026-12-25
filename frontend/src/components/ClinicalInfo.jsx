@@ -1005,7 +1005,7 @@ function ClinicalInfo({
 
           {/* INDICATION SELECTION */}
 
-          <section className="ci-card">
+          <section className="ci-card" id="nc-dose-indication" tabIndex={-1}>
 
             <SectionHeading
               title="Primary Indication for NOAC"
@@ -1063,7 +1063,7 @@ function ClinicalInfo({
 
           {/* GENERAL CLINICAL INFORMATION */}
 
-          <section className="ci-card">
+          <section className="ci-card" id="nc-dose-treatment" tabIndex={-1}>
 
             <SectionHeading
               title="Treatment Information"
@@ -1460,7 +1460,7 @@ function ClinicalInfo({
               COMMON SAFETY SCREEN
           ========================================= */}
 
-          <section className="ci-card">
+          <section className="ci-card" id="nc-dose-safety" tabIndex={-1}>
 
             <SectionHeading
               title="Important Anticoagulation Safety Checks"
@@ -1544,7 +1544,7 @@ function ClinicalInfo({
 
           {form.indication === 'NVAF' && (
 
-            <section className="ci-card">
+            <section className="ci-card" id="nc-dose-nvaf" tabIndex={-1}>
 
               <SectionHeading
                 title={isEuropeanRegion ? "CHA₂DS₂-VA Assessment" : "CHA₂DS₂-VASc Assessment"}
@@ -1623,20 +1623,20 @@ function ClinicalInfo({
 
               <div className="ci-divider"></div>
 
-              <SectionHeading
+              <div id="nc-dose-hasbled" tabIndex={-1}><SectionHeading
                 title="HAS-BLED Assessment"
                 description="Identifies potentially modifiable bleeding risk factors."
-              />
+              /></div>
 
               <div className="ci-assessment-grid">
 
-                {!Number.isFinite(patientSBP) && (
+                {(isIndiaRegion(regulatoryRegion) || !Number.isFinite(patientSBP)) && (
                   <YesNoField
                     label="Uncontrolled Hypertension (SBP >160 mmHg)"
                     name="hasbledHypertension"
                     value={form.hasbledHypertension}
                     onChange={update}
-                    help="Enter the documented systolic blood pressure in Patient Details when available; otherwise answer from the clinical record."
+                    help="Record the finding from the clinical record. When a valid measured SBP is recorded in Patient Details it remains the basis for the HAS-BLED score."
                   />
                 )}
 
@@ -1669,6 +1669,11 @@ function ClinicalInfo({
                   value={form.hasbledBleeding}
                   onChange={update}
                 />
+
+                {isIndiaRegion(regulatoryRegion)&&<>
+                  <YesNoField label="Anaemia" name="anemia" value={form.anemia} onChange={update} help="Confirm from the clinical record and laboratory results." />
+                  <YesNoField label="History of bleeding" name="bleedingHistory" value={form.bleedingHistory} onChange={update} help="Record the actual history; do not infer absence from a missing record." />
+                </>}
 
                 <YesNoField
                   label="Antiplatelet / NSAID Use"
@@ -1736,7 +1741,7 @@ function ClinicalInfo({
 
           {(form.indication === 'DVT' || form.indication === 'PE') && (
 
-            <section className="ci-card">
+            <section className="ci-card" id="nc-dose-vte" tabIndex={-1}>
 
               <SectionHeading
                 title="VTE-BLEED Assessment"
@@ -1830,7 +1835,7 @@ function ClinicalInfo({
 
           {form.indication === 'PE' && (
 
-            <section className="ci-card">
+            <section className="ci-card" id="nc-dose-pe" tabIndex={-1}>
 
               <SectionHeading
                 title="Pulmonary Embolism Severity Assessment"
