@@ -135,11 +135,12 @@ export function ingredientEvidenceScope(input={}){
   if(c.indication==='NVAF'&&crcl===50)return hold('The renal boundary requires explicit source review.');
   if(c.indication==='PE'&&c.treatmentPhase!=='EXTENDED')return hold('Indian acute PE indication wording conflicts across reviewed product documents; no ingredient-wide dose is established.');
   if(c.treatmentPhase==='EXTENDED'){
-   if(crcl<50||!['NOT_HIGH','HIGH'].includes(c.extendedVteRecurrenceRisk)||!empty||
+   if(crcl<30||crcl<50&&c.extendedVteRecurrenceRisk!=='NOT_HIGH'||!['NOT_HIGH','HIGH'].includes(c.extendedVteRecurrenceRisk)||!empty||
       [c.activeCancer,c.anemia,c.bleedingHistory].some(v=>v!=='No')||
       (c.indication==='PE'&&(c.hestiaInstability!=='No'||c.hestiaThrombolysis!=='No'||(c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'))))
-    return hold('This limited recurrence-prevention reference requires documented recurrence risk, stable renal clearance at least 50, an empty reconciled medicine list and resolved bleeding, cancer and PE stability findings.');
+    return hold('This limited recurrence-prevention reference requires documented recurrence risk, stable renal clearance at least 30 for the standard option and at least 50 for the higher-intensity option, an empty reconciled medicine list and resolved bleeding, cancer and PE stability findings.');
    if(c.extendedVteRecurrenceRisk==='HIGH')return result('LIMITED_DOCUMENTARY_AGREEMENT','Abbott Rivaxa and Torrent Rovor describe a common higher-intensity extended-prevention option after at least six months, subject to independent benefit/bleeding assessment. Cipla Rivazest describes standard extended prevention without establishing this higher-intensity option. CDSCO lists recurrence prevention for 15/20 mg, not individual product permission. This is a limited two-source comparison, not brand-wide agreement or acute recurrence treatment.');
+   if(crcl<50)return result('LIMITED_DOCUMENTARY_AGREEMENT','Abbott Rivaxa and Torrent Rovor §4.2 state no further dose change when the standard extended-prevention option is selected in moderate renal impairment. Cipla Rivazest supports standard extended prevention and describes renal precautions. Separately review renal stability, recurrence and bleeding risk. CDSCO lists 15/20 mg recurrence indication; specific 10 mg authorization and actual product eligibility remain unestablished.');
    return result('LIMITED_DOCUMENTARY_AGREEMENT','Abbott, Torrent and Cipla public documents agree on standard extended recurrence prevention after at least six months. CDSCO lists recurrence prevention for 15/20 mg; specific 10 mg authorization and actual product eligibility remain unestablished. Prescriber review required; acute PE treatment remains held.');
   }
   if(c.indication==='DVT'&&crcl<50&&number(c.rivaroxabanTreatmentDay)>=22){

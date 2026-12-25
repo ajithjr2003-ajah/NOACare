@@ -751,3 +751,17 @@ test('ingredient higher recurrence option remains separately selected and contex
  const ui=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
  assert.match(ui,/value="HIGH_RISK_REVIEWED"/);assert.match(ui,/no suspected acute recurrence/);assert.match(ui,/Rivazest does not establish/);assert.match(ui,/rivaroxabanReview\?\.context===context/);
 });
+
+for(const indication of ['DVT','PE'])for(const crcl of [30,35,40,49])test('ingredient moderate-renal standard extended '+indication+' '+crcl,()=>{
+ const x=highRivaExtended(indication,70,75,crcl);
+ const i={...x,clinicalInfo:{...x.clinicalInfo,extendedVteRecurrenceRisk:'NOT_HIGH'}};
+ const r=ingredientRivaExtendedEval(i,'MODERATE_RENAL_EXTENDED_REVIEWED');
+ assert105(r,'10 mg','Once daily');assert.match(r.evidence.reason,/no further dose change/);assert.match(r.evidence.reason,/10 mg authorization/);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const wrong of ['REVIEWED','HIGH_RISK_REVIEWED','',true])held(ingredientRivaExtendedEval(i,wrong));
+});
+test('reviewed moderate-renal extended scope rejects high recurrence, switching, renal mismatch and additional safety findings',()=>{
+ const x=highRivaExtended('PE',70,75,40),i={...x,clinicalInfo:{...x.clinicalInfo,extendedVteRecurrenceRisk:'NOT_HIGH'}},run=x=>ingredientRivaExtendedEval(x,'MODERATE_RENAL_EXTENDED_REVIEWED');
+ for(const changes of [{extendedVteRecurrenceRisk:'HIGH'},{extendedVteRecurrenceRisk:'Unknown'},{completedTreatmentMonths:5},{priorVteTreatmentCompleted:'No'},{activeCancer:'Yes'},{hestiaInstability:'Unknown'},{activeMajorBleeding:'Yes'},{treatmentPhase:'TREATMENT'}])held(run({...i,clinicalInfo:{...i.clinicalInfo,...changes}}));
+ for(const changes of [{isSwitching:'Yes'},{medications:[verifiedOral('digoxin')],medicationReconciliationStatus:'COMPLETE'},{laboratoryVitals:{...i.laboratoryVitals,crcl:41}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}}])held(run({...i,...changes}));
+ for(const crcl of [20,29,50,75]){const x=highRivaExtended('PE',70,75,crcl);held(run({...x,clinicalInfo:{...x.clinicalInfo,extendedVteRecurrenceRisk:'NOT_HIGH'}}));}
+});

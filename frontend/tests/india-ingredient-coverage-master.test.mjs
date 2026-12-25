@@ -230,3 +230,30 @@ test('ingredient high-recurrence extended VTE reference audit: 54 comparisons an
  assert.equal(reference+held,54);assert.equal(safety,432);assert.ok(reference>0);
  t.diagnostic(JSON.stringify({reference,held,safety,unsafeNumeric:0}));
 });
+
+test('fresh fictional new NVAF assessment: four NOAC independent reference comparisons',t=>{
+ // One fictional clinical profile, four alternative assessments; never a combined regimen.
+ const phase=phases.find(p=>p.name==='NVAF'),results=[];
+ for(const product of products){
+  const x=fixture(product,phase,68,72,70);
+  const ref=ingredientReference(x),actual=evaluateNoacDoseCandidate(x);
+  assert.deepEqual([ref.reference?.dose,ref.reference?.frequency],expectedReference(x));
+  assert.equal(ref.candidate,null);assert.equal(actual.candidate,null);assert.equal(ref.actionable,false);
+  results.push({drug:x.drug,age:x.patient.age,weight:x.patient.weight,creatinine:x.laboratoryVitals.serumCreatinine,crcl:x.laboratoryVitals.crcl,reference:ref.reference.dose,frequency:ref.reference.frequency,status:ref.status,mainStatus:actual.status,candidate:actual.candidate});
+ }
+ t.diagnostic(JSON.stringify(results));
+});
+test('moderate renal standard extended VTE audit: 54 additional baseline comparisons and 432 safety perturbations',t=>{
+ const product=products.find(p=>p.drug==='Rivaroxaban');
+ const review=x=>evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true,identityConfirmed:false},true,false,false,{rivaroxabanReviewChoice:'MODERATE_RENAL_EXTENDED_REVIEWED'});
+ let reference=0,held=0,safety=0;
+ for(const phase of phases.filter(p=>p.phase==='EXTENDED'))for(const age of [66,75,80])for(const weight of [55,60,75])for(const crcl of [31,40,49])for(const variant of variants){
+  const x=fixture(product,phase,age,weight,crcl);variant.apply(x);const r=review(x);
+  assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);
+  if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([phase.name,age,weight,crcl,variant.id,r]));continue;}
+  if(r.reference){reference++;assert.deepEqual([r.reference.dose,r.reference.frequency],['10 mg','Once daily']);}
+  else held++;
+ }
+ assert.equal(reference+held,54);assert.equal(safety,432);assert.ok(reference>0);
+ t.diagnostic(JSON.stringify({reference,held,safety,unsafeNumeric:0}));
+});
