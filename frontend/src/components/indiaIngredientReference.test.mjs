@@ -798,3 +798,27 @@ test('higher-clearance NVAF attestation is context bound, resets with maintenanc
  assert.match(panel,/setMaintenanceKey\(e.target.checked\?context:null\);setEdoxabanNvafClearanceKey\(null\)/);
  assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
 });
+
+for(const indication of ['DVT','PE'])for(const crcl of [30,35,40,49.9])test('ingredient high recurrence moderate renal '+indication+' '+crcl,()=>{
+ const i=highRivaExtended(indication,70,75,crcl);
+ const r=ingredientRivaExtendedEval(i,'HIGH_MODERATE_RENAL_REVIEWED');
+ assert105(r,'20 mg','Once daily');
+ assert.equal(r.reference.ruleId,'RIVAROXABAN_INDIA_VTE_EXTENDED_HIGH_RISK_MODERATE_RENAL_STANDARD');
+ assert.match(r.evidence.reason,/PK modelling/);assert.match(r.evidence.reason,/not brand-wide agreement/);
+ assert.equal(r.evidence.clinicalReleaseAuthorized,false);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const wrong of ['HIGH_RISK_REVIEWED','MODERATE_RENAL_EXTENDED_REVIEWED','REVIEWED','PK_REDUCTION','',true,undefined])held(ingredientRivaExtendedEval(i,wrong));
+});
+for(const indication of ['DVT','PE'])test('high recurrence moderate renal remains scoped '+indication,()=>{
+ const i=highRivaExtended(indication,70,75,40),run=x=>ingredientRivaExtendedEval(x,'HIGH_MODERATE_RENAL_REVIEWED');
+ for(const patch of [{extendedVteRecurrenceRisk:'NOT_HIGH'},{extendedVteRecurrenceRisk:'Unknown'},{completedTreatmentMonths:5.99},{priorVteTreatmentCompleted:'No'},{treatmentPhase:'TREATMENT'},{activeCancer:'Yes'},{anemia:'Unknown'},{bleedingHistory:'Yes'},{majorBleedingLesion:'Unknown'},{activeMajorBleeding:'Yes'},{currentAnticoagulant:'Warfarin'}])held(run({...i,clinicalInfo:{...i.clinicalInfo,...patch}}));
+ for(const patch of [{currentAnticoagulant:'None'},{isSwitching:'Yes'},{medications:[verifiedOral('omeprazole')],medicationReconciliationStatus:'COMPLETE'},{medicationReconciliationStatus:'UNKNOWN'},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,crcl:41}}])held(run({...i,...patch}));
+ for(const crcl of [20,29,50,75])held(run(highRivaExtended(indication,70,75,crcl)));
+ if(indication==='PE')for(const field of ['hemodynamicallyUnstablePE','hestiaInstability','hestiaThrombolysis'])for(const value of ['Yes','Unknown'])held(run({...i,clinicalInfo:{...i.clinicalInfo,[field]:value}}));
+ held(evaluate(i,ingredientPack(i.drug),false,false,false,{rivaroxabanReviewChoice:'HIGH_MODERATE_RENAL_REVIEWED'}));
+});
+test('higher-intensity moderate-renal review control is distinct and context bound',()=>{
+ const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(panel,/value="HIGH_MODERATE_RENAL_REVIEWED"/);
+ assert.match(panel,/rivaroxabanReview\?\.context===context/);
+ assert.match(panel,/15 mg renal reduction is based on PK modelling/);
+});
