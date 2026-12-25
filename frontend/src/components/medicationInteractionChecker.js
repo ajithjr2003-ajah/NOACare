@@ -7,7 +7,7 @@ import {indiaIvHaemostasis110} from './indiaProductDdi110.mjs';
 import {buildIndiaDdiManagement106} from './indiaDdiManagement106.js';
 import {indiaDdiEvidence94} from './indiaDdiEvidence94.mjs';
 import {indiaInteraction93} from './indiaDdiEvidence93.mjs';
-import {dablexaInteraction92,indiaBleedingStudy92} from './indiaDdiEvidence92.mjs';
+import {dablexaInteraction92,indiaBleedingStudy92,dabigatranStudiedPairEvidence} from './indiaDdiEvidence92.mjs';
 import {indiaRouteIssue, verifiedIndiaInteraction, indiaEliquisInducerPhase, indiaSystemicDualInhibitor} from './indiaDdiEvidence91.mjs';
 import {bayerSignal} from './bayerInteraction89.mjs';
 import {BAYER_XARELTO_SOURCES} from './indiaBayerXareltoReview.mjs';
@@ -1082,7 +1082,13 @@ export function analyzeNoacInteractions({
           const corroboration={...support.evidence,note:support.detail+' '+support.action,supportingEvidenceDisposition:support.kind};
           if(!existing.evidenceRefs.some(e=>e.sourceId===corroboration.sourceId))existing.evidenceRefs.push(corroboration);
         }else{
-          const a=makeAlert('review','Ingredient-level supporting interaction evidence',name,support.detail,support.action,support.code,support.evidence);
+          // Add corroborating Indian primary documents to the existing review,
+          // never to the executable disposition. Keep all coverage gaps and alerts.
+          const studiedPair=reconciliationConfirmed&&!identityConflict&&!malformedIdentity&&!malformedRoute&&ingredientsVerified
+            ?dabigatranStudiedPairEvidence({drug:noac,ingredient:ingredientKey,medication,indication:indicationKey}):null;
+          const a=makeAlert('review',studiedPair?'Indian PI studied pair — clinical review required':'Ingredient-level supporting interaction evidence',name,
+            studiedPair?.detail??support.detail,studiedPair?.action??support.action,support.code,
+            studiedPair?[...studiedPair.evidence,support.evidence]:support.evidence);
           a.supportingEvidenceDisposition=support.kind;
           addAlert(a);
         }

@@ -32,3 +32,26 @@ export function indiaBleedingStudy92(indication,group){
  if(group==='nsaids')evidence.push({sourceId:'IN92-NSAID-40833918',region:'INTERNATIONAL',documentTitle:'Bleeding risk using NSAIDs in anticoagulated patients with AF: nationwide cohort study',documentType:'observational_cohort',section:'Abstract',publicationDate:'2025',url:'https://pubmed.ncbi.nlm.nih.gov/40833918/',verificationStatus:'abstract_checked',note:'Supports review of concomitant NSAID exposure; not a dosing rule.'});
  return evidence;
 }
+
+// Both Indian inserts report healthy-volunteer pharmacokinetic observations.
+// The findings are not clinical outcome studies or product authorization.
+export function dabigatranStudiedPairEvidence({drug,ingredient,medication,indication}){
+ if(drug!=='dabigatran'||!['atorvastatin','digoxin'].includes(ingredient)||
+    !['nvaf','af','atrialfibrillation','nonvalvularaf','dvt','pe','vte','dvtpe'].includes(indication)||
+    !medication||typeof medication!=='object'||Array.isArray(medication)||
+    medication.routeConfirmed!==true||typeof medication.route!=='string'||medication.route.trim().toLowerCase()!=='oral'||
+    medication.ingredientResolutionStatus!=='resolved'||!Array.isArray(medication.ingredients)||medication.ingredients.length!==1)return null;
+ const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
+ const member=medication.ingredients[0];
+ const fields=typeof member==='string'?[member]:[member?.name,member?.genericName,member?.ingredient].filter(v=>v!=null&&v!=='');
+ if(!fields.length||fields.some(v=>norm(v)!==ingredient)||norm(medication.genericName)!==ingredient||
+    [medication.activeIngredient,medication.active_ingredient,medication.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==ingredient))return null;
+ return {
+  detail:'Abbott Dablexa and Torrent AFOGATRAN describe healthy-volunteer studies without a material pharmacokinetic interaction for this pair. This does not establish patient-specific safety or dosing.',
+  action:'Review actual product, indication, renal function, all medicines and bleeding risk.'+(ingredient==='digoxin'?' Retain clinically indicated digoxin monitoring.':'')+' No automatic dose change, interaction clearance or switching.',
+  evidence:[
+   {sourceId:'IN-DABLEXA-2024-PK-'+ingredient,region:'INDIA',documentTitle:'Abbott Dablexa PI',documentType:'local_product_information',version:'4.0, 20 February 2024',section:'5.3, PDF p. 19',url:url+'#page=19',verificationStatus:'primary_label_checked',note:'Healthy-volunteer PK observation only.'},
+   {sourceId:'IN-AFOGATRAN-2026-PK-'+ingredient,region:'INDIA',documentTitle:'Torrent AFOGATRAN PI',documentType:'local_product_information',version:'February 2026 / 03',section:ingredient==='digoxin'?'4.5 and 5.3, PDF pp. 15, 40':'5.3, PDF p. 40',url:'https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf#page=40',verificationStatus:'primary_label_checked',note:'Healthy-volunteer PK observation only; no Indian product authorization or clinical clearance.'}
+  ]
+ };
+}
