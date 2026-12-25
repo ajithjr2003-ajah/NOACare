@@ -723,3 +723,31 @@ test('ingredient edoxaban ongoing high-clearance VTE needs distinct clinician re
  for(const patch of [{isSwitching:'Yes'},{currentAnticoagulant:'None'},{medications:[verifiedOral('dronedarone')],medicationReconciliationStatus:'COMPLETE'},{patient:{...i.patient,age:80}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}}])held(run({...i,...patch}));
  held(run(preservedEdoxVte('PE',121)));
 });
+
+const highRivaExtended=(indication,age=70,weight=75,target=70)=>{
+ const i=ingredientRivaExtended(indication),raw=String((140-age)*weight/(72*target));
+ return {...i,patient:{...i.patient,age,weight},clinicalInfo:{...i.clinicalInfo,extendedVteRecurrenceRisk:'HIGH'},
+ laboratoryVitals:{...i.laboratoryVitals,serumCreatinine:Number(raw),serumCreatinineRaw:raw,crcl:calculateCockcroftGault({ageYears:age,weightKg:weight,sex:'male',creatinineMgDl:raw})}};
+};
+for(const indication of ['DVT','PE'])for(const [age,weight,crcl] of [[66,75,50],[70,75,70],[75,60,76],[80,60,95],[66,55,95]])test('ingredient higher recurrence prevention '+[indication,age,weight,crcl].join(' '),()=>{
+ const i=highRivaExtended(indication,age,weight,crcl),r=ingredientRivaExtendedEval(i,'HIGH_RISK_REVIEWED');
+ assert105(r,'20 mg','Once daily');assert.match(r.evidence.reason,/Cipla Rivazest/);assert.match(r.evidence.reason,/not brand-wide agreement/);
+ assert.equal(r.evidence.clinicalReleaseAuthorized,false);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const choice of ['REVIEWED','STANDARD','PK_REDUCTION',true,''])held(ingredientRivaExtendedEval(i,choice));
+});
+for(const indication of ['DVT','PE'])test('ingredient higher recurrence prevention '+indication+' preserves all existing scope restrictions',()=>{
+ const i=highRivaExtended(indication),run=x=>ingredientRivaExtendedEval(x,'HIGH_RISK_REVIEWED');
+ for(const patch of [{extendedVteRecurrenceRisk:'Unknown'},{extendedVteRecurrenceRisk:'NOT_HIGH'},{completedTreatmentMonths:5.99},
+ {priorVteTreatmentCompleted:'No'},{treatmentPhase:'TREATMENT'},{activeCancer:'Yes'},{anemia:'Unknown'},{bleedingHistory:'Yes'},
+ {majorBleedingLesion:'Unknown'},{activeMajorBleeding:'Yes'},{currentAnticoagulant:'Warfarin'}])held(run({...i,clinicalInfo:{...i.clinicalInfo,...patch}}));
+ for(const patch of [{currentAnticoagulant:'None'},{isSwitching:'Yes'},{medications:[verifiedOral('omeprazole')],medicationReconciliationStatus:'COMPLETE'},
+ {medicationReconciliationStatus:'UNKNOWN'},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},
+ {laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,crcl:65}}])held(run({...i,...patch}));
+ for(const crcl of [20,30,49])held(run(highRivaExtended(indication,70,75,crcl)));
+ if(indication==='PE')for(const field of ['hemodynamicallyUnstablePE','hestiaInstability','hestiaThrombolysis'])for(const value of ['Yes','Unknown'])held(run({...i,clinicalInfo:{...i.clinicalInfo,[field]:value}}));
+ held(evaluate(i,ingredientPack(i.drug),false,false,false,{rivaroxabanReviewChoice:'HIGH_RISK_REVIEWED'}));
+});
+test('ingredient higher recurrence option remains separately selected and context-bound in UI',()=>{
+ const ui=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(ui,/value="HIGH_RISK_REVIEWED"/);assert.match(ui,/no suspected acute recurrence/);assert.match(ui,/Rivazest does not establish/);assert.match(ui,/rivaroxabanReview\?\.context===context/);
+});

@@ -223,7 +223,11 @@ const dabPairManifestDigest='17a3de975efd7991931c8b19052c375367a8b777df98557ec84
 const dabMaintenanceManifestPath='NOACare-1.06-Ingredient-Dabigatran-Maintenance-Source-Manifest.json';
 const dabMaintenanceChangedPaths=["frontend/scripts/abbott-successor-manifest.mjs", "frontend/src/components/IndiaIngredientReferencePanel.jsx", "frontend/src/components/indiaIngredientReference.mjs", "frontend/src/components/indiaMaintenanceReference.mjs", "frontend/src/components/indiaMaintenanceReference.test.mjs"];
 const dabMaintenanceAddedPaths=["frontend/verification/india-ingredient-dabigatran-maintenance/README.md"];
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths,...ingredientRivaExtChangedPaths,...ingredientRivaExtAddedPaths,...ingredientEdoxRenalChangedPaths,...ingredientEdoxRenalAddedPaths,...ingredientDdiSwitchChangedPaths,...ingredientDdiSwitchAddedPaths,...ingredientDualOralChangedPaths,...ingredientDualOralAddedPaths,...ingredientDabEdoxDdiChangedPaths,...ingredientDabEdoxDdiAddedPaths,...ingredientApixRenalChangedPaths,...ingredientApixRenalAddedPaths,...ingredientMasterChangedPaths,...ingredientMasterAddedPaths,...dabNvafChangedPaths,...dabNvafAddedPaths,...vteRenalChangedPaths,...vteRenalAddedPaths,...resolutionGuideChangedPaths,...resolutionGuideAddedPaths,...edoxMaintenanceChangedPaths,...edoxMaintenanceAddedPaths,...dabPairChangedPaths,...dabPairAddedPaths,...dabMaintenanceChangedPaths,...dabMaintenanceAddedPaths]);
+const dabMaintenanceManifestDigest='965029d2de71113a154079d6c10304d102328c2734c47a7f2038fcd145025486';
+const rivaHighManifestPath='NOACare-1.06-Ingredient-Rivaroxaban-High-Recurrence-Source-Manifest.json';
+const rivaHighChangedPaths=["frontend/scripts/abbott-successor-manifest.mjs", "frontend/src/components/IndiaIngredientReferencePanel.jsx", "frontend/src/components/indiaIngredientEvidenceConsensus.mjs", "frontend/src/components/indiaIngredientReference.mjs", "frontend/src/components/indiaIngredientReference.test.mjs", "frontend/tests/india-ingredient-coverage-master.test.mjs"];
+const rivaHighAddedPaths=["frontend/verification/india-ingredient-rivaroxaban-high-recurrence/README.md"];
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths,...ingredientRivaExtChangedPaths,...ingredientRivaExtAddedPaths,...ingredientEdoxRenalChangedPaths,...ingredientEdoxRenalAddedPaths,...ingredientDdiSwitchChangedPaths,...ingredientDdiSwitchAddedPaths,...ingredientDualOralChangedPaths,...ingredientDualOralAddedPaths,...ingredientDabEdoxDdiChangedPaths,...ingredientDabEdoxDdiAddedPaths,...ingredientApixRenalChangedPaths,...ingredientApixRenalAddedPaths,...ingredientMasterChangedPaths,...ingredientMasterAddedPaths,...dabNvafChangedPaths,...dabNvafAddedPaths,...vteRenalChangedPaths,...vteRenalAddedPaths,...resolutionGuideChangedPaths,...resolutionGuideAddedPaths,...edoxMaintenanceChangedPaths,...edoxMaintenanceAddedPaths,...dabPairChangedPaths,...dabPairAddedPaths,...dabMaintenanceChangedPaths,...dabMaintenanceAddedPaths,...rivaHighChangedPaths,...rivaHighAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -232,7 +236,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath && path !== ingredientRivaExtManifestPath && path !== ingredientEdoxRenalManifestPath && path !== ingredientDdiSwitchManifestPath && path !== ingredientDualOralManifestPath && path !== ingredientDabEdoxDdiManifestPath && path !== ingredientApixRenalManifestPath && path !== ingredientMasterManifestPath && path !== dabNvafManifestPath && path !== vteRenalManifestPath && path !== resolutionGuideManifestPath && path !== edoxMaintenanceManifestPath && path !== dabPairManifestPath && path !== dabMaintenanceManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath && path !== ingredientRivaExtManifestPath && path !== ingredientEdoxRenalManifestPath && path !== ingredientDdiSwitchManifestPath && path !== ingredientDualOralManifestPath && path !== ingredientDabEdoxDdiManifestPath && path !== ingredientApixRenalManifestPath && path !== ingredientMasterManifestPath && path !== dabNvafManifestPath && path !== vteRenalManifestPath && path !== resolutionGuideManifestPath && path !== edoxMaintenanceManifestPath && path !== dabPairManifestPath && path !== dabMaintenanceManifestPath && path !== rivaHighManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -587,7 +591,9 @@ export function loadAbbottSuccessorManifest() {
      !same(dabPair.changed,dpDelta)||!same(dabPair.added,dpAdded)||
      dabPair.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid dabigatran studied pair DDI successor manifest delta');
-  const dm=JSON.parse(readSuccessorSource(dabMaintenanceManifestPath));
+  const dmBytes=readSuccessorSource(dabMaintenanceManifestPath);
+  if(sha(dmBytes)!==dabMaintenanceManifestDigest)throw Error('Historical ingredient dabigatran maintenance manifest changed');
+  const dm=JSON.parse(dmBytes);
   const dmFiles=new Map(dm.files.map(f=>[f.path,f.sha256]));
   const dmDelta=[...dpFiles.keys()].filter(p=>dmFiles.has(p)&&dpFiles.get(p)!==dmFiles.get(p)).sort();
   const dmAdded=[...dmFiles.keys()].filter(p=>!dpFiles.has(p)).sort();
@@ -598,5 +604,16 @@ export function loadAbbottSuccessorManifest() {
      !same(dm.changed,dmDelta)||!same(dm.added,dmAdded)||
      dm.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid ingredient dabigatran maintenance successor manifest delta');
-  return {predecessor,successor:dm};
+  const rh=JSON.parse(readSuccessorSource(rivaHighManifestPath));
+  const rhFiles=new Map(rh.files.map(f=>[f.path,f.sha256]));
+  const rhDelta=[...dmFiles.keys()].filter(p=>rhFiles.has(p)&&dmFiles.get(p)!==rhFiles.get(p)).sort();
+  const rhAdded=[...rhFiles.keys()].filter(p=>!dmFiles.has(p)).sort();
+  if(rh.clinicalReleaseAuthorization!=='NOT_ESTABLISHED'||rh.baselineSha256!==dabMaintenanceManifestDigest||
+     rh.fileCount!==dm.fileCount+rivaHighAddedPaths.length||rh.fileCount!==rh.files.length||
+     rhFiles.size!==rh.fileCount||[...dmFiles.keys()].some(p=>!rhFiles.has(p))||
+     !same(rhDelta,[...rivaHighChangedPaths].sort())||!same(rhAdded,[...rivaHighAddedPaths].sort())||
+     !same(rh.changed,rhDelta)||!same(rh.added,rhAdded)||
+     rh.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid ingredient rivaroxaban higher recurrence successor manifest delta');
+  return {predecessor,successor:rh};
 }

@@ -215,3 +215,18 @@ test('moderate renal rivaroxaban DVT continuation reference requires separate st
   assert.equal(ingredientReference(x).reference,null);
  }
 });
+
+test('ingredient high-recurrence extended VTE reference audit: 54 comparisons and 432 safety variants',t=>{
+ const product=products.find(p=>p.drug==='Rivaroxaban');
+ const review=x=>evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true,identityConfirmed:false},true,false,false,{rivaroxabanReviewChoice:'HIGH_RISK_REVIEWED'});
+ let reference=0,held=0,safety=0;
+ for(const phase of phases.filter(p=>p.phase==='EXTENDED'))for(const age of [66,75,80])for(const weight of [55,60,75])for(const crcl of [55,76,95])for(const variant of variants){
+  const x=fixture(product,phase,age,weight,crcl);x.clinicalInfo.extendedVteRecurrenceRisk='HIGH';variant.apply(x);
+  const r=review(x);assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);
+  if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([phase.name,age,weight,crcl,variant.id,r]));continue;}
+  if(r.reference){reference++;assert.deepEqual([r.reference.dose,r.reference.frequency,r.reference.ruleId],['20 mg','Once daily','RIVAROXABAN_INDIA_VTE_EXTENDED_HIGH_RISK']);}
+  else held++;
+ }
+ assert.equal(reference+held,54);assert.equal(safety,432);assert.ok(reference>0);
+ t.diagnostic(JSON.stringify({reference,held,safety,unsafeNumeric:0}));
+});
