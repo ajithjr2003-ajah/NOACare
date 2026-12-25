@@ -1,0 +1,7 @@
+# India ingredient-first dabigatran NVAF maintenance comparison
+
+Public Abbott Dablexa v4.0 §4.2 (20 February 2024) and Torrent AFOGATRAN §4.2 (February 2026 / 03) were rechecked on 25 December 2026. The standard NVAF reference is shared; individualized lower-dose and severe-renal instructions differ. Torrent also describes renal monitoring during treatment. The comparison is not a prescription, continuation order, actual-product authorization or assertion that a differing current regimen is wrong.
+
+Ongoing ingredient-first NVAF now requires separate clinician confirmation of the current regimen and compares submitted dose and frequency against the already limited standard reference. The two submitted dose values in this scope are documentary inputs, not recommended alternatives. Current exact product, pack and dose deliverability are not verified. Existing reviewed overlap selection, laboratory, contraindication, medication, age and source checks still apply. New-start NVAF, VTE, named-product and other anticoagulant pathways are unchanged. No new patient dose candidate or switching instruction. UI displays submitted and compared fields with both source links and monitoring prompts.
+
+Verification: 392/392 focused tests passed (33 additional, including 8 positive maintenance comparisons). Prior 900-case baseline and 7,200 safety perturbations passed. No newly eligible numerical prescribing case claimed. Full repository lint/build and independent clinical validation not performed in partial checkout. Clinical release authorization is not established.

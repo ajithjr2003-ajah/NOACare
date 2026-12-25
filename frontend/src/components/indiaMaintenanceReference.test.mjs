@@ -24,3 +24,42 @@ for(const drug of ['Dabigatran','Edoxaban']){
 for(const [drug,brand,strength,ok] of [['Dabigatran','Afogatran','75',true],['Dabigatran','Afogatran','151',false],['Dabigatran','Dabigat','150',true],['Dabigatran','Dabigat','60',false],['Edoxaban','Supexa OD','30',true],['Edoxaban','Supexa  OD','15',false],['Edoxaban','Supexa-OD','15',false],['Edoxaban','Supexa OD','75',false],['Rivaroxaban','Bayer Xarelto','10',true],['Rivaroxaban','Xarelto','25',false],['Apixaban','Bayer Xarelto','5',false]])test(`known pack ${brand} ${strength} ${ok}`,()=>assert.equal(validIndiaPack({mode:'other',ingredient:drug,brand,strength,form:drug==='Dabigatran'?'capsule':'tablet',identityConfirmed:true},drug),ok));
 test('generic edoxaban 15 mg cannot enter monotherapy reference',()=>assert.equal(validIndiaPack({mode:'generic',ingredient:'Edoxaban',strength:'15',form:'tablet',identityConfirmed:true},'Edoxaban'),false));
 test('UI binds separate confirmation to full context and current recorded regimen, no persistence',()=>{const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');const ui=readFileSync(new URL('./MedicationDetails.jsx',import.meta.url),'utf8');assert.match(panel,/maintenanceKey===context/);assert.match(panel,/setMaintenanceKey\(null\)/);assert.match(ui,/currentAnticoagulant,currentDose,currentFrequency,isSwitching,patient,clinicalInfo/);assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);});
+
+// Ingredient-first Dablexa comparison: submitted regimen is not a verified pack.
+const dabIngredient=i=>({mode:'ingredient',ingredient:i.drug,ingredientOnlyConfirmed:true,identityConfirmed:false});
+const dabMaintenance=(i,options={},p=dabIngredient(i))=>evaluate(i,p,true,false,false,{named105Confirmed:true,maintenanceConfirmed:true,...options});
+const dabCase=(age=70,weight=75,scr=1.1,dose='150 mg')=>{
+ const i=build('Dabigatran',age,weight,scr);
+ return {...i,currentDose:dose,clinicalInfo:{...i.clinicalInfo,majorBleedingLesion:'No'}};
+};
+for(const [age,weight,scr,overlap] of [[70,75,1.1,false],[75,75,1.1,true],[70,75,1.8,true],[79,75,1.8,true]])for(const current of [110,150]){
+ test('ingredient dabigatran NVAF maintenance '+[age,weight,scr,current].join(' '),()=>{
+  const i=dabCase(age,weight,scr,current+' mg');
+  const r=dabMaintenance(i,{dabigatranNvafStandardOverlapConfirmed:overlap});
+  assert.equal(r.reference?.dose,'150 mg',JSON.stringify(r));
+  assert.equal(r.reference.frequency,'Twice daily');
+  const c=r.maintenanceComparison;
+  assert.equal(c.status,current===150?'REFERENCE_FIELDS_MATCH_REVIEW_REQUIRED':'REFERENCE_DISCREPANCY_REVIEW_REQUIRED');
+  assert.equal(c.submittedDoseMg,current);assert.equal(c.referenceDoseMg,150);
+  assert.match(c.source,/Abbott Dablexa/);assert.match(c.supportingSource.name,/AFOGATRAN/);
+  assert.ok(c.monitoringReview.some(v=>v.includes('not evidence of an incorrect prescription')));
+  assert.equal(c.candidate,null);assert.equal(c.actionable,false);assert.equal(r.actualProductAuthorized,false);
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  if(overlap)hold(dabMaintenance(i,{dabigatranNvafStandardOverlapConfirmed:false}));
+ });
+}
+for(const [field,value] of [['currentDose',''],['currentDose','75 mg'],['currentDose','150 mg daily'],['currentDose',150],['currentFrequency','Once daily'],['currentFrequency',''],['isSwitching','Yes'],['currentAnticoagulant','Warfarin'],['medications',['aspirin']],['medicationReconciliationStatus','INCOMPLETE']])test('ingredient dabigatran maintenance rejects '+field+' '+JSON.stringify(value),()=>hold(dabMaintenance({...dabCase(),[field]:value})));
+for(const [section,key,value] of [['clinicalInfo','currentAnticoagulant',''],['clinicalInfo','activeMajorBleeding','Unknown'],['clinicalInfo','bleedingHistory','Yes'],['clinicalInfo','majorBleedingLesion','Yes'],['clinicalInfo','cardioversionRequested','Yes'],['laboratoryVitals','renalFunctionStability','UNSTABLE'],['laboratoryVitals','renalReplacementStatus','INTERMITTENT_HEMODIALYSIS'],['laboratoryVitals','crcl',44],['additionalSafety','hepaticCoagulopathy','Unknown']])test('ingredient dabigatran maintenance rejects '+section+'.'+key,()=>hold(dabMaintenance(change(dabCase(),section,key,value))));
+for(const att of [false,undefined,'true'])test('ingredient dabigatran maintenance requires literal attestation '+String(att),()=>hold(dabMaintenance(dabCase(),{maintenanceConfirmed:att})));
+test('ingredient dabigatran maintenance rejects missing shared source confirmation, unverified ingredient or invented pack',()=>{
+ const i=dabCase();hold(dabMaintenance(i,{named105Confirmed:false}));hold(dabMaintenance(i,{}, {...dabIngredient(i),ingredientOnlyConfirmed:false}));hold(dabMaintenance(i,{}, {...dabIngredient(i),strength:'150'}));
+});
+test('ingredient dabigatran severe renal or age 80 does not infer lower regimen',()=>{
+ for(const i of [dabCase(70,75,3),dabCase(80,75,1.1)])hold(dabMaintenance(i,{dabigatranNvafStandardOverlapConfirmed:true}));
+});
+
+test('ingredient dabigatran comparator cannot accept an inferred lower reference',()=>{
+ const i=dabCase(),c=indiaMaintenanceContext(i,dabIngredient(i),true);
+ assert.equal(c.eligible,true);
+ assert.equal(compareIndiaMaintenanceReference(c,{dose:'110 mg',frequency:'Twice daily'},i.patient,i.laboratoryVitals),null);
+});

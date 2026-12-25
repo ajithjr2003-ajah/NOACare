@@ -219,7 +219,11 @@ const edoxMaintenanceManifestDigest='158182f132f5ad89941871992333be0fc77e7772aaa
 const dabPairManifestPath='NOACare-1.06-Dabigatran-Studied-Pair-DDI-Source-Manifest.json';
 const dabPairChangedPaths=["frontend/scripts/abbott-successor-manifest.mjs", "frontend/src/components/indiaDdiEvidence92.mjs", "frontend/src/components/medicationInteractionChecker.js"];
 const dabPairAddedPaths=["frontend/tests/india-dabigatran-studied-pairs.test.mjs", "frontend/verification/india-dabigatran-studied-pairs/README.md"];
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths,...ingredientRivaExtChangedPaths,...ingredientRivaExtAddedPaths,...ingredientEdoxRenalChangedPaths,...ingredientEdoxRenalAddedPaths,...ingredientDdiSwitchChangedPaths,...ingredientDdiSwitchAddedPaths,...ingredientDualOralChangedPaths,...ingredientDualOralAddedPaths,...ingredientDabEdoxDdiChangedPaths,...ingredientDabEdoxDdiAddedPaths,...ingredientApixRenalChangedPaths,...ingredientApixRenalAddedPaths,...ingredientMasterChangedPaths,...ingredientMasterAddedPaths,...dabNvafChangedPaths,...dabNvafAddedPaths,...vteRenalChangedPaths,...vteRenalAddedPaths,...resolutionGuideChangedPaths,...resolutionGuideAddedPaths,...edoxMaintenanceChangedPaths,...edoxMaintenanceAddedPaths,...dabPairChangedPaths,...dabPairAddedPaths]);
+const dabPairManifestDigest='17a3de975efd7991931c8b19052c375367a8b777df98557ec842cbf65cd33788';
+const dabMaintenanceManifestPath='NOACare-1.06-Ingredient-Dabigatran-Maintenance-Source-Manifest.json';
+const dabMaintenanceChangedPaths=["frontend/scripts/abbott-successor-manifest.mjs", "frontend/src/components/IndiaIngredientReferencePanel.jsx", "frontend/src/components/indiaIngredientReference.mjs", "frontend/src/components/indiaMaintenanceReference.mjs", "frontend/src/components/indiaMaintenanceReference.test.mjs"];
+const dabMaintenanceAddedPaths=["frontend/verification/india-ingredient-dabigatran-maintenance/README.md"];
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths,...ingredientRivaExtChangedPaths,...ingredientRivaExtAddedPaths,...ingredientEdoxRenalChangedPaths,...ingredientEdoxRenalAddedPaths,...ingredientDdiSwitchChangedPaths,...ingredientDdiSwitchAddedPaths,...ingredientDualOralChangedPaths,...ingredientDualOralAddedPaths,...ingredientDabEdoxDdiChangedPaths,...ingredientDabEdoxDdiAddedPaths,...ingredientApixRenalChangedPaths,...ingredientApixRenalAddedPaths,...ingredientMasterChangedPaths,...ingredientMasterAddedPaths,...dabNvafChangedPaths,...dabNvafAddedPaths,...vteRenalChangedPaths,...vteRenalAddedPaths,...resolutionGuideChangedPaths,...resolutionGuideAddedPaths,...edoxMaintenanceChangedPaths,...edoxMaintenanceAddedPaths,...dabPairChangedPaths,...dabPairAddedPaths,...dabMaintenanceChangedPaths,...dabMaintenanceAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -228,7 +232,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath && path !== ingredientRivaExtManifestPath && path !== ingredientEdoxRenalManifestPath && path !== ingredientDdiSwitchManifestPath && path !== ingredientDualOralManifestPath && path !== ingredientDabEdoxDdiManifestPath && path !== ingredientApixRenalManifestPath && path !== ingredientMasterManifestPath && path !== dabNvafManifestPath && path !== vteRenalManifestPath && path !== resolutionGuideManifestPath && path !== edoxMaintenanceManifestPath && path !== dabPairManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath && path !== ingredientRivaExtManifestPath && path !== ingredientEdoxRenalManifestPath && path !== ingredientDdiSwitchManifestPath && path !== ingredientDualOralManifestPath && path !== ingredientDabEdoxDdiManifestPath && path !== ingredientApixRenalManifestPath && path !== ingredientMasterManifestPath && path !== dabNvafManifestPath && path !== vteRenalManifestPath && path !== resolutionGuideManifestPath && path !== edoxMaintenanceManifestPath && path !== dabPairManifestPath && path !== dabMaintenanceManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -570,7 +574,9 @@ export function loadAbbottSuccessorManifest() {
      !same(edoxMaintenance.changed,emDelta)||!same(edoxMaintenance.added,emAdded)||
      edoxMaintenance.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid ingredient edoxaban maintenance/clearance successor manifest delta');
-  const dabPair=JSON.parse(readSuccessorSource(dabPairManifestPath));
+  const dpBytes=readSuccessorSource(dabPairManifestPath);
+  if(sha(dpBytes)!==dabPairManifestDigest)throw Error('Historical dabigatran studied pair DDI manifest changed');
+  const dabPair=JSON.parse(dpBytes);
   const dpFiles=new Map(dabPair.files.map(f=>[f.path,f.sha256]));
   const dpDelta=[...emFiles.keys()].filter(p=>dpFiles.has(p)&&emFiles.get(p)!==dpFiles.get(p)).sort();
   const dpAdded=[...dpFiles.keys()].filter(p=>!emFiles.has(p)).sort();
@@ -581,5 +587,16 @@ export function loadAbbottSuccessorManifest() {
      !same(dabPair.changed,dpDelta)||!same(dabPair.added,dpAdded)||
      dabPair.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid dabigatran studied pair DDI successor manifest delta');
-  return {predecessor,successor:dabPair};
+  const dm=JSON.parse(readSuccessorSource(dabMaintenanceManifestPath));
+  const dmFiles=new Map(dm.files.map(f=>[f.path,f.sha256]));
+  const dmDelta=[...dpFiles.keys()].filter(p=>dmFiles.has(p)&&dpFiles.get(p)!==dmFiles.get(p)).sort();
+  const dmAdded=[...dmFiles.keys()].filter(p=>!dpFiles.has(p)).sort();
+  if(dm.clinicalReleaseAuthorization!=='NOT_ESTABLISHED'||dm.baselineSha256!==dabPairManifestDigest||
+     dm.fileCount!==dabPair.fileCount+dabMaintenanceAddedPaths.length||dm.fileCount!==dm.files.length||
+     dmFiles.size!==dm.fileCount||[...dpFiles.keys()].some(p=>!dmFiles.has(p))||
+     !same(dmDelta,[...dabMaintenanceChangedPaths].sort())||!same(dmAdded,[...dabMaintenanceAddedPaths].sort())||
+     !same(dm.changed,dmDelta)||!same(dm.added,dmAdded)||
+     dm.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid ingredient dabigatran maintenance successor manifest delta');
+  return {predecessor,successor:dm};
 }

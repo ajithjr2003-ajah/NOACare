@@ -200,7 +200,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  if(input.isSwitching!=='No'||(!noCurrent&&!sameCurrent))return result('TRANSITION_HELD','No reference calculation during a switch or inconsistent treatment history.');
  // No procedural loading regimen for a hypothetical, unverified actual product.
  if(clinical.indication==='NVAF' && clinical.cardioversionRequested != null && !['No','Unknown',''].includes(clinical.cardioversionRequested))return result('PROCEDURE_HELD','Cardioversion requires the exact-product pathway and a clinician-verified procedural plan; no generic reference regimen is displayed.');
- const ongoingNvaf=['AFOGATRAN','SUPEXA_OD_INDIA_PI'].includes(source.profile)&&clinical.indication==='NVAF'&&!noCurrent;
+ const ongoingNvaf=(['AFOGATRAN','SUPEXA_OD_INDIA_PI'].includes(source.profile)||ingredientOnly&&source.profile==='DABLEXA')&&clinical.indication==='NVAF'&&!noCurrent;
  const maintenance=ongoingNvaf?indiaMaintenanceContext(input,pack,extendedReview?.maintenanceConfirmed):null;
  if(maintenance&&!maintenance.eligible)return result('MAINTENANCE_REVIEW_REQUIRED',maintenance.reason);
  const attachMaintenance=r=>{
@@ -248,7 +248,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   // The entered brand is never rewritten as Dablexa. Only the hypothetical
   // reference uses the already guarded, non-prescribing Dablexa comparison.
   const r=namedDose105({input,mode:namedMode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed,ingredientNvafOverlapReviewed:overlapApplicable&&extendedReview.dabigatranNvafStandardOverlapConfirmed===true,ingredientVteOverlapReviewed:vteOverlapApplicable&&extendedReview.dabigatranVteStandardOverlapConfirmed===true});
-  return result(r.status,r.reason,r.reference);
+  return r.reference?attachMaintenance(result(r.status,r.reason,r.reference)):result(r.status,r.reason,r.reference);
  }
  if(drug==='dabigatran'){
   // Deliberately narrow, transient hypothetical reference. Never clears the main
