@@ -49,7 +49,41 @@ const edoxReduction=finding('LABEL_REDUCTION_FACTOR_REVIEW','Supexa OD PI and le
 const edoxNonReduction=finding('NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW','Supexa OD PI and EMA Lixiana do not specify an additional reduction solely for this inhibitor. Review increased exposure and all other patient factors; this is not clearance.','Supexa §§4.2, 4.5; Lixiana §§4.2, 4.5');
 const edoxConflict=finding('SOURCE_CONFLICT_REVIEW','The Supexa OD public PI lists additional inhibitors in one reduction provision that are not consistently addressed elsewhere. The EMA Lixiana reduction list does not establish an Indian product rule.','Supexa §§4.2, 4.5; Lixiana §§4.2, 4.5');
 const edoxDigoxin=finding('NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW','Supexa OD and EMA Lixiana describe no required edoxaban dose change solely for digoxin. The Supexa text varies in its reverse PK wording; retain clinically indicated digoxin monitoring.','Supexa §4.5; Lixiana §4.5');
+// Indian primary-label comparisons, never an allowlist for a dose or a switch.
+const apixSections='Eliquis §§4.4–4.5, pp. 8–10; Apixator §§4.4–4.5';
+const rivaSections='Rivaxa §§4.4–4.5, pp. 6–8; Rovor §§4.4–4.5, pp. 6–10';
+const dualInhibitor=(drug,sections)=>finding('SYSTEMIC_INHIBITOR_AVOIDANCE_REVIEW','Both Indian inserts advise against concurrent systemic strong dual CYP3A4/P-gp inhibition with '+drug+' because exposure and bleeding risk can increase. No compensatory reduction or substitute regimen is inferred.',sections);
+const apixStrong=dualInhibitor('apixaban',apixSections);
+const rivaStrong=dualInhibitor('rivaroxaban',rivaSections);
+const apixLesser=finding('EXPOSURE_REVIEW','Both Indian inserts describe increased apixaban exposure with this inhibitor category and no routine adjustment from that factor alone. Review kidney function, bleeding risk and all medicines; no individual dose or interaction clearance.',apixSections);
+const apixNSAID=finding('BLEEDING_AND_EXPOSURE_REVIEW','Both Indian inserts describe increased apixaban exposure with naproxen and additive bleeding concerns with NSAIDs. A no-routine-adjustment PK statement does not establish safe co-treatment; review analgesic alternatives and cumulative bleeding risk.',apixSections);
+const rivaLesser=finding('EXPOSURE_REVIEW','Both Indian inserts describe increased rivaroxaban exposure with this inhibitor, potentially important in high-risk patients. Review kidney function, bleeding risk and other medicines; no automatic reduction.',rivaSections);
+const rivaErythro=finding('RENAL_EXPOSURE_REVIEW','Both Indian inserts describe additive exposure increases with erythromycin and renal impairment. Review current renal function, bleeding risk and alternatives with the prescriber; no automatic dose change.',rivaSections);
+const rivaDronedarone=finding('AVOIDANCE_REVIEW','Both Indian inserts advise avoiding this combination because clinical data are limited. Review alternatives with the prescriber; no substitute regimen or dose reduction is inferred.',rivaSections);
+const rivaInducer=finding('INDUCTION_AVOIDANCE_REVIEW','Both Indian inserts describe reduced rivaroxaban exposure with strong induction and advise avoidance unless closely monitored for thrombosis. Review alternatives; no compensatory dose increase or regimen clearance.',rivaSections);
+const apixDigoxin=finding('DIRECTIONAL_PK_REVIEW','Both Indian inserts describe the effect of apixaban on digoxin exposure, not proof of the reverse direction. Retain indicated digoxin monitoring; no regimen clearance.',apixSections);
+const strongInducers=['rifampicin','rifampin','phenytoin','carbamazepine','phenobarbital','phenobarbitone',"st john’s wort","st john's wort",'hypericum perforatum'];
+function apixInducerFinding(input){
+ const c=input.clinicalInfo??{};
+ const months=number(c.completedTreatmentMonths);
+ if(c.indication==='NVAF')return finding('INDUCTION_CAUTION_REVIEW','Both Indian inserts warn of reduced apixaban exposure and advise caution in NVAF prevention. Review alternatives and thromboembolic risk; no compensatory increase or patient dose.',apixSections);
+ if(c.treatmentPhase==='EXTENDED'&&c.priorVteTreatmentCompleted==='Yes'&&months>=6&&months<=120&&norm(input.currentAnticoagulant)==='apixaban'&&norm(c.currentAnticoagulant)==='apixaban'&&c.treatmentStatus==='Already on NOAC'&&input.isSwitching==='No')return finding('INDUCTION_CAUTION_REVIEW','Both Indian inserts advise caution for recurrent DVT/PE prevention with strong induction. Review recurrence risk, actual treatment history and alternatives; no compensatory increase or patient dose.',apixSections);
+ if(['TREATMENT','INITIAL','CONTINUATION'].includes(c.treatmentPhase))return finding('INDUCTION_TREATMENT_AVOIDANCE_REVIEW','Both Indian inserts advise against apixaban for active DVT/PE treatment during systemic strong induction because efficacy may be compromised. Obtain prescriber review; no compensatory increase or substitute regimen.',apixSections);
+ return finding('INDUCTION_PHASE_UNRESOLVED_REVIEW','Strong induction may reduce apixaban exposure. Both Indian inserts advise against concurrent use for active DVT/PE treatment; confirm the treatment phase and history before interpreting the recurrence-prevention caution. No patient dose.',apixSections);
+}
+const bleedingPair=(drug,sections)=>finding('BLEEDING_REVIEW','Both Indian inserts warn of additional bleeding risk with '+drug+' and NSAIDs or platelet inhibitors. Review the indication for each medicine and cumulative bleeding risk; no dose adjustment or regimen clearance is inferred.',sections);
+const apixBleeding=bleedingPair('apixaban',apixSections),rivaBleeding=bleedingPair('rivaroxaban',rivaSections);
 const documentaryFindings=Object.freeze({
+ apixaban:Object.freeze({
+  ketoconazole:apixStrong,itraconazole:apixStrong,voriconazole:apixStrong,posaconazole:apixStrong,ritonavir:apixStrong,
+  amiodarone:apixLesser,clarithromycin:apixLesser,diltiazem:apixLesser,fluconazole:apixLesser,quinidine:apixLesser,verapamil:apixLesser,
+  naproxen:apixNSAID,digoxin:apixDigoxin,aspirin:apixBleeding,'acetylsalicylic acid':apixBleeding,clopidogrel:apixBleeding,ibuprofen:apixBleeding,diclofenac:apixBleeding
+ }),
+ rivaroxaban:Object.freeze({
+  ketoconazole:rivaStrong,itraconazole:rivaStrong,voriconazole:rivaStrong,posaconazole:rivaStrong,ritonavir:rivaStrong,
+  clarithromycin:rivaLesser,fluconazole:rivaLesser,erythromycin:rivaErythro,dronedarone:rivaDronedarone,
+  naproxen:rivaBleeding,aspirin:rivaBleeding,'acetylsalicylic acid':rivaBleeding,clopidogrel:rivaBleeding,ibuprofen:rivaBleeding,diclofenac:rivaBleeding
+ }),
  dabigatran:Object.freeze({
   atorvastatin:dablexaPk,digoxin:dablexaDigoxin,
   ketoconazole:dablexaBlock,itraconazole:dablexaBlock,ciclosporin:dablexaBlock,cyclosporine:dablexaBlock,dronedarone:dablexaBlock,
@@ -61,11 +95,15 @@ const documentaryFindings=Object.freeze({
   azithromycin:edoxConflict,clarithromycin:edoxConflict,itraconazole:edoxConflict,diltiazem:edoxConflict,ritonavir:edoxConflict
  })
 });
-function documentedPairFinding(drug,ingredient){
+function documentedPairFinding(drug,ingredient,input){
+ if(strongInducers.includes(ingredient)){
+  if(drug==='apixaban')return apixInducerFinding(input);
+  if(drug==='rivaroxaban')return rivaInducer;
+ }
  const catalog=Object.hasOwn(documentaryFindings,drug)?documentaryFindings[drug]:null;
  return catalog&&Object.hasOwn(catalog,ingredient)?catalog[ingredient]:null;
 }
-function oralPairEvidence(m,drug){
+function oralPairEvidence(m,drug,input){
  const unresolved={ingredient:null,status:'IDENTITY_OR_ROUTE_REVIEW'};
  if(!m||typeof m!=='object'||Array.isArray(m)||m.routeConfirmed!==true||norm(m.route)!=='oral'||m.ingredientResolutionStatus!=='resolved'||!Array.isArray(m.ingredients)||m.ingredients.length!==1)return unresolved;
  const member=m.ingredients[0];
@@ -73,7 +111,7 @@ function oralPairEvidence(m,drug){
  if(member&&typeof member==='object'&&[member.name,member.genericName,member.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return unresolved;
  const resolvedRxNorm=m.source==='RxNorm'&&typeof m.rxnormId==='string'&&/^\d+$/.test(m.rxnormId);
  if(!name||(norm(m.genericName)!==name&&!resolvedRxNorm)||[m.genericName,m.activeIngredient,m.active_ingredient,m.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return unresolved;
- const reviewFinding=documentedPairFinding(drug,name);
+ const reviewFinding=documentedPairFinding(drug,name,input);
  return {ingredient:name,status:Object.hasOwn(corroboratedOralPairs,drug)&&corroboratedOralPairs[drug].includes(name)?'PAIRWISE_DOCUMENTARY_AGREEMENT':'PAIRWISE_EVIDENCE_NOT_ESTABLISHED',...(reviewFinding?{reviewFinding}: {})};
 }
 function ingredientMedicationEvidence(input,drug){
@@ -82,7 +120,7 @@ function ingredientMedicationEvidence(input,drug){
  if(input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(meds)||meds.length===0)return {status:'RECONCILIATION_REQUIRED',records:[]};
  const adultIndiaScope=['india','in'].includes(norm(input.region))&&['NVAF','DVT','PE'].includes(input.clinicalInfo?.indication)&&Number.isInteger(number(input.patient?.age))&&number(input.patient?.age)>=18;
  const records=Array.from(meds,(m,index)=>{
-  const record=oralPairEvidence(m,drug);
+  const record=oralPairEvidence(m,drug,input);
   if(!adultIndiaScope)delete record.reviewFinding;
   return {index,...record};
  });

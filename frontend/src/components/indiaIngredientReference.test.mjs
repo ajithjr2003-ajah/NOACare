@@ -822,3 +822,70 @@ test('higher-intensity moderate-renal review control is distinct and context bou
  assert.match(panel,/rivaroxabanReview\?\.context===context/);
  assert.match(panel,/15 mg renal reduction is based on PK modelling/);
 });
+
+// Documentary safety findings only: not routine-dose agreement and not a prescription.
+const apixRivaPairs={
+ Apixaban:{
+  SYSTEMIC_INHIBITOR_AVOIDANCE_REVIEW:['ketoconazole','itraconazole','voriconazole','posaconazole','ritonavir'],
+  EXPOSURE_REVIEW:['amiodarone','clarithromycin','diltiazem','fluconazole','quinidine','verapamil'],
+  BLEEDING_AND_EXPOSURE_REVIEW:['naproxen'], DIRECTIONAL_PK_REVIEW:['digoxin'],
+  BLEEDING_REVIEW:['aspirin','acetylsalicylic acid','clopidogrel','ibuprofen','diclofenac']
+ },
+ Rivaroxaban:{
+  SYSTEMIC_INHIBITOR_AVOIDANCE_REVIEW:['ketoconazole','itraconazole','voriconazole','posaconazole','ritonavir'],
+  EXPOSURE_REVIEW:['clarithromycin','fluconazole'],RENAL_EXPOSURE_REVIEW:['erythromycin'],AVOIDANCE_REVIEW:['dronedarone'],
+  BLEEDING_REVIEW:['naproxen','aspirin','acetylsalicylic acid','clopidogrel','ibuprofen','diclofenac']
+ }
+};
+for(const [drug,groups] of Object.entries(apixRivaPairs))for(const [kind,names] of Object.entries(groups))for(const name of names)test(drug+' '+name+' dual-source documentary '+kind,()=>{
+ const i=withMedication(ingredientInput(drug),verifiedOral(name));const r=ingredientEvaluate(i);
+ held(r);assert.equal(r.evidence.status,'REVIEW_REQUIRED');
+ const rec=r.evidence.medicationEvidence.records[0];assert.equal(rec.status,'PAIRWISE_EVIDENCE_NOT_ESTABLISHED');
+ assert.equal(rec.reviewFinding.kind,kind);assert.match(rec.reviewFinding.sections,drug==='Apixaban'?/Eliquis.*Apixator/:/Rivaxa.*Rovor/);
+ assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+});
+const inducerNames=['rifampicin','rifampin','phenytoin','carbamazepine','phenobarbital','phenobarbitone',"st john’s wort","st john's wort",'hypericum perforatum'];
+for(const name of inducerNames)for(const drug of ['Apixaban','Rivaroxaban'])test(drug+' '+name+' induction phase comparison never clears dose',()=>{
+ for(const [indication,phase,expected] of [
+  ['NVAF',undefined,'INDUCTION_CAUTION_REVIEW'],
+  ['DVT','INITIAL','INDUCTION_TREATMENT_AVOIDANCE_REVIEW'],
+  ['PE','CONTINUATION','INDUCTION_TREATMENT_AVOIDANCE_REVIEW'],
+  ['DVT','TREATMENT','INDUCTION_TREATMENT_AVOIDANCE_REVIEW'],
+  ['PE','EXTENDED','INDUCTION_CAUTION_REVIEW'],
+  ['DVT','UNKNOWN','INDUCTION_PHASE_UNRESOLVED_REVIEW']
+ ]){
+  const i=ingredientInput(drug);
+  Object.assign(i.clinicalInfo,{indication,treatmentPhase:phase,...(phase==='EXTENDED'?{priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,treatmentStatus:'Already on NOAC',currentAnticoagulant:drug}:{})});
+  if(phase==='EXTENDED')i.currentAnticoagulant=drug;
+  const x=withMedication(i,verifiedOral(name)),r=ingredientEvaluate(x);
+  held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,drug==='Apixaban'?expected:'INDUCTION_AVOIDANCE_REVIEW');assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+ }
+});
+test('apixaban extended induction caution cannot be inferred from incomplete or contradictory treatment history',()=>{
+ for(const patch of [{priorVteTreatmentCompleted:'Unknown'},{completedTreatmentMonths:5},{completedTreatmentMonths:Infinity},{completedTreatmentMonths:true},{currentAnticoagulant:'None'},{treatmentStatus:'Newly diagnosed'}]){
+  const i=ingredientInput('Apixaban',{currentAnticoagulant:'Apixaban',clinicalInfo:{indication:'PE',treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,treatmentStatus:'Already on NOAC',currentAnticoagulant:'Apixaban',...patch}});
+  const r=ingredientEvaluate(withMedication(i,verifiedOral('rifampicin')));held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,'INDUCTION_PHASE_UNRESOLVED_REVIEW');
+ }
+});
+test('dual-source apixaban/rivaroxaban findings reject unresolved route, identity, reconciliation and off-scope patients',()=>{
+ for(const drug of ['Apixaban','Rivaroxaban']){
+  const i=ingredientInput(drug);
+  for(const m of [verifiedOral('ketoconazole',{routeConfirmed:false}),verifiedOral('ketoconazole',{route:'Topical'}),verifiedOral('ketoconazole',{ingredients:[{name:'ketoconazole',genericName:'acetaminophen'}]}),verifiedOral('ketoconazole',{genericName:'acetaminophen'}),verifiedOral('ketoconazole',{ingredientResolutionStatus:'unresolved'}),verifiedOral('ketoconazole',{ingredients:['ketoconazole','aspirin']})]){
+   const r=ingredientEvaluate(withMedication(i,m));held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding,undefined);
+  }
+  for(const patch of [{region:'EU'},{patient:{...i.patient,age:17}},{clinicalInfo:{...i.clinicalInfo,indication:'LVT'}},{medicationReconciliationStatus:'INCOMPLETE'}]){
+   const r=ingredientEvaluate({...withMedication(i,verifiedOral('ketoconazole')),...patch});held(r);assert.ok(r.evidence.medicationEvidence.records.every(x=>!x.reviewFinding));
+  }
+ }
+});
+test('new documentary findings never clear multi-medicine apixaban/rivaroxaban or modify lesser-risk allowlists',()=>{
+ for(const drug of ['Apixaban','Rivaroxaban']){
+  const i=ingredientInput(drug);
+  const names=drug==='Apixaban'?['atenolol','famotidine','ketoconazole','naproxen']:['omeprazole','atorvastatin','erythromycin','rifampicin'];
+  const x={...i,medications:names.map(n=>verifiedOral(n)),medicationReconciliationStatus:'COMPLETE'};
+  const r=ingredientEvaluate(x);held(r);
+  assert.equal(r.evidence.medicationEvidence.records.filter(x=>x.reviewFinding).length,2);
+  assert.equal(r.evidence.multiplePairwiseReviewRequired,false);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+ }
+});
