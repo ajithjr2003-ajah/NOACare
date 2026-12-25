@@ -13,6 +13,7 @@ import { reportSections, installReportPrint, setRecordedSections, groupExactMess
 import { displayCrCl, displayStatus, isRecordedLabRows } from '../ui/reviewPresentation.mjs';
 import IndiaProductEvidencePanel from './IndiaProductEvidencePanel.jsx';
 import './AssessmentReviewResult.css';
+import IndiaDoseResolutionGuide from './IndiaDoseResolutionGuide.jsx';
 import { getIndiaDoseLabelReference } from './indiaDoseLabelReference.js';
 import { getDisplayableDoseCandidate } from './doseCandidateDisplayGuard.js';
 import { candidateReviewContextIssue, interactionReviewContextIssue, auxiliaryReviewIssue } from './assessmentReviewContext.mjs';
@@ -559,7 +560,7 @@ function DoseCandidateReviewPanel({ medication, region, indication, patient, cli
       {['INDIA', 'IN'].includes(String(region || '').trim().toUpperCase()) && (
         <IndiaProductEvidencePanel drug={medication?.noacUnderAssessment} indication={indication} packMode={medication?.indiaPackMode} confirmedProfile={medication?.confirmedIndiaProfile} />
       )}
-      {labelReference && (
+      {candidate && labelReference && (
         <details className="review-dose-candidate-note">
           <summary>Indian Eliquis label reference — not a patient dose</summary>
           <p>Documentary information only. Do not use this reference to initiate or change treatment. Existing safety findings take precedence.</p>
@@ -567,6 +568,7 @@ function DoseCandidateReviewPanel({ medication, region, indication, patient, cli
           <p>{labelReference.source}. Verify current product authorisation, renal and hepatic function, interactions and contraindications independently.</p>
         </details>
       )}
+      {indian&&!candidate&&<IndiaDoseResolutionGuide input={{region,indication,drug:medication?.noacUnderAssessment,patient,clinicalInfo,laboratoryVitals,medication}} outcome={indiaOutcome}/>}
       {result?.evidence && (
         <div className="review-dose-candidate-note">
           <h4>Regional evidence configuration</h4>

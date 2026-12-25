@@ -207,7 +207,11 @@ const dabNvafManifestDigest='4f87a4ba0619ee66fc272a3c08cfaa1b95666c60946e50ef5d7
 const vteRenalManifestPath='NOACare-1.06-Ingredient-VTE-Renal-Overlap-Source-Manifest.json';
 const vteRenalChangedPaths=["frontend/scripts/abbott-successor-manifest.mjs", "frontend/src/components/indiaNamedDose105.mjs", "frontend/src/components/indiaIngredientReference.mjs", "frontend/src/components/indiaIngredientEvidenceConsensus.mjs", "frontend/src/components/IndiaIngredientReferencePanel.jsx", "frontend/tests/india-ingredient-coverage-master.test.mjs"];
 const vteRenalAddedPaths=["frontend/verification/india-ingredient-vte-renal-overlap/results.json", "frontend/verification/india-ingredient-vte-renal-overlap/README.md"];
-const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths,...ingredientRivaExtChangedPaths,...ingredientRivaExtAddedPaths,...ingredientEdoxRenalChangedPaths,...ingredientEdoxRenalAddedPaths,...ingredientDdiSwitchChangedPaths,...ingredientDdiSwitchAddedPaths,...ingredientDualOralChangedPaths,...ingredientDualOralAddedPaths,...ingredientDabEdoxDdiChangedPaths,...ingredientDabEdoxDdiAddedPaths,...ingredientApixRenalChangedPaths,...ingredientApixRenalAddedPaths,...ingredientMasterChangedPaths,...ingredientMasterAddedPaths,...dabNvafChangedPaths,...dabNvafAddedPaths,...vteRenalChangedPaths,...vteRenalAddedPaths]);
+const vteRenalManifestDigest='1066be532a36a0bfc1acd0b91973065e477b64c914329dc842bd71af13c1b439';
+const resolutionGuideManifestPath='NOACare-1.06-India-Dose-Resolution-Guide-Source-Manifest.json';
+const resolutionGuideChangedPaths=["frontend/scripts/abbott-successor-manifest.mjs", "frontend/src/components/AssessmentReviewResult.jsx", "frontend/src/components/IndiaDoseOutcomePanel.jsx", "frontend/src/components/MedicationDetails.jsx"];
+const resolutionGuideAddedPaths=["frontend/src/components/indiaDoseResolutionGuide.mjs", "frontend/src/components/IndiaDoseResolutionGuide.jsx", "frontend/tests/india-dose-resolution-guide.test.mjs", "frontend/verification/india-dose-resolution-guide/README.md"];
+const canonicalPaths = new Set([...changedPaths,...addedPaths,...guidelinesChangedPaths,...doseHoldPresentationChangedPaths,...abbottPrimaryReferenceChangedPaths,...supexaReferenceChangedPaths,...fourDrugAuditChangedPaths,...fourDrugAuditAddedPaths,...renalUiChangedPaths,...renalUiAddedPaths,...apixabanReferenceChangedPaths,...apixabanReferenceAddedPaths,...rivaroxabanReferenceChangedPaths,...rivaroxabanReferenceAddedPaths,...ingredientFirstChangedPaths,...ingredientFirstAddedPaths,...ingredientPairsChangedPaths,...ingredientPairsAddedPaths,...ingredientDabVteChangedPaths,...ingredientDabVteAddedPaths,...ingredientRivaExtChangedPaths,...ingredientRivaExtAddedPaths,...ingredientEdoxRenalChangedPaths,...ingredientEdoxRenalAddedPaths,...ingredientDdiSwitchChangedPaths,...ingredientDdiSwitchAddedPaths,...ingredientDualOralChangedPaths,...ingredientDualOralAddedPaths,...ingredientDabEdoxDdiChangedPaths,...ingredientDabEdoxDdiAddedPaths,...ingredientApixRenalChangedPaths,...ingredientApixRenalAddedPaths,...ingredientMasterChangedPaths,...ingredientMasterAddedPaths,...dabNvafChangedPaths,...dabNvafAddedPaths,...vteRenalChangedPaths,...vteRenalAddedPaths,...resolutionGuideChangedPaths,...resolutionGuideAddedPaths]);
 const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 
 // Only these explicitly declared successor text files are permitted to have a
@@ -216,7 +220,7 @@ const predecessorManifestPath = 'NOACare-1.06-Source-Manifest.json';
 // conversion; every unchanged predecessor source entry and all older archived
 // manifests remain strictly byte-exact.
 export function canonicalSuccessorBytes(path, raw) {
-  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath && path !== ingredientRivaExtManifestPath && path !== ingredientEdoxRenalManifestPath && path !== ingredientDdiSwitchManifestPath && path !== ingredientDualOralManifestPath && path !== ingredientDabEdoxDdiManifestPath && path !== ingredientApixRenalManifestPath && path !== ingredientMasterManifestPath && path !== dabNvafManifestPath && path !== vteRenalManifestPath) return raw;
+  if (!canonicalPaths.has(path) && path !== predecessorManifestPath && path !== abbottManifestPath && path !== guidelinesManifestPath && path !== dosePresentationManifestPath && path !== primaryManifestPath && path !== supexaManifestPath && path !== auditManifestPath && path !== renalManifestPath && path !== apixabanReferenceManifestPath && path !== rivaroxabanReferenceManifestPath && path !== ingredientFirstManifestPath && path !== ingredientPairsManifestPath && path !== ingredientDabVteManifestPath && path !== ingredientRivaExtManifestPath && path !== ingredientEdoxRenalManifestPath && path !== ingredientDdiSwitchManifestPath && path !== ingredientDualOralManifestPath && path !== ingredientDabEdoxDdiManifestPath && path !== ingredientApixRenalManifestPath && path !== ingredientMasterManifestPath && path !== dabNvafManifestPath && path !== vteRenalManifestPath && path !== resolutionGuideManifestPath) return raw;
   const text = raw.toString('utf8');
   if (!Buffer.from(text,'utf8').equals(raw)) throw Error('Invalid successor UTF-8: '+path);
   if (!text.includes('\r')) return raw;
@@ -519,7 +523,9 @@ export function loadAbbottSuccessorManifest() {
      !same(dabNvaf.changed,dnDelta)||!same(dabNvaf.added,dnAdded)||
      dabNvaf.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid ingredient dabigatran NVAF overlap successor manifest delta');
-  const vteRenal=JSON.parse(readSuccessorSource(vteRenalManifestPath));
+  const vteRenalBytes=readSuccessorSource(vteRenalManifestPath);
+  if(sha(vteRenalBytes)!==vteRenalManifestDigest)throw Error('Historical ingredient VTE renal overlap manifest changed');
+  const vteRenal=JSON.parse(vteRenalBytes);
   const vrFiles=new Map(vteRenal.files.map(f=>[f.path,f.sha256]));
   const vrDelta=[...dnFiles.keys()].filter(p=>vrFiles.has(p)&&dnFiles.get(p)!==vrFiles.get(p)).sort();
   const vrAdded=[...vrFiles.keys()].filter(p=>!dnFiles.has(p)).sort();
@@ -530,5 +536,16 @@ export function loadAbbottSuccessorManifest() {
      !same(vteRenal.changed,vrDelta)||!same(vteRenal.added,vrAdded)||
      vteRenal.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
     throw Error('Invalid ingredient VTE renal overlap successor manifest delta');
-  return {predecessor,successor:vteRenal};
+  const guide=JSON.parse(readSuccessorSource(resolutionGuideManifestPath));
+  const guideFiles=new Map(guide.files.map(f=>[f.path,f.sha256]));
+  const guideDelta=[...vrFiles.keys()].filter(p=>guideFiles.has(p)&&vrFiles.get(p)!==guideFiles.get(p)).sort();
+  const guideAdded=[...guideFiles.keys()].filter(p=>!vrFiles.has(p)).sort();
+  if(guide.clinicalReleaseAuthorization!=='NOT_ESTABLISHED'||guide.baselineSha256!==vteRenalManifestDigest||
+     guide.fileCount!==vteRenal.fileCount+resolutionGuideAddedPaths.length||guide.fileCount!==guide.files.length||
+     guideFiles.size!==guide.fileCount||[...vrFiles.keys()].some(p=>!guideFiles.has(p))||
+     !same(guideDelta,[...resolutionGuideChangedPaths].sort())||!same(guideAdded,[...resolutionGuideAddedPaths].sort())||
+     !same(guide.changed,guideDelta)||!same(guide.added,guideAdded)||
+     guide.files.some(f=>! /^[a-f0-9]{64}$/.test(f.sha256)))
+    throw Error('Invalid India dose resolution guide successor manifest delta');
+  return {predecessor,successor:guide};
 }

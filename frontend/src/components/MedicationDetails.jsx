@@ -3064,7 +3064,7 @@ const baseInteractionReview = useMemo(() => ({
             region:regulatoryRegion, indication:clinicalInfo?.indication, drug:anticoagulantForReview,
             profile:confirmedIndiaProfile, doseReview:doseCandidateReview, ddi:boundInteractionReview, ddiContextIssue:pendingMedicationIssue,
             switching:switchingReview, isSwitching, target:newAnticoagulant
-          }} continuityObservations={continuityObservations} regimenInput={{region:regulatoryRegion,drug:anticoagulantForReview,currentAnticoagulant,currentDose,currentFrequency,isSwitching,clinicalInfo,patient,laboratoryVitals,medications,adherence,missedDoses,medicationReconciliationStatus:effectiveMedicationReconciliationStatus}} />}
+          }} continuityObservations={continuityObservations} regimenInput={{region:regulatoryRegion,drug:anticoagulantForReview,currentAnticoagulant,currentDose,currentFrequency,isSwitching,clinicalInfo,patient,laboratoryVitals,medications,adherence,missedDoses,medicationReconciliationStatus:effectiveMedicationReconciliationStatus,additionalSafety:{severeHypersensitivity,hepaticCoagulopathy,triplePositiveAPS,breastfeeding}}} />}
 
           <IndiaContinuityRecordPanel context={continuityInput} record={indiaContinuityRecord} onRecord={setIndiaContinuityRecord}/>
 
