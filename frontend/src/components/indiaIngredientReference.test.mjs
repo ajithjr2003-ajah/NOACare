@@ -690,3 +690,36 @@ test('ingredient severe renal review uses context-bound separate confirmation wi
  assert.match(panel,/apixabanRenalKey===context&&referenceKey===context&&identityKey===key/);
  assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
 });
+
+test('ingredient edoxaban NVAF maintenance compares verified submitted dose without inferring pack identity',()=>{
+ for(const [weight,crcl,submitted,expected] of [[75,76,'60','60 mg'],[75,76,'30','60 mg'],[60,76,'60','30 mg'],[60,76,'30','30 mg'],[75,45,'60','30 mg'],[75,45,'30','30 mg']]){
+  const raw=String(70*weight/(72*crcl));
+  const i=ingredientInput('Edoxaban',{currentAnticoagulant:'Edoxaban',currentDose:submitted,currentFrequency:'Once daily',patient:{...fixture.patient,age:70,weight,sbp:120},clinicalInfo:{currentAnticoagulant:'Edoxaban',treatmentStatus:'Already on NOAC'},laboratoryVitals:{...fixture.laboratoryVitals,serumCreatinine:Number(raw),serumCreatinineRaw:raw,serumCreatinineUnit:'mg/dL',crcl:calculateCockcroftGault({ageYears:70,weightKg:weight,sex:'male',creatinineMgDl:raw})}});
+  const r=evaluate(i,ingredientPack(i.drug),true,false,true,{maintenanceConfirmed:true});
+  assert105(r,expected,'Once daily');assert.equal(r.maintenanceComparison.status,submitted+' mg'===expected?'REFERENCE_FIELDS_MATCH_REVIEW_REQUIRED':'REFERENCE_DISCREPANCY_REVIEW_REQUIRED');
+  assert.equal(r.maintenanceComparison.actualProductAuthorized,false);assert.equal(r.maintenanceComparison.candidate,null);
+  assert.ok(r.maintenanceComparison.monitoringReview.some(line=>line.includes('No actual product')));
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  for(const value of [false,undefined,'true',1])held(evaluate(i,ingredientPack(i.drug),true,false,true,{maintenanceConfirmed:value}));
+  held(evaluate({...i,currentDose:'15'},ingredientPack(i.drug),true,false,true,{maintenanceConfirmed:true}));
+  held(evaluate({...i,currentFrequency:'Twice daily'},ingredientPack(i.drug),true,false,true,{maintenanceConfirmed:true}));
+  held(evaluate({...i,isSwitching:'Yes'},ingredientPack(i.drug),true,false,true,{maintenanceConfirmed:true}));
+  held(evaluate({...i,clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Unknown'}},ingredientPack(i.drug),true,false,true,{maintenanceConfirmed:true}));
+  held(evaluate({...i,medications:[verifiedOral('digoxin')],medicationReconciliationStatus:'COMPLETE'},ingredientPack(i.drug),true,false,true,{maintenanceConfirmed:true}));
+ }
+});
+test('ingredient edoxaban ongoing high-clearance VTE needs distinct clinician review, never changes NVAF or named scope',()=>{
+ for(const indication of ['DVT','PE'])for(const phase of ['TREATMENT','EXTENDED'])for(const crcl of [96,105,119.9])for(const [weight,dose] of [[75,'60 mg'],[60,'30 mg']]){
+  const i=preservedEdoxVte(indication,crcl,weight,phase);
+  assert105(preservedEval(i,true,{edoxabanHighClearanceVteConfirmed:true}),dose,'Once daily');
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  for(const value of [false,undefined,'true',1])held(preservedEval(i,true,{edoxabanHighClearanceVteConfirmed:value}));
+  held(preservedEval(i,false,{edoxabanHighClearanceVteConfirmed:true}));
+  held(vteEval(i,true,{edoxabanHighClearanceVteConfirmed:true}));
+ }
+ const i=preservedEdoxVte('PE',105);
+ const run=x=>preservedEval(x,true,{edoxabanHighClearanceVteConfirmed:true});
+ for(const patch of [{indication:'NVAF'},{hestiaInstability:'Unknown'},{hestiaThrombolysis:'Yes'},{initialParenteralDays:4},{activeCancer:'Unknown'},{activeMajorBleeding:'Yes'},{majorBleedingLesion:'Unknown'}])held(run({...i,clinicalInfo:{...i.clinicalInfo,...patch}}));
+ for(const patch of [{isSwitching:'Yes'},{currentAnticoagulant:'None'},{medications:[verifiedOral('dronedarone')],medicationReconciliationStatus:'COMPLETE'},{patient:{...i.patient,age:80}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}}])held(run({...i,...patch}));
+ held(run(preservedEdoxVte('PE',121)));
+});

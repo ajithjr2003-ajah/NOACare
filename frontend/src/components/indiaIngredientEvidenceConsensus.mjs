@@ -161,9 +161,9 @@ export function ingredientEvidenceScope(input={}){
  }
  if(drug==='edoxaban'){
   if(crcl>80){
-   if(c.indication==='NVAF'||crcl>95||age>=80||!['TREATMENT','EXTENDED'].includes(c.treatmentPhase))
-    return hold('Higher clearance reference is limited to ongoing VTE, adult age below 80 and CrCl above 80 through 95. NVAF high-clearance and other individualized risks remain held.');
-   return result('LIMITED_DOCUMENTARY_AGREEMENT','Supexa VTE posology, EMA Lixiana and Hokusai-VTE support the existing weight-based standard/reduced regimen with preserved renal function. The high-clearance NVAF efficacy caution is separate; the 95 upper boundary is a conservative reference scope, not an Indian VTE contraindication. No product or treatment authorization.');
+   if(c.indication==='NVAF'||crcl>120||age>=80||!['TREATMENT','EXTENDED'].includes(c.treatmentPhase))
+    return hold('Higher clearance reference is limited to ongoing VTE, adult age below 80 and CrCl above 80 through 120, with separate review above 95. NVAF high-clearance and other individualized risks remain held.');
+   return result('LIMITED_DOCUMENTARY_AGREEMENT','Supexa VTE posology, EMA Lixiana and Hokusai-VTE support the existing weight-based standard/reduced regimen with preserved renal function. The high-clearance NVAF efficacy caution is separate; reference cases above 95 require separate clinician review. The 120 upper boundary is a conservative comparison scope, not an Indian VTE contraindication. No product or treatment authorization.');
   }
   return result('LIMITED_DOCUMENTARY_AGREEMENT','PI and patient leaflet support a limited reference range; the national listing is not exact-product permission. Remaining elderly, inhibitor and renal conflicts stay excluded.');
  }

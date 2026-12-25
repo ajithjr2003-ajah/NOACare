@@ -11,13 +11,14 @@ export function indiaMaintenanceContext(input,pack,confirmed){
  const drug=norm(input?.drug),spec=Object.hasOwn(products,drug)?products[drug]:null,c=input?.clinicalInfo??{},l=input?.laboratoryVitals??{},s=input?.additionalSafety??{};
  const reject=reason=>({eligible:false,reason});
  if(!spec||!['india','in'].includes(norm(input?.region))||c.indication!=='NVAF'||input.isSwitching!=='No'||norm(input.currentAnticoagulant)!==drug||norm(c.currentAnticoagulant)!==drug||c.treatmentStatus!=='Already on NOAC')return reject('Confirm ongoing same-drug adult NVAF treatment, with no switch or contradictory history.');
- if(pack?.mode!==spec.mode||pack.identityConfirmed!==true||confirmed!==true)return reject('Use the exact named product pathway and separately confirm the existing regimen, pack and complete maintenance review.');
+ const ingredientOnly=drug==='edoxaban'&&pack?.mode==='ingredient'&&pack.ingredientOnlyConfirmed===true&&norm(pack.ingredient)===drug&&pack.identityConfirmed!==true&&[pack.brand,pack.strength,pack.form].every(v=>v==null||v==='');
+ if(confirmed!==true||(!ingredientOnly&&(pack?.mode!==spec.mode||pack.identityConfirmed!==true)))return reject('Separately confirm the existing regimen and complete maintenance review. An ingredient-only edoxaban comparison does not verify the actual brand, pack or dose deliverability.');
  const current=doseNumber(input.currentDose);
- if(!spec.strengths.includes(current)||String(current)!==pack.strength||input.currentFrequency!==spec.frequency)return reject('The submitted dose, frequency or unit strength is outside this narrow single-unit maintenance comparison. Verify the actual regimen with the prescriber.');
+ if(!spec.strengths.includes(current)||(!ingredientOnly&&String(current)!==pack.strength)||input.currentFrequency!==spec.frequency)return reject('The submitted dose, frequency or unit strength is outside this narrow single-unit maintenance comparison. Verify the actual regimen with the prescriber.');
  if(c.cardioversionRequested!=='No'||!none(c.activeMajorBleeding,c.bleedingHistory,c.anemia,l.activeBleeding)||[c.majorBleedingLesion,s.majorBleedingLesion].some(v=>v!==undefined&&v!=='No'))return reject('Explicitly exclude procedural treatment, current bleeding, prior bleeding, anaemia and any reported or unresolved major bleeding lesion.');
  const sbp=input.patient?.sbp;if(!['number','string'].includes(typeof sbp)||!/^\d+(?:\.\d+)?$/.test(String(sbp).trim())||Number(sbp)<100||Number(sbp)>160)return reject('Document current blood pressure within this conservative comparison scope.');
  if(input.medicationReconciliationStatus!=='EMPTY_CONFIRMED'||!Array.isArray(input.medications)||input.medications.length!==0)return reject('The narrow maintenance comparison excludes concomitant medicines; use the separate interaction review.');
- return {eligible:true,currentMg:current,frequency:spec.frequency,drug};
+ return {eligible:true,currentMg:current,frequency:spec.frequency,drug,ingredientOnly};
 }
 export function compareIndiaMaintenanceReference(context,reference,patient,labs){
  if(context?.eligible!==true||!Object.hasOwn(products,context.drug)||!reference)return null;
@@ -26,6 +27,7 @@ export function compareIndiaMaintenanceReference(context,reference,patient,labs)
  const matches=context.currentMg===expected;
  const notes=['Reassess renal function if deterioration is suspected, including dehydration, hypovolaemia or changes in medicines. Verify the current controlled Indian label and clinician follow-up.'];
  if(context.drug==='dabigatran'&&(Number(patient?.age)>75||Number(labs?.crcl)<=80))notes.push('The public label calls for at least annual renal assessment in older patients and those with mild to moderate renal impairment, with earlier review when clinically indicated.');
+ if(context.ingredientOnly===true)notes.push('Comparison uses the clinician-confirmed submitted active-ingredient regimen only. No actual product, pack strength, dose deliverability or continued treatment is authorized.');
  if(context.drug==='edoxaban')notes.push('Reassess Cockcroft–Gault clearance when clinically indicated. Conflicting elderly and interaction provisions remain excluded.');
  return {status:matches?'REFERENCE_FIELDS_MATCH_REVIEW_REQUIRED':'REFERENCE_DISCREPANCY_REVIEW_REQUIRED',submittedDoseMg:context.currentMg,submittedFrequency:context.frequency,referenceDoseMg:expected,referenceFrequency:spec.frequency,source:spec.source,url:spec.url,monitoringReview:notes,actionable:false,automatedPrescribing:false,actualProductAuthorized:false,requiresClinicianApproval:true,candidate:null};
 }
