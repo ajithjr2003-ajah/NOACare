@@ -1,0 +1,7 @@
+# Workspace loading recovery
+
+During the 25 December 2026 signed-in synthetic website assessment, the dashboard initially went blank and browser console reported a failed dynamic import of Dashboard-vEb7l0IP.js. An explicit reload restored the workspace, but the exact underlying cause (deployment replacement, cache or network) was not established.
+
+Six lazy-loaded routes now render inside a screen boundary within App, retaining the parent draft state and existing autosave lifecycle when a descendant render/import fails. A failure shows a plain non-clinical recovery screen, draft status when applicable, existing retry-save control only when eligible, and a manual reload action disabled while saving. Unsaved changes may be lost on reload; no automatic reload, new persistence, API changes, data discard or clinical result is asserted. Prior beforeunload protection remains intact. A root/bootstrap failure before this boundary mounts is not covered.
+
+Verification: 425/425 focused tests passed, including eight new recovery-policy and static integration checks, prior 417 clinical reference and safety tests, 900 baseline/7200 safety audit, and both 54 baseline/432 safety audits. React production build and actual browser error injection not performed in the partial checkout. No clinical rule, dosage, DDI, switching or patient database change. Clinical release authorization remains NOT_ESTABLISHED.

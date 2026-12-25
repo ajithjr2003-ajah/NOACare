@@ -4,11 +4,12 @@ import { indiaIndicationAllowed, INDIA_SCOPE_MESSAGE } from './components/indiaI
 import { syncRenalDraft, restoreMeasurement } from './components/renalMeasurement.mjs';
 import { DEFAULT_CLINICAL_UNIT_PREFERENCES } from './components/universalClinicalUnits.mjs';
 
-import { lazy, Suspense, useEffect, useEffectEvent, useState, useRef } from 'react';
+import { lazy, useEffect, useEffectEvent, useState, useRef } from 'react';
 import { API_BASE_URL } from './config/api';
 import { apiFetch, bootstrapCsrf, clearCsrfToken, setCsrfToken } from './utils/apiClient';
 import { readServerDraft, draftSectionNames } from './utils/serverDraft';
 import { LoadingStatus, Notice } from './ui/WorkspaceFeedback.jsx';
+import WorkspaceLoadBoundary from './ui/WorkspaceLoadBoundary.jsx';
 import { assessmentDraftMemory, draftKeyForUser, purgeLegacyAssessmentDrafts, clearWorkspaceNavigation } from './utils/volatileAssessmentDraft.mjs';
 import './App.css';
 import PasswordRecovery from './components/PasswordRecovery.jsx';
@@ -1156,6 +1157,18 @@ setCurrentUser(user);
     <button type="button" onClick={discardDraftEdits} disabled={savingStep}>{autoState.startsWith('Conflict') ? 'Reload server draft' : 'Discard draft edits'}</button>
   </div>;
   const workspaceNotice = notice && <Notice kind={notice.kind} onDismiss={() => setNotice(null)}>{notice.message}</Notice>;
+  // Keep the fallback inside App so active draft state and its existing
+  // autosave lifecycle survive a lazy screen failure. Do not persist anything new.
+  const workspaceRecovery = {
+    assessment: page === 'assessment',
+    needsSave,
+    saving: savingStep || autoState === 'Saving draft…',
+    canRetrySave: page === 'assessment' && Boolean(databaseAssessmentId) &&
+      dirtySteps.includes(assessmentStep) && assessmentStep >= 1 && assessmentStep <= 4 &&
+      selectedRegulatoryRegion === committedRegion && !autoState.startsWith('Conflict'),
+    draftStatus,
+  };
+
   if (!sessionReady) return <ScreenLoading />;
 
   if (page === 'access') {
@@ -1707,7 +1720,7 @@ setCurrentUser(user);
 
 if (assessmentStep === 1) {
   return (
-    <Suspense fallback={<ScreenLoading />}>
+    <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
     <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
@@ -1802,14 +1815,14 @@ if (assessmentStep === 1) {
         })}
       />
     </AssessmentFrame>
-    </Suspense>
+    </WorkspaceLoadBoundary>
   );
 }
 
 
 if (assessmentStep === 2) {
   return (
-    <Suspense fallback={<ScreenLoading />}>
+    <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
     <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
@@ -1878,7 +1891,7 @@ if (assessmentStep === 2) {
         })}
       />
     </AssessmentFrame>
-    </Suspense>
+    </WorkspaceLoadBoundary>
   );
 }
 
@@ -1893,7 +1906,7 @@ if ([3, 4, 5].includes(assessmentStep) && !indiaIndicationAllowed(selectedRegula
 
 if (assessmentStep === 3) {
   return (
-    <Suspense fallback={<ScreenLoading />}>
+    <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
     <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
@@ -1962,13 +1975,13 @@ if (assessmentStep === 3) {
         })}
       />
     </AssessmentFrame>
-    </Suspense>
+    </WorkspaceLoadBoundary>
   );
 }
 
 if (assessmentStep === 4) {
   return (
-    <Suspense fallback={<ScreenLoading />}>
+    <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
     <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
@@ -2044,13 +2057,13 @@ if (assessmentStep === 4) {
         })}
       />
     </AssessmentFrame>
-    </Suspense>
+    </WorkspaceLoadBoundary>
   );
 }
 
 if (assessmentStep === 5) {
   return (
-    <Suspense fallback={<ScreenLoading />}>
+    <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
     {sessionNotice}
     {workspaceNotice}
     <AssessmentFrame saving={savingStep} draftStatus={draftStatus} draftControls={draftControls} onExit={goToDashboard} onEdit={markEdit}
@@ -2123,7 +2136,7 @@ if (assessmentStep === 5) {
         })}
       />
     </AssessmentFrame>
-    </Suspense>
+    </WorkspaceLoadBoundary>
   );
 }
 
@@ -2148,7 +2161,7 @@ if (assessmentStep === 5) {
 
   if (page === 'dashboard' && currentUser) {
     return (
-      <Suspense fallback={<ScreenLoading />}>
+      <WorkspaceLoadBoundary key={page + ":" + assessmentStep} fallback={<ScreenLoading />} recovery={workspaceRecovery} onRetrySave={() => setAutoRetry(n => n + 1)}>
       {sessionNotice}
       {workspaceNotice}
       {savingStep && <LoadingStatus>Opening assessment…</LoadingStatus>}
@@ -2179,7 +2192,7 @@ if (assessmentStep === 5) {
         onResumeAssessment={resumeDatabaseAssessment}
         onCreateNewAssessment={createNewAssessmentForPatient}
       />
-      </Suspense>
+      </WorkspaceLoadBoundary>
     );
   }
 
