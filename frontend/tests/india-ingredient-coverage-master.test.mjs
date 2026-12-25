@@ -257,3 +257,20 @@ test('moderate renal standard extended VTE audit: 54 additional baseline compari
  assert.equal(reference+held,54);assert.equal(safety,432);assert.ok(reference>0);
  t.diagnostic(JSON.stringify({reference,held,safety,unsafeNumeric:0}));
 });
+test('higher-clearance ongoing NVAF edoxaban audit: 27 comparisons and 216 safety perturbations',t=>{
+ const product=products.find(p=>p.drug==='Edoxaban'),phase=phases.find(p=>p.name==='NVAF');
+ let reference=0,safety=0;
+ for(const age of [66,70,75])for(const weight of [65,75,85])for(const crcl of [81,90,94.9])for(const variant of variants){
+  const x=fixture(product,phase,age,weight,crcl);
+  Object.assign(x,{currentAnticoagulant:'Edoxaban',currentDose:'60',currentFrequency:'Once daily'});
+  Object.assign(x.clinicalInfo,{currentAnticoagulant:'Edoxaban',treatmentStatus:'Already on NOAC'});
+  variant.apply(x);
+  const r=evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true,identityConfirmed:false},true,false,true,{maintenanceConfirmed:true,edoxabanPreservedRenalNvafConfirmed:true});
+  assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([age,weight,crcl,variant.id,r]));continue;}
+  reference++;assert.deepEqual([r.reference?.dose,r.reference?.frequency],['60 mg','Once daily']);
+ }
+ assert.equal(reference,27);assert.equal(safety,216);
+ t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
+});

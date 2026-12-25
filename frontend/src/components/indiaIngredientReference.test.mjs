@@ -765,3 +765,36 @@ test('reviewed moderate-renal extended scope rejects high recurrence, switching,
  for(const changes of [{isSwitching:'Yes'},{medications:[verifiedOral('digoxin')],medicationReconciliationStatus:'COMPLETE'},{laboratoryVitals:{...i.laboratoryVitals,crcl:41}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}}])held(run({...i,...changes}));
  for(const crcl of [20,29,50,75]){const x=highRivaExtended('PE',70,75,crcl);held(run({...x,clinicalInfo:{...x.clinicalInfo,extendedVteRecurrenceRisk:'NOT_HIGH'}}));}
 });
+
+const preservedNvafEdox=(age,weight,target,submitted='60')=>{
+ const raw=String((140-age)*weight/(72*target));
+ return ingredientInput('Edoxaban',{currentAnticoagulant:'Edoxaban',currentDose:submitted,currentFrequency:'Once daily',patient:{...fixture.patient,age,weight,sbp:120},clinicalInfo:{currentAnticoagulant:'Edoxaban',treatmentStatus:'Already on NOAC'},laboratoryVitals:{...fixture.laboratoryVitals,serumCreatinine:Number(raw),serumCreatinineRaw:raw,serumCreatinineUnit:'mg/dL',crcl:calculateCockcroftGault({ageYears:age,weightKg:weight,sex:'male',creatinineMgDl:raw})}});
+};
+const preservedNvafReview=(i,extra={})=>evaluate(i,ingredientPack(i.drug),true,false,true,{maintenanceConfirmed:true,edoxabanPreservedRenalNvafConfirmed:true,...extra});
+for(const age of [66,70,75])for(const weight of [65,75,85])for(const crcl of [81,90,94.9])test('ongoing ingredient edoxaban higher-clearance NVAF '+[age,weight,crcl].join(' '),()=>{
+ const i=preservedNvafEdox(age,weight,crcl);
+ const r=preservedNvafReview(i); assert105(r,'60 mg','Once daily');
+ assert.equal(r.reference.ruleId,'IN_SUPEXA_NVAF_PRESERVED_RENAL_MAINTENANCE_REFERENCE');
+ assert.equal(r.maintenanceComparison.status,'REFERENCE_FIELDS_MATCH_REVIEW_REQUIRED');
+ assert.ok(r.maintenanceComparison.monitoringReview.some(line=>line.includes('reduce edoxaban efficacy')));
+ assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ assert.equal(preservedNvafReview({...i,currentDose:'30'}).maintenanceComparison.status,'REFERENCE_DISCREPANCY_REVIEW_REQUIRED');
+ for(const value of [false,undefined,'true',1])held(preservedNvafReview(i,{edoxabanPreservedRenalNvafConfirmed:value}));
+ held(preservedNvafReview(i,{maintenanceConfirmed:false}));
+ for(const patch of [{isSwitching:'Yes'},{currentDose:'15'},{currentFrequency:'Twice daily'},{medications:[verifiedOral('digoxin')],medicationReconciliationStatus:'COMPLETE'},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNKNOWN'}},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Unknown'}},{clinicalInfo:{...i.clinicalInfo,majorBleedingLesion:'Yes'}}])held(preservedNvafReview({...i,...patch}));
+});
+test('higher-clearance NVAF exception excludes initiation, named scope and out-of-range profiles',()=>{
+ const i=preservedNvafEdox(70,75,90);
+ held(preservedNvafReview({...i,currentAnticoagulant:'None',clinicalInfo:{...i.clinicalInfo,currentAnticoagulant:'None',treatmentStatus:'Newly diagnosed'}}));
+ for(const args of [[70,75,95.1],[70,60,90],[80,75,90]])held(preservedNvafReview(preservedNvafEdox(...args)));
+ // Exact limit, with a reproducible integer creatinine measurement.
+ const edge=preservedNvafEdox(68,95,95);
+ assert.equal(edge.laboratoryVitals.crcl,95);
+ assert105(preservedNvafReview(edge),'60 mg','Once daily');
+});
+test('higher-clearance NVAF attestation is context bound, resets with maintenance and remains local',()=>{
+ const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(panel,/edoxabanNvafClearanceKey===context&&maintenanceKey===context&&supexaKey===context&&referenceKey===context&&identityKey===key/);
+ assert.match(panel,/setMaintenanceKey\(e.target.checked\?context:null\);setEdoxabanNvafClearanceKey\(null\)/);
+ assert.doesNotMatch(panel,/localStorage|sessionStorage|apiFetch|onDraftChange|onNext/);
+});
