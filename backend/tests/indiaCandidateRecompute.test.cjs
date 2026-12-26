@@ -81,3 +81,13 @@ test('Bayer documentary mode permits no-candidate manual record only for correct
 test('product mode binding parity and changed mode invalidate prior review',async()=>{const front=await import('../../frontend/src/components/reviewInputBinding.mjs');const guard=await import('../../frontend/src/components/indiaProductSelection.mjs');const back=require('../validation/indiaProductSelection.cjs');const d=await record('Rivaroxaban');const m=d.medicationDetails;m.indiaPackMode='exact';bind(d);const old=m.doseCandidateReview.reviewInputBinding;const ctx={patient:d,clinicalInfo:d.clinicalInfo,laboratoryVitals:d.laboratoryVitals,medicationDetails:m};assert.equal(front.makeReviewInputBinding(ctx),old);m.indiaPackMode='bayer';assert.notEqual(front.makeReviewInputBinding(ctx),old);assert.equal(front.makeReviewInputBinding(ctx),makeReviewInputBinding(ctx));for(const mode of ['exact','bayer','generic','other','','invalid',null]){m.indiaPackMode=mode;assert.equal(guard.indiaProductSelectionIssue(m),back.indiaProductSelectionIssue(m));}});
 
  test('changed significant bleeding lesion invalidates saved Indian apixaban candidate even after rebinding',async()=>{for(const value of ['Yes','Unknown']){const d=await record();d.clinicalInfo.majorBleedingLesion=value;await rejected(d,/did not reproduce/);}});
+
+test('shared India switching replay rejects unfinished medicine even with an otherwise completed saved DDI',async()=>{
+ for(const patch of [{medicationEntry:{name:'Uncommitted medicine'}},{selectedRxNormId:'1234'},{selectedDrugDetails:{name:'Uncommitted medicine'}},{medicationEntry:{ingredients:['uncommitted']}}]){
+  const d=await switchingRecord('Warfarin','Apixaban','NVAF'),m=d.medicationDetails;
+  Object.assign(m,patch);
+  const r=await recomputeIndiaSwitchingReview(d,m.doseCandidateReview,m.interactionReview);
+  assert.equal(r.candidate,null);assert.equal(r.review.assessmentCompleteness,'PARTIAL_OR_HELD');assert.match(JSON.stringify(r.review),/Reconcile the unfinished medicine/);
+  assert.equal((await check(d)).valid,false);
+ }
+});

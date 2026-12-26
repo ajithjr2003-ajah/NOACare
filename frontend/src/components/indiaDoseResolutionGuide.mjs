@@ -70,6 +70,7 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
  if(![s.severeHypersensitivity,s.triplePositiveAPS,s.breastfeeding].every(no))add('Medication Details','Verify hypersensitivity, triple-positive APS and breastfeeding precautions.','safety',[s.severeHypersensitivity,s.triplePositiveAPS,s.breastfeeding].includes('Yes'));
  if(norm(c.indication)!==ind)add('Clinical Information','Reconcile the clinical indication with the selected assessment.','indication');
  if(ind==='NVAF'){
+  if(key==='EDOXABAN'&&number(l.crcl)>80)add('Medication Details','Higher-clearance NVAF requires clinician assessment of efficacy, alternatives and individual thromboembolic and bleeding risk. The separate ingredient reference scope ends at 95 mL/min; retain the measured clearance.','product',true);
   if(!no(c.cardioversionRequested))add('Clinical Information','Verify whether a procedural regimen is requested.','procedure',c.cardioversionRequested==='Yes');
   if(!(number(p.age)>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))add('Clinical Information','Review documented NVAF stroke-prevention eligibility.','nvaf',true);
  }

@@ -968,3 +968,45 @@ test('single-source dabigatran gastric pH and studied rivaroxaban midazolam find
   for(const patch of [{routeConfirmed:false},{route:'IV'},{ingredientResolutionStatus:'unresolved'},{genericName:'different ingredient'}]){const invalid=ingredientEvaluate(withMedication(base,verifiedOral(medicine,patch)));held(invalid);assert.equal(invalid.evidence.medicationEvidence.records[0].reviewFinding,undefined);}
  }
 });
+
+const newStartEdox=(age,weight,crcl)=>{
+ const i=preservedNvafEdox(age,weight,crcl);
+ return {...i,currentAnticoagulant:'None',currentDose:'',currentFrequency:'',clinicalInfo:{...i.clinicalInfo,currentAnticoagulant:'None',treatmentStatus:'Newly diagnosed'}};
+};
+const newStartEdoxReview=(i,extra={})=>evaluate(i,ingredientPack(i.drug),true,false,true,{edoxabanPreservedRenalNvafNewStartConfirmed:true,...extra});
+for(const age of [66,70,75])for(const weight of [65,75,85])for(const crcl of [81,90,94.9])test('newly diagnosed higher-clearance edoxaban NVAF hypothetical comparison '+[age,weight,crcl].join(' '),()=>{
+ const i=newStartEdox(age,weight,crcl),r=newStartEdoxReview(i);
+ assert105(r,'60 mg','Once daily');
+ assert.equal(r.reference.ruleId,'IN_SUPEXA_NVAF_PRESERVED_RENAL_NEW_START_REFERENCE');
+ assert.equal(r.maintenanceComparison,undefined);
+ assert.equal(r.evidence.clinicalReleaseAuthorized,false);
+ assert.match(r.reason,/No initiation/);
+ assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const flag of [false,undefined,'true',1])held(newStartEdoxReview(i,{edoxabanPreservedRenalNvafNewStartConfirmed:flag,edoxabanPreservedRenalNvafConfirmed:true,maintenanceConfirmed:true}));
+});
+test('new-start comparison rejects out-of-scope, contradictory and unsafe records',()=>{
+ const i=newStartEdox(70,75,90);
+ for(const args of [[70,75,95.1],[70,60,90],[80,75,90]])held(newStartEdoxReview(newStartEdox(...args)));
+ const edge=newStartEdox(68,95,95);assert.equal(edge.laboratoryVitals.crcl,95);assert105(newStartEdoxReview(edge),'60 mg','Once daily');
+ for(const patch of [{isSwitching:'Yes'},{currentDose:'60'},{currentFrequency:'Once daily'},{currentAnticoagulant:'Warfarin'},{medications:[verifiedOral('digoxin')],medicationReconciliationStatus:'COMPLETE'},{medicationReconciliationStatus:'NOT_PERFORMED'},{medicationEntry:{name:'unfinished'}},{selectedRxNormId:'1234'},{selectedDrugDetails:{}},{laboratoryVitals:{...i.laboratoryVitals,crcl:91}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNKNOWN'}},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Unknown'}},{clinicalInfo:{...i.clinicalInfo,majorBleedingLesion:'Yes'}},{clinicalInfo:{...i.clinicalInfo,cardioversionRequested:'Yes'}},{clinicalInfo:{...i.clinicalInfo,currentAnticoagulant:'Rivaroxaban'}}])held(newStartEdoxReview({...i,...patch}));
+ held(evaluate(i,ingredientPack(i.drug),true,false,false,{edoxabanPreservedRenalNvafNewStartConfirmed:true}));
+ held(evaluate(i,ingredientPack(i.drug),false,false,true,{edoxabanPreservedRenalNvafNewStartConfirmed:true}));
+ held(newStartEdoxReview(preservedNvafEdox(70,75,90),{maintenanceConfirmed:true}));
+ held(evaluate(i,spack,true,false,true,{edoxabanPreservedRenalNvafNewStartConfirmed:true}));
+});
+test('new-start clinician selection is distinct and context bound',()=>{
+ const panel=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(panel,/edoxabanNvafClearanceKey===context\+':new-start'&&supexaKey===context&&referenceKey===context&&identityKey===key/);
+ assert.match(panel,/edoxabanPreservedRenalNvafNewStartConfirmed:preservedNvafNewStartConfirmed/);
+ assert.match(panel,/setEdoxabanNvafClearanceKey\(e.target.checked\?context\+':new-start':null\)/);
+});
+
+for(const target of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])for(const other of ['apixaban','rivaroxaban','dabigatran','edoxaban','warfarin'].filter(name=>name!==target.toLowerCase()))test('documentary oral anticoagulant overlap '+target+' + '+other,()=>{
+ const i=ingredientInput(target,{medications:[verifiedOral(other)],medicationReconciliationStatus:'COMPLETE'});
+ for(const x of [i,{...i,isSwitching:'Yes',currentAnticoagulant:other,clinicalInfo:{...i.clinicalInfo,currentAnticoagulant:other,treatmentStatus:'Switching anticoagulant'}}]){
+  const r=ingredientEvaluate(x);held(r);const f=r.evidence.medicationEvidence.records[0].reviewFinding;
+  assert.equal(f?.kind,'ANTICOAGULANT_OVERLAP_REVIEW');assert.match(f.detail,/Specific supervised transitions/);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+ }
+ const uncertain=ingredientEvaluate({...i,medications:[{...verifiedOral(other),routeConfirmed:false}]});held(uncertain);assert.equal(uncertain.evidence.medicationEvidence.records[0].reviewFinding,undefined);
+});

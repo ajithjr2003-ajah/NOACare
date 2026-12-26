@@ -52,7 +52,7 @@ const variants=[
 function ingredientReference(x,confirmed=true){
  return evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:confirmed,identityConfirmed:false},confirmed,false,true,{
   named105Confirmed:confirmed,vteConfirmed:confirmed,recurrence105Confirmed:confirmed,
-  dabigatranNvafStandardOverlapConfirmed:confirmed,dabigatranVteStandardOverlapConfirmed:confirmed,dabigatranVteConsensusConfirmed:confirmed,edoxabanPreservedRenalVteConfirmed:confirmed,
+  dabigatranNvafStandardOverlapConfirmed:confirmed,dabigatranVteStandardOverlapConfirmed:confirmed,dabigatranVteConsensusConfirmed:confirmed,edoxabanPreservedRenalVteConfirmed:confirmed,edoxabanPreservedRenalNvafNewStartConfirmed:confirmed,
   apixabanRenalReviewConfirmed:confirmed,rivaroxabanReviewChoice:confirmed?'REVIEWED':''
  });
 }
@@ -288,4 +288,19 @@ test('moderate renal high recurrence extended VTE audit: 54 comparisons and 432 
  }
  assert.equal(reference+held,54);assert.equal(safety,432);assert.ok(reference>0);
  t.diagnostic(JSON.stringify({reference,held,safety,unsafeNumeric:0}));
+});
+
+test('higher-clearance newly diagnosed NVAF edoxaban audit: 27 conditional comparisons and 216 safety perturbations',t=>{
+ const product=products.find(p=>p.drug==='Edoxaban'),phase=phases.find(p=>p.name==='NVAF');
+ let reference=0,safety=0;
+ for(const age of [66,70,75])for(const weight of [65,75,85])for(const crcl of [81,90,94.9])for(const variant of variants){
+  const x=fixture(product,phase,age,weight,crcl);variant.apply(x);
+  const r=ingredientReference(x);
+  assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);
+  assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([age,weight,crcl,variant.id,r]));continue;}
+  reference++;assert.deepEqual([r.reference?.dose,r.reference?.frequency,r.reference?.ruleId],['60 mg','Once daily','IN_SUPEXA_NVAF_PRESERVED_RENAL_NEW_START_REFERENCE']);
+ }
+ assert.equal(reference,27);assert.equal(safety,216);
+ t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
 });

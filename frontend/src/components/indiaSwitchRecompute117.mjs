@@ -4,6 +4,7 @@ import {resolveSwitchingSourceProfile} from './switchingSourceProfileGate.js';
 import {evaluateAnticoagulantSwitch} from './anticoagulantSwitchRules.js';
 import {integrateSwitchingReview,gateSwitchingDoseCandidate} from './integratedSwitchingReview.js';
 import {buildSubmittedSwitchPlan} from './switchPlanPresentation.mjs';
+import {pendingMedicationEntryIssue} from './pendingMedicationEntry.mjs';
 export function indiaWallClock(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);
  const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));
@@ -23,6 +24,6 @@ export function recomputeIndiaSwitchingReview(data,dose,ddi,serverNow=new Date()
   indiaPlanContext:{oralGuidanceConfirmed:m.confirmedSourceSchedule,currentDose:m.currentDose,currentFrequency:m.currentFrequency,initialParenteralDays:c.initialParenteralDays,treatmentPhase:c.treatmentPhase,activeCancer:c.activeCancer,activeMajorBleeding:c.activeMajorBleeding,oxygenSaturation:c.oxygenSaturation,sbp:data.sbp,heartRate:data.heartRate,currentSbp:l.systolic,currentHeartRate:l.heartRate,activeBleeding:l.activeBleeding,renalFunctionStability:l.renalFunctionStability,renalReplacementStatus:l.renalReplacementStatus},
   age:data.age,inr:m.inr,inrDate:m.inrDate,inrTime:inputs.inrTime,followUpDate:inputs.followUpDate,followUpTime:inputs.followUpTime,lastDoseDate:m.lastDoseDate,lastDoseTime:m.lastDoseTime,switchDate:m.switchDate,switchTime:m.switchTime,crcl:l.crcl,today:now.slice(0,10),now:serverNow});
  const submittedPlan=buildSubmittedSwitchPlan({isSwitching:m.isSwitching,region:data.regulatoryRegion,currentAnticoagulant:m.currentAnticoagulant,target:m.newAnticoagulant,indication,inputs,confirmed:m.submittedPlanConfirmed===true,currentDose:m.currentDose,currentFrequency:m.currentFrequency,productName,productPresentation});
- const review=integrateSwitchingReview({switching:raw,dose,ddi,target:m.newAnticoagulant,assessedDrug:m.noacUnderAssessment,region:data.regulatoryRegion,sourceProfile:profile,currentAnticoagulant:m.currentAnticoagulant,indication,submittedPlan});
+ const review=integrateSwitchingReview({switching:raw,dose,ddi,target:m.newAnticoagulant,assessedDrug:m.noacUnderAssessment,region:data.regulatoryRegion,sourceProfile:profile,currentAnticoagulant:m.currentAnticoagulant,indication,submittedPlan,pendingMedicationIssue:pendingMedicationEntryIssue(m.medicationEntry,m.selectedRxNormId,m.selectedDrugDetails)});
  return {profile,review,candidate:gateSwitchingDoseCandidate(dose,review,m.isSwitching)?.candidate??null};
 }

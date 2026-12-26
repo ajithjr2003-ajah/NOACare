@@ -75,3 +75,9 @@ test('review guide exposes abnormal and missing presentation findings without nu
   }
  }
 });
+
+test('edoxaban higher-clearance NVAF points to clinician review without modifying measured renal data',()=>{
+ const x=fixture('Edoxaban');Object.assign(x.laboratoryVitals,{serumCreatinine:0.9,serumCreatinineRaw:'0.9',crcl:calculateCockcroftGault({ageYears:x.patient.age,weightKg:x.patient.weight,sex:x.patient.sex,creatinineMgDl:0.9})});
+ const before=structuredClone(x),r=guide(x);neverDose(r);
+ assert.equal(r.documentaryOptions.length,0);assert.match(r.tasks.find(t=>t.target==='product').message,/retain the measured clearance/);assert.deepEqual(x,before);
+});

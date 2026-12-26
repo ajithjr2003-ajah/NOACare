@@ -112,7 +112,18 @@ const documentaryFindings=Object.freeze({
   aspirin:edoxBleeding,'acetylsalicylic acid':edoxBleeding,clopidogrel:edoxBleeding,naproxen:edoxBleeding,ibuprofen:edoxBleeding,diclofenac:edoxBleeding
  })
 });
+// Oral anticoagulant co-treatment is normally contraindicated. A theoretical
+// switching exception is not proof of the timing or the submitted regimen.
+const overlapSections=Object.freeze({
+ apixaban:'Eliquis §4.3 p. 6; Apixator §§4.3–4.5',
+ rivaroxaban:'Rivaxa §4.3 p. 4; Rovor §4.3 p. 5',
+ dabigatran:'Dablexa §4.3 p. 4; AFOGATRAN §4.3 p. 7',
+ edoxaban:'Supexa §4.3 and PIL §2'
+});
+const otherOralAnticoagulants=Object.freeze(['apixaban','rivaroxaban','dabigatran','edoxaban','warfarin']);
 function documentedPairFinding(drug,ingredient,input){
+ if(Object.hasOwn(overlapSections,drug)&&ingredient!==drug&&otherOralAnticoagulants.includes(ingredient))
+  return finding('ANTICOAGULANT_OVERLAP_REVIEW','Reviewed Indian product information contraindicates routine concomitant anticoagulation. Specific supervised transitions can be exceptions; verify whether this medicine is current, historical or part of a documented transition and reconcile timing and bleeding risk. No automatic overlap, discontinuation, dose or switching schedule is authorized.',overlapSections[drug]);
  if(Object.hasOwn(antidepressantFindings,drug)&&classifyInteractionIngredient(ingredient).ssriSnri)return antidepressantFindings[drug];
  if(strongInducers.includes(ingredient)){
   if(drug==='apixaban')return apixInducerFinding(input);
@@ -175,13 +186,22 @@ function ingredientMedicationEvidence(input,drug){
 }
 const number=v=>['number','string'].includes(typeof v)&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):NaN;
 // Conservative documentary range, not a new Indian regulatory cutoff.
-export function edoxabanPreservedNvafReviewApplicable(input={},mode){
+function edoxabanPreservedNvafBase(input={},mode){
  const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{};
  const age=number(p.age),weight=number(p.weight),crcl=number(l.crcl);
  return mode==='ingredient'&&norm(input.drug)==='edoxaban'&&['india','in'].includes(norm(input.region))&&
-  c.indication==='NVAF'&&c.treatmentStatus==='Already on NOAC'&&norm(input.currentAnticoagulant)==='edoxaban'&&norm(c.currentAnticoagulant)==='edoxaban'&&
+  c.indication==='NVAF'&&
   input.isSwitching==='No'&&c.cardioversionRequested==='No'&&Number.isInteger(age)&&age>=18&&age<80&&weight>60&&crcl>80&&crcl<=95&&
   l.renalReplacementStatus==='NONE'&&l.renalFunctionStability==='STABLE'&&input.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(input.medications)&&input.medications.length===0;
+}
+export function edoxabanPreservedNvafReviewApplicable(input={},mode){
+ const c=input.clinicalInfo??{};
+ return edoxabanPreservedNvafBase(input,mode)&&c.treatmentStatus==='Already on NOAC'&&norm(input.currentAnticoagulant)==='edoxaban'&&norm(c.currentAnticoagulant)==='edoxaban';
+}
+export function edoxabanPreservedNvafNewStartApplicable(input={},mode){
+ const c=input.clinicalInfo??{};
+ return edoxabanPreservedNvafBase(input,mode)&&c.treatmentStatus==='Newly diagnosed'&&norm(input.currentAnticoagulant)==='none'&&['','none'].includes(norm(c.currentAnticoagulant))&&
+  [input.currentDose,input.currentFrequency].every(v=>v==null||v==='');
 }
 export function ingredientEvidenceScope(input={}){
  const drug=norm(input.drug),c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{};
@@ -260,8 +280,10 @@ export function ingredientEvidenceScope(input={}){
   if(crcl>80){
    if(edoxabanPreservedNvafReviewApplicable(input,'ingredient'))
     return result('LIMITED_DOCUMENTARY_AGREEMENT','Supexa OD and EMA Lixiana sections 4.2 and 4.4 describe the standard regimen but require individualized review of efficacy, thromboembolic and bleeding risks at higher clearance. This narrow ongoing NVAF comparison ends at 95 mL/min; that boundary is a conservative reference scope, not an Indian contraindication. No new start, switch, product or treatment authorization.');
+   if(edoxabanPreservedNvafNewStartApplicable(input,'ingredient'))
+    return result('LIMITED_DOCUMENTARY_AGREEMENT','Supexa OD and supportive EMA Lixiana sections 4.2 and 4.4 describe the standard NVAF regimen and require individual efficacy and benefit–risk assessment at higher clearance. A separate clinician-selected hypothetical new-start comparison is limited to CrCl above 80 through 95 mL/min. This is a conservative reference boundary, not an Indian contraindication; no initiation, switch or exact-product authorization.');
    if(c.indication==='NVAF'||crcl>120||age>=80||!['TREATMENT','EXTENDED'].includes(c.treatmentPhase))
-    return hold('Higher clearance reference is limited to ongoing VTE, adult age below 80 and CrCl above 80 through 120, with separate review above 95. NVAF beyond the separately reviewed ongoing comparison range and other individualized risks remain held.');
+    return hold('Higher clearance reference is limited to ongoing VTE, adult age below 80 and CrCl above 80 through 120, with separate review above 95. NVAF beyond the separately reviewed comparison range and other individualized risks remain held.');
    return result('LIMITED_DOCUMENTARY_AGREEMENT','Supexa VTE posology, EMA Lixiana and Hokusai-VTE support the existing weight-based standard/reduced regimen with preserved renal function. The high-clearance NVAF efficacy caution is separate; reference cases above 95 require separate clinician review. The 120 upper boundary is a conservative comparison scope, not an Indian VTE contraindication. No product or treatment authorization.');
   }
   return result('LIMITED_DOCUMENTARY_AGREEMENT','PI and patient leaflet support a limited reference range; the national listing is not exact-product permission. Remaining elderly, inhibitor and renal conflicts stay excluded.');
