@@ -9,7 +9,7 @@ import { getDisplayableDoseCandidate } from './doseCandidateDisplayGuard.js';
 import { findIndiaHospitalMedicine } from '../clinicalRules/indiaHospitalFormulary.js';
 import { INDIA_LVT_GUIDANCE } from './indiaIndicationScope.mjs';
 import { pendingMedicationEntryIssue } from './pendingMedicationEntry.mjs';
-import { ingredientEvidenceScope, edoxabanPreservedNvafReviewApplicable, edoxabanPreservedNvafNewStartApplicable, studiedNvafPairReferenceApplicable, studiedVtePairReferenceApplicable, studiedNvafMaintenancePairReferenceApplicable, studiedEdoxabanReducedPairApplicable, studiedEdoxabanExtendedPairApplicable } from './indiaIngredientEvidenceConsensus.mjs';
+import { ingredientEvidenceScope, edoxabanPreservedNvafReviewApplicable, edoxabanPreservedNvafNewStartApplicable, studiedNvafPairReferenceApplicable, studiedVtePairReferenceApplicable, studiedNvafMaintenancePairReferenceApplicable, studiedEdoxabanReducedPairApplicable, studiedEdoxabanExtendedPairApplicable, studiedDabigatranExtendedPairApplicable } from './indiaIngredientEvidenceConsensus.mjs';
 import { renalMeasurementAgrees } from './renalMeasurement.mjs';
 const profiles = Object.freeze({
   apixaban: Object.freeze({profile:'PFIZER_INDIA_PI',name:'Pfizer India Eliquis',revision:'LPDELI042025',url:'https://labeling.pfizer.com/ShowLabeling.aspx?id=14028'}),
@@ -217,8 +217,9 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  const studiedMaintenancePair=studiedNvafMaintenancePairReferenceApplicable(input,pack.mode);
  const studiedReducedPairScope=studiedEdoxabanReducedPairApplicable(input,pack.mode);
  const studiedExtendedPair=studiedEdoxabanExtendedPairApplicable(input,pack.mode);
- const studiedPair=studiedExtendedPair?'digoxin':studiedVtePair||studiedMaintenancePair||(studiedReducedPairScope?'digoxin':studiedNvafPairReferenceApplicable(input,pack.mode));
- if(studiedPair&&(studiedExtendedPair?extendedReview?.studiedEdoxabanExtendedPairConfirmed:studiedReducedPairScope?extendedReview?.studiedEdoxabanReducedPairConfirmed:studiedVtePair?extendedReview?.studiedVtePairConfirmed:studiedMaintenancePair?extendedReview?.studiedNvafMaintenancePairConfirmed:extendedReview?.studiedNvafPairConfirmed)!==true)
+ const studiedDabExtendedPair=studiedDabigatranExtendedPairApplicable(input,pack.mode);
+ const studiedPair=studiedDabExtendedPair|| (studiedExtendedPair?'digoxin':studiedVtePair||studiedMaintenancePair||(studiedReducedPairScope?'digoxin':studiedNvafPairReferenceApplicable(input,pack.mode)));
+ if(studiedPair&&(studiedDabExtendedPair?extendedReview?.studiedDabigatranExtendedPairConfirmed:studiedExtendedPair?extendedReview?.studiedEdoxabanExtendedPairConfirmed:studiedReducedPairScope?extendedReview?.studiedEdoxabanReducedPairConfirmed:studiedVtePair?extendedReview?.studiedVtePairConfirmed:studiedMaintenancePair?extendedReview?.studiedNvafMaintenancePairConfirmed:extendedReview?.studiedNvafPairConfirmed)!==true)
   return result('REFERENCE_CONFIRMATION_REQUIRED','Separate clinician review of the exact studied co-medication, dose, route, monitoring, thromboembolic and bleeding risks is required. The actual interaction screen remains incomplete.',null,['product']);
  if(ingredientOnly&&evidence.multiplePairwiseReviewRequired&&extendedReview?.multiplePairwiseReviewConfirmed!==true)
   return result('REFERENCE_CONFIRMATION_REQUIRED','Separate clinician review of the entire two-medicine regimen is required. Pairwise label studies do not establish combined-regimen safety.');
@@ -284,7 +285,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  if(Object.hasOwn(NAMED105_SOURCES,namedMode)){
   // The entered brand is never rewritten as Dablexa. Only the hypothetical
   // reference uses the already guarded, non-prescribing Dablexa comparison.
-  const r=namedDose105({input,mode:namedMode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),studiedPairScreen:confirmedStudiedPair,studiedMaintenancePair:Boolean(studiedMaintenancePair),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed,ingredientNvafOverlapReviewed:overlapApplicable&&extendedReview.dabigatranNvafStandardOverlapConfirmed===true,ingredientVteOverlapReviewed:vteOverlapApplicable&&extendedReview.dabigatranVteStandardOverlapConfirmed===true});
+  const r=namedDose105({input,mode:namedMode,review,emptyScreen:emptyDocumentaryScreen(input,source,review.ruleReview),studiedPairScreen:confirmedStudiedPair,studiedExtendedPair:!!studiedDabExtendedPair&&extendedReview?.studiedDabigatranExtendedPairConfirmed===true,studiedMaintenancePair:Boolean(studiedMaintenancePair),attested:extendedReview.named105Confirmed,phaseConfirmed:extendedReview.vteConfirmed,ingredientNvafOverlapReviewed:overlapApplicable&&extendedReview.dabigatranNvafStandardOverlapConfirmed===true,ingredientVteOverlapReviewed:vteOverlapApplicable&&extendedReview.dabigatranVteStandardOverlapConfirmed===true});
   return r.reference?attachMaintenance(result(r.status,r.reason,r.reference)):result(r.status,r.reason,r.reference);
  }
  if(drug==='dabigatran'){

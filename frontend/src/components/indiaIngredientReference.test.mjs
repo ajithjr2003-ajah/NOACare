@@ -1094,3 +1094,17 @@ for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('expan
   const r=ingredientEvaluate(i);held(r);assert.equal(r.evidence.medicationEvidence.status,'REVIEW_REQUIRED');assert.match(r.evidence.medicationEvidence.coMedicationFindings[0].detail,new RegExp(direction+' digoxin exposure'));
  }
 });
+
+for(const indication of ['DVT','PE'])for(const med of ['digoxin','atorvastatin'])test('extended dabigatran studied pair '+indication+' '+med,()=>{
+ const base=studiedPairInput('Dabigatran',med),i={...base,currentAnticoagulant:'Dabigatran',currentDose:'150 mg',currentFrequency:'Twice daily',clinicalInfo:{...base.clinicalInfo,indication,treatmentStatus:'Already on NOAC',currentAnticoagulant:'Dabigatran',treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,initialParenteralDays:5,activeCancer:'No',hestiaInstability:'No',hestiaThrombolysis:'No',oxygenSaturation:98}};
+ const run=(x=i,extra={})=>evaluate(x,ingredientPack('Dabigatran'),true,false,false,{named105Confirmed:true,vteConfirmed:true,dabigatranVteConsensusConfirmed:true,studiedDabigatranExtendedPairConfirmed:true,...extra});
+ const r=run();assert105(r,'150 mg','Twice daily');assert.match(r.reference.ruleId,/_EXTENDED_STUDIED_/);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const extra of [{studiedDabigatranExtendedPairConfirmed:false,studiedVtePairConfirmed:true},{vteConfirmed:false},{named105Confirmed:false},{dabigatranVteConsensusConfirmed:false}])held(run(i,extra));
+ for(const patch of [{currentDose:'110 mg'},{currentFrequency:'Unknown'},{medications:[...i.medications,verifiedOral('verapamil')]},{clinicalInfo:{...i.clinicalInfo,completedTreatmentMonths:5}},{clinicalInfo:{...i.clinicalInfo,priorVteTreatmentCompleted:'Unknown'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}}])held(run({...i,...patch}));
+});
+for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('digoxin conduction/electrolyte co-medicine review '+drug,()=>{
+ for(const [name,kind,fragment] of [['metoprolol','CO_MEDICINE_CONDUCTION_REVIEW','heart-block'],['ivabradine','CO_MEDICINE_CONDUCTION_REVIEW','bradycardia'],['diltiazem','CO_MEDICINE_EXPOSURE_REVIEW','heart-block'],['furosemide','CO_MEDICINE_ELECTROLYTE_REVIEW','electrolytes'],['hydrochlorothiazide','CO_MEDICINE_ELECTROLYTE_REVIEW','electrolytes']]){
+  const i={...ingredientInput(drug),medicationReconciliationStatus:'COMPLETE',medications:[verifiedOral('digoxin'),verifiedOral(name)]};const r=ingredientEvaluate(i);held(r);
+  const f=r.evidence.medicationEvidence.coMedicationFindings;assert.equal(f.length,1);assert.equal(f[0].kind,kind);assert.match(f[0].detail,new RegExp(fragment));
+ }
+});

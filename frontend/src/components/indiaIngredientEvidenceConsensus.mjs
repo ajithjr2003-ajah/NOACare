@@ -170,10 +170,20 @@ function combinationComponentEvidence(m,drug,input){
 }
 const digoxinExposurePartners=new Set(['amiodarone','verapamil','clarithromycin','dronedarone','erythromycin','quinidine','itraconazole','ritonavir','atorvastatin','ranolazine','carvedilol','captopril','lapatinib','propafenone','tetracycline','diltiazem','indomethacin','mirabegron','nifedipine','quinine','rabeprazole','saquinavir','spironolactone','telmisartan','tricagrelor','tolvaptan','trimethoprim']);
 const digoxinReducedExposurePartners=new Set(['acarbose','cholestyramine','colestipol','metoclopramide','miglitol','penicillamine','phenytoin','rifampin','rifampicin','sucralfate','sulfasalazine']);
+const digoxinConductionPartners=new Set(['atenolol','bisoprolol','metoprolol','carvedilol','propranolol','nebivolol','verapamil','diltiazem','ivabradine']);
+const digoxinElectrolytePartners=new Set(['furosemide','frusemide','bumetanide','torsemide','torasemide','hydrochlorothiazide','chlorthalidone','indapamide']);
 function coMedicationExposureReview(records){
  const names=new Set(records.flatMap(record=>record.ingredient?[record.ingredient]:(record.componentFindings??[]).map(f=>f.ingredient)).map(canonicalInteractionIngredient));
  if(!names.has('digoxin'))return [];
- return [...names].filter(name=>digoxinExposurePartners.has(name)||digoxinReducedExposurePartners.has(name)).sort().map(ingredient=>({ingredients:['digoxin',ingredient],kind:'CO_MEDICINE_EXPOSURE_REVIEW',detail:'The oral digoxin label describes '+(digoxinExposurePartners.has(ingredient)?'increased':'decreased')+' digoxin exposure with '+ingredient+'. Independently review the digoxin regimen, renal function, toxicity or loss-of-effect risk and clinically indicated monitoring. This is not an anticoagulant dose adjustment or clearance.',source:'DailyMed oral digoxin §7.2 (supporting interaction evidence, not Indian NOAC authorization)',url:'https://www.dailymed.nlm.nih.gov/dailymed/getFile.cfm?setid=e23bf2a6-1c24-44c4-8135-e469900f84b2&type=pdf'}));
+ return [...names].sort().flatMap(ingredient=>{
+  const exposure=digoxinExposurePartners.has(ingredient)?'increased':digoxinReducedExposurePartners.has(ingredient)?'decreased':null;
+  const conduction=digoxinConductionPartners.has(ingredient),electrolyte=digoxinElectrolytePartners.has(ingredient);
+  if(!exposure&&!conduction&&!electrolyte)return [];
+  const details=[...(exposure?['The oral digoxin label describes '+exposure+' digoxin exposure with '+ingredient+'.']:[]),
+   ...(conduction?[ingredient==='ivabradine'?'Combined rate slowing can increase bradycardia risk.':'Additive AV nodal effects can increase bradycardia and heart-block risk.']:[]),
+   ...(electrolyte?['Potassium or magnesium depletion from this diuretic can increase susceptibility to digoxin toxicity; verify electrolytes.']:[])];
+  return [{ingredients:['digoxin',ingredient],kind:exposure?'CO_MEDICINE_EXPOSURE_REVIEW':conduction?'CO_MEDICINE_CONDUCTION_REVIEW':'CO_MEDICINE_ELECTROLYTE_REVIEW',detail:details.join(' ')+' Independently review the digoxin regimen, renal function, clinical findings and indicated monitoring. This is not an anticoagulant dose adjustment or clearance.',source:electrolyte?'DailyMed oral digoxin solution §5.6 (supporting evidence)':conduction?'DailyMed oral digoxin §§7.2–7.3 (supporting evidence)':'DailyMed oral digoxin §7.2 (supporting interaction evidence, not Indian NOAC authorization)',url:electrolyte?'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=eda7193a-e139-41d5-a11b-dc6241645995':conduction?'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=dba3b3f7-3ff2-4996-8653-b0e54a398bf9':'https://www.dailymed.nlm.nih.gov/dailymed/getFile.cfm?setid=e23bf2a6-1c24-44c4-8135-e469900f84b2&type=pdf'}];
+ });
 }
 function ingredientMedicationEvidence(input,drug){
  const meds=input.medications;
@@ -212,7 +222,7 @@ function studiedPairReferenceApplicable(input={},mode,scope='NEW_NVAF',reducedEd
     !Array.isArray(input.medications)||input.medications.length!==1)return null;
  if(scope==='VTE'||scope==='EXTENDED_VTE'){
   const extended=scope==='EXTENDED_VTE';
-  if(extended&&(drug!=='edoxaban'||c.priorVteTreatmentCompleted!=='Yes'||number(c.completedTreatmentMonths)<6||number(c.completedTreatmentMonths)>120||!Number.isFinite(number(c.completedTreatmentMonths))))return null;
+  if(extended&&(c.priorVteTreatmentCompleted!=='Yes'||number(c.completedTreatmentMonths)<6||number(c.completedTreatmentMonths)>120||!Number.isFinite(number(c.completedTreatmentMonths))))return null;
   const lead=number(c.initialParenteralDays),dose=drug==='dabigatran'?'150':reducedEdox?'30':'60',frequency=drug==='dabigatran'?'Twice daily':'Once daily';
   if(!['DVT','PE'].includes(c.indication)||c.treatmentPhase!==(extended?'EXTENDED':'TREATMENT')||c.treatmentStatus!=='Already on NOAC'||
     norm(input.currentAnticoagulant)!==drug||norm(c.currentAnticoagulant)!==drug||typeof input.currentDose!=='string'||
@@ -244,6 +254,9 @@ export function studiedNvafMaintenancePairReferenceApplicable(input={},mode){
 }
 // An independent low-weight / moderate-renal comparison, never a stacked
 // reduction or an extension to advanced renal disease.
+export function studiedDabigatranExtendedPairApplicable(input={},mode){
+ return norm(input.drug)==='dabigatran'?studiedPairReferenceApplicable(input,mode,'EXTENDED_VTE'):null;
+}
 export function studiedEdoxabanExtendedPairApplicable(input={},mode){
  if(norm(input.drug)!=='edoxaban')return null;
  return studiedPairReferenceApplicable(input,mode,'EXTENDED_VTE',true)==='digoxin'?'REDUCED':studiedPairReferenceApplicable(input,mode,'EXTENDED_VTE')==='digoxin'?'STANDARD':null;
@@ -295,6 +308,8 @@ export function ingredientEvidenceScope(input={}){
  if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||(crcl<30&&!severeApixabanOverlap))return hold('Individual renal or age review required; severe renal instructions differ between sources.',!Number.isInteger(age)||age<18?'age':'creatinine');
  const coMedicine=medicationEvidence.status==='SINGLE_PAIR'?medicationEvidence.records[0].ingredient:null;
  const dualReview=medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED';
+ const dabExtendedPair=studiedDabigatranExtendedPairApplicable(input,'ingredient');
+ if(dabExtendedPair)return result('LIMITED_DOCUMENTARY_AGREEMENT','Limited ongoing extended VTE standard reference using Dablexa and AFOGATRAN posology and studied '+dabExtendedPair+' pair. Separate completed treatment, recurrence, bleeding, renal and medication review required; no DDI or treatment clearance.');
  const extendedPair=studiedEdoxabanExtendedPairApplicable(input,'ingredient');
  if(extendedPair)return result('LIMITED_DOCUMENTARY_AGREEMENT','Limited ongoing extended VTE reference after verified completed treatment, same-drug regimen and independent recurrence, bleeding, renal and digoxin monitoring review. Supexa OD sections 4.2 and 4.5; no actual product or treatment authorization.');
  const reducedPair=studiedEdoxabanReducedPairApplicable(input,'ingredient');

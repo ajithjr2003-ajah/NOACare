@@ -87,3 +87,14 @@ test('Supexa NVAF incoming VKA independently checks INR, chronology and recorded
   const y=structuredClone(x);y[section][key]=value;notMatches(y);
  }
 });
+
+for(const from of ['LMWH','UFH'])test('Supexa NVAF from '+from+' requires independent clinical context and chronology',()=>{
+ const x=fixture('Edoxaban',from,'Edoxaban','NVAF');
+ Object.assign(x.clinicalInfo,{hypertension:'Yes',cardioversionRequested:'No',initialParenteralDays:undefined});
+ Object.assign(x.medicationDetails,{indiaPackMode:'supexa',switchProductName:'Supexa OD',switchProductPresentation:'60 mg tablet',lastDoseDate:'2026-12-14',lastDoseTime:'08:00',scheduledSourceDate:'2026-12-14',scheduledSourceTime:'20:00',switchTime:from==='LMWH'?'20:00':'12:00'});
+ Object.assign(x.switchingReview,{ruleCode:'IN_SUPEXA_FROM_'+from+'_MET',actionable:false,automatedPrescribing:false,requiresClinicianApproval:true});
+ x.patient.weight=70;x.laboratoryVitals.crcl=70;matches(x,'SUPEXA_FROM_'+from);
+ for(const [section,key,value] of [['clinicalInfo','cardioversionRequested','Unknown'],['clinicalInfo','hypertension','No'],['clinicalInfo','activeMajorBleeding','Unknown'],['medicationDetails','switchProductPresentation','30 mg tablet'],['medicationDetails','switchTime','12:01'],['medicationDetails',from==='LMWH'?'confirmedLastSourceDose':'ufhInfusionStopConfirmed',false],['switchingReview','actionable',true],['switchingReview','ruleCode','UNKNOWN']]){
+  const y=structuredClone(x);y[section][key]=value;notMatches(y);
+ }
+});

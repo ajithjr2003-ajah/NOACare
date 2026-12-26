@@ -392,3 +392,17 @@ test('extended VTE edoxaban digoxin audit: 24 comparisons and 192 safety perturb
  }
  assert.equal(reference,24);assert.equal(safety,192);t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
 });
+
+test('extended VTE dabigatran studied pair audit: 36 comparisons and 288 safety perturbations',t=>{
+ const product=products.find(p=>p.drug==='Dabigatran');let reference=0,safety=0;
+ for(const phase of phases.filter(p=>p.phase==='EXTENDED'))for(const med of ['digoxin','atorvastatin'])for(const age of [55,66,74])for(const crcl of [55,65,79])for(const variant of variants){
+  const x=fixture(product,phase,age,75,crcl);
+  Object.assign(x,{currentDose:'150 mg',currentFrequency:'Twice daily',medicationReconciliationStatus:'COMPLETE',medications:[{name:med,genericName:med,ingredients:[med],ingredientResolutionStatus:'resolved',route:'Oral',routeConfirmed:true,dose:med==='digoxin'?'0.125 mg':'10 mg',frequency:'Once daily'}]});
+  variant.apply(x);
+  const r=evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true,identityConfirmed:false},true,false,false,{named105Confirmed:true,vteConfirmed:true,dabigatranVteConsensusConfirmed:true,studiedDabigatranExtendedPairConfirmed:true});
+  assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([phase.name,med,age,crcl,variant.id,r]));continue;}
+  reference++;assert.deepEqual([r.reference?.dose,r.reference?.frequency],['150 mg','Twice daily'],JSON.stringify([phase.name,med,age,crcl,r.reason]));
+ }
+ assert.equal(reference,36);assert.equal(safety,288);t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
+});
