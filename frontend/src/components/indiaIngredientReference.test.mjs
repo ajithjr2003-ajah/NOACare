@@ -1010,3 +1010,29 @@ for(const target of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])for(const
  }
  const uncertain=ingredientEvaluate({...i,medications:[{...verifiedOral(other),routeConfirmed:false}]});held(uncertain);assert.equal(uncertain.evidence.medicationEvidence.records[0].reviewFinding,undefined);
 });
+
+const studiedPairInput=(drug,med)=>withMedication(ingredientInput(drug),verifiedOral(med,{dose:med==='digoxin'?'0.125 mg':'10 mg',frequency:'Once daily'}));
+const studiedPairReview=(i,extra={})=>evaluate(i,ingredientPack(i.drug),true,false,true,{named105Confirmed:true,studiedNvafPairConfirmed:true,...extra});
+for(const [drug,med,dose,frequency,ruleId] of [
+ ['Dabigatran','atorvastatin','150 mg','Twice daily','IN_DABIGATRAN_NVAF_STUDIED_ATORVASTATIN_REFERENCE'],
+ ['Dabigatran','digoxin','150 mg','Twice daily','IN_DABIGATRAN_NVAF_STUDIED_DIGOXIN_REFERENCE'],
+ ['Edoxaban','digoxin','60 mg','Once daily','IN_SUPEXA_NVAF_STUDIED_DIGOXIN_REFERENCE']
+])test('separately reviewed single studied oral NVAF pair '+drug+' '+med,()=>{
+ const i=studiedPairInput(drug,med),r=studiedPairReview(i);
+ assert105(r,dose,frequency);assert.equal(r.reference.ruleId,ruleId);assert.equal(r.evidence.studiedNvafPairReviewRequired,true);assert.match(r.reason,/DDI clearance/);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const flag of [false,undefined,'true',1])held(studiedPairReview(i,{studiedNvafPairConfirmed:flag}));
+ for(const patch of [{isSwitching:'Yes'},{currentDose:'60'},{currentFrequency:'Once daily'},{currentAnticoagulant:'Warfarin'},{medicationReconciliationStatus:'NOT_PERFORMED'},{medicationEntry:{name:'pending'}},{selectedRxNormId:'1234'},{medications:[...i.medications,verifiedOral('aspirin')]},{medications:[{...i.medications[0],dose:''}]},{medications:[{...i.medications[0],frequency:'Unknown'}]},{medications:[{...i.medications[0],routeConfirmed:false}]},{medications:[{...i.medications[0],genericName:'ketoconazole'}]},{laboratoryVitals:{...i.laboratoryVitals,crcl:10}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}},{clinicalInfo:{...i.clinicalInfo,majorBleedingLesion:'Yes'}},{clinicalInfo:{...i.clinicalInfo,anemia:'Unknown'}},{clinicalInfo:{...i.clinicalInfo,cardioversionRequested:'Yes'}},{clinicalInfo:{...i.clinicalInfo,indication:'PE'}}])held(studiedPairReview({...i,...patch}));
+ held(evaluate(i,ingredientPack(i.drug),false,false,true,{named105Confirmed:true,studiedNvafPairConfirmed:true}));
+ held(evaluate(i,drug==='Edoxaban'?spack:dablexa105,true,false,true,{named105Confirmed:true,studiedNvafPairConfirmed:true}));
+});
+test('new pair attestation bound to full input, product confirmation and a separate checkbox',()=>{
+ const ui=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(ui,/studiedNvafPairReady=referenceKey===context&&identityKey===key/);
+ assert.match(ui,/studiedNvafPairReady&&studiedNvafPairKey===context/);
+ assert.match(ui,/setStudiedNvafPairKey\(e.target.checked\?context:null\)/);
+});
+test('dabigatran ticagrelor documentary warning distinguishes exposure and additive bleeding',()=>{
+ const i=withMedication(ingredientInput('Dabigatran'),verifiedOral('ticagrelor')),r=studiedPairReview(i);held(r);
+ assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,'BLEEDING_AND_EXPOSURE_REVIEW');
+ assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+});

@@ -45,6 +45,7 @@ const finding=(kind,detail,sections)=>Object.freeze({kind,detail,sections});
 const dablexaPk=finding('STUDIED_PK_REVIEW','Both Indian inserts describe a healthy-volunteer PK study without a material interaction. This does not establish patient-specific dosing or safety.','Dablexa §5.3 p. 19; AFOGATRAN §5.3 pharmacokinetic interactions p. 40');
 const dablexaDigoxin=finding('STUDIED_PK_REVIEW','Both Indian inserts describe a healthy-volunteer PK study without a material interaction. Retain clinically indicated digoxin monitoring; no patient-specific clearance.','Dablexa §5.3 p. 19; AFOGATRAN §5.3 pharmacokinetic interactions p. 40');
 const dablexaBlock=finding('CONTRAINDICATION_REVIEW','Both Indian inserts list this systemic inhibitor in contraindications. Dablexa has inconsistent provisions elsewhere for some inhibitors; do not substitute a reduced dose.','Dablexa §4.3; AFOGATRAN §4.3');
+const dablexaTicagrelor=finding('BLEEDING_AND_EXPOSURE_REVIEW','Dablexa describes a no-routine-adjustment provision, while AFOGATRAN describes increased dabigatran exposure and additive antiplatelet bleeding risk. Review the antiplatelet indication, loading versus maintenance treatment, renal function and cumulative bleeding risk. No dose adjustment, discontinuation or transition inferred.','Dablexa §§4.4–4.5, 5.3; AFOGATRAN §§4.4–4.5');
 const dablexaInhibitor=finding('EXPOSURE_REVIEW','P-gp inhibition can increase dabigatran exposure. Review renal function, indication, medicine formulation and timing; the Indian documents do not establish a universal dose adjustment.','Dablexa §§4.5–4.6, 5.3; AFOGATRAN §4.5');
 const edoxReduction=finding('LABEL_REDUCTION_FACTOR_REVIEW','Supexa OD PI and leaflet specify the 30 mg once-daily label reduction factor for this inhibitor; EMA Lixiana corroborates. Reconcile renal and weight factors without stacking reductions. This is not a patient dose.','Supexa §§4.2, 4.5 and PIL p. 4; Lixiana §§4.2, 4.5');
 const edoxNonReduction=finding('NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW','Supexa OD PI and EMA Lixiana do not specify an additional reduction solely for this inhibitor. Review increased exposure and all other patient factors; this is not clearance.','Supexa §§4.2, 4.5; Lixiana §§4.2, 4.5');
@@ -102,7 +103,7 @@ const documentaryFindings=Object.freeze({
  dabigatran:Object.freeze({
   atorvastatin:dablexaPk,digoxin:dablexaDigoxin,pantoprazole:dabPantoprazole,ranitidine:dabRanitidine,
   ketoconazole:dablexaBlock,itraconazole:dablexaBlock,ciclosporin:dablexaBlock,cyclosporine:dablexaBlock,dronedarone:dablexaBlock,
-  verapamil:dablexaInhibitor,amiodarone:dablexaInhibitor,quinidine:dablexaInhibitor,clarithromycin:dablexaInhibitor,
+  verapamil:dablexaInhibitor,amiodarone:dablexaInhibitor,quinidine:dablexaInhibitor,clarithromycin:dablexaInhibitor,ticagrelor:dablexaTicagrelor,
   aspirin:dablexaBleeding,'acetylsalicylic acid':dablexaBleeding,clopidogrel:dablexaBleeding,naproxen:dablexaBleeding,ibuprofen:dablexaBleeding,diclofenac:dablexaBleeding
  }),
  edoxaban:Object.freeze({
@@ -185,6 +186,25 @@ function ingredientMedicationEvidence(input,drug){
  return {status:'REVIEW_REQUIRED',records};
 }
 const number=v=>['number','string'].includes(typeof v)&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):NaN;
+// A deliberately separate, narrow studied-pair scope. These pharmacokinetic
+// observations do not clear the clinical interaction screen or establish an
+// actual product's authorization. Keep routine new-start review distinct.
+export function studiedNvafPairReferenceApplicable(input={},mode){
+ const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{},drug=norm(input.drug);
+ const age=number(p.age),weight=number(p.weight),crcl=number(l.crcl);
+ if(mode!=='ingredient'||!['india','in'].includes(norm(input.region))||!['dabigatran','edoxaban'].includes(drug)||
+    c.indication!=='NVAF'||c.cardioversionRequested!=='No'||c.bleedingHistory!=='No'||c.anemia!=='No'||c.treatmentStatus!=='Newly diagnosed'||norm(input.currentAnticoagulant)!=='none'||
+    !(c.currentAnticoagulant==null||typeof c.currentAnticoagulant==='string'&&['','none'].includes(norm(c.currentAnticoagulant)))||
+    ![input.currentDose,input.currentFrequency].every(v=>v==null||v==='')||input.isSwitching!=='No'||
+    !Number.isInteger(age)||age<18||age>=75||!Number.isFinite(weight)||weight<=60||weight>120||crcl<=50||crcl>80||!Number.isFinite(crcl)||
+    l.renalReplacementStatus!=='NONE'||l.renalFunctionStability!=='STABLE'||input.medicationReconciliationStatus!=='COMPLETE'||
+    !Array.isArray(input.medications)||input.medications.length!==1)return null;
+ const m=input.medications[0],pair=oralPairEvidence(m,drug,input);
+ if(!m||![m.dose,m.frequency].every(v=>typeof v==='string'&&v.trim().length>0&&v.length<=100&&!['unknown','n/a','na','not known','not documented','none','-'].includes(norm(v)))||
+    (drug==='dabigatran'?!['atorvastatin','digoxin'].includes(pair.ingredient):pair.ingredient!=='digoxin')||
+    !pair.reviewFinding)return null;
+ return pair.ingredient;
+}
 // Conservative documentary range, not a new Indian regulatory cutoff.
 function edoxabanPreservedNvafBase(input={},mode){
  const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{};
@@ -209,6 +229,7 @@ export function ingredientEvidenceScope(input={}){
  const medicationEvidence=ingredientMedicationEvidence(input,drug);
  const result=(status,reason,correctionTarget='product')=>({status,reason,correctionTarget,sources:inventory,medicationEvidence,
   multiplePairwiseReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED',
+  studiedNvafPairReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&Boolean(studiedNvafPairReferenceApplicable(input,'ingredient')),
   actualProductAuthorized:false,clinicalReleaseAuthorized:false});
  const hold=(reason,target)=>result('REVIEW_REQUIRED',reason,target);
  if(!inventory.length||!['india','in'].includes(norm(input.region)))return hold('Select a supported ingredient and India region.');
@@ -224,6 +245,11 @@ export function ingredientEvidenceScope(input={}){
  if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||(crcl<30&&!severeApixabanOverlap))return hold('Individual renal or age review required; severe renal instructions differ between sources.',!Number.isInteger(age)||age<18?'age':'creatinine');
  const coMedicine=medicationEvidence.status==='SINGLE_PAIR'?medicationEvidence.records[0].ingredient:null;
  const dualReview=medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED';
+ const studiedPair=studiedNvafPairReferenceApplicable(input,'ingredient');
+ if(studiedPair){
+  if(!(age>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))return hold('Document an applicable NVAF stroke-risk factor.','nvaf');
+  return result('LIMITED_DOCUMENTARY_AGREEMENT',drug==='dabigatran'?'Dablexa and AFOGATRAN describe a studied '+studiedPair+' pair without material pharmacokinetic interaction. A separate clinician-selected, limited usual-regimen reference is available only in this narrowly scoped routine NVAF profile; the DDI screen and exact product remain unverified.':'Supexa OD and supporting EMA Lixiana describe no additional dose change solely for digoxin. Reverse digoxin exposure wording varies in the public Indian text; review the digoxin regimen and clinically indicated monitoring. Limited clinician-selected hypothetical NVAF comparison only; DDI and actual product remain unverified.');
+ }
  if(!empty&&!coMedicine&&!dualReview)return hold('Ingredient-wide interaction agreement has not been established for this medication list; review unresolved pairs, duplicate therapies and combined exposure.','medication');
  if(c.indication==='NVAF'){
   if(!(age>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))return hold('Document an applicable NVAF stroke-risk factor.','nvaf');

@@ -304,3 +304,22 @@ test('higher-clearance newly diagnosed NVAF edoxaban audit: 27 conditional compa
  assert.equal(reference,27);assert.equal(safety,216);
  t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
 });
+
+test('newly diagnosed NVAF studied oral pair audit: 81 conditional comparisons and 648 safety perturbations',t=>{
+ const phase=phases.find(p=>p.name==='NVAF');let reference=0,safety=0;
+ for(const [drug,med,expectedDose,expectedFrequency] of [['Dabigatran','atorvastatin','150 mg','Twice daily'],['Dabigatran','digoxin','150 mg','Twice daily'],['Edoxaban','digoxin','60 mg','Once daily']]){
+  const product=products.find(p=>p.drug===drug);
+  for(const age of [55,66,74])for(const weight of [65,75,90])for(const crcl of [55,65,79])for(const variant of variants){
+   const x=fixture(product,phase,age,weight,crcl);
+   x.medications=[{name:med,genericName:med,ingredients:[med],ingredientResolutionStatus:'resolved',route:'Oral',routeConfirmed:true,dose:med==='digoxin'?'0.125 mg':'10 mg',frequency:'Once daily'}];x.medicationReconciliationStatus='COMPLETE';
+   variant.apply(x);
+   const r=evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true,identityConfirmed:false},true,false,true,{named105Confirmed:true,studiedNvafPairConfirmed:true});
+   assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);
+   assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+   if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([drug,med,age,weight,crcl,variant.id,r]));continue;}
+   reference++;assert.deepEqual([r.reference?.dose,r.reference?.frequency],[expectedDose,expectedFrequency],JSON.stringify([drug,med,age,weight,crcl,r.reason]));
+  }
+ }
+ assert.equal(reference,81);assert.equal(safety,648);
+ t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
+});
