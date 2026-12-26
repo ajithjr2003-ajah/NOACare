@@ -969,8 +969,11 @@ const baseInteractionReview = useMemo(() => ({
   // aliased into the submitted plan. Malformed fields fail closed.
   const reviewProductName = typeof switchProductName === 'string' ? `${switchProductName}` : '';
   const reviewProductPresentation = typeof switchProductPresentation === 'string' ? `${switchProductPresentation}` : '';
+  const pendingMedicationIssue = pendingMedicationEntryIssue(
+    medicationEntry, selectedRxNormId, selectedDrugDetails
+  );
   const switchingReview = useMemo(() => integrateSwitchingReview({
-    switching: rawSwitchingReview, dose: standaloneDoseReview, ddi: interactionReview,
+    switching: rawSwitchingReview, dose: standaloneDoseReview, ddi: interactionReview, pendingMedicationIssue,
     target: newAnticoagulant, assessedDrug: anticoagulantForReview,
     region: regulatoryRegion, sourceProfile: switchingSourceProfile, currentAnticoagulant,
     indication: clinicalInfo?.indication || clinicalInfo?.primaryIndication || clinicalInfo?.condition,
@@ -983,10 +986,7 @@ const baseInteractionReview = useMemo(() => ({
   }), [rawSwitchingReview, standaloneDoseReview, interactionReview, newAnticoagulant,
     anticoagulantForReview, regulatoryRegion, switchingSourceProfile, currentAnticoagulant,
     clinicalInfo?.indication, clinicalInfo?.primaryIndication, clinicalInfo?.condition,
-    submittedPlanInputs, submittedPlanConfirmed, currentDose, currentFrequency, isSwitching, reviewProductName, reviewProductPresentation]);
-  const pendingMedicationIssue = pendingMedicationEntryIssue(
-    medicationEntry, selectedRxNormId, selectedDrugDetails
-  );
+    submittedPlanInputs, submittedPlanConfirmed, currentDose, currentFrequency, isSwitching, reviewProductName, reviewProductPresentation, pendingMedicationIssue]);
   const doseCandidateReview = useMemo(() => {
     const reviewed = gateSwitchingDoseCandidate(standaloneDoseReview, switchingReview, isSwitching);
     // A medicine still in the editor is absent from the screened list. Do not

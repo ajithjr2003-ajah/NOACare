@@ -173,10 +173,23 @@ export function renderAuditMarkdown(report) {
   `## Limitations\n\n${report.limitations.map(x=>'- '+x).join('\n')}\n`;
 }
 
+// Two historical CSVs were committed by Git with LF, while their pinned
+// user-supplied hashes encode CRLF. Reconstruct *only* the exact historical
+// bytes: any other content or mixed line endings remain a hash mismatch.
+const historicalCoverageDigest='9882a572919ce942a5e7f6428b96d6630990bcef8421f36d178d76601a921e8d';
+const historicalTraceDigest='374e47a906d6c9684d3a8704ea6cc5956889c6f1cd922dd7a1735351d67004cd';
+export function historicalCsvBytes(raw, expectedDigest) {
+  if (sha256(raw)===expectedDigest) return raw;
+  const text=raw.toString('utf8');
+  if (!Buffer.from(text,'utf8').equals(raw)||text.includes('\r')) return raw;
+  const original=Buffer.from(text.replace(/\n/g,'\r\n'),'utf8');
+  return sha256(original)===expectedDigest?original:raw;
+}
+
 export function sourceSnapshot() {
   const registryBytes=readFileSync(registryPath);
-  const coverageBytes=readFileSync(coveragePath);
-  const traceBytes=readFileSync(tracePath);
+  const coverageBytes=historicalCsvBytes(readFileSync(coveragePath),historicalCoverageDigest);
+  const traceBytes=historicalCsvBytes(readFileSync(tracePath),historicalTraceDigest);
   const pdfInventory=dataFiles(sourceDir);
   return buildAudit({
     registry:JSON.parse(registryBytes.toString('utf8')),

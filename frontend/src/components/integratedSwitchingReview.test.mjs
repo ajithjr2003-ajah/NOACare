@@ -45,3 +45,17 @@ test('malformed switching rule code holds rather than throws', () => {
     assert.equal(run({...base, switching:{...base.switching, ruleCode}}).status, 'MANUAL_REVIEW_REQUIRED');
   }
 });
+
+
+test('India integrated switching requires current matching complete DDI and no pending medicine',()=>{
+ const india={...base,region:'INDIA',switching:{...base.switching,ruleCode:'INDIA_ELIQUIS_VKA_INR_MET'},
+  sourceProfile:{...base.sourceProfile,region:'INDIA',profileId:'INDIA_ELIQUIS_VKA_INR',strengthMg:5},
+  dose:{...base.dose,candidate:{...base.dose.candidate,region:'INDIA',sourceProfile:'PFIZER_INDIA_PI'}},
+  ddi:{...base.ddi,checkedAnticoagulant:'Apixaban',regulatoryRegion:'INDIA',indication:'NVAF',coverageIncomplete:false,coverageIssues:[]}};
+ const complete=run(india);assert.equal(complete.assessmentCompleteness,'COMPLETE_SUBMITTED_PLAN_REVIEW',JSON.stringify(complete));
+ for(const ddi of [{...india.ddi,checkedAnticoagulant:'Rivaroxaban'},{...india.ddi,regulatoryRegion:'EU'},{...india.ddi,indication:'DVT'},{...india.ddi,coverageIncomplete:true},{...india.ddi,coverageIssues:['UNRESOLVED_MEDICINE']},{...india.ddi,coverageIssues:undefined}]){
+  const result=run({...india,ddi});assert.equal(result.assessmentCompleteness,'PARTIAL_OR_HELD');assert.equal(gateSwitchingDoseCandidate(india.dose,result,'Yes').candidate,null);
+ }
+ const pending=run({...india,pendingMedicationIssue:'Unfinished record'});assert.equal(pending.assessmentCompleteness,'PARTIAL_OR_HELD');assert.ok(pending.integrationReasons.some(x=>x.includes('unfinished medicine')));
+ const stale=run({...india,dose:{...india.dose,candidate:{...india.dose.candidate,indication:'PE'}}});assert.equal(stale.assessmentCompleteness,'PARTIAL_OR_HELD');
+});

@@ -48,6 +48,10 @@ const dablexaInhibitor=finding('EXPOSURE_REVIEW','P-gp inhibition can increase d
 const edoxReduction=finding('LABEL_REDUCTION_FACTOR_REVIEW','Supexa OD PI and leaflet specify the 30 mg once-daily label reduction factor for this inhibitor; EMA Lixiana corroborates. Reconcile renal and weight factors without stacking reductions. This is not a patient dose.','Supexa §§4.2, 4.5 and PIL p. 4; Lixiana §§4.2, 4.5');
 const edoxNonReduction=finding('NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW','Supexa OD PI and EMA Lixiana do not specify an additional reduction solely for this inhibitor. Review increased exposure and all other patient factors; this is not clearance.','Supexa §§4.2, 4.5; Lixiana §§4.2, 4.5');
 const edoxConflict=finding('SOURCE_CONFLICT_REVIEW','The Supexa OD public PI lists additional inhibitors in one reduction provision that are not consistently addressed elsewhere. The EMA Lixiana reduction list does not establish an Indian product rule.','Supexa §§4.2, 4.5; Lixiana §§4.2, 4.5');
+const dablexaInduction=finding('INDUCTION_AVOIDANCE_REVIEW','The Indian Dablexa and AFOGATRAN documents warn that P-gp induction can reduce dabigatran exposure and generally advise avoiding concomitant use. Review alternatives with the prescriber; no compensatory dose or transition is selected.','Dablexa §§4.4–4.5 pp. 5–6; AFOGATRAN §4.5 p. 15');
+const dablexaBleeding=finding('BLEEDING_REVIEW','Indian Dablexa and AFOGATRAN describe increased bleeding risk with platelet inhibitors or chronic NSAID use. Review the indication, duration, renal function and cumulative bleeding risk; a PK observation does not clear pharmacodynamic bleeding risk.','Dablexa §4.4 p. 5; AFOGATRAN §§4.4–4.5 pp. 9, 16');
+const edoxInduction=finding('INDUCTION_CAUTION_REVIEW','Supexa OD describes reduced edoxaban exposure with P-gp inducers and advises caution; EMA Lixiana corroborates this mechanism. Review alternatives and clinical risks; no compensatory dose or switching advice.','Supexa §4.5 and patient leaflet; Lixiana §4.5');
+const edoxBleeding=finding('BLEEDING_REVIEW','Supexa OD and EMA Lixiana describe higher bleeding risk with platelet inhibitors or NSAIDs, with chronic NSAID use not recommended. Review the indication and duration of each medicine and cumulative bleeding risk. No regimen clearance.','Supexa §4.5; Lixiana §4.5');
 const edoxDigoxin=finding('NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW','Supexa OD and EMA Lixiana describe no required edoxaban dose change solely for digoxin. The Supexa text varies in its reverse PK wording; retain clinically indicated digoxin monitoring.','Supexa §4.5; Lixiana §4.5');
 // Indian primary-label comparisons, never an allowlist for a dose or a switch.
 const apixSections='Eliquis §§4.4–4.5, pp. 8–10; Apixator §§4.4–4.5';
@@ -87,18 +91,24 @@ const documentaryFindings=Object.freeze({
  dabigatran:Object.freeze({
   atorvastatin:dablexaPk,digoxin:dablexaDigoxin,
   ketoconazole:dablexaBlock,itraconazole:dablexaBlock,ciclosporin:dablexaBlock,cyclosporine:dablexaBlock,dronedarone:dablexaBlock,
-  verapamil:dablexaInhibitor,amiodarone:dablexaInhibitor,quinidine:dablexaInhibitor,clarithromycin:dablexaInhibitor
+  verapamil:dablexaInhibitor,amiodarone:dablexaInhibitor,quinidine:dablexaInhibitor,clarithromycin:dablexaInhibitor,
+  aspirin:dablexaBleeding,'acetylsalicylic acid':dablexaBleeding,clopidogrel:dablexaBleeding,naproxen:dablexaBleeding,ibuprofen:dablexaBleeding,diclofenac:dablexaBleeding
  }),
  edoxaban:Object.freeze({
   ciclosporin:edoxReduction,cyclosporine:edoxReduction,dronedarone:edoxReduction,erythromycin:edoxReduction,ketoconazole:edoxReduction,
   amiodarone:edoxNonReduction,quinidine:edoxNonReduction,verapamil:edoxNonReduction,digoxin:edoxDigoxin,
-  azithromycin:edoxConflict,clarithromycin:edoxConflict,itraconazole:edoxConflict,diltiazem:edoxConflict,ritonavir:edoxConflict
+  azithromycin:edoxConflict,clarithromycin:edoxConflict,itraconazole:edoxConflict,diltiazem:edoxConflict,ritonavir:edoxConflict,
+  aspirin:edoxBleeding,'acetylsalicylic acid':edoxBleeding,clopidogrel:edoxBleeding,naproxen:edoxBleeding,ibuprofen:edoxBleeding,diclofenac:edoxBleeding
  })
 });
 function documentedPairFinding(drug,ingredient,input){
  if(strongInducers.includes(ingredient)){
   if(drug==='apixaban')return apixInducerFinding(input);
   if(drug==='rivaroxaban')return rivaInducer;
+  // Use only the named examples in the reviewed source; do not extrapolate
+  // to phenobarbital for dabigatran without a matching documented entry.
+  if(drug==='dabigatran'&&!['phenobarbital','phenobarbitone'].includes(ingredient))return dablexaInduction;
+  if(drug==='edoxaban')return edoxInduction;
  }
  const catalog=Object.hasOwn(documentaryFindings,drug)?documentaryFindings[drug]:null;
  return catalog&&Object.hasOwn(catalog,ingredient)?catalog[ingredient]:null;
@@ -114,6 +124,25 @@ function oralPairEvidence(m,drug,input){
  const reviewFinding=documentedPairFinding(drug,name,input);
  return {ingredient:name,status:Object.hasOwn(corroboratedOralPairs,drug)&&corroboratedOralPairs[drug].includes(name)?'PAIRWISE_DOCUMENTARY_AGREEMENT':'PAIRWISE_EVIDENCE_NOT_ESTABLISHED',...(reviewFinding?{reviewFinding}: {})};
 }
+function combinationComponentEvidence(m,drug,input){
+ // No inference from brand name, display string or a partially resolved pack.
+ if(!m||typeof m!=='object'||Array.isArray(m)||m.source!=='RxNorm'||
+    typeof m.rxnormId!=='string'||!/^\d+$/.test(m.rxnormId)||
+    m.routeConfirmed!==true||norm(m.route)!=='oral'||m.ingredientResolutionStatus!=='resolved'||
+    !Array.isArray(m.ingredients)||m.ingredients.length<2||m.ingredients.length>8)return null;
+ const names=m.ingredients.map(member=>{
+   const name=norm(typeof member==='string'?member:member?.name||member?.genericName||member?.ingredient);
+   if(!name||member&&typeof member==='object'&&[member.name,member.genericName,member.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return '';
+   return name;
+ });
+ if(names.some(n=>!n)||new Set(names).size!==names.length||
+    [m.genericName,m.activeIngredient,m.active_ingredient,m.ingredient].some(v=>v!=null&&v!==''&&!names.includes(norm(v))))return null;
+ // A recognized contradictory single-ingredient name is a hold, not a brand
+ // mapping. Unknown display strings do not authorize or identify any component.
+ const declared=[m.name,m.displayName].map(norm).filter(n=>n&&documentedPairFinding(drug,n,input));
+ if(declared.some(n=>!names.includes(n)))return null;
+ return names.map(ingredient=>({ingredient,status:'COMPONENT_REVIEW_REQUIRED',reviewFinding:documentedPairFinding(drug,ingredient,input)}));
+}
 function ingredientMedicationEvidence(input,drug){
  const meds=input.medications;
  if(input.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(meds)&&meds.length===0)return {status:'EMPTY_CONFIRMED',records:[]};
@@ -122,7 +151,8 @@ function ingredientMedicationEvidence(input,drug){
  const records=Array.from(meds,(m,index)=>{
   const record=oralPairEvidence(m,drug,input);
   if(!adultIndiaScope)delete record.reviewFinding;
-  return {index,...record};
+  const componentFindings=adultIndiaScope?combinationComponentEvidence(m,drug,input):null;
+  return componentFindings?{index,ingredient:null,status:'COMBINATION_REGIMEN_REVIEW',componentFindings}:{index,...record};
  });
  const allCorroborated=records.every(r=>r.status==='PAIRWISE_DOCUMENTARY_AGREEMENT');
  if(allCorroborated&&records.length===1)return {status:'SINGLE_PAIR',records};
@@ -179,7 +209,12 @@ export function ingredientEvidenceScope(input={}){
   }
  }
  if(drug==='rivaroxaban'){
-  if(c.indication==='NVAF'&&crcl===50)return hold('The renal boundary requires explicit source review.');
+  // Rivaxa and Rovor §4.2 expressly classify 50–80 as mild renal
+  // impairment without adjustment, and 30–49 as moderate. Do not import
+  // the US <=50 criterion, or round a computed clearance to the boundary.
+  if(c.indication==='NVAF'&&crcl===50&&empty)
+   return result('LIMITED_DOCUMENTARY_AGREEMENT','Rivaxa v5.0 and Rovor §4.2 place an exact CrCl of 50 mL/min in the mild renal range; neither specifies a reduction from this factor alone. Reconfirm the unrounded, stable renal measurement and all clinical findings. This comparison is not product or treatment authorization.');
+  if(c.indication==='NVAF'&&crcl===50)return hold('Exact renal boundary comparison is limited to a reconciled empty medication list; review the complete regimen independently.');
   if(c.indication==='PE'&&c.treatmentPhase!=='EXTENDED')return hold('Indian acute PE indication wording conflicts across reviewed product documents; no ingredient-wide dose is established.');
   if(c.treatmentPhase==='EXTENDED'){
    if(crcl<30||!['NOT_HIGH','HIGH'].includes(c.extendedVteRecurrenceRisk)||!empty||

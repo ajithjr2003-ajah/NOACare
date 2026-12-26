@@ -33,7 +33,7 @@ export function indiaDoseOutcome({ region, indication, drug, profile, doseReview
   const alerts = Array.isArray(ddi?.alerts) ? ddi.alerts : [];
   const blocked = [doseReview?.status, switching?.status, switching?.severity].some(blocking) ||
     [...flags,...alerts].some(f=>blocking(f?.severity)||blocking(f?.clinicalSeverity));
-  const ddiComplete = ddi?.screeningStatus === 'COMPLETED' && ddi?.screeningCompleted === true && Array.isArray(ddi.alerts) && !ddiContextIssue && !interactionReviewContextIssue(ddi,{region,indication,drug});
+  const ddiComplete = ddi?.screeningStatus === 'COMPLETED' && ddi?.screeningCompleted === true && ddi.coverageIncomplete === false && Array.isArray(ddi.coverageIssues) && ddi.coverageIssues.length === 0 && Array.isArray(ddi.alerts) && !ddiContextIssue && !interactionReviewContextIssue(ddi,{region,indication,drug});
   const unresolvedDdi = alerts.some(a=>!info(a?.clinicalSeverity??a?.severity)||(a?.severity!=null&&!info(a.severity)));
   const ddiStatus = !ddiComplete?'INCOMPLETE':unresolvedDdi?'REVIEW_REQUIRED':'SCREENED_NO_UNRESOLVED_ALERTS';
   const evidenceOnly = !ddiContextIssue && !interactionReviewContextIssue(ddi,{region,indication,drug}) &&
@@ -44,7 +44,7 @@ export function indiaDoseOutcome({ region, indication, drug, profile, doseReview
     if (unresolvedDdi) add('Resolve the recorded drug interactions with the prescriber or pharmacist. Do not apply a blanket dose reduction.','medication');
   }
   add(ddiContextIssue,'medication');
-  const switchComplete = isSwitching==='Yes' && !switchContextIssue && norm(target)===norm(drug) && !!norm(target) &&
+  const switchComplete = isSwitching==='Yes' && ddiComplete && !unresolvedDdi && !switchContextIssue && norm(target)===norm(drug) && !!norm(target) &&
     switching?.status==='REVIEW_REQUIRED' && switching?.severity==='REVIEW' && switching?.actionable===false &&
     switching?.automatedPrescribing===false && switching?.requiresClinicianApproval===true && switching?.assessmentCompleteness==='COMPLETE_SUBMITTED_PLAN_REVIEW';
   const switchStatus = isSwitching==='No'?'NOT_REQUESTED':switchComplete?'SUBMITTED_PLAN_REVIEWED':isSwitching==='Yes'?'REVIEW_REQUIRED':'INTENT_REQUIRED';

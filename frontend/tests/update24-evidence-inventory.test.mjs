@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import {
   DRUGS,REGIONS, parseCsv,validateRegistryRecord,buildAudit,renderAuditCsv,
-  renderAuditMarkdown,sourceSnapshot,runAudit,sha256
+  renderAuditMarkdown,sourceSnapshot,runAudit,sha256,historicalCsvBytes
 } from '../scripts/clinical-evidence-audit.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const csvFile=resolve(root,'pilot/evidence/NOACare_12_Drug_Region_Clinical_Coverage.csv');
@@ -100,6 +100,17 @@ test('Update24: evidence checklist and limitations are present',()=>{
   assert.match(md,/NOT CLINICALLY VALIDATED/);
   assert.match(md,/current regulatory authorization/);
   assert.match(md,/Reconcile DDI and transition/);
+});
+test('Update24: LF checkout may reconstruct only the exact pinned CRLF CSV bytes',()=>{
+  const original=Buffer.from('a,b\r\n1,2\r\n');
+  const digest=sha256(original);
+  assert.deepEqual(historicalCsvBytes(original,digest),original);
+  assert.deepEqual(historicalCsvBytes(Buffer.from('a,b\n1,2\n'),digest),original);
+  for(const changed of ['a,b\n1,3\n','a,b\r\n1,2\n','a,b\r1,2\r']) {
+    const bytes=Buffer.from(changed);
+    assert.deepEqual(historicalCsvBytes(bytes,digest),bytes);
+    assert.notEqual(sha256(bytes),digest);
+  }
 });
 test('Update24: committed evidence report matches exact user-supplied dataset hashes',()=>{
   assert.equal(runAudit('--check').drugRegionProfiles,12);

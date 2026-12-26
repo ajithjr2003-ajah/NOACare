@@ -1,6 +1,7 @@
 import { reviewSubmittedNoacPlan, supportsWarfarinToNoacPlan, supportsOralToOralPlan, supportsParenteralToNoacPlan, isActiveVtePlan } from './warfarinToNoacPlanReview.js';
 import { canonicalSwitchAgent, getAdditionalSwitchCriterion, isIndiaFondaparinuxCriterion, isIndiaAfogatranCriterion, isIndiaOralGuidanceCriterion, isIndiaUfhGuidanceCriterion, isIndiaSupexaCriterion } from './switchingLabelCriteria.js';
 import { getDisplayableDoseCandidate } from './doseCandidateDisplayGuard.js';
+import { candidateReviewContextIssue, interactionReviewContextIssue } from './assessmentReviewContext.mjs';
 const norm = value => typeof value === 'string' ? value.trim().toUpperCase() : '';
 const blocking = value => /BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/.test(norm(value));
 const info = value => ['INFO', 'INFORMATIONAL'].includes(norm(value));
@@ -23,7 +24,7 @@ export function gateSwitchingDoseCandidate(doseReview, switchingReview, isSwitch
   };
 }
 
-export function integrateSwitchingReview({ switching, dose, ddi, target, assessedDrug, region, sourceProfile, currentAnticoagulant, indication, submittedPlan } = {}) {
+export function integrateSwitchingReview({ switching, dose, ddi, target, assessedDrug, region, sourceProfile, currentAnticoagulant, indication, submittedPlan, pendingMedicationIssue } = {}) {
   if (!switching) return null;
   const reasons = [];
   const blocked = [switching.status, switching.severity, dose?.status].some(blocking) ||
@@ -34,6 +35,20 @@ export function integrateSwitchingReview({ switching, dose, ddi, target, assesse
   if (!candidate) reasons.push('Target dose and frequency are not established for clinician review.');
   if (!norm(region) || (candidate && norm(candidate.region) !== norm(region))) reasons.push('Target regional profile is missing or mismatched.');
   if (ddi?.screeningStatus !== 'COMPLETED' || ddi?.screeningCompleted !== true || !Array.isArray(ddi?.alerts) || ddi.alerts.some(a => !informationalAlert(a))) reasons.push('DDI screening is incomplete or has unresolved alerts.');
+  // India assessments must use the DDI result for this exact drug and clinical
+  // indication. Even if the previous screen was completed, an unfinished
+  // medication entry must not produce a completed transition review.
+  if (['INDIA','IN'].includes(norm(region))) {
+    if (pendingMedicationIssue) reasons.push('Reconcile the unfinished medicine before completing the transition assessment.');
+    const ddiIssue = interactionReviewContextIssue(ddi,{region,indication,drug:target});
+    if (ddiIssue) reasons.push(ddiIssue);
+    if (ddi?.coverageIncomplete !== false || !Array.isArray(ddi?.coverageIssues) || ddi.coverageIssues.length > 0)
+      reasons.push('Current medication interaction coverage has not been established.');
+    if (candidate) {
+      const candidateIssue = candidateReviewContextIssue(candidate,{region,indication,drug:target});
+      if (candidateIssue) reasons.push(candidateIssue);
+    }
+  }
   const current = canonicalSwitchAgent(currentAnticoagulant);
   const additional = getAdditionalSwitchCriterion(norm(region), current, target);
   if (isIndiaUfhGuidanceCriterion(additional)) reasons.push('Indian expert-guidance IV UFH transition is a partial comparison only; no target regimen authorization.');

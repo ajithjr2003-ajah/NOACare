@@ -1,0 +1,22 @@
+# India new-case coverage, DDI evidence and transition integrity — 26 December 2026
+
+Baseline main: b73b952793372cb1c7e953cbd8703cf5d63471fe.
+
+- Rivaroxaban: reviewed Abbott Rivaxa v5.0 §4.2, pp. 3–4 and Torrent Rovor §4.2, p. 4. Both classify renal clearance 50–80 mL/min as mild, without adjustment from that factor alone, and distinguish the 30–49 range. The existing Indian candidate calculator already uses the correct unrounded boundary. Remove the redundant ingredient-reference hold at exact 50 only for stable non-dialysis, explicitly empty reconciled medicine lists, confirmed reference identity, and the existing full clinical/renal safeguards. No actual-product authorization, severe renal expansion, PE indication expansion, or dose rule change.
+- Dabigatran: Dablexa v4.0 §§4.4–4.5 and AFOGATRAN §§4.4–4.5 describe reduced exposure with P-gp induction and bleeding concerns with antiplatelet/NSAID co-treatment. Add documentary findings, preserving distinguishable avoidance and bleeding review; no automatic dose compensation. Edoxaban: Supexa OD §4.5 and patient leaflet, with supportive Lixiana §4.5, describe induction caution and bleeding concerns. No regimen clearance. Documented entries include alias spellings; 28 new drug/medicine-or-alias entries across the two ingredients.
+- Verified oral RxNorm combination medication entries: expose per-component documentary findings only when the structured ingredient list is resolved, nonduplicate, and not explicitly contradictory. Unknown components have an explicit unestablished-evidence state; all combinations still require whole-regimen review. No inferred brand mapping, alternate dose or transition approval.
+- Indian switching: the existing submitted-plan review can be complete only when DDI is current and matches the selected drug, region and indication, with verified empty coverage-issue list. Unfinished medicine editor prevents completion. Step 5 also checks these conditions before showing a reviewed transition or a dose candidate, including contradictory status/coverage metadata. Positive existing alerts, blocked cases, and missing medication data are not cleared. No switching threshold, duration, timing, source-product authorization or transition recommendation is altered.
+
+Reviewed source links:
+- [Abbott Rivaxa v5.0](https://www.abbottsmartpack.in/wp-content/uploads/2024/06/65_Rivaxa101520_PI_v5_300524-1.pdf)
+- [Torrent Rovor](https://www.torrentpharma.com/assets/ROVOR_PI_clean_b25aa49979.pdf)
+- [Abbott Dablexa v4.0](https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf)
+- [Torrent AFOGATRAN](https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf)
+- [Zuventus Supexa OD](https://www.zuventus.com/products/supexa-od-15-tablets)
+- [EMA Lixiana](https://www.ema.europa.eu/en/documents/product-information/lixiana-epar-product-information_en.pdf) (supporting, not Indian product authorization)
+
+Focused verification: 492/492 tests; 900 baseline documentary profiles, 7,200 safety perturbations, zero scoped numerical mismatches and zero unsafe numerical references in those perturbations. Baseline reference count increased from 508 to 516; these are synthetic documentary comparisons, not eligibility or clinical accuracy rates. Additional prior 189 baseline and 1,512 safety comparisons passed. No clinical release authorization is established. No real patient records or production DB edits.
+
+Checkout provenance: the unmodified baseline Git checkout failed two historical manifest tests. 86 pre-existing byte differences (53 line-ending-equivalent and 33 not explained by a simple line-ending conversion) are separately recorded in checkout-baseline.json. The historical files/manifests are unchanged; the successor is compared to the pinned checkout and its intentional delta, not represented as clinical approval. The stale unchanged-path fixture is corrected to use a path not in the successor normalization list.
+
+Historical Update24 audit: the original Git checkout also failed because two CSVs had LF checkout bytes instead of the pinned CRLF bytes. Both original SHA-256 values were reproduced exactly by lossless LF→CRLF conversion. The audit now permits reconstruction only when the resulting bytes match the exact pinned historical digest, with a negative test for different values and mixed endings. The audit reports and datasets are unchanged. Seven switching fixtures now call the real India DDI checker and the old UI wiring assertion permits the existing dose-correction callback.

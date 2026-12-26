@@ -59,12 +59,14 @@ test('Abbott successor verifies current source separately from historical releas
 
 test('successor permits consistent checkout line endings only for explicitly changed paths', () => {
   const changed = 'frontend/src/components/IndiaHybridCardsPanel.jsx';
-  const unchanged = 'frontend/src/App.jsx';
+  const unchanged = 'backend/.gitignore';
+  const recovered = 'frontend/src/App.jsx';
   const lf = Buffer.from('a\nb\n');
   const crlf = Buffer.from('a\r\nb\r\n');
   assert.deepEqual(canonicalSuccessorBytes(changed,crlf),lf);
   assert.deepEqual(canonicalSuccessorBytes(changed,lf),lf);
   assert.deepEqual(canonicalSuccessorBytes(unchanged,crlf),crlf);
+  assert.deepEqual(canonicalSuccessorBytes(recovered,crlf),lf);
   assert.throws(()=>canonicalSuccessorBytes(changed,Buffer.from('a\r\nb\n')),/Mixed or invalid/);
   assert.throws(()=>canonicalSuccessorBytes(changed,Buffer.from([255])),/Invalid successor UTF-8/);
 });

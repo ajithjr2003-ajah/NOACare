@@ -1,0 +1,524 @@
+{
+  "baselineCommit": "b73b952793372cb1c7e953cbd8703cf5d63471fe",
+  "previousManifest": "NOACare-1.06-Ingredient-Apixaban-Rivaroxaban-DDI-Source-Manifest.json",
+  "previousManifestSha256": "eb0d06a7497382349810ba17ca1a1d611ba39ab3918764be75277e44628ccebe",
+  "note": "Pre-existing source hash differences observed on an unchanged checkout before this upgrade; no historical source or manifest was rewritten. This establishes byte provenance only, not clinical approval.",
+  "differences": [
+    {
+      "path": "backend/.gitignore",
+      "previousSha256": "ee07d8e0c77573a9b108ff251cd4c71d5df13408409947aba8599cf7c312a692",
+      "gitBaselineSha256": "a8db166167d30d2c36fa95cc3163e77a4bc33205ede3b81a368750f25ded3879",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/PHASE18E_FINAL_CHECKS_BACKUP_20261206_142011/server.js",
+      "previousSha256": "e0c5fd0dc7e7fc2c0ae54023dc5cfdf78613959bd8017c69227603cec760b43d",
+      "gitBaselineSha256": "fa425cac5c12ce6b0d52bda4ea6a8952a473e96291c9e49a5f21b1aba50585f6",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/PHASE18E_SHUTDOWN_BACKUP_20261206_141747/server.js",
+      "previousSha256": "6e8d9e853e0870174dc9775151fd6a1cf6846e7672f4bcbd2cf19e7371d8153e",
+      "gitBaselineSha256": "ad0b657fed2b84c7574cea795f7c19b10644006b8ebfcb2f1a48301092c8ebbd",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/_phase28k_audit/PHASE28K22_BACKEND_SQL_INVENTORY.txt",
+      "previousSha256": "7cb7b69ff8994e1f5c60ca14f695a64bdda96cf6743902b2abe39f7df833087a",
+      "gitBaselineSha256": "3495999788a4e5ae82a8793281dc48f2ccd5a947b095e306f2f2246bcac612ce",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/check-db.js",
+      "previousSha256": "961e203d767d3b923832ba6c1a5bea1742efbff930d4666a9b5f2b4848e94093",
+      "gitBaselineSha256": "2ffd6404ec8803dac165987d163a9d8877f1c74096d475924768732759816cfd",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/check-neon-tables.cjs",
+      "previousSha256": "61795a095d7cdaf4d31b836273d644ee6ae2ca1d109ee6f7aad65f31c0ca521a",
+      "gitBaselineSha256": "6fbcd3e9ff1fe40681853668948173a7dc72f3c3e3d0a9450191c6a9cf1990a4",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/diagnose-login.cjs",
+      "previousSha256": "eb44ff80acc4836cb95952f5f83b13ce5155632fcd41415f7a112178163ba18e",
+      "gitBaselineSha256": "bfc3df68a55950e57bcd71ce35d4ef1addf148b28c782ea10b21c1a0824cdc4e",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/inspect-account-status.cjs",
+      "previousSha256": "d9971155daf049028b86bdb0e78dcffa4a7aee03164b76f5dfdc283c38260ac8",
+      "gitBaselineSha256": "e6e4228356de4467f236877bbfcfd97bb8a06f3793a7c90fbdadc5226ce23cbe",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/migrations/001_schema_migrations.sql",
+      "previousSha256": "813cb9186b5229fa085bb7d1bd3b4f0b4a044cf4395b17b48272929da84a06bb",
+      "gitBaselineSha256": "e4eaa9923afb1102f322832ce88888b3bd8e5ab3da62eb000d860e75065eb9c0",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/migrations/002_settings_preferences_and_feedback.sql",
+      "previousSha256": "eb905bcaa94e4da1083a52ab2502d8adbce043e905fb86e1629eac28b5e540a0",
+      "gitBaselineSha256": "728cafaf31675138b85d12436a6f7f1a2a5b62fa1da361750fb6b04e972fdbbc",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/migrations/002_settings_preferences_and_feedback_rollback.sql",
+      "previousSha256": "f0839d3489a904579094de98e8dc3bd658daace19e3c90ce7d2c236a52a10d91",
+      "gitBaselineSha256": "dd19a80a09c47eed62c37197b52bad73e8706407330a30f35b14fb9bf8a742b8",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/migrations/MIGRATION_BASELINE_README.md",
+      "previousSha256": "67f070c99cd68a0bd9db32afdaa27e73fee51b82d3c2bbe8fe5f5d02397fbca7",
+      "gitBaselineSha256": "0d449d017b3af40c526845300a840aebe370c69a12590e3d1e26f969d73b63aa",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/mongo-main/production-account-repository.cjs",
+      "previousSha256": "8bec0303f37f635a460559e41a139db3b813033f87f032d5647c532bd9897bee",
+      "gitBaselineSha256": "c5c1fec82ac04829dc44f95644f029529e37561d5708c82fa0259e048dc4043a",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/mongo-main/production-http.cjs",
+      "previousSha256": "d7a0042fab4e031c9ae0ac22a6a12b4531d8201b1515ff3804d42743e04110b9",
+      "gitBaselineSha256": "82aa32ab36f819f831e3cd36120ace7537dca9088142ee84a008d91208246cc2",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/mongo-rehearsal/fictional-completion-fixture.json",
+      "previousSha256": "6b7d74ed7b959c3cf73bc5b72b614d9854c57a6173bac960ab6fd5151408b6dc",
+      "gitBaselineSha256": "f2906e98e3757d59c557011a2c5d6b9327ba9b24f8cdae0758e456c770bb18c9",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/restore-neon.cjs",
+      "previousSha256": "1237d011a92b3c19018720efe23ef2f6c3bb070f5878c2f529e6d76eba1ea971",
+      "gitBaselineSha256": "6d9ae0380ec15cf77cac81b84d6c3a4f826d04d8ba61f5311714c05538b02035",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/routes/auth.js",
+      "previousSha256": "92763652c2eeea46379b942fb5af8ab2d1d0e2c0451c0e6fe0c6db507b1e8559",
+      "gitBaselineSha256": "4359b7f8d5bea9c9c821c06edfb5104f809124b433fda415a1df6d80565b6262",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/routes/auth.js.PHASE19H_H2B_BACKUP_20261206_145537",
+      "previousSha256": "e619b22d1328ed52a620f4ce02dcd47c4ec4299ece6de269191fa30ef0d853e4",
+      "gitBaselineSha256": "8379616dd1a922d749219e74dabf802f4adf5ad0e6df075ee7c40f22678b77f9",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/routes/auth.js.PHASE19H_H2C_BACKUP_20261206_145710",
+      "previousSha256": "2607f9df52685bbd9ee1bff51c484bb176a155b2d7031a1816f68eae94c7914d",
+      "gitBaselineSha256": "54193526f90575210fa4106359ae8e874541a1d0e79d9b55656ef60810408538",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/routes/auth.js.PHASE19H_H2C_BACKUP_20261206_145856",
+      "previousSha256": "2607f9df52685bbd9ee1bff51c484bb176a155b2d7031a1816f68eae94c7914d",
+      "gitBaselineSha256": "54193526f90575210fa4106359ae8e874541a1d0e79d9b55656ef60810408538",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/routes/feedback.js",
+      "previousSha256": "e5fb44d97f600ab749f8cdd1eba97cdfe7b34f77e233eb3cafa1d72d1633b1e0",
+      "gitBaselineSha256": "b028f40cb536f3651c7efeb80bcb8eaa0cc28d06087f474e85a2806c44274f87",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/scripts/migrate.cjs",
+      "previousSha256": "5c69c8202ac5526bdd998260681785dbc556df7053d0b837403df65bcd15b56b",
+      "gitBaselineSha256": "88d56300b2034826ec655d5f8c5ec85d6262ade5e10db028ad521982b4beb050",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/security/supportFeedback.js",
+      "previousSha256": "325c1d633f6905ef05f97cc922ebe581a5684806c6c3df415cda0ebe2756fac9",
+      "gitBaselineSha256": "92b3f9b04bfe57e1a22ea9b2d09bebf9e5f974cf98824976dde4bef62697e322",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/server.js",
+      "previousSha256": "1646c8994e9afeaf231bc9dda5f318e00dff5ca55bdd6c2301084481bae5a580",
+      "gitBaselineSha256": "6d857768d02885d2d501e06633d1f6a52f13fed0507650788c5b6a55d32ddb55",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/server.js.PHASE19HH_CORS_BACKUP_20261206_145419",
+      "previousSha256": "dc1975afb702e09ab8e98638a6ecdbd87e35821383fa0518d9723b2f5da635d9",
+      "gitBaselineSha256": "3e583c61680d0b562b99e3501c1741a701619dfe03efadaafa0386e46b2a00ad",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/start-isolated.js",
+      "previousSha256": "868086c01de6965eec52e10363b85075f3857285cf1f0f532b52a3be59b85121",
+      "gitBaselineSha256": "9baa3b17c6b140f4f83cb7bdd82573d8e6a2d2c2074c4bc9955c2bd95e507965",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/start-test.js",
+      "previousSha256": "a49080571e53825cf719b8978194d4eabdd995cab02564089962ac4e3bc335a5",
+      "gitBaselineSha256": "755d0a1396e7dcd51d37236a9485081f8ecc47248401030f02cadd130ab46a91",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/test-amendment-api.js",
+      "previousSha256": "9d37e452531e6996fe8fd2bb4ad51f67eeff875204e44b052930e2e3816f0b16",
+      "gitBaselineSha256": "0b37f686df31a99dc862e01dc5a60ed1956c3e86a4e3b887a70bd5dac7b05aab",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/test-atomic-amendment-api.js",
+      "previousSha256": "934ef4d63db319dcc33394f2c6fab57f20ffa8f2f9b81610e765b75f2ef3dac6",
+      "gitBaselineSha256": "37c9333ab747d7887e7679c4c3e3b4fcbafcd8d1a4bd8effc62f2191a4e5bd03",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/test-atomic-amendment.js",
+      "previousSha256": "ad96279a5c89fcc402c8140acbc86b46be92352e940d942d3fbd5c1ac28b2fa6",
+      "gitBaselineSha256": "ac3865a0af79c738ada9da1bc81411ad8a007f0a8396cdde5b4cf046f423eb9d",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/test-draft-amendment.js",
+      "previousSha256": "7b7b6b4cc007c208ccad169c10f1a2c824ae81d4cf8f5ce18bdd5a47414c2187",
+      "gitBaselineSha256": "b6b1251759638facc0910fb4580698084b83e2597d02eb6cc262dc99d784e70c",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/test-register-limit.cjs",
+      "previousSha256": "8789512a62c30714e84f65dc3e548b014d813dec920ee3455d1b6a042b9c3abb",
+      "gitBaselineSha256": "b3e43c5a83acdf41c2b639c40b7ee36fb1c8eca83de14084042585b064221993",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/tests/authSettingsFeedback.test.cjs",
+      "previousSha256": "a8ebc239f52f7a422437981d75ca33528a1335756b7b144076821c3a790f3534",
+      "gitBaselineSha256": "cc8ddd09d72688eacde886074560e6a2e3bd87958972fa2c11e1a49f1a3bda76",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/tests/indiaCandidateRecompute.test.cjs",
+      "previousSha256": "a562d5c278e776b3c4eaf4953eae9f7d676d2cdc17be542fff142a227797f0f1",
+      "gitBaselineSha256": "aad2ff3bee1d5f1e4be5c342cb9f9f7374a32abd0c8d63a1e72e5558af4f5261",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/tests/indiaCompletionCandidate.test.cjs",
+      "previousSha256": "40f148e2ae299942db91511d25cdae2bc9a9a8fd81d17212f45ca99a529a326f",
+      "gitBaselineSha256": "d0eb8fe9ef80711efafecbd9527d0c0775899545b26aeb0d2a88c4727b3de998",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/tests/indiaContinuityRecord.test.cjs",
+      "previousSha256": "7bd8440d2aeafca52dbf5b0c3fcc389749599e520623c6ff02e937057f81ef51",
+      "gitBaselineSha256": "38a3677aca1ed76ac190bf18f2f2536e6fc0bb3bbd95076034b3a5c3780c9524",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/tests/isolatedDbConfig.test.cjs",
+      "previousSha256": "6c25936183258c41900676514160c683598c10f37775d3a7f6ff8b60462f69a5",
+      "gitBaselineSha256": "9d42616d13fdadebaea3cfc698b727bd553997a0408c1026a36ab55c9856c86d",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "backend/tests/universalClinicalUnitsBackend.test.cjs",
+      "previousSha256": "1c9b45223766cc422f281bee1b9634feedd816b566ced71ee2e021bb5969fbb9",
+      "gitBaselineSha256": "c3adc1b3bae3d56b5bdc8406bc731151e56eb6d1552f0e9ad1c9d593993bbdf9",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/tests/update17-saved-review-consistency.test.cjs",
+      "previousSha256": "4f7d53999ad56078018f8113bccc1c0c8f553c7f06c7a10fc7829733e6f40c29",
+      "gitBaselineSha256": "3e5f5eefbf2a6b8f8c481c03d95b7ceefe5333398006196815bdae33b29f6e57",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/validation/assessmentCompletion.js",
+      "previousSha256": "72e90224cca4ded2cb39ba24aeefcf7da3bfdc207fb9a6457ae0bd9422dd9ec1",
+      "gitBaselineSha256": "e06ade887879dcd64d701b9a8074cb8c8816358d81eaf82d6f74a5b487c315d8",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/validation/indiaCandidateRecompute.cjs",
+      "previousSha256": "1b194c4acdb99e68061bf912c65c09aff7a40e9acc4f37bf0c235a47aca80c6e",
+      "gitBaselineSha256": "479a5491e822af6ea3b70fdc68de189ad325257896f7c5ad9714f30f31d6e8e3",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/validation/indiaContinuityRecord.cjs",
+      "previousSha256": "fd356cb18df29938fc9daa0f2e52637788aeef792e34a148c73019d71e9bd055",
+      "gitBaselineSha256": "a66b4c32551d6f3761047aad1124f4591ae537b3505b18234c4c735c30667649",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "backend/validation/universalClinicalUnits.cjs",
+      "previousSha256": "6bd4e83b180c6962621e605f7acbd4148ae9a617589b1302e16cd15e3fce93f4",
+      "gitBaselineSha256": "e94748843315d297101e261d2c485ad05b40ea0c98e33b459a734ac1ac081f0a",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/.gitignore",
+      "previousSha256": "ccb863169159a9b2b8ca2a634b1c811ee5b92c3f2f593fa9c6dd36cf9ce6a33a",
+      "gitBaselineSha256": "2fd1e712eb9239c7cb79078e3c67482babb9ad748666f5c99970df834b8d137a",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/NOACare_Regression_Test_Results.csv",
+      "previousSha256": "2d025c65f0f6c27ca5e92fae0d3752dc63a7ee9fef311f3a3679506c021975d9",
+      "gitBaselineSha256": "c7c7acacfc07b8ebb33ff75287487b89649460effdb6f2fe6219b96b2e395adc",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/edoxaban-bleeding-diagnostic.mjs",
+      "previousSha256": "76031f8ca4c08b4b596374ade8cba4b0841611f33e906dc66ab6041bce9a891e",
+      "gitBaselineSha256": "1a14303fbf214e5c8a51b14bb539d5f1d2f61af8bb7cca51925f5f8dc882f43e",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/edoxaban-hepatic-adapter.regression.test.mjs",
+      "previousSha256": "0d8859f57f982b1527be626660ae2b2b7ccbb77da5b49b2bfc4c49b8798a0044",
+      "gitBaselineSha256": "62d55416e43069e108a51fd030dab521ef347fb4d479bcdd10caae0d260059ba",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/edoxaban-hepatic-regression.test.mjs",
+      "previousSha256": "74721a79780d8e4713164b08b57b1dcb0d03f5aba0560e44d293ce4463c9f9a2",
+      "gitBaselineSha256": "c6f9e6a2975704a2340c7ec7b9a7d4f013747db151a66f4c2570758835b418b5",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/eslint.config.js",
+      "previousSha256": "ffc6d473a95931fcbad663890755f176bf32eb9a024481d5f9e4ccacecaf5d39",
+      "gitBaselineSha256": "032e0e9c46416e8aaeb37029d036560144dc2ac8fc0a5085ffdb7b43f85971c4",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/eslint.config.js.PHASE24YJ_BACKUP_20261209_184345",
+      "previousSha256": "51692531bb9b2e27ef7696e68a17e5a9ae743d2a7dcfef9e8c2491262a9c88e5",
+      "gitBaselineSha256": "64aeed2d09eb35a5820ab31f61ae78b37434f69e6e072547b3c23de5d5f43ec3",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/index.html",
+      "previousSha256": "7f5c95420038697ac1ffb8ede24521f313f3a3f73b6e62f0fcf91251b75b47eb",
+      "gitBaselineSha256": "9f4bb390d9da1f2cc32762da10dffe436d64720962ce4b28d3744e56098799fd",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/inspect-india-apixaban.mjs",
+      "previousSha256": "e066915ec09ac553bc57f00cae23f7b06a7fb244dda261afa90fd9d81bd08aa6",
+      "gitBaselineSha256": "ff12c71a070975918f6fb4b54ef3615ab02a90cc3e01281e71632a4b519b2bc0",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/src/Dashboard.css",
+      "previousSha256": "995e7374388e2e6388e4049bbb76e84cffb585c056a4d7e178150d6894d24591",
+      "gitBaselineSha256": "7d42a0eb63d4b6853ab75fe68148a6274423193c9ac7d6a0ad5a0bee32a55d0d",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/NOACare_Professional_Overrides.css",
+      "previousSha256": "cdc7c76dedea99b7f9b709034514604ea3cf24b510cb52fcdc579e5cf28cec0e",
+      "gitBaselineSha256": "d2ec04bdb42ebb91ba8534898ae0aba572665de6f63be9269b19ec9219a3da6b",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/IndiaAdministrationReviewPanel.jsx",
+      "previousSha256": "1d50f63d8eb57abba34931f225f5f70882f2af75b81545f59fb09c5164b9d118",
+      "gitBaselineSha256": "c0c3c8b18783c0ac8da77729780d2759aecfed42752032839ddc690c1997b868",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/IndiaContinuityRecordPanel.jsx",
+      "previousSha256": "2fdd21855a03da72589fe00c1485f3624453c82dcd94b3a6b3fab7a8374f05e7",
+      "gitBaselineSha256": "734638e50baf1bd872909dceb0b77bbbbbc1f7e0d3f109c897258d8719d04473",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/IndiaRegimenReconciliationPanel.jsx",
+      "previousSha256": "5611eb4b9da2ede89814769f34430c86bdb871ed40a475964452b2cc3328b362",
+      "gitBaselineSha256": "304915aaaa39f0963b629a390bf9b249ae738c1232d79c55557edae778d48002",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/LaboratoryVitals.css",
+      "previousSha256": "8ccd782190e30d923b78797f34ad3300b2f210c40b5603c5913a2b9e5eba51e7",
+      "gitBaselineSha256": "b027ee3e3b5ba373a6f0a287723540f3ab4c69434bece3f33522be60bce0eb34",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/SettingsWorkspace.css",
+      "previousSha256": "9478983dd18d8d49f494463261face3a6463120f8f933a413f40df620bc70e02",
+      "gitBaselineSha256": "50444c7c8172c0e7c76d7a2bc15331ae542db8e3754ece0fb0ccc6d1f7fcedeb",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/childPughCalculator.mjs",
+      "previousSha256": "d96b1c42fcd9a36613cc83c151e3b3ab700868d3291ef2ee7168657f6b2d9a10",
+      "gitBaselineSha256": "46e19b2de5c2e6a386bc9079c9f934b418c6a3f091685dd8eb9506f59910bf32",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/src/components/clinicalUnits.mjs",
+      "previousSha256": "5b178d4f53efc89f3372f9b9395e97fc33c8eaa84f4d4397f89e3560b772b68b",
+      "gitBaselineSha256": "6f2c850b41823c5d34b59e58222bf594bc7fe1207324d2a7f0d341340e540ea7",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/eliquisHepaticPanel.integration.test.mjs",
+      "previousSha256": "3ccda01cee662d33b351a5e1d61e9cb6a3034271f3ba51374859ffe7b36cd956",
+      "gitBaselineSha256": "101f95c2e7edcfc88a932d2974a30c81441fcd0d86b2804cab3601811767884e",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/indiaAdministrationReview.mjs",
+      "previousSha256": "870098aab69163b19546fe0a70289e31a778b99df2f7fccc0659a41c03c6dea7",
+      "gitBaselineSha256": "ae8857eb4582ecd505225008b3e925e8a3f39b0a86813451013c61f428afd8b4",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/indiaAdministrationReview.test.mjs",
+      "previousSha256": "e66304360e7d45bfa726be17eeaf853baa97c34f91a36303d735e296da166159",
+      "gitBaselineSha256": "379e583917084b1f84777f67060ca726e174f802d7795421ce51ff749731b710",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/indiaContinuityRecord.mjs",
+      "previousSha256": "1a0019fb60043f03fc30f8d441c6fce008aab347133acc847be5bf51595ea3b3",
+      "gitBaselineSha256": "b840038ef7cdf9079289b75eea1be05a18cac5949bface1e813f5b0e77e2a825",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/indiaContinuityRecord.test.mjs",
+      "previousSha256": "b2b46aa84c1e3543f2adae3c6da4fc50dc6a59757b3e36dacee29c561b1bd20b",
+      "gitBaselineSha256": "442312e73e2e1700efbf37353ff28a4ca4af923f45af4697c7e15c0c8ca70e4b",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/indiaRegimenReconciliation.mjs",
+      "previousSha256": "011ddcd1473ffe30a33b73adcbd0014eaa1b9a774c27f9743ef8cafebfa13ef1",
+      "gitBaselineSha256": "8d10abbbe6ecde056be158a40ddfa963a4be7c78527b6d1dde230a8cc7029a44",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/indiaRegimenReconciliation.test.mjs",
+      "previousSha256": "ef1f551b84d9acaa2a37b866e541dc33eb104ace6b8651c6a35c1d7cf18b5be1",
+      "gitBaselineSha256": "95e5dd7c13249887a254fccb604ca8a3e3402d3302fde13f9e3d706b9568aea1",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/noacClinicalRuleAdapter.js",
+      "previousSha256": "de7d6ee8792501046835be86c3e80ffd7e97de12b3f71818fbdd33416fa71af9",
+      "gitBaselineSha256": "81e8a89bad36861513dd020e514f11be9abdcc8b7d1a9f9cd67f4bfbcd1506af",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/renalMeasurement.mjs",
+      "previousSha256": "87875ab14e8488d6701679b74d7ff45fff1ec104de404421d0fd3514d13473f9",
+      "gitBaselineSha256": "4fa8ae822e7a9bc38b2337aa14f681c18ef6c79643b4d99a1acf15e04af28fbc",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/test-childPughCalculator.mjs",
+      "previousSha256": "a2c2d38674f87f83a0cbf31200073e8fe938f25f2a9a9f4fd327881c9fe32c55",
+      "gitBaselineSha256": "85068340f368f56d9321167f95b2751466dbc4b092e57da8dd9d95c40edad80c",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/src/components/test-edoxabanChildPughAdapter.mjs",
+      "previousSha256": "b1e8f62159d89c929915057c394cc15f1c64941039d67e151186ba9a2cccbf83",
+      "gitBaselineSha256": "3004082c3bc6103cbb52382373299d273c5e4b5d2aabea4217b0ab52ad4e3eff",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/src/components/universalClinicalUnits.mjs",
+      "previousSha256": "a67c8f7def67f1c0601f79e2fa47c3cdc2ca2275d3d73dccbdb08814b6aa7284",
+      "gitBaselineSha256": "63a0d124297680551a2330d3fcc3d86cb0611da5e96ca67fc04bb6e24e3df67b",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/components/universalClinicalUnits.test.mjs",
+      "previousSha256": "8f4d1c5b24483d385a9e7612d104834bda292ba28758bd107e46cf74a3338b32",
+      "gitBaselineSha256": "8598576180a81fec27c31901a7462f12e5f30b132756a5df9087f1457cab0723",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/config/appMetadata.mjs",
+      "previousSha256": "134c8e7fb9f6dbaa0ccb01de9da935c69bc174741e732963994ac12272361728",
+      "gitBaselineSha256": "6f009d8d7997b1444c24acc6bfdb5fb04ccffd3cda606d0504acb988ae60882c",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/src/main.jsx",
+      "previousSha256": "0b4c806abe39ce377251d02dd0ea0f216b5b1f9a22f8bcbb519fe93ae66f1576",
+      "gitBaselineSha256": "1a14f4f7a17016dfed08101b123fa6dc6cbea40f55fa173136c44bacc73371eb",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/src/ui/clinical-design-system.css",
+      "previousSha256": "66ead9d22e2d4cdca79a7041a0d93ff8035f6771cc2aff4d1791a871b14d3bdb",
+      "gitBaselineSha256": "7f0083078aced58f96863999b95f37b7fc5d20a508e9fa068773afe6fc5b4ebf",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/test-apixaban-renal-12.mjs",
+      "previousSha256": "f0a0baff11c20116933536e94c8462002673b248c6788418db733c736748edcf",
+      "gitBaselineSha256": "0a141e8c675479e752936dec0308816e90699f9404e0823ed5c2564b9caa5426",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/test-apixaban-renal-45.mjs",
+      "previousSha256": "c2ead6a704771a2c028fdc67e9a2f564b3dedcf2dfada90da250b668f94662d3",
+      "gitBaselineSha256": "4f2101ea4ea5b5eaf87365b8011b293f00e9df650650ba5d4f2caad1a8eb05db",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/test-apixaban-renal.mjs",
+      "previousSha256": "9394cea88be0d0d6727ee519802f54117715d52c3d1259acf5028da7e45d886d",
+      "gitBaselineSha256": "a26180d4b14796a9e0608438a8eb3337ef283bb1427a810696449e403af9299e",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/tests/clinical-ui-ux-master.test.mjs",
+      "previousSha256": "0988362a3146aadf99c1400f2bf74597b56da7bbdd4dffa247275e167455c370",
+      "gitBaselineSha256": "8a1d8d9b10c70dee064f08b7a69a3fe96bf595930805d49958a0a18213c526a3",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/tests/india-label-confirmation-adapter.test.mjs",
+      "previousSha256": "f65ef0b52c70ad052bf94c4b0a29ff8d1ffe5bb71a78d958a87d1e1b86b0b72c",
+      "gitBaselineSha256": "89ebe7c7d8fc90bd4fd8d1e91657cc38cfbea80cf8be10a8a8c2d2f627967503",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/tests/test-universal-gates.mjs",
+      "previousSha256": "65ac28a994d44dd570180463dee4171d205c2091d4da434c47884780a3030192",
+      "gitBaselineSha256": "287578f7bdff51293f615704ecd37646180e4f39ac5c38ea87ad6d04a3f52907",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/vercel.json",
+      "previousSha256": "dbbaee54448d6b226f92a0662fbd6a9e59cc0330d1aa4f894bcab9fffd63920e",
+      "gitBaselineSha256": "3897969a6509aa3ff1e2daffe17486425bdac1903c2a1b6f06c32a4b9e011f17",
+      "kind": "LINE_ENDING_EQUIVALENT"
+    },
+    {
+      "path": "frontend/verify-noacare-rules-package.mjs",
+      "previousSha256": "b806549acc029b163cd09168d20202451a342a8cf66e35236f537d72a5598501",
+      "gitBaselineSha256": "8b61e53df00e245a4f5e69d14fce1fd244f3a8180a4484e341d63d383f14dec6",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    },
+    {
+      "path": "frontend/wrangler.toml",
+      "previousSha256": "290ce3e8fc92dbaf737e5df91d078388b8f2044af80f7db58812324fac56d50d",
+      "gitBaselineSha256": "70ced186f37f5b5046ba7a3aee884e1c56336398ff598ad28dd8efb9df4cdbd6",
+      "kind": "PREEXISTING_CHECKOUT_DRIFT"
+    }
+  ]
+}

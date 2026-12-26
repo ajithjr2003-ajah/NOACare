@@ -5,6 +5,7 @@ import { evaluateAnticoagulantSwitch } from './anticoagulantSwitchRules.js';
 import { resolveSwitchingSourceProfile } from './switchingSourceProfileGate.js';
 import { gateSwitchingDoseCandidate, integrateSwitchingReview } from './integratedSwitchingReview.js';
 import { evaluateNoacDoseCandidate } from './noacDoseCandidateEngine.js';
+import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
 
 const severalRegions = [['INDIA','Apixaban','Eliquis','5 mg','Twice daily',1.99,2]];
 for (const [region, target, brand, dose, frequency, acceptedInr, rejectedInr] of severalRegions) {
@@ -29,16 +30,17 @@ for (const [region, target, brand, dose, frequency, acceptedInr, rejectedInr] of
     const sourceProfile = resolveSwitchingSourceProfile(data, matrix);
     const plan = { confirmed: true, currentDose: '3 mg', currentFrequency: 'Once daily',
       targetBrand: brand, targetPresentation: productPresentation, targetDose: dose, targetFrequency: frequency };
+    const currentDdi = analyzeNoacInteractions({anticoagulant:target,regulatoryRegion:region,indication:'NVAF',crcl:72,medications:[],medicationReconciliationStatus:'EMPTY_CONFIRMED',indiaProduct:{profile:'PFIZER_INDIA_PI',currentLabelAndAuthorizationConfirmed:true}});
     const review = (fields = {}, submittedPlan = plan, ddiAlerts = []) => integrateSwitchingReview({
       switching: evaluateAnticoagulantSwitch({ ...data, ...fields, sourceProfile }), dose: candidate,
-      ddi: { screeningStatus: 'COMPLETED', screeningCompleted: true, alerts: ddiAlerts },
+      ddi: { ...currentDdi, alerts: ddiAlerts },
       target, assessedDrug: target, region, sourceProfile, currentAnticoagulant: 'Warfarin', indication: 'NVAF', submittedPlan
     });
     assert.equal(sourceProfile.strengthMg, 5);
     const p25 = resolveSwitchingSourceProfile({...data, productPresentation:'2.5 mg film-coated tablet'},matrix);
     assert.equal(p25.strengthMg,2.5);
     assert.equal(review().assessmentCompleteness,'COMPLETE_SUBMITTED_PLAN_REVIEW');
-    const check = (profile, submittedPlan=plan) => integrateSwitchingReview({switching:evaluateAnticoagulantSwitch({...data,sourceProfile:profile}),dose:candidate,ddi:{screeningStatus:'COMPLETED',screeningCompleted:true,alerts:[]},target,assessedDrug:target,region,sourceProfile:profile,currentAnticoagulant:'Warfarin',indication:'NVAF',submittedPlan});
+    const check = (profile, submittedPlan=plan) => integrateSwitchingReview({switching:evaluateAnticoagulantSwitch({...data,sourceProfile:profile}),dose:candidate,ddi:currentDdi,target,assessedDrug:target,region,sourceProfile:profile,currentAnticoagulant:'Warfarin',indication:'NVAF',submittedPlan});
     const held=check(p25); assert.equal(held.assessmentCompleteness,'PARTIAL_OR_HELD'); assert.equal(gateSwitchingDoseCandidate(candidate,held,'Yes').candidate,null);
     const matching=check(p25,{...plan,targetPresentation:'2.5 mg film-coated tablet',targetUnitsPerDose:2}); assert.equal(matching.assessmentCompleteness,'COMPLETE_SUBMITTED_PLAN_REVIEW'); assert.equal(matching.actionable,false);
     for (const strengthMg of [undefined,null,'5',10,NaN]) { const result=check({...sourceProfile,strengthMg}); assert.equal(result.assessmentCompleteness,'PARTIAL_OR_HELD'); assert.equal(gateSwitchingDoseCandidate(candidate,result,'Yes').candidate,null); }

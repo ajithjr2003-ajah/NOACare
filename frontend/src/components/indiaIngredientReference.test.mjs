@@ -619,13 +619,13 @@ test('edoxaban label-only reduction and non-reduction factors preserve held pati
 test('multidrug documentary review preserves individual findings, never combines factors',()=>{
  const i={...ingredientInput('Edoxaban'),medications:['dronedarone','ketoconazole','digoxin','aspirin'].map(n=>verifiedOral(n)),medicationReconciliationStatus:'COMPLETE'};
  const r=ingredientEvaluate(i);held(r);
- assert.deepEqual(r.evidence.medicationEvidence.records.map(x=>x.reviewFinding?.kind),['LABEL_REDUCTION_FACTOR_REVIEW','LABEL_REDUCTION_FACTOR_REVIEW','NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW',undefined]);
+ assert.deepEqual(r.evidence.medicationEvidence.records.map(x=>x.reviewFinding?.kind),['LABEL_REDUCTION_FACTOR_REVIEW','LABEL_REDUCTION_FACTOR_REVIEW','NO_ADDITIONAL_REDUCTION_FACTOR_REVIEW','BLEEDING_REVIEW']);
  assert.equal(r.evidence.multiplePairwiseReviewRequired,false);
  assert.equal(r.evidence.actualProductAuthorized,false);
 });
 test('documentary findings reject uncertain route, conflicting ingredient, missing reconciliation and off-scope patient',()=>{
  const i=ingredientInput('Dabigatran');
- for(const m of [verifiedOral('digoxin',{routeConfirmed:false}),verifiedOral('digoxin',{route:'Topical'}),verifiedOral('digoxin',{ingredients:[{name:'digoxin',genericName:'ketoconazole'}]}),verifiedOral('digoxin',{genericName:'ketoconazole'}),verifiedOral('digoxin',{ingredientResolutionStatus:'unresolved'}),verifiedOral('diclofenac')]){
+ for(const m of [verifiedOral('digoxin',{routeConfirmed:false}),verifiedOral('digoxin',{route:'Topical'}),verifiedOral('digoxin',{ingredients:[{name:'digoxin',genericName:'ketoconazole'}]}),verifiedOral('digoxin',{genericName:'ketoconazole'}),verifiedOral('digoxin',{ingredientResolutionStatus:'unresolved'})]){
   const r=ingredientEvaluate(withMedication(i,m));held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding,undefined);
  }
  for(const changes of [{region:'EU'},{patient:{...i.patient,age:17}},{clinicalInfo:{...i.clinicalInfo,indication:'LVT'}},{medicationReconciliationStatus:'INCOMPLETE'}]){
@@ -887,5 +887,50 @@ test('new documentary findings never clear multi-medicine apixaban/rivaroxaban o
   assert.equal(r.evidence.medicationEvidence.records.filter(x=>x.reviewFinding).length,2);
   assert.equal(r.evidence.multiplePairwiseReviewRequired,false);
   assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+ }
+});
+
+
+// Indian source-backed renal boundary and additional interaction documentary scope.
+test('Rivaxa/Rovor NVAF exact unrounded renal boundary is reachable for verified empty-list reference',()=>{
+ for(const [raw,expected] of [['1.501','15 mg'],['1.5','20 mg'],['1.499','20 mg']]){
+  const patient={...ingredientInput('Rivaroxaban').patient,age:68,weight:75};
+  const crcl=calculateCockcroftGault({ageYears:68,weightKg:75,sex:'male',creatinineMgDl:raw});
+  const i=ingredientInput('Rivaroxaban',{patient,laboratoryVitals:{...ingredientInput('Rivaroxaban').laboratoryVitals,crcl,serumCreatinine:Number(raw),serumCreatinineRaw:raw}});
+  const r=ingredientEvaluate(i);assert105(r,expected,'Once daily');assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  held(ingredientEvaluate(i,ingredientPack(i.drug),false));
+  if(raw==='1.5'){
+   assert.match(r.evidence.reason,/Rivaxa.*Rovor/);
+   for(const changes of [{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},{laboratoryVitals:{...i.laboratoryVitals,serumCreatinineRaw:'1.51'}},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Yes'}},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Unknown'}},{medications:[verifiedOral('omeprazole')],medicationReconciliationStatus:'COMPLETE'},{isSwitching:'Yes',currentAnticoagulant:'Warfarin'}])held(ingredientEvaluate({...i,...changes}));
+  }
+ }
+});
+const dabInducers=['rifampicin','rifampin','phenytoin','carbamazepine',"st john’s wort","st john's wort",'hypericum perforatum'];
+const edoInducers=[...dabInducers,'phenobarbital','phenobarbitone'];
+const commonBleeding=['aspirin','acetylsalicylic acid','clopidogrel','naproxen','ibuprofen','diclofenac'];
+for(const [drug,inducers,kind] of [['Dabigatran',dabInducers,'INDUCTION_AVOIDANCE_REVIEW'],['Edoxaban',edoInducers,'INDUCTION_CAUTION_REVIEW']]){
+ for(const [name,expected] of [...inducers.map(n=>[n,kind]),...commonBleeding.map(n=>[n,'BLEEDING_REVIEW'])]){
+  test(drug+' '+name+' additional documentary DDI finding never clears dose',()=>{
+   for(const indication of ['NVAF','DVT','PE']){
+    const i=withMedication(ingredientInput(drug,{clinicalInfo:{indication,treatmentPhase:'TREATMENT'}}),verifiedOral(name));
+    const r=ingredientEvaluate(i);held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,expected);
+    assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+   }
+  });
+ }
+}
+test('confirmed oral RxNorm combination shows individual findings without regimen clearance',()=>{
+ const combo={name:'Synthetic combination',source:'RxNorm',rxnormId:'12345',route:'Oral',routeConfirmed:true,ingredientResolutionStatus:'resolved',ingredients:[{name:'aspirin'},{name:'clopidogrel'},{name:'unmapped ingredient'}]};
+ for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban']){
+  const i=withMedication(ingredientInput(drug),combo);
+  const r=ingredientEvaluate(i);held(r);const record=r.evidence.medicationEvidence.records[0];
+  assert.equal(record.status,'COMBINATION_REGIMEN_REVIEW');assert.deepEqual(record.componentFindings.map(x=>x.reviewFinding?.kind??null),['BLEEDING_REVIEW','BLEEDING_REVIEW',null]);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  for(const patch of [{source:'Manual'},{rxnormId:'unknown'},{routeConfirmed:false},{route:'Topical'},{ingredientResolutionStatus:'unresolved'},{genericName:'ketoconazole'},{ingredients:['aspirin','aspirin']},{ingredients:[{name:'aspirin',genericName:'ketoconazole'},'clopidogrel']}]) {
+   const invalid=ingredientEvaluate(withMedication(ingredientInput(drug),{...combo,...patch}));
+   held(invalid);assert.equal(invalid.evidence.medicationEvidence.records[0].componentFindings,undefined);
+  }
+  for(const patch of [{region:'USA'},{patient:{...i.patient,age:17}},{clinicalInfo:{...i.clinicalInfo,indication:'LVT'}},{medicationReconciliationStatus:'INCOMPLETE'}]) {
+   const invalid=ingredientEvaluate({...i,...patch});held(invalid);assert.ok(invalid.evidence.medicationEvidence.records.every(x=>!x.componentFindings));
+  }
  }
 });

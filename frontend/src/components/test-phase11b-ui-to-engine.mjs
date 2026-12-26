@@ -72,7 +72,7 @@ test('Step 4 uses the four upstream sections and selected region for candidate e
 
 test('Step 4 payload is saved before Step 5 and Step 5 receives the full assessment', () => {
   assert.match(app, /medicationDetails:\s*medicationDetailsWithRegion,\s*regulatoryRegion:\s*selectedRegulatoryRegion,\s*expectedVersion:\s*assessmentVersion/);
-  assert.match(app, /<AssessmentReviewResult\s+assessmentData=\{\{\s*\.\.\.assessmentData,\s*regulatoryRegion:\s*selectedRegulatoryRegion\s*\}\}/);
+  assert.match(app, /<AssessmentReviewResult\s+(?:onDoseCorrection=\{openDoseCorrection\}\s+)?assessmentData=\{\{\s*\.\.\.assessmentData,\s*regulatoryRegion:\s*selectedRegulatoryRegion\s*\}\}/);
 });
 
 test('app-shaped complete synthetic USA apixaban inputs reach the candidate engine with FDA provenance', () => {

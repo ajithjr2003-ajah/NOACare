@@ -5,6 +5,13 @@ import { evaluateAnticoagulantSwitch } from './anticoagulantSwitchRules.js';
 import { resolveSwitchingSourceProfile } from './switchingSourceProfileGate.js';
 import { integrateSwitchingReview } from './integratedSwitchingReview.js';
 import { evaluateNoacDoseCandidate } from './noacDoseCandidateEngine.js';
+import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
+
+function submittedDdi(region,target,indication,alerts=[]) {
+  if(region!=='INDIA')return {screeningStatus:'COMPLETED',screeningCompleted:true,alerts};
+  const review=analyzeNoacInteractions({anticoagulant:target,regulatoryRegion:region,indication,crcl:72,medications:[],medicationReconciliationStatus:'EMPTY_CONFIRMED',indiaProduct:{profile:target==='Apixaban'?'PFIZER_INDIA_PI':'RIVAXA',currentLabelAndAuthorizationConfirmed:true}});
+  return {...review,alerts:[...review.alerts,...alerts]};
+}
 
 const severalRegions = [
   ['USA','Apixaban','Eliquis','5 mg','Twice daily',1.99,2],
@@ -41,7 +48,7 @@ for (const [region, target, brand, dose, frequency, acceptedInr, rejectedInr] of
       targetBrand: brand, targetPresentation: productPresentation, targetDose: dose, targetFrequency: frequency };
     const review = (fields = {}, submittedPlan = plan, ddiAlerts = []) => integrateSwitchingReview({
       switching: evaluateAnticoagulantSwitch({ ...data, ...fields, sourceProfile }), dose: candidate,
-      ddi: { screeningStatus: 'COMPLETED', screeningCompleted: true, alerts: ddiAlerts },
+      ddi: submittedDdi(region,target,'NVAF',ddiAlerts),
       target, assessedDrug: target, region, sourceProfile, currentAnticoagulant: 'Warfarin', indication: 'NVAF', submittedPlan
     });
     const result = review();
@@ -156,7 +163,7 @@ for (const [region, current, target, brand, inputInr, aboveInr] of vteDirections
       targetFrequency: frequency, targetTreatmentPhase: 'Initial', targetUnitsPerDose: apix ? 2 : 1, withFoodConfirmed: 'Yes' };
     const evaluate = (values = {}, proposed = plan) => integrateSwitchingReview({
       switching: evaluateAnticoagulantSwitch({ ...facts, ...values, sourceProfile }), dose,
-      ddi: { screeningStatus: 'COMPLETED', screeningCompleted: true, alerts: [] },
+      ddi: submittedDdi(region,target,'DVT'),
       target, assessedDrug: target, region, sourceProfile, currentAnticoagulant: current, indication: 'DVT', submittedPlan: proposed
     });
     const result = evaluate();
@@ -207,7 +214,7 @@ for (const [region, current, target, minutesBefore] of nvafInjectionDirections) 
       const input = { ...facts, ...overrides };
       const sourceProfile = resolveSwitchingSourceProfile(input, matrix);
       return integrateSwitchingReview({ switching: evaluateAnticoagulantSwitch({ ...input, sourceProfile }),
-        dose, ddi: { screeningStatus: 'COMPLETED', screeningCompleted: true, alerts },
+        dose, ddi: submittedDdi(region,target,'NVAF',alerts),
         target, assessedDrug: target, region, sourceProfile, currentAnticoagulant: current, indication: 'NVAF', submittedPlan });
     };
     const accepted = review({ switchTime: minutesBefore ? '18:00' : '20:00' });

@@ -64,3 +64,13 @@ test('unfinished medicine entry cannot be mistaken for product-evidence-only hol
  assert.ok(result.issues.includes('Unfinished medicine entry'));
  assert.ok(result.issues.some(s=>s.startsWith('Complete or repeat medication reconciliation')));
 });
+
+
+test('completed switch is downgraded when DDI context or coverage is invalid',()=>{
+ const f=fixture();
+ const x={...f,isSwitching:'Yes',target:'Apixaban',switching:{status:'REVIEW_REQUIRED',severity:'REVIEW',actionable:false,automatedPrescribing:false,requiresClinicianApproval:true,assessmentCompleteness:'COMPLETE_SUBMITTED_PLAN_REVIEW'}};
+ assert.equal(indiaDoseOutcome(x).switchStatus,'SUBMITTED_PLAN_REVIEWED');
+ for(const changes of [{ddiContextIssue:'Unfinished medicine entry'},{ddi:{...f.ddi,checkedAnticoagulant:'Edoxaban'}},{ddi:{...f.ddi,coverageIncomplete:true}},{ddi:{...f.ddi,coverageIssues:['UNRESOLVED_MEDICINE']}},{ddi:{...f.ddi,alerts:[{severity:'WARNING'}]}}]){
+  const result=indiaDoseOutcome({...x,...changes});held(result);assert.equal(result.switchStatus,'REVIEW_REQUIRED');
+ }
+});
