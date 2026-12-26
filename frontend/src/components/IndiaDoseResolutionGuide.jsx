@@ -10,7 +10,7 @@ export default function IndiaDoseResolutionGuide({ input, outcome, onCorrect }) 
     {outcome?.status==='BLOCKED'&&<p role="alert"><strong>Clinical hold:</strong> Review actual findings with the treating clinician. Do not change accurate positive findings to obtain a dose.</p>}
     {guide.tasks.length>0&&<>
       <strong>Information to verify before a dose can be assessed</strong>
-      <ul className="nc-dose-correction-list">{guide.tasks.map(({section,message,target,kind,destination})=><li key={target}>
+      <ul className="nc-dose-correction-list">{guide.tasks.map(({section,message,target,kind,destination})=><li key={target+':'+message}>
         <strong>{section}:</strong> {message}
         {editable&&destination&&<DoseCorrectionLink target={target} onCorrect={onCorrect} verb={kind==='CLINICAL_REVIEW'?'Review':'Open'}/>}
       </li>)}</ul>

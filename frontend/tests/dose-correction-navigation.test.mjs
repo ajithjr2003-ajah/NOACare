@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {doseCorrectionRoute as route,doseCorrectionDecision as decide,focusDoseCorrection as focus,doseFlagCorrectionTarget as flagRoute} from '../src/components/doseCorrectionNavigation.mjs';
+import {doseCorrectionRoute as route,doseCorrectionDecision as decide,focusDoseCorrection as focus,doseFlagCorrectionTarget as flagRoute,referenceCorrectionTargets} from '../src/components/doseCorrectionNavigation.mjs';
 import {indiaDoseResolutionGuide as guide} from '../src/components/indiaDoseResolutionGuide.mjs';
 import {indiaDoseOutcome} from '../src/components/indiaDoseOutcome.mjs';
 
 const context={step:5,activeAssessment:true,dirtySteps:[]};
-const expected={age:1,body:1,bp:1,indication:2,treatment:2,clinicalBleeding:2,lesion:2,priorBleeding:2,anemia:2,valveAps:2,nvaf:2,procedure:2,hasbled:2,cancer:2,phase:2,recurrence:2,apixabanDay:2,rivaroxabanDay:2,leadIn:2,pe:2,creatinine:3,renal:3,liver:3,laboratoryBleeding:3,current:4,medication:4,switching:4,safety:4,coagulopathy:4,product:4};
+const expected={age:1,body:1,bp:1,heartRate:1,indication:2,treatment:2,clinicalBleeding:2,lesion:2,priorBleeding:2,anemia:2,valveAps:2,nvaf:2,procedure:2,hasbled:2,cancer:2,phase:2,recurrence:2,apixabanDay:2,rivaroxabanDay:2,leadIn:2,pe:2,oxygen:2,creatinine:3,renal:3,liver:3,laboratoryBleeding:3,current:4,medication:4,switching:4,safety:4,coagulopathy:4,product:4};
 const source=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
 for(const [key,step] of Object.entries(expected))test('correction route '+key+' opens existing step '+step,()=>{
  const result=decide(key,context);
@@ -16,6 +16,7 @@ for(const [key,step] of Object.entries(expected))test('correction route '+key+' 
  if(target.id.startsWith('ci-'))assert.ok(form.includes('name="'+target.id.slice(3)+'"'),target.id);
  else if(target.id.startsWith('lv-'))assert.ok(form.includes('name="'+target.id.slice(3)+'"'),target.id);
  else if(target.id==='patient-sbp')assert.match(form,/\['sbp', 'SBP'/);
+ else if(target.id==='patient-heartRate')assert.match(form,/\['heartRate', 'Heart Rate'/);
  else assert.ok(form.includes('id="'+target.id+'"'),target.id);
  if(target.fallback)assert.ok(form.includes('id="'+target.fallback+'"'),target.fallback);
 });
@@ -66,4 +67,21 @@ test('correction controls are wired into original Steps 4 and 5 and disabled in 
 test('documentary evidence-only hold is linked to product review, not misleading medication reconciliation',()=>{
  const input={region:'India',drug:'Apixaban',indication:'NVAF',medication:{medicationReconciliationStatus:'EMPTY_CONFIRMED',medications:[]},outcome:{productEvidenceOnly:true,ddiStatus:'INCOMPLETE',candidate:null,status:'REVIEW_REQUIRED'}};
  const r=guide(input);assert.ok(r.tasks.some(t=>t.target==='product'));assert.ok(!r.tasks.some(t=>t.target==='medication'));assert.equal(r.candidate,null);assert.equal(r.documentaryOptions.length,0);
+});
+
+test('documentary holds route to the original fields without mutating records',()=>{
+ for(const [status,expected] of [['RENAL_VERIFICATION_REQUIRED',['creatinine']],['RENAL_CONTEXT_REQUIRED',['renal']],['PROCEDURE_HELD',['procedure']],['TRANSITION_HELD',['current','treatment','switching']],['MAINTENANCE_REVIEW_REQUIRED',['current','treatment']],['IDENTITY_REQUIRED',['product']]]){
+  const result={status,reference:null};assert.deepEqual(referenceCorrectionTargets(result),expected);assert.equal(result.reference,null);
+ }
+ for(const target of ['age','medication','indication','nvaf','procedure','recurrence','apixabanDay','rivaroxabanDay','leadIn'])assert.deepEqual(referenceCorrectionTargets({status:'EVIDENCE_HELD',reference:null,evidence:{status:'REVIEW_REQUIRED',correctionTarget:target}}),[target]);
+ assert.deepEqual(referenceCorrectionTargets({status:'SAFETY_HELD',correctionTargets:['lesion','lesion','__proto__','unknown']}),['lesion']);
+ assert.deepEqual(referenceCorrectionTargets({status:'REFERENCE_REGIMEN_ONLY',reference:{dose:'reference only'},correctionTargets:['medication']}),[]);
+ for(const [flag,target] of [['INDIA_APIXABAN_TREATMENT_DAY_REQUIRED','apixabanDay'],['INDIA_RIVAROXABAN_TREATMENT_DAY_REQUIRED','rivaroxabanDay'],['MEDICATION_RECONCILIATION_NOT_CONFIRMED','medication'],['INDIA_SWITCH_SOURCE_PROFILE_REQUIRED','switching'],['NVAF_STROKE_RISK_UNVERIFIED','nvaf'],['ACTIVE_CANCER_REQUIRED','cancer']])assert.equal(flagRoute(flag),target);
+});
+test('reference panel links to existing Step 4 correction handler',()=>{
+ const panel=source('components/IndiaIngredientReferencePanel.jsx'),meds=source('components/MedicationDetails.jsx');
+ assert.match(panel,/referenceCorrectionTargets\(result\)\.map\(target=><DoseCorrectionLink/);
+ assert.match(panel,/reviewIssueActions\?\.find/);
+ assert.match(meds,/<IndiaIngredientReferencePanel[^>]+onCorrect=\{onDoseCorrection\}/);
+ assert.match(panel,/Never change accurate positive findings/);
 });

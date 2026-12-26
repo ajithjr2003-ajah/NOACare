@@ -1,3 +1,4 @@
+import {doseFlagCorrectionTarget} from './doseCorrectionNavigation.mjs';
 import { indiaMaintenanceContext, compareIndiaMaintenanceReference } from './indiaMaintenanceReference.mjs';
 import { NAMED105_SOURCES, namedDose105, dabigatranNvafStandardOverlapApplicable, dabigatranVteStandardOverlapApplicable } from './indiaNamedDose105.mjs';
 import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
@@ -180,7 +181,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  const abbottPrimary=usesAbbottPrimaryReference(drug,pack?.mode,extendedReview?.referencePreference);
  const ingredientOnly=pack?.mode==='ingredient';
  const evidence=ingredientOnly?ingredientEvidenceScope(input):null;
- const result=(status,reason,reference=null)=>({status,reason,reference,source,...(ingredientOnly?{ingredientOnly:true,evidence}:{}),referenceOnly:true,actionable:false,automatedPrescribing:false,requiresClinicianApproval:true,actualProductAuthorized:false,candidate:null});
+ const result=(status,reason,reference=null,correctionTargets)=>({status,reason,reference,source,...(correctionTargets?{correctionTargets}:{}),...(ingredientOnly?{ingredientOnly:true,evidence}:{}),referenceOnly:true,actionable:false,automatedPrescribing:false,requiresClinicianApproval:true,actualProductAuthorized:false,candidate:null});
  if(!['india','in'].includes(norm(input.region)))return result('NOT_APPLICABLE','Indian reference only.');
  if(ingredientOnly){
   if(pack.ingredientOnlyConfirmed!==true||norm(pack.ingredient)!==drug||pack.identityConfirmed===true||[pack.brand,pack.strength,pack.form].some(v=>v!=null&&v!==''))return result('IDENTITY_REQUIRED','Confirm the selected ingredient for reference only; no actual product identity or pack is asserted.');
@@ -200,7 +201,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
 
  const clinical=input.clinicalInfo??{};
  const lesion=resolveMajorBleedingLesion(clinical,input.additionalSafety);
- if((ingredientOnly&&lesion!=='No')||((drug==='apixaban'||drug==='edoxaban'||abbottPrimary)&&lesion!==undefined&&lesion!=='No'))return result('SAFETY_HELD','Significant major-bleeding lesion reported or unresolved; no reference regimen.');
+ if((ingredientOnly&&lesion!=='No')||((drug==='apixaban'||drug==='edoxaban'||abbottPrimary)&&lesion!==undefined&&lesion!=='No'))return result('SAFETY_HELD','Significant major-bleeding lesion reported or unresolved; no reference regimen.',null,['lesion']);
  const current=norm(input.currentAnticoagulant),clinicalCurrent=norm(clinical.currentAnticoagulant);
  const noCurrent=current==='none'&&['','none'].includes(clinicalCurrent)&&clinical.treatmentStatus==='Newly diagnosed';
  const sameCurrent=current===drug&&['',drug].includes(clinicalCurrent)&&clinical.treatmentStatus==='Already on NOAC';
@@ -221,7 +222,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  // For a hypothetical reference calculation require the reproducible, unit-bearing record.
  if(!labs || !Object.hasOwn(labs,'serumCreatinineRaw') || !Object.hasOwn(labs,'serumCreatinineUnit') || !renalMeasurementAgrees(input.patient,labs))return result('RENAL_VERIFICATION_REQUIRED','Re-enter serum creatinine and its unit in Laboratory & Vitals, and verify the unrounded Cockcroft–Gault clearance before reference calculation.');
  if(labs.renalReplacementStatus!=='NONE'||labs.renalFunctionStability!=='STABLE')return result('RENAL_CONTEXT_REQUIRED','Confirm stable renal function and absence of renal replacement therapy. Otherwise specialist review is required.');
- if(pendingMedicationEntryIssue(input.medicationEntry,input.selectedRxNormId,input.selectedDrugDetails))return result('SAFETY_HELD','Reconcile the pending medicine first.');
+ if(pendingMedicationEntryIssue(input.medicationEntry,input.selectedRxNormId,input.selectedDrugDetails))return result('SAFETY_HELD','Reconcile the pending medicine first.',null,['medication']);
  // Model the named reference product ONLY, not the entered brand. The attestation above
  // explicitly concerns that hypothetical product. No actual product confirmation is returned,
  // persisted, or sent into the real assessment/switching pathway. Do not copy overrides.
@@ -361,7 +362,16 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  if(ingredientOnly&&rivaroxabanReviewKind==='HIGH_EXTENDED_INGREDIENT'&&c&&
     (c.dose!=='20 mg'||c.frequency!=='Once daily'||c.ruleId!=='RIVAROXABAN_INDIA_VTE_EXTENDED_HIGH_RISK'||!['DVT','PE'].includes(clinical.indication)||clinical.treatmentPhase!=='EXTENDED'))
   return result('SAFETY_HELD','Shared regimen does not match the independently reviewed higher-intensity extended-prevention option.');
- if(!c)return {...result('SAFETY_HELD','Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.'),
-  reviewIssues: Array.isArray(review?.flags)?[...new Set(review.flags.filter(f=>!['INFO','INFORMATIONAL'].includes(norm(f?.severity).toUpperCase()) || (f?.clinicalSeverity!=null&&!['INFO','INFORMATIONAL'].includes(norm(f.clinicalSeverity).toUpperCase()))).map(f=>f?.message).filter(m=>typeof m==='string'&&m.trim()))]:[]};
+ if(!c){
+  const reviewIssueActions=[];
+  for(const f of Array.isArray(review?.flags)?review.flags:[]){
+   if(['INFO','INFORMATIONAL'].includes(norm(f?.severity).toUpperCase())&&
+      (f?.clinicalSeverity==null||['INFO','INFORMATIONAL'].includes(norm(f.clinicalSeverity).toUpperCase())))continue;
+   if(typeof f?.message!=='string'||!f.message.trim()||reviewIssueActions.some(a=>a.message===f.message))continue;
+   reviewIssueActions.push({message:f.message,target:doseFlagCorrectionTarget(f.code)});
+  }
+  return {...result('SAFETY_HELD','Existing clinical rules did not establish a reference regimen. Resolve safety, DDI, renal, treatment-phase and other review findings first.'),
+   reviewIssues:reviewIssueActions.map(a=>a.message),reviewIssueActions};
+ }
  return result('REFERENCE_REGIMEN_ONLY','Hypothetical reference-product calculation only. Actual brand authorization, equivalence, formulation and dose deliverability are not established.',{dose:c.dose,frequency:c.frequency,ruleId:c.ruleId,indication:c.indication,treatmentPhase:c.treatmentPhase,instructions:Array.isArray(c.instructions)?c.instructions.filter(x=>typeof x==='string'):[]});
 }

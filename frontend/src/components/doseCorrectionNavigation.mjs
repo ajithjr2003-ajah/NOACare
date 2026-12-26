@@ -4,6 +4,7 @@ const routes=Object.freeze({
  age:route(1,'patient-age','Age'),
  body:route(1,'nc-dose-demographics','Sex and body weight'),
  bp:route(1,'patient-sbp','Systolic blood pressure'),
+ heartRate:route(1,'patient-heartRate','Heart rate'),
  indication:route(2,'nc-dose-indication','Primary indication'),
  treatment:route(2,'nc-dose-treatment','Treatment history'),
  clinicalBleeding:route(2,'ci-activeMajorBleeding','Active major bleeding','nc-dose-safety'),
@@ -21,6 +22,7 @@ const routes=Object.freeze({
  rivaroxabanDay:route(2,'ci-rivaroxabanTreatmentDay','Rivaroxaban treatment day','nc-dose-treatment'),
  leadIn:route(2,'ci-initialParenteralDays','Parenteral anticoagulation course','nc-dose-treatment'),
  pe:route(2,'ci-hestiaInstability','PE stability and reperfusion','nc-dose-pe'),
+ oxygen:route(2,'ci-oxygenSaturation','PE oxygen saturation','nc-dose-pe'),
  creatinine:route(3,'lv-serumCreatinine','Serum creatinine and CrCl','nc-dose-renal'),
  renal:route(3,'nc-dose-renal','Renal stability and replacement therapy'),
  liver:route(3,'nc-dose-liver','Liver results and disease status'),
@@ -56,6 +58,14 @@ export function focusDoseCorrection(key,step,root){
 // Unknown or documentary flags go to the evidence review, never auto-resolve.
 export function doseFlagCorrectionTarget(code){
  const value=typeof code==='string'?code.toUpperCase():'';
+ // Prefer specific form fields over generic rule/evidence keywords.
+ if(/APIXABAN.*TREATMENT_DAY/.test(value))return 'apixabanDay';
+ if(/RIVAROXABAN.*TREATMENT_DAY/.test(value))return 'rivaroxabanDay';
+ if(/MEDICATION_RECONCILIATION|UNFINISHED_MEDICINE|PENDING_MEDICATION|MEDICATION_IDENTITY|MEDICATION_ROUTE/.test(value))return 'medication';
+ if(/SWITCH.*(?:SOURCE|TARGET)|SOURCE_SCHEDULE|LAST_DOSE|FOLLOW_UP|SWITCH_INR/.test(value))return 'switching';
+ if(/STROKE_RISK|NVAF_RISK|CHA2DS2/.test(value))return 'nvaf';
+ if(/ACTIVE_CANCER|CANCER_ASSOCIATED/.test(value))return 'cancer';
+ if(/LABORATORY.*BLEEDING|LAB_ACTIVE_BLEED/.test(value))return 'laboratoryBleeding';
  if(/PI_NOT_VERIFIED|LABEL|SOURCE|EVIDENCE|AUTHORI[ZS]|PROFILE/.test(value))return 'product';
  if(/DDI|INTERACTION|PGP|CYP|NSAID|ANTIPLATELET/.test(value))return 'medication';
  if(/SWITCH|TRANSITION|OVERLAP/.test(value))return 'switching';
@@ -81,4 +91,23 @@ export function doseFlagCorrectionTarget(code){
  if(/HEMODYNAMIC|HAEMODYNAMIC|THROMBOLYSIS|PE_INSTABILITY/.test(value))return 'pe';
  if(/INDICATION/.test(value))return 'indication';
  return 'product';
+}
+
+// This maps a documentary hold to existing form sections; it must never
+// mutate clinical facts or turn a reference into a patient prescription.
+export function referenceCorrectionTargets(result) {
+ if(!result||result.reference)return [];
+ if(Array.isArray(result.correctionTargets))return [...new Set(result.correctionTargets.filter(key=>doseCorrectionRoute(key)))];
+ if(result.status==='EVIDENCE_HELD'&&result.evidence?.status==='REVIEW_REQUIRED'&&doseCorrectionRoute(result.evidence.correctionTarget))return [result.evidence.correctionTarget];
+ switch(result.status){
+  case 'RENAL_VERIFICATION_REQUIRED':return ['creatinine'];
+  case 'RENAL_CONTEXT_REQUIRED':return ['renal'];
+  case 'RENAL_REVIEW_REQUIRED':return ['creatinine','product'];
+  case 'TRANSITION_HELD':return ['current','treatment','switching'];
+  case 'PROCEDURE_HELD':return ['procedure'];
+  case 'SCOPE_HELD':case 'LVT_SPECIALIST_REVIEW':return ['indication'];
+  case 'MAINTENANCE_REVIEW_REQUIRED':return ['current','treatment'];
+  case 'IDENTITY_REQUIRED':case 'REFERENCE_CONFIRMATION_REQUIRED':case 'EVIDENCE_HELD':return ['product'];
+  default:return [];
+ }
 }

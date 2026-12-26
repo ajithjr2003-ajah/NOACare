@@ -58,3 +58,20 @@ test('conflicting acute PE and unsafe age or renal contexts remain source links 
 test('absent safety context gives completion tasks and source links, never numerical examples',()=>{
  for(const drug of drugs){const r=guide({region:'INDIA',drug,indication:'NVAF'});neverDose(r);assert.ok(r.tasks.length);assert.equal(r.documentaryOptions.length,0);}
 });
+
+test('review guide exposes abnormal and missing presentation findings without numerical examples',()=>{
+ for(const drug of drugs){
+  const base=fixture(drug,'PE');
+  for(const [target,mutate,kind] of [
+   ['heartRate',x=>{delete x.patient.heartRate},'VERIFY_INFORMATION'],
+   ['heartRate',x=>{x.patient.heartRate=120},'CLINICAL_REVIEW'],
+   ['oxygen',x=>{delete x.clinicalInfo.oxygenSaturation},'VERIFY_INFORMATION'],
+   ['oxygen',x=>{x.clinicalInfo.oxygenSaturation=85},'CLINICAL_REVIEW'],
+   ['bp',x=>{x.patient.sbp=85},'CLINICAL_REVIEW'],
+   ['liver',x=>{x.laboratoryVitals.alt=100},'CLINICAL_REVIEW']
+  ]){
+   const x=structuredClone(base);mutate(x);const before=structuredClone(x);
+   const r=guide(x);neverDose(r);assert.equal(r.documentaryOptions.length,0);assert.equal(r.tasks.find(t=>t.target===target)?.kind,kind);assert.deepEqual(x,before);
+  }
+ }
+});

@@ -460,7 +460,7 @@ function ClinicalRuleReviewPanel({ medication, contextIssue }) {
 
 
 
-function DoseCandidateReviewPanel({ medication, region, indication, patient, clinicalInfo, laboratoryVitals, onCorrect }) {
+function DoseCandidateReviewPanel({ medication, region, indication, patient, clinicalInfo, laboratoryVitals, onCorrect, integratedReview }) {
   const labelReference = getIndiaDoseLabelReference({ region, indication,
     drug: medication?.noacUnderAssessment, profile: medication?.apixabanProfile });
   const result = medication?.doseCandidateReview;
@@ -477,9 +477,10 @@ function DoseCandidateReviewPanel({ medication, region, indication, patient, cli
   const indiaOutcome = indian ? indiaDoseOutcome({region, indication, drug:medication?.noacUnderAssessment,
     profile:medication?.confirmedIndiaProfile, doseReview:result, ddi:medication?.interactionReview,
     switching:medication?.switchingReview, isSwitching:medication?.isSwitching, target:medication?.newAnticoagulant,
-    contextIssue: savedContextIssue || reviewInputBindingIssue(result?.reviewInputBinding,inputContext) || (!indiaIntegratedReview108({region,patient,clinicalInfo,laboratoryVitals,medicationDetails:medication})?.currentWorkflowRecorded ? 'Repeat Medication Details using the current integrated review before interpreting a provisional candidate.' : null),
+    contextIssue: savedContextIssue || reviewInputBindingIssue(result?.reviewInputBinding,inputContext) || (!integratedReview?.currentWorkflowRecorded ? 'Repeat Medication Details using the current integrated review before interpreting a provisional candidate.' : null),
     ddiContextIssue: reviewInputBindingIssue(medication?.interactionReview?.reviewInputBinding,inputContext),
-    switchContextIssue: medication?.isSwitching==='Yes' ? auxiliaryReviewIssue(medication,{region,indication,patient,clinicalInfo,laboratoryVitals}) : null
+    switchContextIssue: medication?.isSwitching==='Yes' ? auxiliaryReviewIssue(medication,{region,indication,patient,clinicalInfo,laboratoryVitals}) : null,
+    replayChecks: integratedReview?.replayChecks ?? null
   }) : null;
   if (indian) unboundCandidate = indiaOutcome?.candidate ?? null;
   const candidate = savedContextIssue ? null : unboundCandidate;
@@ -899,7 +900,7 @@ export default function AssessmentReviewResult({
             <div className="review-summary-grid">{integrated108.rows.map(row=><div className="review-summary-card" key={row.key}><span>{row.label}</span><strong>{formatValue(row.status).replaceAll('_',' ')}</strong></div>)}</div>
             <p>Assessment documentation only. A held result is not clearance; independent clinical validation and clinician approval remain required.</p>
           </section>}
-          <DoseCandidateReviewPanel medication={medication} region={assessmentData.regulatoryRegion} indication={clinical.indication} patient={patient} clinicalInfo={clinical} laboratoryVitals={labs} onCorrect={reportMode ? undefined : onDoseCorrection} />
+          <DoseCandidateReviewPanel integratedReview={integrated108} medication={medication} region={assessmentData.regulatoryRegion} indication={clinical.indication} patient={patient} clinicalInfo={clinical} laboratoryVitals={labs} onCorrect={reportMode ? undefined : onDoseCorrection} />
           <ClinicalRuleReviewPanel medication={medication} contextIssue={auxiliaryIssue} />
           {medication.isSwitching === 'Yes' && (
             <section id="nc81-switch" className="review-rule-panel">

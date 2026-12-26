@@ -74,3 +74,21 @@ test('completed switch is downgraded when DDI context or coverage is invalid',()
   const result=indiaDoseOutcome({...x,...changes});held(result);assert.equal(result.switchStatus,'REVIEW_REQUIRED');
  }
 });
+
+test('saved replay failure independently marks DDI and switch review as stale, never a dose',()=>{
+ const f=fixture(), all={dose:true,ddi:true,switching:true};
+ const x={...f,isSwitching:'Yes',target:'Apixaban',switching:{status:'REVIEW_REQUIRED',severity:'REVIEW',actionable:false,automatedPrescribing:false,requiresClinicianApproval:true,assessmentCompleteness:'COMPLETE_SUBMITTED_PLAN_REVIEW'}};
+ assert.equal(indiaDoseOutcome({...x,replayChecks:all}).switchStatus,'SUBMITTED_PLAN_REVIEWED');
+ for(const bad of [{...all,ddi:false},{...all,ddi:'true'},{...all,switching:false},null,{}]){
+  const r=indiaDoseOutcome({...x,replayChecks:bad});held(r);
+  assert.equal(r.switchStatus,'REVIEW_REQUIRED');
+  if(bad?.ddi!==true){assert.equal(r.ddiStatus,'INCOMPLETE');assert.ok(r.issueActions.some(a=>a.target==='medication'&&a.message.includes('replay verification')));}
+ }
+ const noSwitch=indiaDoseOutcome({...f,replayChecks:{...all,switching:false}});held(noSwitch);assert.equal(noSwitch.switchStatus,'REVIEW_REQUIRED');
+ assert.equal(indiaDoseOutcome({...f,replayChecks:all}).status,'CANDIDATE_FOR_CLINICIAN_REVIEW');
+ held(indiaDoseOutcome({...f,replayChecks:{...all,dose:false}}));
+});
+test('Step 5 binds the saved dose, DDI and switch presentation to integrated replay checks',()=>{
+ const source=readFileSync(new URL('./AssessmentReviewResult.jsx',import.meta.url),'utf8');
+ assert.match(source,/replayChecks: integratedReview\?\.replayChecks \?\? null/);
+});

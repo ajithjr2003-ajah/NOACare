@@ -901,7 +901,7 @@ test('Rivaxa/Rovor NVAF exact unrounded renal boundary is reachable for verified
   held(ingredientEvaluate(i,ingredientPack(i.drug),false));
   if(raw==='1.5'){
    assert.match(r.evidence.reason,/Rivaxa.*Rovor/);
-   for(const changes of [{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},{laboratoryVitals:{...i.laboratoryVitals,serumCreatinineRaw:'1.51'}},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Yes'}},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Unknown'}},{medications:[verifiedOral('omeprazole')],medicationReconciliationStatus:'COMPLETE'},{isSwitching:'Yes',currentAnticoagulant:'Warfarin'}])held(ingredientEvaluate({...i,...changes}));
+   for(const changes of [{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'DIALYSIS'}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},{laboratoryVitals:{...i.laboratoryVitals,serumCreatinineRaw:'1.51'}},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Yes'}},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Unknown'}},{medications:[verifiedOral('ketoconazole')],medicationReconciliationStatus:'COMPLETE'},{isSwitching:'Yes',currentAnticoagulant:'Warfarin'}])held(ingredientEvaluate({...i,...changes}));
   }
  }
 });
@@ -925,12 +925,46 @@ test('confirmed oral RxNorm combination shows individual findings without regime
   const i=withMedication(ingredientInput(drug),combo);
   const r=ingredientEvaluate(i);held(r);const record=r.evidence.medicationEvidence.records[0];
   assert.equal(record.status,'COMBINATION_REGIMEN_REVIEW');assert.deepEqual(record.componentFindings.map(x=>x.reviewFinding?.kind??null),['BLEEDING_REVIEW','BLEEDING_REVIEW',null]);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
-  for(const patch of [{source:'Manual'},{rxnormId:'unknown'},{routeConfirmed:false},{route:'Topical'},{ingredientResolutionStatus:'unresolved'},{genericName:'ketoconazole'},{ingredients:['aspirin','aspirin']},{ingredients:[{name:'aspirin',genericName:'ketoconazole'},'clopidogrel']}]) {
+  for(const patch of [{source:'Manual'},{rxnormId:'unknown'},{routeConfirmed:false},{route:'Topical'},{ingredientResolutionStatus:'unresolved'},{genericName:'ketoconazole'},{ingredients:['aspirin','aspirin']},{ingredients:['aspirin','acetylsalicylic acid']},{ingredients:[{name:'aspirin',genericName:'ketoconazole'},'clopidogrel']}]) {
    const invalid=ingredientEvaluate(withMedication(ingredientInput(drug),{...combo,...patch}));
    held(invalid);assert.equal(invalid.evidence.medicationEvidence.records[0].componentFindings,undefined);
   }
   for(const patch of [{region:'USA'},{patient:{...i.patient,age:17}},{clinicalInfo:{...i.clinicalInfo,indication:'LVT'}},{medicationReconciliationStatus:'INCOMPLETE'}]) {
    const invalid=ingredientEvaluate({...i,...patch});held(invalid);assert.ok(invalid.evidence.medicationEvidence.records.every(x=>!x.componentFindings));
   }
+ }
+});
+
+test('Rivaxa/Rovor exact CrCl 50 single studied oral pair reference, not mixed-list or real candidate clearance',()=>{
+ const raw='1.5', patient={...ingredientInput('Rivaroxaban').patient,age:68,weight:75};
+ const crcl=calculateCockcroftGault({ageYears:68,weightKg:75,sex:'male',creatinineMgDl:raw});
+ assert.equal(crcl,50);
+ const base=ingredientInput('Rivaroxaban',{patient,laboratoryVitals:{...ingredientInput('Rivaroxaban').laboratoryVitals,crcl,serumCreatinine:Number(raw),serumCreatinineRaw:raw}});
+ for(const name of ['omeprazole','digoxin','atorvastatin']){
+  const i=withMedication(base,verifiedOral(name));
+  const r=ingredientEvaluate(i);assert105(r,'20 mg','Once daily');assert.match(r.evidence.reason,/single studied oral pair/);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  held(ingredientEvaluate(i,ingredientPack(i.drug),false));
+  for(const patch of [{medicationReconciliationStatus:'UNKNOWN'},{medications:[verifiedOral(name,{routeConfirmed:false})]},{medications:[verifiedOral(name),verifiedOral('aspirin')]},{medications:[verifiedOral(name),verifiedOral(name)]},{clinicalInfo:{...i.clinicalInfo,activeMajorBleeding:'Unknown'}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},{laboratoryVitals:{...i.laboratoryVitals,renalReplacementStatus:'UNKNOWN'}},{laboratoryVitals:{...i.laboratoryVitals,serumCreatinineRaw:'1.51'}},{isSwitching:'Yes',currentAnticoagulant:'Warfarin'}])held(ingredientEvaluate({...i,...patch}));
+ }
+ for(const name of ['midazolam','sertraline','pantoprazole','ketoconazole'])held(ingredientEvaluate(withMedication(base,verifiedOral(name))));
+ const mixed={...base,medications:['atorvastatin','omeprazole'].map(n=>verifiedOral(n)),medicationReconciliationStatus:'COMPLETE'};
+ held(evaluate(mixed,ingredientPack(base.drug),true,false,true,{multiplePairwiseReviewConfirmed:true}));
+});
+const antidepressantNames=['sertraline','fluoxetine','paroxetine','citalopram','escitalopram','fluvoxamine','venlafaxine','duloxetine','desvenlafaxine'];
+for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])for(const medicine of antidepressantNames){
+ test(drug+' + '+medicine+' Indian documentary class-level review only',()=>{
+  const expected=drug==='Dabigatran'?'SINGLE_SOURCE_ANTIDEPRESSANT_REVIEW':'ANTIDEPRESSANT_BLEEDING_REVIEW';
+  for(const indication of ['NVAF','DVT','PE']){
+   const i=withMedication(ingredientInput(drug,{clinicalInfo:{indication,treatmentPhase:'TREATMENT'}}),verifiedOral(medicine));
+   const r=ingredientEvaluate(i);held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,expected);assert.equal(r.evidence.correctionTarget,'medication');assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+   if(drug==='Dabigatran')assert.match(r.evidence.medicationEvidence.records[0].reviewFinding.detail,/not established/);
+  }
+ });
+}
+test('single-source dabigatran gastric pH and studied rivaroxaban midazolam findings stay held',()=>{
+ for(const [drug,medicine,kind] of [['Dabigatran','pantoprazole','SINGLE_SOURCE_GASTRIC_PH_REVIEW'],['Dabigatran','ranitidine','SINGLE_SOURCE_GASTRIC_PH_REVIEW'],['Rivaroxaban','midazolam','STUDIED_PK_REVIEW']]){
+  const base=ingredientInput(drug);const i=withMedication(base,verifiedOral(medicine));
+  const r=ingredientEvaluate(i);held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,kind);
+  for(const patch of [{routeConfirmed:false},{route:'IV'},{ingredientResolutionStatus:'unresolved'},{genericName:'different ingredient'}]){const invalid=ingredientEvaluate(withMedication(base,verifiedOral(medicine,patch)));held(invalid);assert.equal(invalid.evidence.medicationEvidence.records[0].reviewFinding,undefined);}
  }
 });

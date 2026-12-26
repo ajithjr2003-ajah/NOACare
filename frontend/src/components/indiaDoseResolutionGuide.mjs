@@ -54,7 +54,10 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
  if(!knownSex(p.sex)||!positive(p.weight))add('Patient Details','Confirm sex used for renal estimation and measured body weight.','body');
  if(!rawValid(l)||!positive(l.serumCreatinine)||!positive(l.crcl)||!renalMeasurementAgrees(p,l))add('Laboratory & Vitals','Enter serum creatinine with its unit and verify calculated Cockcroft–Gault clearance.','creatinine');
  if(l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE')add('Laboratory & Vitals','Verify renal stability and dialysis status; actual instability or dialysis requires specialist review.','renal',l.renalFunctionStability==='UNSTABLE'||Boolean(l.renalReplacementStatus&& !['NONE','UNKNOWN'].includes(l.renalReplacementStatus)));
- if(![l.alt,l.ast,l.bilirubin,l.altUpperLimitNormal,l.astUpperLimitNormal,l.bilirubinUpperLimitNormal].every(positive)||!no(l.liverDisease)||!no(l.cirrhosis))add('Laboratory & Vitals','Verify hepatic results and liver disease status.','liver',l.liverDisease==='Yes'||l.cirrhosis==='Yes');
+ const hepaticComplete=[l.alt,l.ast,l.bilirubin,l.altUpperLimitNormal,l.astUpperLimitNormal,l.bilirubinUpperLimitNormal].every(positive);
+ const hepaticElevated=hepaticComplete&&[[l.alt,l.altUpperLimitNormal],[l.ast,l.astUpperLimitNormal],[l.bilirubin,l.bilirubinUpperLimitNormal]].some(([value,limit])=>number(value)>number(limit));
+ if(!hepaticComplete||!no(l.liverDisease)||!no(l.cirrhosis)||hepaticElevated)add('Laboratory & Vitals',hepaticElevated?'Recorded hepatic results exceed their supplied reference limits. Obtain clinician review; do not replace accurate results.':'Verify hepatic results and liver disease status.','liver',hepaticElevated||l.liverDisease==='Yes'||l.cirrhosis==='Yes');
+ if(positive(l.crcl)&&number(l.crcl)<30)add('Laboratory & Vitals','Recorded clearance is outside this limited documentary guide. Obtain individual renal and product-label review; retain the measured value.','creatinine',true);
  if(!no(s.hepaticCoagulopathy))add('Medication Details','Verify hepatic coagulopathy; a positive finding requires clinician review.','coagulopathy',s.hepaticCoagulopathy==='Yes');
  for(const [value,section,message,target] of [
   [c.activeMajorBleeding,'Clinical Information','Verify active major bleeding; a positive finding requires urgent clinician review.','clinicalBleeding'],
@@ -71,6 +74,7 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
   if(!(number(p.age)>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))add('Clinical Information','Review documented NVAF stroke-prevention eligibility.','nvaf',true);
  }
  if(!positive(p.sbp))add('Patient Details','Confirm measured blood pressure.','bp');
+ else if(number(p.sbp)<100||number(p.sbp)>160)add('Patient Details','Recorded systolic pressure is outside this limited reference comparison. Obtain clinical assessment and retain the actual result.','bp',true);
  if(ind==='NVAF'&&![c.hasbledHypertension,c.hasbledRenal,c.hasbledLiver,c.hasbledStroke,c.hasbledBleeding,c.hasbledDrugs,c.hasbledAlcohol].every(no))add('Clinical Information','Review incomplete or positive bleeding-risk factors before interpreting reference options.','hasbled',[c.hasbledHypertension,c.hasbledRenal,c.hasbledLiver,c.hasbledStroke,c.hasbledBleeding,c.hasbledDrugs,c.hasbledAlcohol].includes('Yes'));
  if(ind!=='NVAF'){
   if(!no(c.activeCancer))add('Clinical Information','Verify active cancer status and indication-specific treatment review.','cancer',c.activeCancer==='Yes');
@@ -80,6 +84,12 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
   if(key==='RIVAROXABAN'&&norm(c.treatmentPhase)!=='EXTENDED'&&(!Number.isSafeInteger(number(c.rivaroxabanTreatmentDay))||!positive(c.rivaroxabanTreatmentDay)))add('Clinical Information','Confirm rivaroxaban treatment day.','rivaroxabanDay');
   if(['DABIGATRAN','EDOXABAN'].includes(key)&&(!Number.isSafeInteger(number(c.initialParenteralDays))||number(c.initialParenteralDays)<5))add('Clinical Information','Verify original therapeutic parenteral anticoagulation course.','leadIn',Number.isFinite(number(c.initialParenteralDays))&&number(c.initialParenteralDays)<5);
   if(ind==='PE'&&(!no(c.hestiaInstability)||!no(c.hestiaThrombolysis)||c.hemodynamicallyUnstablePE==='Yes'))add('Clinical Information','Verify PE stability and reperfusion requirements.','pe',[c.hestiaInstability,c.hestiaThrombolysis,c.hemodynamicallyUnstablePE].includes('Yes'));
+  if(ind==='PE'){
+   if(!positive(p.heartRate))add('Patient Details','Confirm heart rate at the PE presentation.','heartRate');
+   else if(number(p.heartRate)<40||number(p.heartRate)>=110)add('Patient Details','Recorded heart rate falls outside the limited stable-PE comparison. Obtain clinical assessment and retain the actual measurement.','heartRate',true);
+   if(!Number.isFinite(number(c.oxygenSaturation))||number(c.oxygenSaturation)>100||number(c.oxygenSaturation)<0)add('Clinical Information','Confirm measured PE oxygen saturation (0–100%).','oxygen');
+   else if(number(c.oxygenSaturation)<90)add('Clinical Information','Recorded low oxygen saturation requires clinical assessment; do not substitute a normal result.','oxygen',true);
+  }
  }
  const empty=m.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(m.medications)&&m.medications.length===0;
  const complete=m.medicationReconciliationStatus==='COMPLETE'&&Array.isArray(m.medications)&&m.medications.length>0;

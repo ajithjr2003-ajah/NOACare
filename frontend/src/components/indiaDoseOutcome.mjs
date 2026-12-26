@@ -24,8 +24,16 @@ export const indiaProductEvidenceOnlyDdiHold = (ddi) =>
 export const indiaProductEvidenceHoldMessage =
   'Confirm the current Indian product information and exact applicable product. Medication reconciliation alone cannot resolve this evidence hold.';
 
-export function indiaDoseOutcome({ region, indication, drug, profile, doseReview, ddi, switching, isSwitching, target, contextIssue, ddiContextIssue, switchContextIssue } = {}) {
+export function indiaDoseOutcome({ region, indication, drug, profile, doseReview, ddi, switching, isSwitching, target, contextIssue, ddiContextIssue, switchContextIssue, replayChecks } = {}) {
   if (!['INDIA','IN'].includes(norm(region))) return null;
+  // Saved assessments must reproduce the current engine output, not merely
+  // match lightweight context fields. Step 4 uses freshly calculated reviews
+  // and deliberately omits replayChecks; Step 5 supplies the full replay.
+  if (replayChecks !== undefined) {
+    if (replayChecks?.dose !== true) contextIssue ||= 'Repeat the current dose review: the saved result did not pass replay verification.';
+    if (replayChecks?.ddi !== true) ddiContextIssue ||= 'Repeat medication reconciliation and DDI screening: the saved result did not pass replay verification.';
+    if (replayChecks?.switching !== true) switchContextIssue ||= 'Repeat the switching review: the saved result did not pass replay verification.';
+  }
   const issues = [];
   const issueActions = [];
   const add = (v, target='product') => { if (text(v) && !issues.includes(text(v))) { issues.push(text(v)); issueActions.push({message:text(v),target}); } };
@@ -47,9 +55,9 @@ export function indiaDoseOutcome({ region, indication, drug, profile, doseReview
   const switchComplete = isSwitching==='Yes' && ddiComplete && !unresolvedDdi && !switchContextIssue && norm(target)===norm(drug) && !!norm(target) &&
     switching?.status==='REVIEW_REQUIRED' && switching?.severity==='REVIEW' && switching?.actionable===false &&
     switching?.automatedPrescribing===false && switching?.requiresClinicianApproval===true && switching?.assessmentCompleteness==='COMPLETE_SUBMITTED_PLAN_REVIEW';
-  const switchStatus = isSwitching==='No'?'NOT_REQUESTED':switchComplete?'SUBMITTED_PLAN_REVIEWED':isSwitching==='Yes'?'REVIEW_REQUIRED':'INTENT_REQUIRED';
+  const switchStatus = isSwitching==='No'?(switchContextIssue?'REVIEW_REQUIRED':'NOT_REQUESTED'):switchComplete?'SUBMITTED_PLAN_REVIEWED':isSwitching==='Yes'?'REVIEW_REQUIRED':'INTENT_REQUIRED';
   if (switchStatus==='INTENT_REQUIRED') add('Confirm whether anticoagulant switching is intended.','switching');
-  if (switchStatus==='REVIEW_REQUIRED') {
+  if (switchStatus==='REVIEW_REQUIRED' && isSwitching==='Yes') {
     add('Complete the source/target product, treatment phase, last-dose history, applicable INR or timing checks, and submitted transition plan.','switching');
     if (Array.isArray(switching?.integrationReasons)) switching.integrationReasons.forEach(reason=>add(reason,'switching'));
   }
