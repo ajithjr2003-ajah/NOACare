@@ -1036,3 +1036,13 @@ test('dabigatran ticagrelor documentary warning distinguishes exposure and addit
  assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding.kind,'BLEEDING_AND_EXPOSURE_REVIEW');
  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
 });
+
+for(const indication of ['DVT','PE'])for(const [drug,med,dose,frequency] of [['Dabigatran','atorvastatin','150 mg','Twice daily'],['Dabigatran','digoxin','150 mg','Twice daily'],['Edoxaban','digoxin','60 mg','Once daily']])test('ongoing active '+indication+' studied oral pair '+drug+' '+med,()=>{
+ const base=studiedPairInput(drug,med);
+ const i={...base,currentAnticoagulant:drug,currentDose:dose,currentFrequency:frequency,clinicalInfo:{...base.clinicalInfo,indication,treatmentPhase:'TREATMENT',treatmentStatus:'Already on NOAC',currentAnticoagulant:drug,initialParenteralDays:5,activeCancer:'No',hestiaInstability:'No',hestiaThrombolysis:'No',oxygenSaturation:98}};
+ const run=(x=i,extra={})=>evaluate(x,ingredientPack(drug),true,false,true,{named105Confirmed:true,vteConfirmed:true,dabigatranVteConsensusConfirmed:true,studiedVtePairConfirmed:true,...extra});
+ const r=run();assert105(r,dose,frequency);assert.equal(r.evidence.studiedVtePairReviewRequired,true);assert.match(r.reference.ruleId,new RegExp(indication+'_STUDIED_'));assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const extra of [{studiedVtePairConfirmed:false,studiedNvafPairConfirmed:true},{studiedVtePairConfirmed:'true'},{vteConfirmed:false},{named105Confirmed:false,dabigatranVteConsensusConfirmed:false,vteConfirmed:false}])held(run(i,extra));
+ for(const patch of [{currentDose:''},{currentDose:'15 mg'},{currentFrequency:'Unknown'},{currentAnticoagulant:'Warfarin'},{isSwitching:'Yes'},{medications:[...i.medications,verifiedOral('aspirin')]},{medications:[{...i.medications[0],dose:''}]},{medicationEntry:{name:'pending'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}}])held(run({...i,...patch}));
+ for(const patch of [{initialParenteralDays:4},{initialParenteralDays:5.5},{initialParenteralDays:11},{treatmentPhase:'EXTENDED'},{treatmentStatus:'Newly diagnosed'},{activeCancer:'Unknown'},{anemia:'Unknown'},{majorBleedingLesion:'Yes'},...(indication==='PE'?[{hestiaInstability:'Unknown'},{hemodynamicallyUnstablePE:'Yes'},{oxygenSaturation:89}]:[])])held(run({...i,clinicalInfo:{...i.clinicalInfo,...patch}}));
+});

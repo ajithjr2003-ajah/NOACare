@@ -2224,7 +2224,7 @@ const baseInteractionReview = useMemo(() => ({
                   <div className="md-info-note md-switch-review" aria-label="Indian transition management review">
                     <strong>Indian transition management — supplementary review</strong>
                     <p>{switchingManagement107.reason}</p>
-                    {['dablexa','abbott india dablexa','xarelto','bayer india xarelto'].includes(String(switchProductName).trim().toLowerCase()) && <>
+                    {(['dablexa','abbott india dablexa','xarelto','bayer india xarelto'].includes(String(switchProductName).trim().toLowerCase()) || (String(switchProductName).trim().toLowerCase()==='supexa od' && ['DVT','PE'].includes(clinicalInfo?.indication) && ['LMWH','UFH'].includes(currentAnticoagulant) && newAnticoagulant==='Edoxaban')) && <>
                       {isWarfarin && !['IN_AFOGATRAN_FROM_VKA','IN_SUPEXA_FROM_VKA'].includes(additionalSwitch?.id) && <label className="md-field">INR collection time for named-product documentary comparison
                         <input type="time" value={switch107InrTime} onChange={event => setSubmittedPlanInputs(previous => ({...previous, inrTime: event.target.value}))} />
                       </label>}

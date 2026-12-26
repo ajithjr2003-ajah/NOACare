@@ -10,6 +10,7 @@ const NOACS=['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'];
 const AGENTS=[...NOACS,'Warfarin','UFH','LMWH','Fondaparinux'];
 const DABLEXA={label:'Abbott India Dablexa PI v4.0 (20 February 2024), §4.2–4.3, pp. 3–4',url:'https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf'};
 const BAYER={label:'Bayer India Xarelto 15/20 mg PI, §4.2, p. 1',...BAYER_XARELTO_SOURCES.therapeutic};
+const SUPEXA={label:'Zuventus India Supexa OD PI, §4.2, transition Table 2',url:'https://www.zuventus.com/products/supexa-od-15-tablets'};
 const GUIDANCE={label:'Indian expert recommendations (2022), Table 11 — contextual only',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC8933593/'};
 const EHRA={label:'EHRA Practical Guide (2021), Figure 4 — AF context only',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11636576/'};
 const num=v=>['number','string'].includes(typeof v)&&/^\d+(?:\.\d+)?$/.test(String(v).trim())?Number(v):NaN;
@@ -37,14 +38,15 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
  if(!hasNoac)return out('NON_NOAC_PROTOCOL','Warfarin/parenteral-only transition requires an approved local protocol.');
  const name=norm(m.switchProductName),presentation=norm(m.switchProductPresentation);
  const dab=['dablexa','abbott india dablexa'].includes(name),bay=['xarelto','bayer india xarelto'].includes(name);
- const label= dab?DABLEXA:bay?BAYER:null;
+ const supexa=name==='supexa od'&&['DVT','PE'].includes(indication)&&['LMWH','UFH'].includes(from)&&to==='Edoxaban';
+ const label=dab?DABLEXA:bay?BAYER:supexa?SUPEXA:null;
  if(label)base.refs=[label,...refs];
  const highRisk=/BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/i.test(`${r?.status??''}`)||/BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/i.test(`${r?.severity??''}`);
  if(highRisk)return out('HIGH_PRIORITY_REVIEW','Existing transition safety finding requires clinician review.');
  if(!label)return out(r?.assessmentCompleteness==='COMPLETE_SUBMITTED_PLAN_REVIEW'?'SUBMITTED_PLAN_REVIEW_RECORDED': 'EXISTING_CRITERION_OR_MANUAL_REVIEW','Use the existing source-profile and integrated transition review; this checklist does not change its result.');
- const drug=dab?'Dabigatran':'Rivaroxaban';
- if(![from,to].includes(drug)||m.noacUnderAssessment!==drug||m.indiaPackMode!==(dab?'dablexa':'bayer'))return out('PRODUCT_MISMATCH','Selected Indian PI does not match either anticoagulant.');
- if(!(dab?/^150\s*mg\s+(?:hard )?capsules?$/:/^(15|20)\s*mg\s+(?:film[- ]coated )?tablets?$/).test(presentation))return out('PRODUCT_REVIEW','Verify the exact supported product presentation.');
+ const drug=dab?'Dabigatran':supexa?'Edoxaban':'Rivaroxaban';
+ if(![from,to].includes(drug)||m.noacUnderAssessment!==drug||m.indiaPackMode!==(dab?'dablexa':supexa?'supexa':'bayer'))return out('PRODUCT_MISMATCH','Selected Indian PI does not match either anticoagulant.');
+ if(!(dab?/^150\s*mg\s+(?:hard )?capsules?$/:supexa?/^(30|60)\s*mg\s+(?:film[- ]coated )?tablets?$/:/^(15|20)\s*mg\s+(?:film[- ]coated )?tablets?$/).test(presentation))return out('PRODUCT_REVIEW','Verify the exact supported product presentation.');
  if(m.switchProductIdentityVerified!==true||m.switchSourceRevisionVerified!==true||m.switchIndicationMappingVerified!==true||m.switch107Confirmed!==true)return out('DOCUMENTATION_REQUIRED','Verify the exact Indian PI and independently confirm the submitted transition fields.');
  const crcl=calculateCockcroftGault({ageYears:patient.age,weightKg:patient.weight,sex:patient.sex,creatinineMgDl:l.serumCreatinine});
  if(!r||!Number.isInteger(num(patient.age))||num(patient.age)<18||num(patient.age)>74||crcl===null||crcl!==l.crcl||!renalMeasurementAgrees(patient,l)||crcl<=30+1e-9||crcl>150||num(patient.weight)<50||num(patient.weight)>150||l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE'||c.activeMajorBleeding!=='No'||l.activeBleeding!=='No'||l.liverDisease!=='No'||l.cirrhosis!=='No')return out('SAFETY_REVIEW','Conservative adult reference requires stable verified renal measurements, no dialysis, and explicit negative bleeding/hepatic findings.');
@@ -63,7 +65,16 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
  const last=stamp(m.lastDoseDate,m.lastDoseTime),planned=stamp(m.switchDate,m.switchTime),next=stamp(m.scheduledSourceDate,m.scheduledSourceTime);
  if(!Number.isFinite(last)||!Number.isFinite(planned)||planned<last)return out('TIMELINE_REVIEW','Provide consistent submitted last-dose and proposed transition timestamps.');
  let criterion=null,met=false;
- if(from==='Warfarin'&&to===drug){
+ if(supexa){
+  // The existing source-profile comparison must independently reproduce the
+  // criterion. This supplementary check cannot turn a partial review into clearance.
+  const lead=num(c.initialParenteralDays);
+  if(!Number.isInteger(lead)||lead<5||lead>365||crcl<=50||crcl>80||num(patient.weight)<=60||num(patient.weight)>120)return out('PHASE_REVIEW','Verify the completed therapeutic parenteral course and conservative renal/weight scope; individual clinical review is required.');
+  const expected=from==='LMWH'?'IN_SUPEXA_FROM_LMWH_MET':'IN_SUPEXA_FROM_UFH_MET';
+  criterion=from==='LMWH'?'SUPEXA_FROM_LMWH':'SUPEXA_FROM_UFH';
+  const matched=r.ruleCode===expected&&r.assessmentCompleteness==='PARTIAL_OR_HELD'&&r.actionable===false&&r.automatedPrescribing===false&&r.requiresClinicianApproval===true;
+  met=matched&&(from==='LMWH'?m.confirmedSourceSchedule===true&&[720,1440].includes(minutes(next,last))&&next===planned:m.ufhInfusionStopConfirmed===true&&minutes(planned,last)===240);
+ }else if(from==='Warfarin'&&to===drug){
   if(m.submittedPlanInputs?.inrTime && m.submittedPlanInputs.inrTime!==m.switch107InrTime)return out('TIMELINE_REVIEW','Resolve conflicting INR collection times.');
   const measured=stamp(m.inrDate,m.switch107InrTime),inr=num(m.inr);
   criterion=dab?'DABLEXA_VKA_INR':indication==='NVAF'?'BAYER_VKA_NVAF_INR':'BAYER_VKA_DVT_INR';met=Number.isFinite(measured)&&measured>=last&&measured<=planned&&m.inrDate===m.switchDate&&inr>0&&(dab?inr<2:inr<=(indication==='NVAF'?3:2.5));

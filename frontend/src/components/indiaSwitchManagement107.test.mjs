@@ -44,3 +44,14 @@ test('Dablexa PE supplementary timing comparison never matches incomplete or abn
   const changed=structuredClone(x);changed[section][key]=value;notMatches(changed);
  }
 });
+
+for(const indication of ['DVT','PE'])for(const from of ['LMWH','UFH'])test('Supexa supplementary '+indication+' '+from+' review independently retains all holds',()=>{
+ const x=fixture('Edoxaban',from,'Edoxaban',indication);
+ Object.assign(x.medicationDetails,{indiaPackMode:'supexa',switchProductName:'Supexa OD',switchProductPresentation:'60 mg tablet',lastDoseDate:'2026-12-14',lastDoseTime:'08:00',scheduledSourceDate:'2026-12-14',scheduledSourceTime:'20:00',switchTime:from==='LMWH'?'20:00':'12:00'});
+ Object.assign(x.switchingReview,{ruleCode:'IN_SUPEXA_FROM_'+from+'_MET',actionable:false,automatedPrescribing:false,requiresClinicianApproval:true});
+ x.patient.weight=70;x.laboratoryVitals.crcl=70;
+ matches(x,'SUPEXA_FROM_'+from);
+ for(const [section,key,value] of [['clinicalInfo','initialParenteralDays',4],['clinicalInfo','initialParenteralDays',5.5],['clinicalInfo','activeCancer','Unknown'],['clinicalInfo','majorBleedingLesion','Unknown'],['laboratoryVitals','activeBleeding','Unknown'],['medicationDetails','medications',[{name:'aspirin'}]],['medicationDetails','switch107Confirmed',false],['medicationDetails','switchProductPresentation','15 mg tablet'],['medicationDetails','switchTime','12:01'],['switchingReview','ruleCode','IN_SUPEXA_FROM_'+from+'_NOT_MET'],['switchingReview','actionable',true],['switchingReview','assessmentCompleteness','COMPLETE_SUBMITTED_PLAN_REVIEW'],['medicationDetails',from==='LMWH'?'confirmedSourceSchedule':'ufhInfusionStopConfirmed',false],...(indication==='PE'?[['clinicalInfo','hestiaInstability','Unknown']]:[])]){
+  const y=structuredClone(x);y[section][key]=value;notMatches(y);
+ }
+});

@@ -189,21 +189,35 @@ const number=v=>['number','string'].includes(typeof v)&&String(v).trim()!==''&&N
 // A deliberately separate, narrow studied-pair scope. These pharmacokinetic
 // observations do not clear the clinical interaction screen or establish an
 // actual product's authorization. Keep routine new-start review distinct.
-export function studiedNvafPairReferenceApplicable(input={},mode){
+function studiedPairReferenceApplicable(input={},mode,ongoingVte=false){
  const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{},drug=norm(input.drug);
  const age=number(p.age),weight=number(p.weight),crcl=number(l.crcl);
  if(mode!=='ingredient'||!['india','in'].includes(norm(input.region))||!['dabigatran','edoxaban'].includes(drug)||
-    c.indication!=='NVAF'||c.cardioversionRequested!=='No'||c.bleedingHistory!=='No'||c.anemia!=='No'||c.treatmentStatus!=='Newly diagnosed'||norm(input.currentAnticoagulant)!=='none'||
-    !(c.currentAnticoagulant==null||typeof c.currentAnticoagulant==='string'&&['','none'].includes(norm(c.currentAnticoagulant)))||
-    ![input.currentDose,input.currentFrequency].every(v=>v==null||v==='')||input.isSwitching!=='No'||
+    c.bleedingHistory!=='No'||c.anemia!=='No'||input.isSwitching!=='No'||
     !Number.isInteger(age)||age<18||age>=75||!Number.isFinite(weight)||weight<=60||weight>120||crcl<=50||crcl>80||!Number.isFinite(crcl)||
     l.renalReplacementStatus!=='NONE'||l.renalFunctionStability!=='STABLE'||input.medicationReconciliationStatus!=='COMPLETE'||
     !Array.isArray(input.medications)||input.medications.length!==1)return null;
+ if(ongoingVte){
+  const lead=number(c.initialParenteralDays),dose=drug==='dabigatran'?'150':'60',frequency=drug==='dabigatran'?'Twice daily':'Once daily';
+  if(!['DVT','PE'].includes(c.indication)||c.treatmentPhase!=='TREATMENT'||c.treatmentStatus!=='Already on NOAC'||
+    norm(input.currentAnticoagulant)!==drug||norm(c.currentAnticoagulant)!==drug||typeof input.currentDose!=='string'||
+    ![dose,dose+' mg'].includes(norm(input.currentDose))||input.currentFrequency!==frequency||c.activeCancer!=='No'||
+    !Number.isInteger(lead)||lead<5||lead>10||
+    (c.indication==='PE'&&(c.hestiaInstability!=='No'||c.hestiaThrombolysis!=='No'||(c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'&&c.hemodynamicallyUnstablePE!==false))))return null;
+ }else if(c.indication!=='NVAF'||c.cardioversionRequested!=='No'||c.treatmentStatus!=='Newly diagnosed'||norm(input.currentAnticoagulant)!=='none'||
+    !(c.currentAnticoagulant==null||typeof c.currentAnticoagulant==='string'&&['','none'].includes(norm(c.currentAnticoagulant)))||
+    ![input.currentDose,input.currentFrequency].every(v=>v==null||v===''))return null;
  const m=input.medications[0],pair=oralPairEvidence(m,drug,input);
  if(!m||![m.dose,m.frequency].every(v=>typeof v==='string'&&v.trim().length>0&&v.length<=100&&!['unknown','n/a','na','not known','not documented','none','-'].includes(norm(v)))||
     (drug==='dabigatran'?!['atorvastatin','digoxin'].includes(pair.ingredient):pair.ingredient!=='digoxin')||
     !pair.reviewFinding)return null;
  return pair.ingredient;
+}
+export function studiedNvafPairReferenceApplicable(input={},mode){
+ return studiedPairReferenceApplicable(input,mode);
+}
+export function studiedVtePairReferenceApplicable(input={},mode){
+ return studiedPairReferenceApplicable(input,mode,true);
 }
 // Conservative documentary range, not a new Indian regulatory cutoff.
 function edoxabanPreservedNvafBase(input={},mode){
@@ -230,6 +244,7 @@ export function ingredientEvidenceScope(input={}){
  const result=(status,reason,correctionTarget='product')=>({status,reason,correctionTarget,sources:inventory,medicationEvidence,
   multiplePairwiseReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED',
   studiedNvafPairReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&Boolean(studiedNvafPairReferenceApplicable(input,'ingredient')),
+  studiedVtePairReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&Boolean(studiedVtePairReferenceApplicable(input,'ingredient')),
   actualProductAuthorized:false,clinicalReleaseAuthorized:false});
  const hold=(reason,target)=>result('REVIEW_REQUIRED',reason,target);
  if(!inventory.length||!['india','in'].includes(norm(input.region)))return hold('Select a supported ingredient and India region.');
@@ -245,6 +260,8 @@ export function ingredientEvidenceScope(input={}){
  if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||(crcl<30&&!severeApixabanOverlap))return hold('Individual renal or age review required; severe renal instructions differ between sources.',!Number.isInteger(age)||age<18?'age':'creatinine');
  const coMedicine=medicationEvidence.status==='SINGLE_PAIR'?medicationEvidence.records[0].ingredient:null;
  const dualReview=medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED';
+ const studiedVte=studiedVtePairReferenceApplicable(input,'ingredient');
+ if(studiedVte)return result('LIMITED_DOCUMENTARY_AGREEMENT','Limited ongoing active VTE comparison: the documented current regimen and completed therapeutic parenteral course match the narrow studied-medicine reference scope. Review '+studiedVte+' and clinical monitoring separately; no DDI clearance, switch, new-start or actual-product authorization.');
  const studiedPair=studiedNvafPairReferenceApplicable(input,'ingredient');
  if(studiedPair){
   if(!(age>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))return hold('Document an applicable NVAF stroke-risk factor.','nvaf');

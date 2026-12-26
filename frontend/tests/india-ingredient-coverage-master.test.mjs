@@ -323,3 +323,21 @@ test('newly diagnosed NVAF studied oral pair audit: 81 conditional comparisons a
  assert.equal(reference,81);assert.equal(safety,648);
  t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
 });
+
+test('ongoing active VTE studied oral pair audit: 162 conditional comparisons and 1296 safety perturbations',t=>{
+ let reference=0,safety=0;
+ for(const [drug,med,dose,frequency] of [['Dabigatran','atorvastatin','150 mg','Twice daily'],['Dabigatran','digoxin','150 mg','Twice daily'],['Edoxaban','digoxin','60 mg','Once daily']]){
+  const product=products.find(p=>p.drug===drug);
+  for(const phase of phases.filter(p=>['DVT','PE'].includes(p.name)))for(const age of [55,66,74])for(const weight of [65,75,90])for(const crcl of [55,65,79])for(const variant of variants){
+   const x=fixture(product,phase,age,weight,crcl);
+   Object.assign(x,{currentDose:dose,currentFrequency:frequency,medicationReconciliationStatus:'COMPLETE',medications:[{name:med,genericName:med,ingredients:[med],ingredientResolutionStatus:'resolved',route:'Oral',routeConfirmed:true,dose:med==='digoxin'?'0.125 mg':'10 mg',frequency:'Once daily'}]});
+   variant.apply(x);
+   const r=evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:drug,ingredientOnlyConfirmed:true,identityConfirmed:false},true,false,true,{named105Confirmed:true,vteConfirmed:true,dabigatranVteConsensusConfirmed:true,studiedVtePairConfirmed:true});
+   assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+   if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([drug,med,phase.name,age,weight,crcl,variant.id,r]));continue;}
+   reference++;assert.deepEqual([r.reference?.dose,r.reference?.frequency],[dose,frequency],JSON.stringify([drug,med,phase.name,age,weight,crcl,r.reason]));
+  }
+ }
+ assert.equal(reference,162);assert.equal(safety,1296);
+ t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
+});
