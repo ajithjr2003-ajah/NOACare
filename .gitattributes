@@ -1,0 +1,2 @@
+# Preserve the independently pinned migration bytes, including its original final CRLF.
+backend/migrations/001_schema_migrations.sql -text whitespace=cr-at-eol

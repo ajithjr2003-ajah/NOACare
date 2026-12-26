@@ -70,3 +70,12 @@ test('successor permits consistent checkout line endings only for explicitly cha
   assert.throws(()=>canonicalSuccessorBytes(changed,Buffer.from('a\r\nb\n')),/Mixed or invalid/);
   assert.throws(()=>canonicalSuccessorBytes(changed,Buffer.from([255])),/Invalid successor UTF-8/);
 });
+
+test('pinned synthetic migration is byte exact including its original final CRLF', () => {
+  const rel='backend/migrations/001_schema_migrations.sql';
+  const raw=fs.readFileSync(path.join(REPO_ROOT,rel));
+  assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),'813cb9186b5229fa085bb7d1bd3b4f0b4a044cf4395b17b48272929da84a06bb');
+  assert.deepEqual(canonicalSuccessorBytes(rel,raw),raw);
+  const attrs=fs.readFileSync(path.join(REPO_ROOT,'.gitattributes'),'utf8');
+  assert.match(attrs,/backend\/migrations\/001_schema_migrations\.sql -text/);
+});
