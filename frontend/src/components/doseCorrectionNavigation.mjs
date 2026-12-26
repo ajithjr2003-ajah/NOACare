@@ -28,6 +28,8 @@ const routes=Object.freeze({
  liver:route(3,'nc-dose-liver','Liver results and disease status'),
  laboratoryBleeding:route(3,'lv-activeBleeding','Current bleeding status'),
  current:route(4,'md-current-drug','Current anticoagulant'),
+ currentDose:route(4,'md-current-dose','Current recorded dose','md-current-drug'),
+ currentFrequency:route(4,'md-current-frequency','Current recorded frequency','md-current-drug'),
  medication:route(4,'md-medication-reconciliation','Medication reconciliation','nc-dose-medications'),
  switching:route(4,'nc-dose-switching','Switching plan'),
  safety:route(4,'nc-dose-med-safety','Additional safety confirmations','nc-dose-product'),
@@ -69,6 +71,8 @@ export function doseFlagCorrectionTarget(code){
  if(/PI_NOT_VERIFIED|LABEL|SOURCE|EVIDENCE|AUTHORI[ZS]|PROFILE/.test(value))return 'product';
  if(/DDI|INTERACTION|PGP|CYP|NSAID|ANTIPLATELET/.test(value))return 'medication';
  if(/SWITCH|TRANSITION|OVERLAP/.test(value))return 'switching';
+ if(/CURRENT_DOSE/.test(value))return 'currentDose';
+ if(/CURRENT_FREQUENCY/.test(value))return 'currentFrequency';
  if(/CURRENT_AGENT|CURRENT_ANTICOAGULANT/.test(value))return 'current';
  if(/CARDIOVERSION/.test(value))return 'procedure';
  if(/PARENTERAL|LEAD_IN/.test(value))return 'leadIn';

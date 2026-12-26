@@ -6,7 +6,7 @@ import {indiaDoseResolutionGuide as guide} from '../src/components/indiaDoseReso
 import {indiaDoseOutcome} from '../src/components/indiaDoseOutcome.mjs';
 
 const context={step:5,activeAssessment:true,dirtySteps:[]};
-const expected={age:1,body:1,bp:1,heartRate:1,indication:2,treatment:2,clinicalBleeding:2,lesion:2,priorBleeding:2,anemia:2,valveAps:2,nvaf:2,procedure:2,hasbled:2,cancer:2,phase:2,recurrence:2,apixabanDay:2,rivaroxabanDay:2,leadIn:2,pe:2,oxygen:2,creatinine:3,renal:3,liver:3,laboratoryBleeding:3,current:4,medication:4,switching:4,safety:4,coagulopathy:4,product:4};
+const expected={age:1,body:1,bp:1,heartRate:1,indication:2,treatment:2,clinicalBleeding:2,lesion:2,priorBleeding:2,anemia:2,valveAps:2,nvaf:2,procedure:2,hasbled:2,cancer:2,phase:2,recurrence:2,apixabanDay:2,rivaroxabanDay:2,leadIn:2,pe:2,oxygen:2,creatinine:3,renal:3,liver:3,laboratoryBleeding:3,current:4,currentDose:4,currentFrequency:4,medication:4,switching:4,safety:4,coagulopathy:4,product:4};
 const source=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
 for(const [key,step] of Object.entries(expected))test('correction route '+key+' opens existing step '+step,()=>{
  const result=decide(key,context);

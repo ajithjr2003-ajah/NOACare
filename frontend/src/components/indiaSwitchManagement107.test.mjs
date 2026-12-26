@@ -55,3 +55,13 @@ for(const indication of ['DVT','PE'])for(const from of ['LMWH','UFH'])test('Supe
   const y=structuredClone(x);y[section][key]=value;notMatches(y);
  }
 });
+
+for(const indication of ['DVT','PE'])for(const to of ['LMWH','UFH'])test('Supexa supplementary '+indication+' outgoing '+to+' comparison remains partial',()=>{
+ const x=fixture('Edoxaban','Edoxaban',to,indication);
+ Object.assign(x.medicationDetails,{indiaPackMode:'supexa',switchProductName:'Supexa OD',switchProductPresentation:'60 mg tablet',currentDose:'60 mg',currentFrequency:'Once daily',lastDoseDate:'2026-12-13',lastDoseTime:'08:00',scheduledSourceDate:'2026-12-14',scheduledSourceTime:'08:00',switchTime:'08:00'});
+ Object.assign(x.switchingReview,{ruleCode:'IN_SUPEXA_TO_PARENTERAL_MET',actionable:false,automatedPrescribing:false,requiresClinicianApproval:true});
+ x.patient.weight=70;x.laboratoryVitals.crcl=70;matches(x,'SUPEXA_TO_PARENTERAL');
+ for(const [section,key,value] of [['medicationDetails','currentDose','30 mg'],['medicationDetails','currentFrequency','Twice daily'],['medicationDetails','switchProductPresentation','30 mg tablet'],['medicationDetails','switchTime','08:01'],['medicationDetails','confirmedSourceSchedule',false],['medicationDetails','lastDoseTime','07:59'],['clinicalInfo','activeCancer','Unknown'],['clinicalInfo','initialParenteralDays',4],['switchingReview','ruleCode','IN_SUPEXA_TO_PARENTERAL_NOT_MET'],['switchingReview','actionable',true],['medicationDetails','switch107Confirmed',false]]){
+  const y=structuredClone(x);y[section][key]=value;notMatches(y);
+ }
+});

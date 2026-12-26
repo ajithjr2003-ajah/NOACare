@@ -1046,3 +1046,18 @@ for(const indication of ['DVT','PE'])for(const [drug,med,dose,frequency] of [['D
  for(const patch of [{currentDose:''},{currentDose:'15 mg'},{currentFrequency:'Unknown'},{currentAnticoagulant:'Warfarin'},{isSwitching:'Yes'},{medications:[...i.medications,verifiedOral('aspirin')]},{medications:[{...i.medications[0],dose:''}]},{medicationEntry:{name:'pending'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}}])held(run({...i,...patch}));
  for(const patch of [{initialParenteralDays:4},{initialParenteralDays:5.5},{initialParenteralDays:11},{treatmentPhase:'EXTENDED'},{treatmentStatus:'Newly diagnosed'},{activeCancer:'Unknown'},{anemia:'Unknown'},{majorBleedingLesion:'Yes'},...(indication==='PE'?[{hestiaInstability:'Unknown'},{hemodynamicallyUnstablePE:'Yes'},{oxygenSaturation:89}]:[])])held(run({...i,clinicalInfo:{...i.clinicalInfo,...patch}}));
 });
+
+for(const [drug,med,dose,frequency] of [['Dabigatran','atorvastatin','150 mg','Twice daily'],['Dabigatran','digoxin','150 mg','Twice daily'],['Edoxaban','digoxin','60 mg','Once daily']])test('ongoing NVAF studied oral medicine maintenance '+drug+' '+med,()=>{
+ const base=studiedPairInput(drug,med);
+ const i={...base,currentAnticoagulant:drug,currentDose:dose,currentFrequency:frequency,clinicalInfo:{...base.clinicalInfo,currentAnticoagulant:drug,treatmentStatus:'Already on NOAC'}};
+ const run=(x=i,extra={})=>evaluate(x,ingredientPack(drug),true,false,true,{named105Confirmed:true,maintenanceConfirmed:true,studiedNvafMaintenancePairConfirmed:true,...extra});
+ const r=run();assert105(r,dose,frequency);assert.equal(r.evidence.studiedNvafMaintenancePairReviewRequired,true);assert.match(r.reference.ruleId,/_NVAF_MAINTENANCE_STUDIED_/);assert.equal(r.maintenanceComparison.status,'REFERENCE_FIELDS_MATCH_REVIEW_REQUIRED');assert.equal(r.maintenanceComparison.actionable,false);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const extra of [{studiedNvafMaintenancePairConfirmed:false,studiedNvafPairConfirmed:true},{studiedNvafMaintenancePairConfirmed:'true'},{maintenanceConfirmed:false}])held(run(i,extra));
+ for(const patch of [{currentDose:''},{currentDose:drug==='Dabigatran'?'110 mg':'30 mg'},{currentFrequency:'Unknown'},{currentAnticoagulant:'Warfarin'},{isSwitching:'Yes'},{medications:[...i.medications,verifiedOral('aspirin')]},{medications:[{...i.medications[0],routeConfirmed:false}]},{medicationEntry:{name:'pending'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}},{clinicalInfo:{...i.clinicalInfo,cardioversionRequested:'Yes'}},{clinicalInfo:{...i.clinicalInfo,majorBleedingLesion:'Yes'}}])held(run({...i,...patch}));
+ const missing=run({...i,currentDose:''});assert.equal(missing.evidence.correctionTarget,'currentDose');
+ assert.equal(run({...i,currentFrequency:''}).evidence.correctionTarget,'currentFrequency');
+});
+test('diclofenac PK observation never offsets pharmacodynamic bleeding review',()=>{
+ const i=withMedication(ingredientInput('Dabigatran'),verifiedOral('diclofenac',{dose:'50 mg',frequency:'Once daily'})),r=studiedPairReview(i);held(r);
+ const finding=r.evidence.medicationEvidence.records[0].reviewFinding;assert.equal(finding.kind,'BLEEDING_REVIEW');assert.match(finding.detail,/PK observation.*bleeding risk/);
+});

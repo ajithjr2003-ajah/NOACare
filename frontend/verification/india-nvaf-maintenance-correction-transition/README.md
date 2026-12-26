@@ -1,0 +1,8 @@
+# India ongoing NVAF studied-pair maintenance, correction and transition review
+- Narrow ingredient-only ongoing NVAF comparison with a documented matching standard same-drug regimen, stable adult clinical/renal context, one verified oral studied medicine and separate maintenance and pair review. Dablexa/AFOGATRAN: atorvastatin or digoxin; Supexa OD: digoxin. No DDI clearance or authorization of continued treatment, actual product or dose adjustment.
+- Evidence: Abbott India Dablexa v4 §4.2, 4.4, 5.3 (https://www.abbottsmartpack.in/wp-content/uploads/2024/02/Dablexa_PI_v4_200224.pdf); Torrent AFOGATRAN §4.2, 4.4–4.5, 5.3 (https://www.torrentpharma.com/docs/Dabigatran_PI_2dda4d0a18.pdf); Zuventus Indian Supexa OD §4.2, 4.5, PIL (https://www.zuventus.com/products/supexa-od-15-tablets).
+- Diclofenac: PK observation does not offset additive NSAID bleeding concern; no numeric pair reference.
+- Correction links to the actual recorded current dose and frequency, with no manufactured values. Dabigatran original course outside limited PI comparison remains clinician review.
+- Supplementary outgoing Supexa DVT/PE review covers LMWH or UFH, only independently reproduced partial source-profile criterion and verified ongoing standard regimen, exact product, schedule and safety context. It does not generate a switch plan or dose.
+- Synthetic audit: 81 conditional maintenance comparisons and 648 safety perturbations, no numerical reference in the perturbed cases. Additional focused frontend and backend replay checks.
+- Clinical authorization NOT_ESTABLISHED. No prescribing order, automated adjustment, or real patient data/database modification.

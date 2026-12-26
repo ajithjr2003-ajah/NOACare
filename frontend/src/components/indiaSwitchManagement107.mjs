@@ -38,7 +38,7 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
  if(!hasNoac)return out('NON_NOAC_PROTOCOL','Warfarin/parenteral-only transition requires an approved local protocol.');
  const name=norm(m.switchProductName),presentation=norm(m.switchProductPresentation);
  const dab=['dablexa','abbott india dablexa'].includes(name),bay=['xarelto','bayer india xarelto'].includes(name);
- const supexa=name==='supexa od'&&['DVT','PE'].includes(indication)&&['LMWH','UFH'].includes(from)&&to==='Edoxaban';
+ const supexa=name==='supexa od'&&['DVT','PE'].includes(indication)&&((['LMWH','UFH'].includes(from)&&to==='Edoxaban')||(from==='Edoxaban'&&['LMWH','UFH'].includes(to)));
  const label=dab?DABLEXA:bay?BAYER:supexa?SUPEXA:null;
  if(label)base.refs=[label,...refs];
  const highRisk=/BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/i.test(`${r?.status??''}`)||/BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/i.test(`${r?.severity??''}`);
@@ -70,10 +70,11 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
   // criterion. This supplementary check cannot turn a partial review into clearance.
   const lead=num(c.initialParenteralDays);
   if(!Number.isInteger(lead)||lead<5||lead>365||crcl<=50||crcl>80||num(patient.weight)<=60||num(patient.weight)>120)return out('PHASE_REVIEW','Verify the completed therapeutic parenteral course and conservative renal/weight scope; individual clinical review is required.');
-  const expected=from==='LMWH'?'IN_SUPEXA_FROM_LMWH_MET':'IN_SUPEXA_FROM_UFH_MET';
-  criterion=from==='LMWH'?'SUPEXA_FROM_LMWH':'SUPEXA_FROM_UFH';
+  const outgoing=from==='Edoxaban';
+  const expected=outgoing?'IN_SUPEXA_TO_PARENTERAL_MET':from==='LMWH'?'IN_SUPEXA_FROM_LMWH_MET':'IN_SUPEXA_FROM_UFH_MET';
+  criterion=outgoing?'SUPEXA_TO_PARENTERAL':from==='LMWH'?'SUPEXA_FROM_LMWH':'SUPEXA_FROM_UFH';
   const matched=r.ruleCode===expected&&r.assessmentCompleteness==='PARTIAL_OR_HELD'&&r.actionable===false&&r.automatedPrescribing===false&&r.requiresClinicianApproval===true;
-  met=matched&&(from==='LMWH'?m.confirmedSourceSchedule===true&&[720,1440].includes(minutes(next,last))&&next===planned:m.ufhInfusionStopConfirmed===true&&minutes(planned,last)===240);
+  met=matched&&(outgoing?typeof m.currentDose==='string'&&['60','60 mg'].includes(norm(m.currentDose))&&m.currentFrequency==='Once daily'&&/^60\s*mg\s+(?:film[- ]coated )?tablets?$/.test(presentation)&&m.confirmedSourceSchedule===true&&minutes(next,last)===1440&&next===planned:from==='LMWH'?m.confirmedSourceSchedule===true&&[720,1440].includes(minutes(next,last))&&next===planned:m.ufhInfusionStopConfirmed===true&&minutes(planned,last)===240);
  }else if(from==='Warfarin'&&to===drug){
   if(m.submittedPlanInputs?.inrTime && m.submittedPlanInputs.inrTime!==m.switch107InrTime)return out('TIMELINE_REVIEW','Resolve conflicting INR collection times.');
   const measured=stamp(m.inrDate,m.switch107InrTime),inr=num(m.inr);

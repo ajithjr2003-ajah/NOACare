@@ -103,6 +103,12 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
   add('Clinical Information','Reconcile recorded treatment status and current anticoagulant.','treatment');
   add('Medication Details','Reconcile the medication record with clinical treatment history.','current');
  }
+ if(current===key&&clinicalCurrent===key&&c.treatmentStatus==='Already on NOAC'){
+  const documented=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100&&!['UNKNOWN','N/A','NA','NOT KNOWN','NOT DOCUMENTED','NONE','-'].includes(norm(v));
+  if(!documented(m.currentDose))add('Medication Details','Record the actual current dose from the medication history; do not substitute a reference value.','currentDose');
+  if(!documented(m.currentFrequency))add('Medication Details','Record the actual current frequency.','currentFrequency');
+ }
+ if(key==='DABIGATRAN'&&ind!=='NVAF'&&number(c.initialParenteralDays)>10)add('Clinical Information','The entered original parenteral course is outside this limited Dablexa comparison; retain the actual duration and obtain clinician review.','leadIn',true);
  // Numerical documentary examples are never offered in an incomplete or blocked
  // assessment. Source links and completion instructions still work for those cases.
  const canShow=outcome?.status==='REVIEW_REQUIRED'&&outcome?.candidate===null&&outcome?.ddiStatus==='SCREENED_NO_UNRESOLVED_ALERTS'&&tasks.length===0&&number(l.crcl)>=30&&number(p.sbp)>=100&&number(p.sbp)<=160&&

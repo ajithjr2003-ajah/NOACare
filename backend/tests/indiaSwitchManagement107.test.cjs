@@ -39,3 +39,16 @@ test('Server rejects stale or forged Supexa supplementary review when history or
   const x=structuredClone(d);x[section][key]=value;const result=await validate(x);assert.equal(result.valid,false);assert.match(result.errors.join(' '),/supplementary Indian transition review differs/);
  }
 });
+
+test('Server rejects stale outgoing Supexa VTE comparison after actual regimen or timing changes',async()=>{
+ const {buildIndiaSwitchManagement107:build}=await import('../../frontend/src/components/indiaSwitchManagement107.mjs');
+ const d={regulatoryRegion:'India',age:68,weight:70,sex:'male',sbp:120,heartRate:75,
+  clinicalInfo:{indication:'PE',currentAnticoagulant:'Edoxaban',treatmentPhase:'TREATMENT',initialParenteralDays:5,activeMajorBleeding:'No',majorBleedingLesion:'No',bleedingHistory:'No',anemia:'No',activeCancer:'No',hestiaInstability:'No',hestiaThrombolysis:'No',oxygenSaturation:98,mechanicalValve:'No',rheumaticMitralStenosis:'No',antiphospholipidSyndrome:'No',pregnancy:'No'},
+  laboratoryVitals:{serumCreatinine:1,serumCreatinineRaw:'1',serumCreatinineUnit:'mg/dL',crcl:70,alt:20,ast:20,bilirubin:0.6,altUpperLimitNormal:40,astUpperLimitNormal:40,bilirubinUpperLimitNormal:1.2,renalFunctionStability:'STABLE',renalReplacementStatus:'NONE',activeBleeding:'No',liverDisease:'No',cirrhosis:'No'},
+  medicationDetails:{isSwitching:'Yes',noacUnderAssessment:'Edoxaban',indiaPackMode:'supexa',currentAnticoagulant:'Edoxaban',newAnticoagulant:'LMWH',switchProductName:'Supexa OD',switchProductPresentation:'60 mg tablet',currentDose:'60 mg',currentFrequency:'Once daily',switchProductIdentityVerified:true,switchSourceRevisionVerified:true,switchIndicationMappingVerified:true,switch107Confirmed:true,switch107InrTime:'',lastDoseDate:'2026-12-13',lastDoseTime:'08:00',switchDate:'2026-12-14',switchTime:'08:00',scheduledSourceDate:'2026-12-14',scheduledSourceTime:'08:00',confirmedSourceSchedule:true,medications:[],medicationReconciliationStatus:'EMPTY_CONFIRMED',severeHypersensitivity:'No',hepaticCoagulopathy:'No',triplePositiveAPS:'No',breastfeeding:'No',doseCandidateReview:{candidate:null},switchingReview:{status:'REVIEW_REQUIRED',severity:'REVIEW',ruleCode:'IN_SUPEXA_TO_PARENTERAL_MET',assessmentCompleteness:'PARTIAL_OR_HELD',actionable:false,automatedPrescribing:false,requiresClinicianApproval:true}}};
+ const m=d.medicationDetails;m.switchingManagement107=build({region:d.regulatoryRegion,patient:d,clinicalInfo:d.clinicalInfo,laboratoryVitals:d.laboratoryVitals,medicationDetails:m,switchingReview:m.switchingReview});
+ assert.equal(m.switchingManagement107.disposition,'DOCUMENTARY_FIELDS_MATCH');
+ for(const [section,key,value] of [['medicationDetails','currentDose','30 mg'],['medicationDetails','currentFrequency','Twice daily'],['clinicalInfo','initialParenteralDays',4],['medicationDetails','switchTime','08:01']]){
+  const x=structuredClone(d);x[section][key]=value;const result=await validate(x);assert.equal(result.valid,false);assert.match(result.errors.join(' '),/supplementary Indian transition review differs/);
+ }
+});

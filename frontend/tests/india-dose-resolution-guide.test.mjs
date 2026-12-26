@@ -9,7 +9,7 @@ const fixture=(drug,indication='NVAF')=>{
  return {region:'INDIA',drug,indication,patient:{age,weight,sex:'male',sbp:120},
  clinicalInfo:{indication,currentAnticoagulant:current,treatmentStatus:current==='None'?'Newly diagnosed':'Already on NOAC',treatmentPhase:'TREATMENT',apixabanTreatmentDay:22,rivaroxabanTreatmentDay:22,initialParenteralDays:5,activeCancer:'No',hestiaInstability:'No',hestiaThrombolysis:'No',cardioversionRequested:'No',hypertension:'Yes',activeMajorBleeding:'No',majorBleedingLesion:'No',bleedingHistory:'No',anemia:'No',mechanicalValve:'No',rheumaticMitralStenosis:'No',antiphospholipidSyndrome:'No',pregnancy:'No',hasbledHypertension:'No',hasbledRenal:'No',hasbledLiver:'No',hasbledStroke:'No',hasbledBleeding:'No',hasbledDrugs:'No',hasbledAlcohol:'No'},
  laboratoryVitals:{serumCreatinine:creatinine,serumCreatinineRaw:String(creatinine),serumCreatinineUnit:'mg/dL',crcl:calculateCockcroftGault({ageYears:age,weightKg:weight,sex:'male',creatinineMgDl:creatinine}),renalFunctionStability:'STABLE',renalReplacementStatus:'NONE',activeBleeding:'No',liverDisease:'No',cirrhosis:'No',alt:20,ast:20,bilirubin:0.5,altUpperLimitNormal:40,astUpperLimitNormal:40,bilirubinUpperLimitNormal:1.2},
- medication:{currentAnticoagulant:current,isSwitching:'No',medicationReconciliationStatus:'EMPTY_CONFIRMED',medications:[],additionalSafety:{severeHypersensitivity:'No',hepaticCoagulopathy:'No',triplePositiveAPS:'No',breastfeeding:'No'}},
+ medication:{currentAnticoagulant:current,currentDose:current==='None'?'':({Apixaban:'5 mg',Rivaroxaban:'20 mg',Dabigatran:'150 mg',Edoxaban:'60 mg'})[drug],currentFrequency:current==='None'?'':['Apixaban','Dabigatran'].includes(drug)?'Twice daily':'Once daily',isSwitching:'No',medicationReconciliationStatus:'EMPTY_CONFIRMED',medications:[],additionalSafety:{severeHypersensitivity:'No',hepaticCoagulopathy:'No',triplePositiveAPS:'No',breastfeeding:'No'}},
  outcome:{status:'REVIEW_REQUIRED',candidate:null,ddiStatus:'SCREENED_NO_UNRESOLVED_ALERTS',switchStatus:'NOT_REQUESTED'}};
 };
 function neverDose(r){assert.equal(r.patientDose,null);assert.equal(r.patientFrequency,null);assert.equal(r.candidate,null);assert.equal(r.actionable,false);assert.equal(r.automatedPrescribing,false);}
@@ -80,4 +80,15 @@ test('edoxaban higher-clearance NVAF points to clinician review without modifyin
  const x=fixture('Edoxaban');Object.assign(x.laboratoryVitals,{serumCreatinine:0.9,serumCreatinineRaw:'0.9',crcl:calculateCockcroftGault({ageYears:x.patient.age,weightKg:x.patient.weight,sex:x.patient.sex,creatinineMgDl:0.9})});
  const before=structuredClone(x),r=guide(x);neverDose(r);
  assert.equal(r.documentaryOptions.length,0);assert.match(r.tasks.find(t=>t.target==='product').message,/retain the measured clearance/);assert.deepEqual(x,before);
+});
+
+test('ongoing submitted anticoagulant dose and frequency receive exact correction links without inferring values',()=>{
+ for(const drug of drugs){
+  const x=fixture(drug,'DVT');x.medication.currentDose='';x.medication.currentFrequency='Unknown';
+  const r=guide(x);neverDose(r);assert.equal(r.documentaryOptions.length,0);
+  assert.equal(r.tasks.find(t=>t.target==='currentDose').destination.id,'md-current-dose');
+  assert.equal(r.tasks.find(t=>t.target==='currentFrequency').destination.id,'md-current-frequency');
+ }
+ const x=fixture('Dabigatran','DVT');x.clinicalInfo.initialParenteralDays=11;
+ const r=guide(x);neverDose(r);assert.equal(r.documentaryOptions.length,0);assert.equal(r.tasks.find(t=>t.target==='leadIn').kind,'CLINICAL_REVIEW');
 });

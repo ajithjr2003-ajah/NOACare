@@ -341,3 +341,22 @@ test('ongoing active VTE studied oral pair audit: 162 conditional comparisons an
  assert.equal(reference,162);assert.equal(safety,1296);
  t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
 });
+
+test('ongoing NVAF studied oral pair audit: 81 conditional maintenance comparisons and 648 safety perturbations',t=>{
+ let reference=0,safety=0;
+ for(const [drug,med,dose,frequency] of [['Dabigatran','atorvastatin','150 mg','Twice daily'],['Dabigatran','digoxin','150 mg','Twice daily'],['Edoxaban','digoxin','60 mg','Once daily']]){
+  const product=products.find(p=>p.drug===drug),phase=phases.find(p=>p.name==='NVAF');
+  for(const age of [55,66,74])for(const weight of [65,75,90])for(const crcl of [55,65,79])for(const variant of variants){
+   const x=fixture(product,phase,age,weight,crcl);
+   Object.assign(x,{currentAnticoagulant:drug,currentDose:dose,currentFrequency:frequency,medicationReconciliationStatus:'COMPLETE',medications:[{name:med,genericName:med,ingredients:[med],ingredientResolutionStatus:'resolved',route:'Oral',routeConfirmed:true,dose:med==='digoxin'?'0.125 mg':'10 mg',frequency:'Once daily'}]});
+   Object.assign(x.clinicalInfo,{currentAnticoagulant:drug,treatmentStatus:'Already on NOAC'});
+   variant.apply(x);
+   const r=evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true,identityConfirmed:false},true,false,true,{named105Confirmed:true,maintenanceConfirmed:true,studiedNvafMaintenancePairConfirmed:true});
+   assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+   if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([drug,med,age,weight,crcl,variant.id,r]));continue;}
+   reference++;assert.deepEqual([r.reference?.dose,r.reference?.frequency,r.maintenanceComparison?.status],[dose,frequency,'REFERENCE_FIELDS_MATCH_REVIEW_REQUIRED'],JSON.stringify([drug,med,age,weight,crcl,r.reason]));
+  }
+ }
+ assert.equal(reference,81);assert.equal(safety,648);
+ t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
+});
