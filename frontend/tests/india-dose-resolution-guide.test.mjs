@@ -92,3 +92,11 @@ test('ongoing submitted anticoagulant dose and frequency receive exact correctio
  const x=fixture('Dabigatran','DVT');x.clinicalInfo.initialParenteralDays=11;
  const r=guide(x);neverDose(r);assert.equal(r.documentaryOptions.length,0);assert.equal(r.tasks.find(t=>t.target==='leadIn').kind,'CLINICAL_REVIEW');
 });
+test('extended rivaroxaban recurrence risk has an exact correction or clinical-review link',()=>{
+ for(const indication of ['DVT','PE'])for(const risk of ['', 'Unknown','HIGH']){
+  const x=fixture('Rivaroxaban',indication);
+  Object.assign(x.clinicalInfo,{treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,extendedVteRecurrenceRisk:risk});
+  const before=structuredClone(x),r=guide(x);neverDose(r);assert.equal(r.documentaryOptions.length,0);
+  const task=r.tasks.find(t=>t.target==='recurrenceRisk');assert.equal(task.destination.id,'ci-extendedVteRecurrenceRisk');assert.equal(task.kind,risk==='HIGH'?'CLINICAL_REVIEW':'VERIFY_INFORMATION');assert.deepEqual(x,before);
+ }
+});

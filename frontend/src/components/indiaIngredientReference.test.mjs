@@ -1108,3 +1108,23 @@ for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('digox
   const f=r.evidence.medicationEvidence.coMedicationFindings;assert.equal(f.length,1);assert.equal(f[0].kind,kind);assert.match(f[0].detail,new RegExp(fragment));
  }
 });
+for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('renal and potassium co-medication combinations remain review-only '+drug,()=>{
+ const cases=[
+  [['ramipril','furosemide','ibuprofen'],'CO_MEDICINE_RENAL_INJURY_REVIEW'],
+  [['telmisartan','hydrochlorothiazide','celecoxib'],'CO_MEDICINE_RENAL_INJURY_REVIEW'],
+  [['enalapril','spironolactone'],'CO_MEDICINE_HYPERKALEMIA_REVIEW'],
+  [['losartan','potassium chloride'],'CO_MEDICINE_HYPERKALEMIA_REVIEW'],
+  [['lisinopril','valsartan'],'CO_MEDICINE_DUAL_RAS_REVIEW']
+ ];
+ for(const [names,kind] of cases){
+  const medications=names.map(n=>verifiedOral(n));
+  const i={...ingredientInput(drug),medicationReconciliationStatus:'COMPLETE',medications};
+  const r=ingredientEvaluate(i);held(r);assert.equal(r.evidence.medicationEvidence.status,'REVIEW_REQUIRED');
+  assert.ok(r.evidence.medicationEvidence.coMedicationFindings.some(f=>f.kind===kind));
+  assert.deepEqual(ingredientEvaluate({...i,medications:[...medications].reverse()}).evidence.medicationEvidence.coMedicationFindings,r.evidence.medicationEvidence.coMedicationFindings);
+  for(let j=0;j<medications.length;j++){
+   const changed=medications.map((m,k)=>j===k?{...m,routeConfirmed:false}:m);
+   assert.ok(!ingredientEvaluate({...i,medications:changed}).evidence.medicationEvidence.coMedicationFindings?.some(f=>f.kind===kind));
+  }
+ }
+});

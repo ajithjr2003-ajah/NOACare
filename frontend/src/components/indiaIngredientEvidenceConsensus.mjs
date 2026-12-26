@@ -174,8 +174,7 @@ const digoxinConductionPartners=new Set(['atenolol','bisoprolol','metoprolol','c
 const digoxinElectrolytePartners=new Set(['furosemide','frusemide','bumetanide','torsemide','torasemide','hydrochlorothiazide','chlorthalidone','indapamide']);
 function coMedicationExposureReview(records){
  const names=new Set(records.flatMap(record=>record.ingredient?[record.ingredient]:(record.componentFindings??[]).map(f=>f.ingredient)).map(canonicalInteractionIngredient));
- if(!names.has('digoxin'))return [];
- return [...names].sort().flatMap(ingredient=>{
+ const digoxinFindings=names.has('digoxin')?[...names].sort().flatMap(ingredient=>{
   const exposure=digoxinExposurePartners.has(ingredient)?'increased':digoxinReducedExposurePartners.has(ingredient)?'decreased':null;
   const conduction=digoxinConductionPartners.has(ingredient),electrolyte=digoxinElectrolytePartners.has(ingredient);
   if(!exposure&&!conduction&&!electrolyte)return [];
@@ -183,7 +182,25 @@ function coMedicationExposureReview(records){
    ...(conduction?[ingredient==='ivabradine'?'Combined rate slowing can increase bradycardia risk.':'Additive AV nodal effects can increase bradycardia and heart-block risk.']:[]),
    ...(electrolyte?['Potassium or magnesium depletion from this diuretic can increase susceptibility to digoxin toxicity; verify electrolytes.']:[])];
   return [{ingredients:['digoxin',ingredient],kind:exposure?'CO_MEDICINE_EXPOSURE_REVIEW':conduction?'CO_MEDICINE_CONDUCTION_REVIEW':'CO_MEDICINE_ELECTROLYTE_REVIEW',detail:details.join(' ')+' Independently review the digoxin regimen, renal function, clinical findings and indicated monitoring. This is not an anticoagulant dose adjustment or clearance.',source:electrolyte?'DailyMed oral digoxin solution §5.6 (supporting evidence)':conduction?'DailyMed oral digoxin §§7.2–7.3 (supporting evidence)':'DailyMed oral digoxin §7.2 (supporting interaction evidence, not Indian NOAC authorization)',url:electrolyte?'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=eda7193a-e139-41d5-a11b-dc6241645995':conduction?'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=dba3b3f7-3ff2-4996-8653-b0e54a398bf9':'https://www.dailymed.nlm.nih.gov/dailymed/getFile.cfm?setid=e23bf2a6-1c24-44c4-8135-e469900f84b2&type=pdf'}];
- });
+ }):[];
+ // Additional class-level co-medicine review based on the lisinopril and
+ // losartan labels. This identifies risk, not a diagnosis or change of dose.
+ const groups={
+  ace:new Set(['lisinopril','enalapril','ramipril','perindopril','captopril','fosinopril','benazepril','quinapril','trandolapril']),
+  arb:new Set(['losartan','telmisartan','valsartan','olmesartan','candesartan','irbesartan','azilsartan','eprosartan']),
+  potassium:new Set(['spironolactone','eplerenone','amiloride','triamterene','potassiumchloride']),
+  diuretic:new Set([...digoxinElectrolytePartners].map(canonicalInteractionIngredient))
+ };
+ const sorted=[...names].sort(),ace=sorted.filter(n=>groups.ace.has(n)),arb=sorted.filter(n=>groups.arb.has(n)),ras=[...ace,...arb].sort();
+ const nsaids=sorted.filter(n=>classifyInteractionIngredient(n).nsaids);
+ const diuretics=sorted.filter(n=>groups.diuretic.has(n)||groups.potassium.has(n)&&n!=='potassiumchloride');
+ const potassium=sorted.filter(n=>groups.potassium.has(n));
+ const findings=[...digoxinFindings];
+ const add=(ingredients,kind,detail)=>findings.push({ingredients,kind,detail:detail+' Review current renal function, electrolytes and the actual regimen with the treating clinician. No automatic change to anticoagulant or co-medication dosing.',source:'DailyMed lisinopril / losartan §§7.1–7.4 (supporting class-level evidence)',url:'https://www.dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=d7b61f05-871d-4ffd-ab9b-9a3e60fd34c4&type=display'});
+ if(ras.length&&nsaids.length&&diuretics.length)add([...ras,...nsaids,...diuretics],'CO_MEDICINE_RENAL_INJURY_REVIEW','An ACE inhibitor or ARB with a systemic NSAID and a diuretic can increase the risk of acute kidney injury, which may affect anticoagulant exposure.');
+ if(ras.length&&potassium.length)add([...ras,...potassium],'CO_MEDICINE_HYPERKALEMIA_REVIEW','An ACE inhibitor or ARB with potassium-raising medication can increase hyperkalemia risk.');
+ if(ace.length&&arb.length)add([...ace,...arb],'CO_MEDICINE_DUAL_RAS_REVIEW','Combined ACE inhibitor and ARB therapy increases the risk of hypotension, hyperkalemia and renal dysfunction.');
+ return findings;
 }
 function ingredientMedicationEvidence(input,drug){
  const meds=input.medications;

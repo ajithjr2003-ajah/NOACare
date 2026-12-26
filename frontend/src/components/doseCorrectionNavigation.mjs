@@ -18,6 +18,7 @@ const routes=Object.freeze({
  cancer:route(2,'ci-activeCancer','Active cancer','nc-dose-vte'),
  phase:route(2,'ci-treatmentPhase','VTE treatment phase','nc-dose-treatment'),
  recurrence:route(2,'ci-priorVteTreatmentCompleted','Prior treatment and recurrence','nc-dose-treatment'),
+ recurrenceRisk:route(2,'ci-extendedVteRecurrenceRisk','Rivaroxaban recurrence risk','nc-dose-treatment'),
  apixabanDay:route(2,'ci-apixabanTreatmentDay','Apixaban treatment day','nc-dose-treatment'),
  rivaroxabanDay:route(2,'ci-rivaroxabanTreatmentDay','Rivaroxaban treatment day','nc-dose-treatment'),
  leadIn:route(2,'ci-initialParenteralDays','Parenteral anticoagulation course','nc-dose-treatment'),
@@ -76,6 +77,7 @@ export function doseFlagCorrectionTarget(code){
  if(/CURRENT_AGENT|CURRENT_ANTICOAGULANT/.test(value))return 'current';
  if(/CARDIOVERSION/.test(value))return 'procedure';
  if(/PARENTERAL|LEAD_IN/.test(value))return 'leadIn';
+ if(/RECURRENCE_RISK/.test(value))return 'recurrenceRisk';
  if(/RECURRENCE|EXTENDED|PRIOR_VTE/.test(value))return 'recurrence';
  if(/TREATMENT_DAY|TREATMENT_PHASE/.test(value))return 'phase';
  if(/BLEEDING_LESION|MAJOR_BLEEDING_LESION/.test(value))return 'lesion';

@@ -41,7 +41,8 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
  const supexaNvafOral=name==='supexa od'&&indication==='NVAF'&&NOACS.includes(from)&&NOACS.includes(to)&&[from,to].includes('Edoxaban');
  const supexaNvafVka=name==='supexa od'&&indication==='NVAF'&&from==='Warfarin'&&to==='Edoxaban';
  const supexaNvafHeparin=name==='supexa od'&&indication==='NVAF'&&['LMWH','UFH'].includes(from)&&to==='Edoxaban';
- const supexa=name==='supexa od'&&(supexaNvafHeparin||supexaNvafVka||supexaNvafOral||(['DVT','PE'].includes(indication)&&((['LMWH','UFH'].includes(from)&&to==='Edoxaban')||(from==='Edoxaban'&&['LMWH','UFH'].includes(to)))));
+ const supexaNvafOutgoingHeparin=name==='supexa od'&&indication==='NVAF'&&from==='Edoxaban'&&['LMWH','UFH'].includes(to);
+ const supexa=name==='supexa od'&&(supexaNvafOutgoingHeparin||supexaNvafHeparin||supexaNvafVka||supexaNvafOral||(['DVT','PE'].includes(indication)&&((['LMWH','UFH'].includes(from)&&to==='Edoxaban')||(from==='Edoxaban'&&['LMWH','UFH'].includes(to)))));
  const label=dab?DABLEXA:bay?BAYER:supexa?SUPEXA:null;
  if(label)base.refs=[label,...refs];
  const highRisk=/BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/i.test(`${r?.status??''}`)||/BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/i.test(`${r?.severity??''}`);
@@ -74,9 +75,9 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
   // The existing source-profile comparison must independently reproduce the
   // criterion. This supplementary check cannot turn a partial review into clearance.
   const lead=num(c.initialParenteralDays);
-  if((!supexaNvafOral&&!supexaNvafVka&&!supexaNvafHeparin&&(!Number.isInteger(lead)||lead<5||lead>365))||crcl<=50||crcl>80||num(patient.weight)<=60||num(patient.weight)>120)return out('PHASE_REVIEW','Verify the completed therapeutic parenteral course and conservative renal/weight scope; individual clinical review is required.');
+  if((!supexaNvafOral&&!supexaNvafVka&&!supexaNvafHeparin&&!supexaNvafOutgoingHeparin&&(!Number.isInteger(lead)||lead<5||lead>365))||crcl<=50||crcl>80||num(patient.weight)<=60||num(patient.weight)>120)return out('PHASE_REVIEW','Verify the completed therapeutic parenteral course and conservative renal/weight scope; individual clinical review is required.');
   const outgoing=from==='Edoxaban';
-  if((supexaNvafOral||supexaNvafVka||supexaNvafHeparin)&&(c.cardioversionRequested!=='No'||![c.heartFailure,c.hypertension,c.diabetes,c.strokeHistory].includes('Yes')))return out('SAFETY_REVIEW','Verify the NVAF risk factor and explicitly exclude cardioversion before comparing the submitted schedule.');
+  if((supexaNvafOral||supexaNvafVka||supexaNvafHeparin||supexaNvafOutgoingHeparin)&&(c.cardioversionRequested!=='No'||![c.heartFailure,c.hypertension,c.diabetes,c.strokeHistory].includes('Yes')))return out('SAFETY_REVIEW','Verify the NVAF risk factor and explicitly exclude cardioversion before comparing the submitted schedule.');
   const expected=supexaNvafVka?'IN_SUPEXA_FROM_VKA_MET':supexaNvafOral?(outgoing?'IN_SUPEXA_TO_ORAL_MET':'IN_SUPEXA_FROM_ORAL_MET'):outgoing?'IN_SUPEXA_TO_PARENTERAL_MET':from==='LMWH'?'IN_SUPEXA_FROM_LMWH_MET':'IN_SUPEXA_FROM_UFH_MET';
   criterion=supexaNvafVka?'SUPEXA_FROM_VKA':supexaNvafOral?(outgoing?'SUPEXA_TO_ORAL':'SUPEXA_FROM_ORAL'):outgoing?'SUPEXA_TO_PARENTERAL':from==='LMWH'?'SUPEXA_FROM_LMWH':'SUPEXA_FROM_UFH';
   const matched=r.ruleCode===expected&&r.assessmentCompleteness==='PARTIAL_OR_HELD'&&r.actionable===false&&r.automatedPrescribing===false&&r.requiresClinicianApproval===true;
@@ -88,6 +89,8 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
    // Verify independently recorded administration/infusion and timing, not a new recommendation.
    met=matched&&/^60\s*mg\s+(?:film[- ]coated )?tablets?$/.test(presentation)&&
     (from==='LMWH'?m.confirmedLastSourceDose===true&&m.confirmedSourceSchedule===true&&[720,1440].includes(minutes(next,last))&&next===planned:m.ufhInfusionStopConfirmed===true&&minutes(planned,last)===240);
+  }else if(supexaNvafOutgoingHeparin){
+   met=matched&&typeof m.currentDose==='string'&&['60','60 mg'].includes(norm(m.currentDose))&&m.currentFrequency==='Once daily'&&/^60\s*mg\s+(?:film[- ]coated )?tablets?$/.test(presentation)&&m.confirmedLastSourceDose===true&&m.confirmedSourceSchedule===true&&minutes(next,last)===1440&&next===planned;
   }else if(supexaNvafOral){
    const daily=['Rivaroxaban','Edoxaban'].includes(from);
    // The source dose is recorded, never recommended or converted here.

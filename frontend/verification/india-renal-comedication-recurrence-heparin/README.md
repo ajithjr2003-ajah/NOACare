@@ -1,0 +1,7 @@
+# India clinical review: renal co-medication, extended recurrence and outgoing heparin
+
+- Supplementary exact oral-ingredient co-medication review identifies NSAID + ACE inhibitor/ARB + diuretic, potassium-raising combinations and dual ACE inhibitor/ARB exposure. These are class-level clinical review prompts, not NOAC dose alterations. Unverified identities or routes never count.
+- Evidence: DailyMed lisinopril §§7.1–7.4 (https://www.dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=88b5a2c0-6ad2-48e7-9ffe-715d9159f389&type=display) and losartan §§7.1–7.4 (https://www.dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=d7b61f05-871d-4ffd-ab9b-9a3e60fd34c4&type=display). Supporting safety evidence, not Indian product authorization.
+- Extended rivaroxaban review now links directly to the recurrence risk field; high risk is a clinical review, not a reason to change recorded facts. Existing reference and dose gates remain intact.
+- Supexa OD NVAF outgoing LMWH/UFH supplementary comparison uses the existing source-profile criterion, requires verified source administration, schedule, and a recorded matching standard reference regimen. The Indian public PIL (https://www.zuventus.com/sites/default/files/2025-05/Supexa%20OD%20tablet%20PIL.pdf) and PI Table 2 support the documentary comparison; no dose, start/stop order, clearance or product authorization is returned.
+- No migration, independently validated clinical release, or change to actual dose/transition candidate authorization. No live patient testing performed.
