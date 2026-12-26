@@ -65,3 +65,14 @@ for(const indication of ['DVT','PE'])for(const to of ['LMWH','UFH'])test('Supexa
   const y=structuredClone(x);y[section][key]=value;notMatches(y);
  }
 });
+
+for(const other of ['Apixaban','Rivaroxaban','Dabigatran'])for(const outgoing of [false,true])test('Supexa NVAF oral documentary comparison '+(outgoing?'to ':'from ')+other,()=>{
+ const from=outgoing?'Edoxaban':other,to=outgoing?other:'Edoxaban',x=fixture(to,from,to,'NVAF'),daily=['Edoxaban','Rivaroxaban'].includes(from);
+ Object.assign(x.clinicalInfo,{hypertension:'Yes',cardioversionRequested:'No',initialParenteralDays:undefined});
+ Object.assign(x.medicationDetails,{indiaPackMode:outgoing?'generic':'supexa',switchProductName:'Supexa OD',switchProductPresentation:'60 mg tablet',currentDose:outgoing?'60 mg':({Apixaban:'5 mg',Rivaroxaban:'20 mg',Dabigatran:'150 mg'}[from]),currentFrequency:daily?'Once daily':'Twice daily',lastDoseDate:daily?'2026-12-13':'2026-12-14',lastDoseTime:daily?'20:00':'08:00',scheduledSourceDate:'2026-12-14',scheduledSourceTime:'20:00',switchTime:'20:00'});
+ Object.assign(x.switchingReview,{ruleCode:'IN_SUPEXA_'+(outgoing?'TO':'FROM')+'_ORAL_MET',actionable:false,automatedPrescribing:false,requiresClinicianApproval:true});
+ x.patient.weight=70;x.laboratoryVitals.crcl=70;matches(x,'SUPEXA_'+(outgoing?'TO':'FROM')+'_ORAL');
+ for(const [section,key,value] of [['clinicalInfo','cardioversionRequested','Unknown'],['clinicalInfo','hypertension','No'],['clinicalInfo','activeMajorBleeding','Unknown'],['medicationDetails','currentDose',''],['medicationDetails','currentFrequency',daily?'Twice daily':'Once daily'],['medicationDetails','switchProductPresentation','30 mg tablet'],['medicationDetails','switchTime','20:01'],['medicationDetails','confirmedSourceSchedule',false],['medicationDetails','confirmedLastSourceDose',false],['medicationDetails','switchProductIdentityVerified',false],['medicationDetails','noacUnderAssessment',from],['medicationDetails','medications',[{name:'aspirin'}]],['switchingReview','ruleCode','UNKNOWN'],['switchingReview','actionable',true],['switchingReview','assessmentCompleteness','COMPLETE_SUBMITTED_PLAN_REVIEW']]){
+  const changed=structuredClone(x);changed[section][key]=value;notMatches(changed);
+ }
+});

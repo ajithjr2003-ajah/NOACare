@@ -1061,3 +1061,21 @@ test('diclofenac PK observation never offsets pharmacodynamic bleeding review',(
  const i=withMedication(ingredientInput('Dabigatran'),verifiedOral('diclofenac',{dose:'50 mg',frequency:'Once daily'})),r=studiedPairReview(i);held(r);
  const finding=r.evidence.medicationEvidence.records[0].reviewFinding;assert.equal(finding.kind,'BLEEDING_REVIEW');assert.match(finding.detail,/PK observation.*bleeding risk/);
 });
+
+for(const scope of ['NEW_NVAF','MAINTENANCE_NVAF','DVT','PE'])for(const [weight,targetCrcl] of [[75,45],[60,65],[55,45]])test('reduced edoxaban digoxin '+scope+' '+weight+'kg CrCl '+targetCrcl,()=>{
+ const base=studiedPairInput('Edoxaban','digoxin'),ongoing=scope!=='NEW_NVAF',vte=['DVT','PE'].includes(scope);
+ const patient={...base.patient,weight},raw=String((140-patient.age)*weight/(72*targetCrcl)),labs={...base.laboratoryVitals,serumCreatinine:Number(raw),serumCreatinineRaw:raw,crcl:calculateCockcroftGault({ageYears:patient.age,weightKg:weight,sex:patient.sex,creatinineMgDl:raw})};
+ const i={...base,patient,laboratoryVitals:labs,...(ongoing?{currentAnticoagulant:'Edoxaban',currentDose:'30 mg',currentFrequency:'Once daily'}:{}),clinicalInfo:{...base.clinicalInfo,...(ongoing?{currentAnticoagulant:'Edoxaban',treatmentStatus:'Already on NOAC'}:{}),...(vte?{indication:scope,treatmentPhase:'TREATMENT',initialParenteralDays:5,activeCancer:'No',hestiaInstability:'No',hestiaThrombolysis:'No',oxygenSaturation:98}:{})}};
+ const run=(x=i,extra={})=>evaluate(x,ingredientPack('Edoxaban'),true,false,true,{maintenanceConfirmed:true,vteConfirmed:true,studiedEdoxabanReducedPairConfirmed:true,...extra});
+ const r=run();assert105(r,'30 mg','Once daily');assert.equal(r.evidence.studiedEdoxabanReducedPairReviewRequired,true);assert.match(r.reference.ruleId,/_REDUCED_STUDIED_DIGOXIN_REFERENCE$/);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ if(scope==='MAINTENANCE_NVAF')assert.equal(r.maintenanceComparison.status,'REFERENCE_FIELDS_MATCH_REVIEW_REQUIRED');
+ for(const extra of [{studiedEdoxabanReducedPairConfirmed:false,studiedNvafPairConfirmed:true,studiedVtePairConfirmed:true,studiedNvafMaintenancePairConfirmed:true},{studiedEdoxabanReducedPairConfirmed:'true'}])held(run(i,extra));
+ if(scope==='MAINTENANCE_NVAF')held(run(i,{maintenanceConfirmed:false}));
+ if(vte)held(run(i,{vteConfirmed:false}));
+ for(const patch of [{isSwitching:'Yes'},{medications:[...i.medications,verifiedOral('amiodarone')]},{medications:[{...i.medications[0],frequency:'Unknown'}]},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}},{clinicalInfo:{...i.clinicalInfo,majorBleedingLesion:'Yes'}},...(ongoing?[{currentDose:'60 mg'},{currentFrequency:'Unknown'}]:[])])held(run({...i,...patch}));
+});
+for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('co-medication digoxin exposure review '+drug,()=>{
+ const i={...ingredientInput(drug),medicationReconciliationStatus:'COMPLETE',medications:[verifiedOral('digoxin',{dose:'0.125 mg',frequency:'Once daily'}),verifiedOral('amiodarone',{dose:'200 mg',frequency:'Once daily'})]};
+ const r=ingredientEvaluate(i);held(r);const findings=r.evidence.medicationEvidence.coMedicationFindings;assert.equal(findings.length,1);assert.deepEqual(findings[0].ingredients,['digoxin','amiodarone']);assert.match(findings[0].detail,/digoxin exposure/);assert.equal(r.evidence.medicationEvidence.status,'REVIEW_REQUIRED');
+ const wrong={...i,medications:[i.medications[0],{...i.medications[1],routeConfirmed:false}]};assert.equal(ingredientEvaluate(wrong).evidence.medicationEvidence.coMedicationFindings,undefined);
+});

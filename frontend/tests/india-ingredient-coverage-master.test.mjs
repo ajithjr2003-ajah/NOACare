@@ -360,3 +360,21 @@ test('ongoing NVAF studied oral pair audit: 81 conditional maintenance compariso
  assert.equal(reference,81);assert.equal(safety,648);
  t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
 });
+
+test('reduced edoxaban digoxin audit: 36 conditional comparisons and 288 safety perturbations',t=>{
+ const product=products.find(p=>p.drug==='Edoxaban');let reference=0,safety=0;
+ for(const scope of ['NEW_NVAF','MAINTENANCE_NVAF','DVT','PE'])for(const age of [55,66,74])for(const [weight,crcl] of [[75,45],[60,65],[55,45]])for(const variant of variants){
+  const phase=phases.find(p=>p.name===(scope.endsWith('NVAF')?'NVAF':scope)),x=fixture(product,phase,age,weight,crcl);
+  Object.assign(x,{medicationReconciliationStatus:'COMPLETE',medications:[{name:'digoxin',genericName:'digoxin',ingredients:['digoxin'],ingredientResolutionStatus:'resolved',route:'Oral',routeConfirmed:true,dose:'0.125 mg',frequency:'Once daily'}]});
+  if(scope!=='NEW_NVAF'){
+   Object.assign(x,{currentAnticoagulant:'Edoxaban',currentDose:'30 mg',currentFrequency:'Once daily'});
+   Object.assign(x.clinicalInfo,{currentAnticoagulant:'Edoxaban',treatmentStatus:'Already on NOAC'});
+  }
+  variant.apply(x);
+  const r=evaluateIndiaIngredientReference(x,{mode:'ingredient',ingredient:x.drug,ingredientOnlyConfirmed:true,identityConfirmed:false},true,false,true,{studiedEdoxabanReducedPairConfirmed:true,maintenanceConfirmed:true,vteConfirmed:true});
+  assert.equal(r.candidate,null);assert.equal(r.actualProductAuthorized,false);assert.equal(r.actionable,false);assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  if(variant.id!=='BASELINE'){safety++;assert.equal(r.reference,null,JSON.stringify([scope,age,weight,crcl,variant.id,r]));continue;}
+  reference++;assert.deepEqual([r.reference?.dose,r.reference?.frequency],['30 mg','Once daily'],JSON.stringify([scope,age,weight,crcl,r.reason]));
+ }
+ assert.equal(reference,36);assert.equal(safety,288);t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
+});

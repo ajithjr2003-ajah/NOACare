@@ -168,6 +168,12 @@ function combinationComponentEvidence(m,drug,input){
  if(declared.some(n=>!names.includes(n)))return null;
  return names.map(ingredient=>({ingredient,status:'COMPONENT_REVIEW_REQUIRED',reviewFinding:documentedPairFinding(drug,ingredient,input)}));
 }
+const digoxinExposurePartners=new Set(['amiodarone','verapamil','clarithromycin','dronedarone','erythromycin','quinidine','itraconazole','ritonavir','atorvastatin','ranolazine','carvedilol']);
+function coMedicationExposureReview(records){
+ const names=new Set(records.flatMap(record=>record.ingredient?[record.ingredient]:(record.componentFindings??[]).map(f=>f.ingredient)).map(canonicalInteractionIngredient));
+ if(!names.has('digoxin'))return [];
+ return [...names].filter(name=>digoxinExposurePartners.has(name)).sort().map(ingredient=>({ingredients:['digoxin',ingredient],kind:'CO_MEDICINE_EXPOSURE_REVIEW',detail:'The oral digoxin label describes increased digoxin exposure with '+ingredient+'. Independently review the digoxin regimen, renal function, toxicity risk and clinically indicated monitoring. This is not an anticoagulant dose adjustment or clearance.',source:'DailyMed oral digoxin §7.2 (supporting interaction evidence, not Indian NOAC authorization)',url:'https://www.dailymed.nlm.nih.gov/dailymed/getFile.cfm?setid=e23bf2a6-1c24-44c4-8135-e469900f84b2&type=pdf'}));
+}
 function ingredientMedicationEvidence(input,drug){
  const meds=input.medications;
  if(input.medicationReconciliationStatus==='EMPTY_CONFIRMED'&&Array.isArray(meds)&&meds.length===0)return {status:'EMPTY_CONFIRMED',records:[]};
@@ -179,6 +185,10 @@ function ingredientMedicationEvidence(input,drug){
   const componentFindings=adultIndiaScope?combinationComponentEvidence(m,drug,input):null;
   return componentFindings?{index,ingredient:null,status:'COMBINATION_REGIMEN_REVIEW',componentFindings}:{index,...record};
  });
+ const coMedicationFindings=adultIndiaScope?coMedicationExposureReview(records):[];
+ // A documented interaction among co-medicines cannot be treated as two
+ // independent benign NOAC pairs.
+ if(coMedicationFindings.length)return {status:'REVIEW_REQUIRED',records,coMedicationFindings};
  const allCorroborated=records.every(r=>r.status==='PAIRWISE_DOCUMENTARY_AGREEMENT');
  if(allCorroborated&&records.length===1)return {status:'SINGLE_PAIR',records};
  if(allCorroborated&&records.length===2&&input.clinicalInfo?.indication==='NVAF'&&
@@ -190,23 +200,24 @@ const number=v=>['number','string'].includes(typeof v)&&String(v).trim()!==''&&N
 // A deliberately separate, narrow studied-pair scope. These pharmacokinetic
 // observations do not clear the clinical interaction screen or establish an
 // actual product's authorization. Keep routine new-start review distinct.
-function studiedPairReferenceApplicable(input={},mode,scope='NEW_NVAF'){
+function studiedPairReferenceApplicable(input={},mode,scope='NEW_NVAF',reducedEdox=false){
  const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{},drug=norm(input.drug);
  const age=number(p.age),weight=number(p.weight),crcl=number(l.crcl);
  if(mode!=='ingredient'||!['india','in'].includes(norm(input.region))||!['dabigatran','edoxaban'].includes(drug)||
     c.bleedingHistory!=='No'||c.anemia!=='No'||input.isSwitching!=='No'||
-    !Number.isInteger(age)||age<18||age>=75||!Number.isFinite(weight)||weight<=60||weight>120||crcl<=50||crcl>80||!Number.isFinite(crcl)||
+    !Number.isInteger(age)||age<18||age>=75||!Number.isFinite(weight)||weight>120||crcl>80||!Number.isFinite(crcl)||
+    (reducedEdox?(drug!=='edoxaban'||weight<50||crcl<=30||!(weight<=60||crcl<=50)):(weight<=60||crcl<=50))||
     l.renalReplacementStatus!=='NONE'||l.renalFunctionStability!=='STABLE'||input.medicationReconciliationStatus!=='COMPLETE'||
     !Array.isArray(input.medications)||input.medications.length!==1)return null;
  if(scope==='VTE'){
-  const lead=number(c.initialParenteralDays),dose=drug==='dabigatran'?'150':'60',frequency=drug==='dabigatran'?'Twice daily':'Once daily';
+  const lead=number(c.initialParenteralDays),dose=drug==='dabigatran'?'150':reducedEdox?'30':'60',frequency=drug==='dabigatran'?'Twice daily':'Once daily';
   if(!['DVT','PE'].includes(c.indication)||c.treatmentPhase!=='TREATMENT'||c.treatmentStatus!=='Already on NOAC'||
     norm(input.currentAnticoagulant)!==drug||norm(c.currentAnticoagulant)!==drug||typeof input.currentDose!=='string'||
     ![dose,dose+' mg'].includes(norm(input.currentDose))||input.currentFrequency!==frequency||c.activeCancer!=='No'||
     !Number.isInteger(lead)||lead<5||lead>10||
     (c.indication==='PE'&&(c.hestiaInstability!=='No'||c.hestiaThrombolysis!=='No'||(c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'&&c.hemodynamicallyUnstablePE!==false))))return null;
  }else if(scope==='MAINTENANCE_NVAF'){
-  const dose=drug==='dabigatran'?'150':'60',frequency=drug==='dabigatran'?'Twice daily':'Once daily';
+  const dose=drug==='dabigatran'?'150':reducedEdox?'30':'60',frequency=drug==='dabigatran'?'Twice daily':'Once daily';
   if(c.indication!=='NVAF'||c.cardioversionRequested!=='No'||c.treatmentStatus!=='Already on NOAC'||
    norm(input.currentAnticoagulant)!==drug||norm(c.currentAnticoagulant)!==drug||typeof input.currentDose!=='string'||
    ![dose,dose+' mg'].includes(norm(input.currentDose))||input.currentFrequency!==frequency)return null;
@@ -227,6 +238,12 @@ export function studiedVtePairReferenceApplicable(input={},mode){
 }
 export function studiedNvafMaintenancePairReferenceApplicable(input={},mode){
  return studiedPairReferenceApplicable(input,mode,'MAINTENANCE_NVAF');
+}
+// An independent low-weight / moderate-renal comparison, never a stacked
+// reduction or an extension to advanced renal disease.
+export function studiedEdoxabanReducedPairApplicable(input={},mode){
+ for(const scope of ['NEW_NVAF','MAINTENANCE_NVAF','VTE'])if(studiedPairReferenceApplicable(input,mode,scope,true)==='digoxin')return scope;
+ return null;
 }
 // Conservative documentary range, not a new Indian regulatory cutoff.
 function edoxabanPreservedNvafBase(input={},mode){
@@ -252,6 +269,7 @@ export function ingredientEvidenceScope(input={}){
  const medicationEvidence=ingredientMedicationEvidence(input,drug);
  const result=(status,reason,correctionTarget='product')=>({status,reason,correctionTarget,sources:inventory,medicationEvidence,
   multiplePairwiseReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED',
+  studiedEdoxabanReducedPairReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&Boolean(studiedEdoxabanReducedPairApplicable(input,'ingredient')),
   studiedNvafPairReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&Boolean(studiedNvafPairReferenceApplicable(input,'ingredient')),
   studiedNvafMaintenancePairReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&Boolean(studiedNvafMaintenancePairReferenceApplicable(input,'ingredient')),
   studiedVtePairReviewRequired:status==='LIMITED_DOCUMENTARY_AGREEMENT'&&Boolean(studiedVtePairReferenceApplicable(input,'ingredient')),
@@ -270,6 +288,11 @@ export function ingredientEvidenceScope(input={}){
  if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||(crcl<30&&!severeApixabanOverlap))return hold('Individual renal or age review required; severe renal instructions differ between sources.',!Number.isInteger(age)||age<18?'age':'creatinine');
  const coMedicine=medicationEvidence.status==='SINGLE_PAIR'?medicationEvidence.records[0].ingredient:null;
  const dualReview=medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED';
+ const reducedPair=studiedEdoxabanReducedPairApplicable(input,'ingredient');
+ if(reducedPair){
+  if(c.indication==='NVAF'&&![c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes'))return hold('Document an applicable NVAF stroke-risk factor.','nvaf');
+  return result('LIMITED_DOCUMENTARY_AGREEMENT','Supexa OD §4.2 describes renal and weight reduction factors without stacking; §4.5 documents the digoxin pair. Separate clinician review of the recorded reduced-regimen context, digoxin renal monitoring and bleeding risk is required. No DDI clearance, product authorization or treatment decision.');
+ }
  const studiedVte=studiedVtePairReferenceApplicable(input,'ingredient');
  if(studiedVte)return result('LIMITED_DOCUMENTARY_AGREEMENT','Limited ongoing active VTE comparison: the documented current regimen and completed therapeutic parenteral course match the narrow studied-medicine reference scope. Review '+studiedVte+' and clinical monitoring separately; no DDI clearance, switch, new-start or actual-product authorization.');
  const studiedMaintenance=studiedNvafMaintenancePairReferenceApplicable(input,'ingredient');

@@ -38,14 +38,17 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
  if(!hasNoac)return out('NON_NOAC_PROTOCOL','Warfarin/parenteral-only transition requires an approved local protocol.');
  const name=norm(m.switchProductName),presentation=norm(m.switchProductPresentation);
  const dab=['dablexa','abbott india dablexa'].includes(name),bay=['xarelto','bayer india xarelto'].includes(name);
- const supexa=name==='supexa od'&&['DVT','PE'].includes(indication)&&((['LMWH','UFH'].includes(from)&&to==='Edoxaban')||(from==='Edoxaban'&&['LMWH','UFH'].includes(to)));
+ const supexaNvafOral=name==='supexa od'&&indication==='NVAF'&&NOACS.includes(from)&&NOACS.includes(to)&&[from,to].includes('Edoxaban');
+ const supexa=name==='supexa od'&&(supexaNvafOral||(['DVT','PE'].includes(indication)&&((['LMWH','UFH'].includes(from)&&to==='Edoxaban')||(from==='Edoxaban'&&['LMWH','UFH'].includes(to)))));
  const label=dab?DABLEXA:bay?BAYER:supexa?SUPEXA:null;
  if(label)base.refs=[label,...refs];
  const highRisk=/BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/i.test(`${r?.status??''}`)||/BLOCK|CONTRAINDICATED|CRITICAL|^HIGH$/i.test(`${r?.severity??''}`);
  if(highRisk)return out('HIGH_PRIORITY_REVIEW','Existing transition safety finding requires clinician review.');
  if(!label)return out(r?.assessmentCompleteness==='COMPLETE_SUBMITTED_PLAN_REVIEW'?'SUBMITTED_PLAN_REVIEW_RECORDED': 'EXISTING_CRITERION_OR_MANUAL_REVIEW','Use the existing source-profile and integrated transition review; this checklist does not change its result.');
  const drug=dab?'Dabigatran':supexa?'Edoxaban':'Rivaroxaban';
- if(![from,to].includes(drug)||m.noacUnderAssessment!==drug||m.indiaPackMode!==(dab?'dablexa':supexa?'supexa':'bayer'))return out('PRODUCT_MISMATCH','Selected Indian PI does not match either anticoagulant.');
+ const sourceSupexa=supexaNvafOral&&from==='Edoxaban';
+ const productAligned=sourceSupexa?m.noacUnderAssessment===to&&m.indiaPackMode!=='supexa':m.noacUnderAssessment===drug&&m.indiaPackMode===(dab?'dablexa':supexa?'supexa':'bayer');
+ if(![from,to].includes(drug)||!productAligned)return out('PRODUCT_MISMATCH','Selected Indian PI does not match either anticoagulant.');
  if(!(dab?/^150\s*mg\s+(?:hard )?capsules?$/:supexa?/^(30|60)\s*mg\s+(?:film[- ]coated )?tablets?$/:/^(15|20)\s*mg\s+(?:film[- ]coated )?tablets?$/).test(presentation))return out('PRODUCT_REVIEW','Verify the exact supported product presentation.');
  if(m.switchProductIdentityVerified!==true||m.switchSourceRevisionVerified!==true||m.switchIndicationMappingVerified!==true||m.switch107Confirmed!==true)return out('DOCUMENTATION_REQUIRED','Verify the exact Indian PI and independently confirm the submitted transition fields.');
  const crcl=calculateCockcroftGault({ageYears:patient.age,weightKg:patient.weight,sex:patient.sex,creatinineMgDl:l.serumCreatinine});
@@ -69,12 +72,20 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
   // The existing source-profile comparison must independently reproduce the
   // criterion. This supplementary check cannot turn a partial review into clearance.
   const lead=num(c.initialParenteralDays);
-  if(!Number.isInteger(lead)||lead<5||lead>365||crcl<=50||crcl>80||num(patient.weight)<=60||num(patient.weight)>120)return out('PHASE_REVIEW','Verify the completed therapeutic parenteral course and conservative renal/weight scope; individual clinical review is required.');
+  if((!supexaNvafOral&&(!Number.isInteger(lead)||lead<5||lead>365))||crcl<=50||crcl>80||num(patient.weight)<=60||num(patient.weight)>120)return out('PHASE_REVIEW','Verify the completed therapeutic parenteral course and conservative renal/weight scope; individual clinical review is required.');
   const outgoing=from==='Edoxaban';
-  const expected=outgoing?'IN_SUPEXA_TO_PARENTERAL_MET':from==='LMWH'?'IN_SUPEXA_FROM_LMWH_MET':'IN_SUPEXA_FROM_UFH_MET';
-  criterion=outgoing?'SUPEXA_TO_PARENTERAL':from==='LMWH'?'SUPEXA_FROM_LMWH':'SUPEXA_FROM_UFH';
+  if(supexaNvafOral&&(c.cardioversionRequested!=='No'||![c.heartFailure,c.hypertension,c.diabetes,c.strokeHistory].includes('Yes')))return out('SAFETY_REVIEW','Verify the NVAF risk factor and explicitly exclude cardioversion before comparing the submitted schedule.');
+  const expected=supexaNvafOral?(outgoing?'IN_SUPEXA_TO_ORAL_MET':'IN_SUPEXA_FROM_ORAL_MET'):outgoing?'IN_SUPEXA_TO_PARENTERAL_MET':from==='LMWH'?'IN_SUPEXA_FROM_LMWH_MET':'IN_SUPEXA_FROM_UFH_MET';
+  criterion=supexaNvafOral?(outgoing?'SUPEXA_TO_ORAL':'SUPEXA_FROM_ORAL'):outgoing?'SUPEXA_TO_PARENTERAL':from==='LMWH'?'SUPEXA_FROM_LMWH':'SUPEXA_FROM_UFH';
   const matched=r.ruleCode===expected&&r.assessmentCompleteness==='PARTIAL_OR_HELD'&&r.actionable===false&&r.automatedPrescribing===false&&r.requiresClinicianApproval===true;
-  met=matched&&(outgoing?typeof m.currentDose==='string'&&['60','60 mg'].includes(norm(m.currentDose))&&m.currentFrequency==='Once daily'&&/^60\s*mg\s+(?:film[- ]coated )?tablets?$/.test(presentation)&&m.confirmedSourceSchedule===true&&minutes(next,last)===1440&&next===planned:from==='LMWH'?m.confirmedSourceSchedule===true&&[720,1440].includes(minutes(next,last))&&next===planned:m.ufhInfusionStopConfirmed===true&&minutes(planned,last)===240);
+  if(supexaNvafOral){
+   const daily=['Rivaroxaban','Edoxaban'].includes(from);
+   // The source dose is recorded, never recommended or converted here.
+   const recordedDose=typeof m.currentDose==='string'&&/^\d+(?:\.\d+)?(?:\s*mg)?$/.test(norm(m.currentDose))&&Number.parseFloat(m.currentDose)>0;
+   met=matched&&recordedDose&&m.currentFrequency===(daily?'Once daily':'Twice daily')&&
+    (!outgoing||['60','60 mg'].includes(norm(m.currentDose)))&&/^60\s*mg\s+(?:film[- ]coated )?tablets?$/.test(presentation)&&
+    m.confirmedLastSourceDose===true&&m.confirmedSourceSchedule===true&&minutes(next,last)===(daily?1440:720)&&next===planned;
+  }else met=matched&&(outgoing?typeof m.currentDose==='string'&&['60','60 mg'].includes(norm(m.currentDose))&&m.currentFrequency==='Once daily'&&/^60\s*mg\s+(?:film[- ]coated )?tablets?$/.test(presentation)&&m.confirmedSourceSchedule===true&&minutes(next,last)===1440&&next===planned:from==='LMWH'?m.confirmedSourceSchedule===true&&[720,1440].includes(minutes(next,last))&&next===planned:m.ufhInfusionStopConfirmed===true&&minutes(planned,last)===240);
  }else if(from==='Warfarin'&&to===drug){
   if(m.submittedPlanInputs?.inrTime && m.submittedPlanInputs.inrTime!==m.switch107InrTime)return out('TIMELINE_REVIEW','Resolve conflicting INR collection times.');
   const measured=stamp(m.inrDate,m.switch107InrTime),inr=num(m.inr);
