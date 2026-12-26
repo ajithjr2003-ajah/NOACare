@@ -1,0 +1,6 @@
+# Extended VTE, co-medication exposure, and NVAF VKA documentary comparison
+Research-only successor, clinical release authorization NOT ESTABLISHED.
+- Supexa India PI sections 4.2, 4.5 (https://www.zuventus.com/products/supexa-od-15-tablets): extended DVT/PE comparison limited to already-treated adult, verified single oral digoxin, matching regimen, completed treatment and separate recurrence/safety/renal review. Offers standard or reduced label reference only; no prescription, DDI clearance or continuation decision.
+- DailyMed digoxin label section 7.2 (https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e23bf2a6-1c24-44c4-8135-e469900f84b2): additional documented increased and decreased exposure partners including rifampin alias. These warnings concern digoxin, not automatic NOAC dose adjustments.
+- Warfarin-to-Supexa NVAF documentary comparison requires underlying partial source-profile match, verified product and current regimen, INR sample chronology, independent confirmation, explicit safety context. No schedule, candidate or clinical release.
+- Synthetic coverage 24 references and 192 adverse/missing inputs; server stale-switch recomputation test. No SQL changes or data migrations.

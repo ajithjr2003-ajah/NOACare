@@ -76,3 +76,14 @@ for(const other of ['Apixaban','Rivaroxaban','Dabigatran'])for(const outgoing of
   const changed=structuredClone(x);changed[section][key]=value;notMatches(changed);
  }
 });
+
+test('Supexa NVAF incoming VKA independently checks INR, chronology and recorded regimen',()=>{
+ const x=fixture('Edoxaban','Warfarin','Edoxaban','NVAF');
+ Object.assign(x.clinicalInfo,{hypertension:'Yes',cardioversionRequested:'No',initialParenteralDays:undefined});
+ Object.assign(x.medicationDetails,{indiaPackMode:'supexa',switchProductName:'Supexa OD',switchProductPresentation:'60 mg tablet',currentDose:'5 mg',currentFrequency:'Once daily',inr:'2.5'});
+ Object.assign(x.switchingReview,{ruleCode:'IN_SUPEXA_FROM_VKA_MET',actionable:false,automatedPrescribing:false,requiresClinicianApproval:true});
+ matches(x,'SUPEXA_FROM_VKA');
+ for(const [section,key,value] of [['medicationDetails','inr','2.51'],['medicationDetails','inr','0'],['medicationDetails','switch107InrTime','12:01'],['medicationDetails','inrDate','2026-12-13'],['medicationDetails','currentDose',''],['medicationDetails','confirmedLastSourceDose',false],['medicationDetails','switchProductPresentation','30 mg tablet'],['clinicalInfo','cardioversionRequested','Unknown'],['clinicalInfo','hypertension','No'],['switchingReview','actionable',true],['switchingReview','ruleCode','IN_SUPEXA_FROM_VKA_NOT_MET']]){
+  const y=structuredClone(x);y[section][key]=value;notMatches(y);
+ }
+});

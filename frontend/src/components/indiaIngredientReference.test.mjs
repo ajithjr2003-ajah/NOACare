@@ -1079,3 +1079,18 @@ for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('co-me
  const r=ingredientEvaluate(i);held(r);const findings=r.evidence.medicationEvidence.coMedicationFindings;assert.equal(findings.length,1);assert.deepEqual(findings[0].ingredients,['digoxin','amiodarone']);assert.match(findings[0].detail,/digoxin exposure/);assert.equal(r.evidence.medicationEvidence.status,'REVIEW_REQUIRED');
  const wrong={...i,medications:[i.medications[0],{...i.medications[1],routeConfirmed:false}]};assert.equal(ingredientEvaluate(wrong).evidence.medicationEvidence.coMedicationFindings,undefined);
 });
+
+for(const indication of ['DVT','PE'])for(const [weight,targetCrcl,dose] of [[75,65,'60 mg'],[75,45,'30 mg'],[60,65,'30 mg'],[55,45,'30 mg']])test('extended edoxaban digoxin '+indication+' '+weight+'kg CrCl '+targetCrcl,()=>{
+ const base=studiedPairInput('Edoxaban','digoxin'),patient={...base.patient,weight},raw=String((140-patient.age)*weight/(72*targetCrcl));
+ const i={...base,patient,laboratoryVitals:{...base.laboratoryVitals,serumCreatinine:Number(raw),serumCreatinineRaw:raw,crcl:calculateCockcroftGault({ageYears:patient.age,weightKg:weight,sex:patient.sex,creatinineMgDl:raw})},currentAnticoagulant:'Edoxaban',currentDose:dose,currentFrequency:'Once daily',clinicalInfo:{...base.clinicalInfo,indication,treatmentStatus:'Already on NOAC',currentAnticoagulant:'Edoxaban',treatmentPhase:'EXTENDED',priorVteTreatmentCompleted:'Yes',completedTreatmentMonths:6,initialParenteralDays:5,activeCancer:'No',hestiaInstability:'No',hestiaThrombolysis:'No',oxygenSaturation:98}};
+ const run=(x=i,extra={})=>evaluate(x,ingredientPack('Edoxaban'),true,false,true,{vteConfirmed:true,recurrence105Confirmed:true,studiedEdoxabanExtendedPairConfirmed:true,...extra});
+ const r=run();assert105(r,dose,'Once daily');assert.match(r.reference.ruleId,/_EXTENDED_(STANDARD|REDUCED)_STUDIED_DIGOXIN_REFERENCE$/);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const extra of [{studiedEdoxabanExtendedPairConfirmed:false,studiedVtePairConfirmed:true,studiedEdoxabanReducedPairConfirmed:true},{recurrence105Confirmed:false},{vteConfirmed:false}])held(run(i,extra));
+ for(const patch of [{currentDose:dose==='30 mg'?'60 mg':'30 mg'},{medications:[...i.medications,verifiedOral('diltiazem')]},{clinicalInfo:{...i.clinicalInfo,completedTreatmentMonths:5}},{clinicalInfo:{...i.clinicalInfo,priorVteTreatmentCompleted:'Unknown'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}}])held(run({...i,...patch}));
+});
+for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('expanded digoxin co-medication direction and alias '+drug,()=>{
+ for(const [name,direction] of [['diltiazem','increased'],['telmisartan','increased'],['trimethoprim','increased'],['spironolactone','increased'],['sucralfate','decreased'],['rifampicin','decreased'],['phenytoin','decreased']]){
+  const i={...ingredientInput(drug),medicationReconciliationStatus:'COMPLETE',medications:[verifiedOral('digoxin'),verifiedOral(name)]};
+  const r=ingredientEvaluate(i);held(r);assert.equal(r.evidence.medicationEvidence.status,'REVIEW_REQUIRED');assert.match(r.evidence.medicationEvidence.coMedicationFindings[0].detail,new RegExp(direction+' digoxin exposure'));
+ }
+});

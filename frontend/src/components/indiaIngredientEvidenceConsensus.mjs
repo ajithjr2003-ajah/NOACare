@@ -168,11 +168,12 @@ function combinationComponentEvidence(m,drug,input){
  if(declared.some(n=>!names.includes(n)))return null;
  return names.map(ingredient=>({ingredient,status:'COMPONENT_REVIEW_REQUIRED',reviewFinding:documentedPairFinding(drug,ingredient,input)}));
 }
-const digoxinExposurePartners=new Set(['amiodarone','verapamil','clarithromycin','dronedarone','erythromycin','quinidine','itraconazole','ritonavir','atorvastatin','ranolazine','carvedilol']);
+const digoxinExposurePartners=new Set(['amiodarone','verapamil','clarithromycin','dronedarone','erythromycin','quinidine','itraconazole','ritonavir','atorvastatin','ranolazine','carvedilol','captopril','lapatinib','propafenone','tetracycline','diltiazem','indomethacin','mirabegron','nifedipine','quinine','rabeprazole','saquinavir','spironolactone','telmisartan','tricagrelor','tolvaptan','trimethoprim']);
+const digoxinReducedExposurePartners=new Set(['acarbose','cholestyramine','colestipol','metoclopramide','miglitol','penicillamine','phenytoin','rifampin','rifampicin','sucralfate','sulfasalazine']);
 function coMedicationExposureReview(records){
  const names=new Set(records.flatMap(record=>record.ingredient?[record.ingredient]:(record.componentFindings??[]).map(f=>f.ingredient)).map(canonicalInteractionIngredient));
  if(!names.has('digoxin'))return [];
- return [...names].filter(name=>digoxinExposurePartners.has(name)).sort().map(ingredient=>({ingredients:['digoxin',ingredient],kind:'CO_MEDICINE_EXPOSURE_REVIEW',detail:'The oral digoxin label describes increased digoxin exposure with '+ingredient+'. Independently review the digoxin regimen, renal function, toxicity risk and clinically indicated monitoring. This is not an anticoagulant dose adjustment or clearance.',source:'DailyMed oral digoxin §7.2 (supporting interaction evidence, not Indian NOAC authorization)',url:'https://www.dailymed.nlm.nih.gov/dailymed/getFile.cfm?setid=e23bf2a6-1c24-44c4-8135-e469900f84b2&type=pdf'}));
+ return [...names].filter(name=>digoxinExposurePartners.has(name)||digoxinReducedExposurePartners.has(name)).sort().map(ingredient=>({ingredients:['digoxin',ingredient],kind:'CO_MEDICINE_EXPOSURE_REVIEW',detail:'The oral digoxin label describes '+(digoxinExposurePartners.has(ingredient)?'increased':'decreased')+' digoxin exposure with '+ingredient+'. Independently review the digoxin regimen, renal function, toxicity or loss-of-effect risk and clinically indicated monitoring. This is not an anticoagulant dose adjustment or clearance.',source:'DailyMed oral digoxin §7.2 (supporting interaction evidence, not Indian NOAC authorization)',url:'https://www.dailymed.nlm.nih.gov/dailymed/getFile.cfm?setid=e23bf2a6-1c24-44c4-8135-e469900f84b2&type=pdf'}));
 }
 function ingredientMedicationEvidence(input,drug){
  const meds=input.medications;
@@ -209,9 +210,11 @@ function studiedPairReferenceApplicable(input={},mode,scope='NEW_NVAF',reducedEd
     (reducedEdox?(drug!=='edoxaban'||weight<50||crcl<=30||!(weight<=60||crcl<=50)):(weight<=60||crcl<=50))||
     l.renalReplacementStatus!=='NONE'||l.renalFunctionStability!=='STABLE'||input.medicationReconciliationStatus!=='COMPLETE'||
     !Array.isArray(input.medications)||input.medications.length!==1)return null;
- if(scope==='VTE'){
+ if(scope==='VTE'||scope==='EXTENDED_VTE'){
+  const extended=scope==='EXTENDED_VTE';
+  if(extended&&(drug!=='edoxaban'||c.priorVteTreatmentCompleted!=='Yes'||number(c.completedTreatmentMonths)<6||number(c.completedTreatmentMonths)>120||!Number.isFinite(number(c.completedTreatmentMonths))))return null;
   const lead=number(c.initialParenteralDays),dose=drug==='dabigatran'?'150':reducedEdox?'30':'60',frequency=drug==='dabigatran'?'Twice daily':'Once daily';
-  if(!['DVT','PE'].includes(c.indication)||c.treatmentPhase!=='TREATMENT'||c.treatmentStatus!=='Already on NOAC'||
+  if(!['DVT','PE'].includes(c.indication)||c.treatmentPhase!==(extended?'EXTENDED':'TREATMENT')||c.treatmentStatus!=='Already on NOAC'||
     norm(input.currentAnticoagulant)!==drug||norm(c.currentAnticoagulant)!==drug||typeof input.currentDose!=='string'||
     ![dose,dose+' mg'].includes(norm(input.currentDose))||input.currentFrequency!==frequency||c.activeCancer!=='No'||
     !Number.isInteger(lead)||lead<5||lead>10||
@@ -241,6 +244,10 @@ export function studiedNvafMaintenancePairReferenceApplicable(input={},mode){
 }
 // An independent low-weight / moderate-renal comparison, never a stacked
 // reduction or an extension to advanced renal disease.
+export function studiedEdoxabanExtendedPairApplicable(input={},mode){
+ if(norm(input.drug)!=='edoxaban')return null;
+ return studiedPairReferenceApplicable(input,mode,'EXTENDED_VTE',true)==='digoxin'?'REDUCED':studiedPairReferenceApplicable(input,mode,'EXTENDED_VTE')==='digoxin'?'STANDARD':null;
+}
 export function studiedEdoxabanReducedPairApplicable(input={},mode){
  for(const scope of ['NEW_NVAF','MAINTENANCE_NVAF','VTE'])if(studiedPairReferenceApplicable(input,mode,scope,true)==='digoxin')return scope;
  return null;
@@ -288,6 +295,8 @@ export function ingredientEvidenceScope(input={}){
  if(!Number.isInteger(age)||age<18||!Number.isFinite(crcl)||(crcl<30&&!severeApixabanOverlap))return hold('Individual renal or age review required; severe renal instructions differ between sources.',!Number.isInteger(age)||age<18?'age':'creatinine');
  const coMedicine=medicationEvidence.status==='SINGLE_PAIR'?medicationEvidence.records[0].ingredient:null;
  const dualReview=medicationEvidence.status==='MULTIPLE_PAIRWISE_REVIEW_REQUIRED';
+ const extendedPair=studiedEdoxabanExtendedPairApplicable(input,'ingredient');
+ if(extendedPair)return result('LIMITED_DOCUMENTARY_AGREEMENT','Limited ongoing extended VTE reference after verified completed treatment, same-drug regimen and independent recurrence, bleeding, renal and digoxin monitoring review. Supexa OD sections 4.2 and 4.5; no actual product or treatment authorization.');
  const reducedPair=studiedEdoxabanReducedPairApplicable(input,'ingredient');
  if(reducedPair){
   if(c.indication==='NVAF'&&![c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes'))return hold('Document an applicable NVAF stroke-risk factor.','nvaf');
