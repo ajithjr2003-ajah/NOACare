@@ -85,3 +85,10 @@ for (const invalid of [[1], { toString: () => '1' }, true, 1n, Symbol('1')]) {
 }
 for (const invalid of [null, [], true, 'invalid']) assert.equal(calculateChildPugh(invalid).complete, false);
 console.log('PASS: malformed Child-Pugh containers and lab types held');
+
+// Snapshot integrity does not infer liver disease from an isolated INR.
+const {hepaticAssessmentIssue}=await import('./childPughCalculator.mjs');
+assert.equal(hepaticAssessmentIssue({liverDisease:'No',cirrhosis:'No',inr:2.5}),null);
+assert.equal(hepaticAssessmentIssue({childPughCategory:'A',liverDisease:'No',cirrhosis:'No'}),null);
+assert.equal(hepaticAssessmentIssue({childPugh:{category:'A'},liverDisease:'No',cirrhosis:'No'}),null);
+assert.equal(hepaticAssessmentIssue({liverDisease:'No',cirrhosis:'No',ascites:'Mild'})?.code,'HEPATIC_HISTORY_CONFLICT');

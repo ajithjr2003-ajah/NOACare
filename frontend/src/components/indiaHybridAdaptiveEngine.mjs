@@ -15,6 +15,7 @@ import {
   getMedicationNames,
 } from './noacClinicalRuleAdapter.js';
 import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
+import { hepaticAssessmentIssue } from './childPughCalculator.mjs';
 import {
   HYBRID_RESULT_STATES,
   CONDITIONAL_ALERT_TEXT,
@@ -284,6 +285,8 @@ function buildUniversalSafetyBlocks(ctx) {
   if (ctx.akiOrUnstableRenal) {
     blocks.push({ code: 'AKI_OR_UNSTABLE_RENAL', message: 'Acute kidney injury or unstable renal function: Cockcroft-Gault CrCl is not steady-state; hold autonomous DOAC dosing for specialist nephrology/clinical management.' });
   }
+  const hepaticIssue = hepaticAssessmentIssue(ctx.laboratoryVitals);
+  if (hepaticIssue) blocks.push({ ...hepaticIssue, reviewOnly: true });
   if (ctx.hepaticSevere) {
     blocks.push({ code: 'HEPATIC_COAGULOPATHY_HOLD', message: 'Hepatic impairment with coagulopathy / Child-Pugh B-C: NOAC therapy is contraindicated or not recommended.' });
   }
@@ -458,6 +461,8 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
   const hardDdiBlock = hybridDdi.highestSeverity === 'CONTRAINDICATED' || hybridDdi.highestSeverity === 'AVOID_OR_NOT_RECOMMENDED';
   if (universalBlocks.length > 0 || hardDdiBlock) {
     const productCtx = ctx.products[ingredientKey];
+    const recordReviewOnly = !hardDdiBlock && universalBlocks.every(block => block.reviewOnly === true);
+    const heldStatus = recordReviewOnly ? HYBRID_RESULT_STATES.CONDITIONAL_DOSING : HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED;
     const reasons = [
       ...universalBlocks.map((b) => b.message),
       ...(hardDdiBlock ? hybridDdi.entries.filter((e) => ['CONTRAINDICATED', 'AVOID_OR_NOT_RECOMMENDED'].includes(e.classification)).map((e) => `${e.medicationName}: ${e.reason}`) : []),
@@ -467,18 +472,18 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
       activeIngredient: productCtx?.activeIngredient || displayName,
       clinicalRegion: 'INDIA',
       treatmentPhase: ctx.clinicalInfo?.treatmentPhase || ctx.indication || 'UNSPECIFIED',
-      status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED,
-      subtype: HYBRID_RESULT_SUBTYPES.CONTRAINDICATED,
-      holdCategory: HOLD_TAXONOMY.CONTRAINDICATION,
+      status: heldStatus,
+      subtype: recordReviewOnly ? HYBRID_RESULT_SUBTYPES.MISSING_ESSENTIAL_CLINICAL_INFORMATION : HYBRID_RESULT_SUBTYPES.CONTRAINDICATED,
+      holdCategory: recordReviewOnly ? HOLD_TAXONOMY.MISSING_PATIENT_INFORMATION : HOLD_TAXONOMY.CONTRAINDICATION,
       dose: null,
       frequency: null,
-      administrationInstructions: [`${displayName} blocked or not recommended under clinical safety / DDI safeguards.`],
+      administrationInstructions: [recordReviewOnly ? `Verify conflicting clinical records before any ${displayName} regimen is considered.` : `${displayName} blocked or not recommended under clinical safety / DDI safeguards.`],
       treatmentGuidance: buildTreatmentDurationAndAdminGuidance({ ingredient: displayName, indication: ctx.indication, treatmentPhase: ctx.clinicalInfo?.treatmentPhase, dose: null, crcl: ctx.crcl, ctx }),
       clinicalReasoning: reasons,
       doseAdjustmentCriteria: [],
-      missingInformation: [],
+      missingInformation: recordReviewOnly ? reasons : [],
       conditionalRegimens: [],
-      alerts: [...reasons, UNIVERSAL_CDSS_DISCLAIMER],
+      alerts: [...reasons, ...(recordReviewOnly ? [CONDITIONAL_ALERT_TEXT] : []), UNIVERSAL_CDSS_DISCLAIMER],
       ddiSummary: hybridDdi,
       switchingSummary: switchingPlan,
       legacySafetyFlags: legacyRuleReview.flags,
@@ -503,7 +508,7 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
         ruleVersion: HYBRID_ENGINE_VERSION,
         executable: false,
       },
-      outputFlags: buildCardOutputFlags({ status: HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED, dose: null, frequency: null, conditionalRegimens: [] }),
+      outputFlags: buildCardOutputFlags({ status: heldStatus, dose: null, frequency: null, conditionalRegimens: [], missingInformation: recordReviewOnly ? reasons : [] }),
       requiresClinicianApproval: true,
       automatedPrescribing: false,
       notAnOrder: true,

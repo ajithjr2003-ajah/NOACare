@@ -1,3 +1,4 @@
+import { hepaticAssessmentIssue } from './childPughCalculator.mjs';
 import { renalMeasurementAgrees } from './renalMeasurement.mjs';
 import { buildAdvancedRenalFlag } from '../clinicalRules/advancedRenalReview.js';
 import { isAspirinIngredient, isVascularXareltoRule, verifyAcsDualAntiplatelets, verifyVascularAspirin } from '../clinicalRules/xareltoVascularPlan.js';
@@ -257,6 +258,8 @@ export function applyUniversalReviewGates(result, context = {}) {
     .some(value => value != null && value !== '' && !scalar(value))) {
     gate('INVALID_MEASUREMENT_FORMAT', 'Confirm the age, weight, creatinine and clearance as single decimal values.', 'BLOCK');
   }
+  const hepaticIssue = hepaticAssessmentIssue(context.laboratoryVitals);
+  if (hepaticIssue) gate(hepaticIssue.code, hepaticIssue.message);
   if (!renalMeasurementAgrees(patient, context.laboratoryVitals)) {
     gate('RENAL_MEASUREMENT_CONFLICT', 'Re-enter the creatinine result and unit in Laboratory & Vitals. The recorded value or Cockcroft–Gault estimate is inconsistent.', 'BLOCK');
   }

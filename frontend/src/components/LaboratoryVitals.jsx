@@ -208,6 +208,8 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
   const interpretation = useMemo(() => makeResults(values, patient), [values, patient]);
   const childPugh = useMemo(() => calculateChildPugh(values), [values]);
   const showChildPugh = values.liverDisease === 'Yes' || values.cirrhosis === 'Yes';
+  const recordedHepaticSymptoms = ['Grade 1–2','Grade 3–4'].includes(values.encephalopathy) || ['Mild','Moderate–severe'].includes(values.ascites);
+  const showHepaticFields = showChildPugh || recordedHepaticSymptoms;
   const crclCalculation = useMemo(
     () => calculateCurrentCrCl(patient, values.serumCreatinine),
     [patient, values.serumCreatinine]
@@ -238,6 +240,8 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
     const current = { ...values };
     delete current.creatinine;
     delete current.cockcroftGaultCrCl;
+    // The displayed verified calculation supersedes a legacy class on submission.
+    if (showChildPugh && childPugh.complete) delete current.childPughCategory;
     onNext?.({
       ...current,
       crcl,
@@ -320,11 +324,12 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
             <SelectField label="Significant chronic liver disease?" name="liverDisease" value={values.liverDisease} onChange={update} options={[{value:'Unknown',label:'Unknown / Not assessed'},{value:'No',label:'No'},{value:'Yes',label:'Yes'}]} />
             <SelectField label="Known cirrhosis?" name="cirrhosis" value={values.cirrhosis} onChange={update} options={[{value:'Unknown',label:'Unknown / Not assessed'},{value:'No',label:'No'},{value:'Yes',label:'Yes'}]} />
           </div>
-          {showChildPugh && (
-            <section className="lv-child-pugh-panel" aria-live="polite">
+          {showHepaticFields && (
+            <section id="nc-dose-child-pugh" tabIndex={-1} className="lv-child-pugh-panel" aria-live="polite">
+              {!showChildPugh && <p className="lv-warning-note">Recorded ascites or encephalopathy needs clinical reconciliation. These findings alone do not establish chronic liver disease or cirrhosis. Verify the clinical context and retain accurate findings.</p>}
               <div className="lv-child-pugh-heading">
                 <div><span className="lv-side-kicker">HEPATIC FUNCTION ASSESSMENT</span><h3>Child–Turcotte–Pugh (Child–Pugh) Score</h3><p>Complete all five components when cirrhosis or significant chronic liver disease is present.</p></div>
-                <div className={`lv-child-pugh-total ${childPugh.complete ? `class-${childPugh.category.toLowerCase()}` : 'incomplete'}`}><strong>{childPugh.complete ? `${childPugh.total}/15` : '--/15'}</strong><span>{childPugh.complete ? `Class ${childPugh.category}` : 'Incomplete'}</span></div>
+                <div className={`lv-child-pugh-total ${childPugh.complete ? `class-${childPugh.category.toLowerCase()}` : 'incomplete'}`}><strong>{showChildPugh && childPugh.complete ? `${childPugh.total}/15` : '--/15'}</strong><span>{!showChildPugh ? 'Context review required' : childPugh.complete ? `Class ${childPugh.category}` : 'Incomplete'}</span></div>
               </div>
               <div className="lv-fields-grid lv-fields-grid-two lv-child-pugh-selects">
                 <SelectField label="Hepatic encephalopathy" name="encephalopathy" value={values.encephalopathy} onChange={update} options={[{value:'Unknown',label:'Select severity'},{value:'No',label:'Absent'},{value:'Grade 1–2',label:'Grade 1–2 (controlled with medication)'},{value:'Grade 3–4',label:'Grade 3–4 (refractory / chronic)'}]} />
@@ -334,8 +339,8 @@ export default function LaboratoryVitals({ patient = {}, clinicalInfo = null, in
                 <div className="lv-child-pugh-row head"><span>Parameter</span><span>Entered value</span><span>Points</span></div>
                 {childPugh.items.map(item => <div className="lv-child-pugh-row" key={item.name}><span><strong>{item.name}</strong><small>{item.criteria}</small></span><span>{item.value}</span><strong>{item.points == null ? '”' : `${item.points} / 3`}</strong></div>)}
               </div>
-              <p className={`lv-child-pugh-message ${childPugh.complete ? 'complete' : 'pending'}`}>{childPugh.message}</p>
-              {childPugh.complete && (
+              <p className={`lv-child-pugh-message ${childPugh.complete ? 'complete' : 'pending'}`}>{showChildPugh ? childPugh.message : 'Reconcile clinical context before interpreting a Child–Pugh score.'}</p>
+              {showChildPugh && childPugh.complete && (
                 <div className="lv-warning-note">
                   <strong>Prescribing review required:</strong> Child–Pugh class is a hepatic impairment assessment, not a standalone NOAC dose calculator. Check the selected medicine's current product information for the selected jurisdiction, assess hepatic coagulopathy and the full clinical context, and obtain specialist review when indicated. Do not apply one class-based rule to every NOAC.
                 </div>

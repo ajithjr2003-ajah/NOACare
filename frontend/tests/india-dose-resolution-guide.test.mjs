@@ -100,3 +100,13 @@ test('extended rivaroxaban recurrence risk has an exact correction or clinical-r
   const task=r.tasks.find(t=>t.target==='recurrenceRisk');assert.equal(task.destination.id,'ci-extendedVteRecurrenceRisk');assert.equal(task.kind,risk==='HIGH'?'CLINICAL_REVIEW':'VERIFY_INFORMATION');assert.deepEqual(x,before);
  }
 });
+
+test('hepatic correction identifies inconsistent score and gives drug-specific non-prescribing review',()=>{
+ for(const drug of drugs){
+  const x=fixture(drug);Object.assign(x.laboratoryVitals,{liverDisease:'Yes',cirrhosis:'Yes',albumin:2,inr:2.5,ascites:'Mild',encephalopathy:'No',childPugh:{complete:true,total:5,category:'A'}});
+  const r=guide(x);neverDose(r);assert.equal(r.documentaryOptions.length,0);
+  const cp=r.tasks.find(t=>t.target==='childPugh');assert.equal(cp.kind,'CLINICAL_REVIEW');assert.equal(cp.destination.id,'nc-dose-child-pugh');
+  const label=r.tasks.find(t=>t.target==='liver'&&t.message.includes('No patient dose'));
+  assert.ok(label,drug);
+ }
+});

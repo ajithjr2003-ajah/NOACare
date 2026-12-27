@@ -48,3 +48,16 @@ test('real completion handler rolls back outdated review and commits only curren
 
 test('current binding covers baseline BP and heart rate; legacy shape is unchanged',async()=>{const d=await record();const front=await import('../../frontend/src/components/reviewInputBinding.mjs');const ctx={patient:d,clinicalInfo:d.clinicalInfo,laboratoryVitals:d.laboratoryVitals,medicationDetails:d.medicationDetails};assert.equal(front.makeReviewInputBinding(ctx),makeReviewInputBinding(ctx));for(const [key,value] of [['sbp',145],['heartRate',110]]){const x=structuredClone(d);x[key]=value;assert.ok(currentIndiaReviewIssues(x).length>=2);assert.equal((await validateIndiaCandidateRecomputation(x)).valid,false);}});
 test('current record requires complete supplementary management envelope, not clinical clearance',async()=>{const d=await record();for(const change of [m=>delete m.interactionReview.managementReview,m=>m.interactionReview.managementReview=null,m=>m.interactionReview.managementReview.clinicalClearance=true,m=>m.interactionReview.managementReview.rows=[{}],m=>m.isSwitching='Unknown',m=>m.switch107Confirmed=false]){const x=structuredClone(d);change(x.medicationDetails);assert.equal((await validateIndiaCandidateRecomputation(x)).valid,false);}});
+
+test('server refuses prior numerical candidate after a contradictory hepatic snapshot even with refreshed input binding',async()=>{
+ for(const [drug,profile] of [['Apixaban','PFIZER_INDIA_PI'],['Rivaroxaban','RIVAXA']]){
+  const d=await record(drug,'exact',profile),m=d.medicationDetails;
+  assert.ok(m.doseCandidateReview.candidate,drug+' baseline candidate');
+  Object.assign(d.laboratoryVitals,{liverDisease:'No',cirrhosis:'No',albumin:2.4,inr:2.6,ascites:'No',encephalopathy:'No',childPugh:{complete:true,total:5,category:'A'}});
+  const {clinicalInfo,laboratoryVitals,medicationDetails,...patient}=d;
+  delete patient.regulatoryRegion;
+  const binding=makeReviewInputBinding({patient,clinicalInfo,laboratoryVitals,medicationDetails});
+  m.doseCandidateReview.reviewInputBinding=binding;m.interactionReview.reviewInputBinding=binding;
+  const r=await validateIndiaCandidateRecomputation(d);assert.equal(r.valid,false,JSON.stringify(r));
+ }
+});

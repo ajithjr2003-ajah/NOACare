@@ -90,3 +90,11 @@ test('switch correction links target the exact INR, last administration and prod
   assert.equal(flagRoute(code),key);assert.equal(route(key).id,id);assert.equal(decide(key,context).allowed,true);assert.ok(source('components/MedicationDetails.jsx').includes('id="'+id+'"'));
  }
 });
+
+test('hepatic snapshot issues target visible Child–Pugh or parent liver section',()=>{
+ assert.equal(flagRoute('CHILD_PUGH_RECORD_CONFLICT'),'childPugh');
+ assert.equal(flagRoute('CHILD_PUGH_COMPONENTS_INCOMPLETE'),'childPugh');
+ assert.equal(flagRoute('HEPATIC_HISTORY_CONFLICT'),'childPugh');
+ assert.equal(route('childPugh').fallback,'nc-dose-liver');
+ assert.ok(source('components/LaboratoryVitals.jsx').includes('id="nc-dose-child-pugh"'));
+});

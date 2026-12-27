@@ -93,3 +93,40 @@ export function calculateChildPugh(v = {}) {
     message: `Child–Pugh class ${category} (${total} points).`
   };
 }
+
+// Validate a calculated snapshot against the underlying clinical observations.
+// Legacy single-class records are not recalculated from absent components.
+// A discrepancy is a review hold, not a diagnosis or a new dosing rule.
+export function hepaticAssessmentIssue(lab = {}) {
+  if (!lab || typeof lab !== 'object' || Array.isArray(lab)) return null;
+  const stored = lab.childPugh;
+  const structured = stored && typeof stored === 'object' && !Array.isArray(stored) &&
+    ['complete', 'total', 'items'].some(key => Object.hasOwn(stored, key));
+  const normalize = value => typeof value === 'string' ? value.trim().toUpperCase() : '';
+  const explicitClass = normalize(lab.childPughCategory);
+  const savedClass = normalize(typeof stored === 'string' ? stored : stored?.category);
+  const hasDisease = [lab.liverDisease, lab.cirrhosis].some(v => normalize(v) === 'YES');
+  const negativeHistory = [lab.liverDisease, lab.cirrhosis].every(v => normalize(v) === 'NO');
+  const symptoms = ['Grade 1–2','Grade 3–4'].includes(lab.encephalopathy) || ['Mild','Moderate–severe'].includes(lab.ascites);
+  const rawContext = structured || hasDisease || symptoms ||
+    [lab.ascites, lab.encephalopathy].some(v => typeof v === 'string' && v.trim() !== '');
+  const issue = (code, message) => ({code, message});
+  if (explicitClass && savedClass && explicitClass !== savedClass)
+    return issue('CHILD_PUGH_RECORD_CONFLICT', 'Recorded Child–Pugh categories disagree. Reconcile the original clinical assessment; no category or regimen is selected.');
+  if (negativeHistory && symptoms)
+    return issue('HEPATIC_HISTORY_CONFLICT', 'Recorded ascites or encephalopathy conflicts with negative liver-history answers. Verify the cause and clinical findings; do not infer cirrhosis or change accurate results.');
+  if (!rawContext) return null;
+  const calculated = calculateChildPugh(lab);
+  if (structured) {
+    if (typeof stored.complete !== 'boolean' || stored.complete !== calculated.complete ||
+        stored.total !== calculated.total || savedClass !== normalize(calculated.category))
+      return issue('CHILD_PUGH_RECORD_CONFLICT', 'Saved Child–Pugh score does not match the current laboratory and clinical components. Review the source values and recompute the assessment.');
+    if (negativeHistory)
+      return issue('HEPATIC_HISTORY_CONFLICT', 'A calculated Child–Pugh assessment is present with negative recorded liver history. Reconcile the clinical context before relying on it.');
+  }
+  if (calculated.complete && [savedClass,explicitClass].some(c => c && c !== normalize(calculated.category)))
+    return issue('CHILD_PUGH_RECORD_CONFLICT', 'Recorded Child–Pugh category does not match the current components. Reconcile the clinical record.');
+  if (structured && !calculated.complete && hasDisease)
+    return issue('CHILD_PUGH_COMPONENTS_INCOMPLETE', 'Complete the five Child–Pugh components where clinically applicable and verify INR interpretability with the prescriber. Do not infer a normal score.');
+  return null;
+}

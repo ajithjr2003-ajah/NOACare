@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { evaluateNoacDoseCandidate } from '../src/components/noacDoseCandidateEngine.js';
 import { evaluateIndiaIngredientReference } from '../src/components/indiaIngredientReference.mjs';
 import { calculateCockcroftGault } from '../src/components/cockcroftGault.mjs';
+import { calculateChildPugh, hepaticAssessmentIssue } from '../src/components/childPughCalculator.mjs';
+import { evaluateNoacClinicalRules } from '../src/components/noacClinicalRuleAdapter.js';
 
 const products = [
   {drug:'Apixaban',profile:'PFIZER_INDIA_PI',strength:'5',form:'tablet'},
@@ -432,4 +434,33 @@ test('four-drug anticoagulant-overlap documentary audit: 540 comparisons never e
   checked++;
  }
  assert.equal(checked,540);t.diagnostic(JSON.stringify({checked,unsafeNumeric:0}));
+});
+
+test('four-NOAC hepatic snapshot audit: 360 contradictory or incomplete comparisons remain held',t=>{
+ let checked=0;
+ for(const product of products)for(const phase of phases)for(const age of [55,66,74]){
+  const x=fixture(product,phase,age,75,65);
+  const raw={...x.laboratoryVitals,liverDisease:'Yes',cirrhosis:'Yes',bilirubin:0.6,albumin:4,inr:1,ascites:'No',encephalopathy:'No'};
+  const a=calculateChildPugh(raw);
+  assert.equal(a.category,'A');assert.equal(hepaticAssessmentIssue({...raw,childPugh:a}),null);
+  const variants=[
+   {...raw,childPugh:{...a,total:6}},
+   {...raw,childPugh:{...a,category:'B'}},
+   {...raw,childPugh:a,albumin:2.1,inr:2.6},
+   {...raw,childPugh:a,childPughCategory:'C'},
+   {...raw,albumin:'',childPugh:calculateChildPugh({...raw,albumin:''})},
+   {...raw,liverDisease:'No',cirrhosis:'No',ascites:'Mild',childPugh:null}
+  ];
+  for(const laboratoryVitals of variants){
+   const issue=hepaticAssessmentIssue(laboratoryVitals);assert.ok(issue);
+   const input={...x,laboratoryVitals};
+   const r=ingredientReference(input);
+   assert.equal(r.reference,null);assert.equal(r.candidate,null);assert.equal(r.actionable,false);
+   const shared=evaluateNoacClinicalRules(input);
+   assert.ok(shared.flags.some(f=>f.code===issue.code),JSON.stringify([product.drug,phase.name,issue,shared.flags]));
+   assert.equal(shared.dose,null);assert.equal(shared.frequency,null);assert.equal(evaluateNoacDoseCandidate(input).candidate,null);
+   checked++;
+  }
+ }
+ assert.equal(checked,360);t.diagnostic(JSON.stringify({checked,unsafeNumeric:0}));
 });

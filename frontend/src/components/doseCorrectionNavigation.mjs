@@ -27,6 +27,7 @@ const routes=Object.freeze({
  creatinine:route(3,'lv-serumCreatinine','Serum creatinine and CrCl','nc-dose-renal'),
  renal:route(3,'nc-dose-renal','Renal stability and replacement therapy'),
  liver:route(3,'nc-dose-liver','Liver results and disease status'),
+ childPugh:route(3,'nc-dose-child-pugh','Child–Pugh components and hepatic assessment','nc-dose-liver'),
  laboratoryBleeding:route(3,'lv-activeBleeding','Current bleeding status'),
  current:route(4,'md-current-drug','Current anticoagulant'),
  currentDose:route(4,'md-current-dose','Current recorded dose','md-current-drug'),
@@ -91,6 +92,7 @@ export function doseFlagCorrectionTarget(code){
  if(/ANAEMIA|ANEMIA/.test(value))return 'anemia';
  if(/BLEEDING_HISTORY|PRIOR_BLEED/.test(value))return 'priorBleeding';
  if(/HAS_BLED|HASBLED/.test(value))return 'hasbled';
+ if(/CHILD_PUGH|HEPATIC_HISTORY_CONFLICT/.test(value))return 'childPugh';
  if(/COAGULOPATHY/.test(value))return 'coagulopathy';
  if(/HYPERSENSITIVITY|BREASTFEED|TRIPLE_POSITIVE/.test(value))return 'safety';
  if(/VALVE|MITRAL|PREGNAN|APS/.test(value))return 'valveAps';

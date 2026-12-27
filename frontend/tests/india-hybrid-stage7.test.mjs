@@ -255,3 +255,11 @@ test('switching refuses malformed INR, renal values, lead-in and last-dose times
  const r=evaluateIndiaHybridSwitching({...base,ingredient:'warfarin',currentAnticoagulant:'dabigatran',crcl:50});
  assert.equal(r.renalTierApplied,'CRCL_50_SOURCE_CONFLICT');assert.ok(r.requiredChecks.some(c=>c.includes('bands')));
 });
+
+test('hybrid cards cannot release a numerical dose from a stale structured Child–Pugh record',()=>{
+ const b=cleanBase(),laboratoryVitals={...b.laboratoryVitals,liverDisease:'No',cirrhosis:'No',bilirubin:2.5,albumin:2.5,inr:2.5,ascites:'No',encephalopathy:'No',childPugh:{complete:true,total:5,category:'A'}};
+ const r=evaluateAllIndiaHybridNoacs({...b,laboratoryVitals});
+ assert.equal(r.cards.length,4);
+ assert.ok(r.universalBlocks.some(b=>b.code==='CHILD_PUGH_RECORD_CONFLICT'&&b.reviewOnly===true));
+ for(const c of r.cards){assert.equal(c.dose,null);assert.equal(c.frequency,null);assert.equal(c.status,'CONDITIONAL_DOSING');assert.deepEqual(c.conditionalRegimens,[]);}
+});

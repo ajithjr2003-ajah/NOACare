@@ -1,3 +1,4 @@
+import { hepaticAssessmentIssue } from './childPughCalculator.mjs';
 import {doseFlagCorrectionTarget} from './doseCorrectionNavigation.mjs';
 import { indiaMaintenanceContext, compareIndiaMaintenanceReference } from './indiaMaintenanceReference.mjs';
 import { NAMED105_SOURCES, namedDose105, dabigatranNvafStandardOverlapApplicable, dabigatranVteStandardOverlapApplicable } from './indiaNamedDose105.mjs';
@@ -245,6 +246,8 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   return {...r,maintenanceComparison:comparison};
  };
  const labs=input.laboratoryVitals;
+ const hepaticIssue=hepaticAssessmentIssue(labs);
+ if(hepaticIssue)return result('SAFETY_HELD',hepaticIssue.message,null,['childPugh']);
  // The existing shared gate permits legacy records without raw measurement metadata.
  // For a hypothetical reference calculation require the reproducible, unit-bearing record.
  if(!labs || !Object.hasOwn(labs,'serumCreatinineRaw') || !Object.hasOwn(labs,'serumCreatinineUnit') || !renalMeasurementAgrees(input.patient,labs))return result('RENAL_VERIFICATION_REQUIRED','Re-enter serum creatinine and its unit in Laboratory & Vitals, and verify the unrounded Cockcroft–Gault clearance before reference calculation.');

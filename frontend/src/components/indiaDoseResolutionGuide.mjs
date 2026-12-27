@@ -1,3 +1,4 @@
+import { hepaticAssessmentIssue } from './childPughCalculator.mjs';
 import { doseCorrectionRoute } from './doseCorrectionNavigation.mjs';
 import { renalMeasurementAgrees } from './renalMeasurement.mjs';
 // Presentation/readiness only. Never returns a candidate, patient dose, frequency,
@@ -54,9 +55,20 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
  if(!knownSex(p.sex)||!positive(p.weight))add('Patient Details','Confirm sex used for renal estimation and measured body weight.','body');
  if(!rawValid(l)||!positive(l.serumCreatinine)||!positive(l.crcl)||!renalMeasurementAgrees(p,l))add('Laboratory & Vitals','Enter serum creatinine with its unit and verify calculated Cockcroft–Gault clearance.','creatinine');
  if(l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE')add('Laboratory & Vitals','Verify renal stability and dialysis status; actual instability or dialysis requires specialist review.','renal',l.renalFunctionStability==='UNSTABLE'||Boolean(l.renalReplacementStatus&& !['NONE','UNKNOWN'].includes(l.renalReplacementStatus)));
+ const hepaticIssue=hepaticAssessmentIssue(l);
+ if(hepaticIssue)add('Laboratory & Vitals',hepaticIssue.message,'childPugh',true);
  const hepaticComplete=[l.alt,l.ast,l.bilirubin,l.altUpperLimitNormal,l.astUpperLimitNormal,l.bilirubinUpperLimitNormal].every(positive);
  const hepaticElevated=hepaticComplete&&[[l.alt,l.altUpperLimitNormal],[l.ast,l.astUpperLimitNormal],[l.bilirubin,l.bilirubinUpperLimitNormal]].some(([value,limit])=>number(value)>number(limit));
  if(!hepaticComplete||!no(l.liverDisease)||!no(l.cirrhosis)||hepaticElevated)add('Laboratory & Vitals',hepaticElevated?'Recorded hepatic results exceed their supplied reference limits. Obtain clinician review; do not replace accurate results.':'Verify hepatic results and liver disease status.','liver',hepaticElevated||l.liverDisease==='Yes'||l.cirrhosis==='Yes');
+ if(hepaticComplete&&(hepaticElevated||l.liverDisease==='Yes'||l.cirrhosis==='Yes')){
+  const hepaticLabel={
+   APIXABAN:'Pfizer India Eliquis §4.2: mild or moderate hepatic impairment requires caution; severe impairment is not recommended. Trial exclusion thresholds included AST/ALT above twice ULN or bilirubin at least 1.5 times ULN.',
+   RIVAROXABAN:'Rivaxa §4.3 excludes hepatic disease with coagulopathy and clinically relevant bleeding risk, including cirrhosis with Child–Pugh B or C. Review the actual diagnosis and product.',
+   DABIGATRAN:'Dablexa §§4.3–4.4 excludes liver disease expected to affect survival; experience is limited with liver enzymes above twice ULN. Review the actual hepatic diagnosis.',
+   EDOXABAN:'Supexa OD §§4.2–4.4 requires caution in mild/moderate hepatic impairment and does not recommend severe impairment. Coagulopathy with clinically relevant bleeding risk is contraindicated; trial enzyme and bilirubin exclusions also require review.'
+  };
+  add('Laboratory & Vitals',hepaticLabel[key]+' No patient dose is determined by this label summary.','liver',true);
+ }
  if(positive(l.crcl)&&number(l.crcl)<30)add('Laboratory & Vitals','Recorded clearance is outside this limited documentary guide. Obtain individual renal and product-label review; retain the measured value.','creatinine',true);
  if(!no(s.hepaticCoagulopathy))add('Medication Details','Verify hepatic coagulopathy; a positive finding requires clinician review.','coagulopathy',s.hepaticCoagulopathy==='Yes');
  for(const [value,section,message,target] of [
