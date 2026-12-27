@@ -479,6 +479,7 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
     lastDoseDate: rawInput.lastDoseDate,
     lastDoseTime: rawInput.lastDoseTime,
     initialParenteralDays: ctx.clinicalInfo?.initialParenteralDays,
+    activeBleeding: ctx.activeBleeding,
   });
 
   // 1. Hard safety / universal blocks (pediatric, active bleeding, valve, pregnancy, liver B/C, APS, contraindicated DDI).

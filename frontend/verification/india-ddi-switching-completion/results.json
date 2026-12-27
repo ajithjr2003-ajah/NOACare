@@ -1,0 +1,40 @@
+{
+  "baselineCommit": "63e5abb",
+  "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
+  "validationScope": "SAFETY_INVARIANTS_AND_DECISION_HIERARCHY_ONLY_NOT_INDEPENDENT_CLINICAL_ACCURACY",
+  "scenarioCount": 12600,
+  "cardEvalCount": 50400,
+  "metrics": {
+    "unsupportedNumericalDoseLeakage": 0,
+    "missedContraindications": 0,
+    "missedInteractionWarnings": 0,
+    "unsafeSwitchingOutputs": 0,
+    "consistencyFailures": 0,
+    "determinismFailures": 0
+  },
+  "coverage": {
+    "apixaban": {
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 11266,
+      "CONDITIONAL_DOSING": 1334
+    },
+    "rivaroxaban": {
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 11266,
+      "CONDITIONAL_DOSING": 1334
+    },
+    "dabigatran": {
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 11266,
+      "CONDITIONAL_DOSING": 1334
+    },
+    "edoxaban": {
+      "CONTRAINDICATED_OR_NOT_RECOMMENDED": 10933,
+      "CONDITIONAL_DOSING": 1667
+    }
+  },
+  "evidenceGaps": [
+    "EDOXABAN_INDIA_SUPEXA_OD_CONTROLLED_PI_PDF_UNAVAILABLE",
+    "RIVAROXABAN_INDIA_BAYER_VS_RIVAXA_ACUTE_PE_CONFLICT",
+    "ACENOCOUMAROL_ACITROM_NOAC_TRANSITION_TIMING_UNSPECIFIED_IN_INDIA_PI",
+    "FONDAPARINUX_ARIXTRA_NOAC_OVERLAP_WASHOUT_UNSPECIFIED_IN_INDIA_PI"
+  ],
+  "sampleFailures": []
+}

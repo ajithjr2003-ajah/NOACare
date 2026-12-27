@@ -48,15 +48,19 @@ const RENAL_HEMODYNAMIC_CAVEAT_MEDS = new Set(['furosemide', 'torsemide', 'ramip
 const NSAID_INGREDIENTS = new Set(['ibuprofen', 'naproxen', 'diclofenac', 'ketorolac', 'celecoxib', 'aceclofenac', 'piroxicam']);
 const ANTIPLATELET_INGREDIENTS = new Set(['aspirin', 'clopidogrel', 'prasugrel', 'ticagrelor', 'aspirin_clopidogrel_combo']);
 const SSRI_SNRI_INGREDIENTS = new Set(['venlafaxine', 'duloxetine', 'citalopram', 'paroxetine', 'sertraline', 'fluoxetine', 'escitalopram']);
-const ANTICOAGULANT_INGREDIENTS = new Set(['warfarin', 'acenocoumarol', 'enoxaparin', 'heparin', 'fondaparinux', 'apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban']);
-const PK_MODIFIER_INGREDIENTS = new Set([
+const ANTICOAGULANT_INGREDIENTS = new Set(['warfarin', 'acenocoumarol', 'enoxaparin', 'dalteparin', 'tinzaparin', 'lmwh', 'ufh', 'heparin', 'fondaparinux', 'apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban']);
+const PK_INHIBITOR_INGREDIENTS = new Set([
   'ketoconazole', 'itraconazole', 'voriconazole', 'posaconazole', 'ritonavir', 'cobicistat',
   'lopinavir', 'atazanavir', 'dronedarone', 'ciclosporin', 'cyclosporine', 'tacrolimus',
   'verapamil', 'amiodarone', 'quinidine', 'clarithromycin', 'erythromycin', 'fluconazole',
-  'diltiazem', 'isavuconazole', 'rifampicin', 'rifampin', 'rifabutin', 'carbamazepine',
+  'diltiazem', 'isavuconazole',
+]);
+const PK_INDUCER_INGREDIENTS = new Set([
+  'rifampicin', 'rifampin', 'rifabutin', 'carbamazepine',
   'phenytoin', 'phenobarbital', 'phenobarbitone', "st. john's wort", 'efavirenz', 'nevirapine',
   'oxcarbazepine', 'levetiracetam',
 ]);
+const PK_MODIFIER_INGREDIENTS = new Set([...PK_INHIBITOR_INGREDIENTS, ...PK_INDUCER_INGREDIENTS]);
 
 export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   ecosprin: 'aspirin',
@@ -100,7 +104,11 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   cardace: 'ramipril',
   acitrom: 'acenocoumarol',
   coumadin: 'warfarin',
+  warfin: 'warfarin',
+  uniwarfin: 'warfarin',
   clexane: 'enoxaparin',
+  fragmin: 'dalteparin',
+  arixtra: 'fondaparinux',
   eliquis: 'apixaban',
   apigat: 'apixaban',
   abaxis: 'apixaban',
@@ -117,10 +125,21 @@ export const MEDICATION_BRAND_SYNONYMS = Object.freeze({
   ketocip: 'ketoconazole',
   sporanox: 'itraconazole',
   canditral: 'itraconazole',
+  forcan: 'fluconazole',
+  vorier: 'voriconazole',
+  noxafil: 'posaconazole',
   akurit: 'rifampicin',
   'r-cinex': 'rifampicin',
   rifater: 'rifampicin',
+  tegretol: 'carbamazepine',
+  eptoin: 'phenytoin',
+  dilantin: 'phenytoin',
+  gardenal: 'phenobarbital',
+  'st johns wort': "st. john's wort",
+  naprosyn: 'naproxen',
   azithral: 'azithromycin',
+  azee: 'azithromycin',
+  ciplox: 'ciprofloxacin',
   monocef: 'ceftriaxone',
 });
 
@@ -191,6 +210,10 @@ const DDI_EVIDENCE_DB = Object.freeze({
   warfarin: { mechanism: 'Concomitant anticoagulant (contraindicated outside controlled VKA transition)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
   acenocoumarol: { mechanism: 'Concomitant VKA anticoagulant (contraindicated outside controlled VKA transition)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
   enoxaparin: { mechanism: 'Concomitant LMWH (contraindicated outside controlled switching)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
+  dalteparin: { mechanism: 'Concomitant LMWH (contraindicated outside controlled switching)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
+  tinzaparin: { mechanism: 'Concomitant LMWH (contraindicated outside controlled switching)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
+  lmwh: { mechanism: 'Concomitant LMWH (contraindicated outside controlled switching)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
+  ufh: { mechanism: 'Concomitant UFH (contraindicated outside controlled switching)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
   heparin: { mechanism: 'Concomitant UFH (contraindicated outside controlled switching)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
   fondaparinux: { mechanism: 'Concomitant parenteral FXa inhibitor (contraindicated)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
   apixaban: { mechanism: 'Concurrent oral Factor Xa NOAC (therapeutic duplication contraindicated)', affects: { apixaban: 'CONTRAINDICATED', rivaroxaban: 'CONTRAINDICATED', dabigatran: 'CONTRAINDICATED', edoxaban: 'CONTRAINDICATED' } },
@@ -363,6 +386,8 @@ export function normalizeIndiaHybridDdi({
   const ssris = systemicEntries.filter((e) => SSRI_SNRI_INGREDIENTS.has(e.normalizedIngredient));
   const anticoagulants = systemicEntries.filter((e) => ANTICOAGULANT_INGREDIENTS.has(e.normalizedIngredient));
   const pkModifiers = systemicEntries.filter((e) => PK_MODIFIER_INGREDIENTS.has(e.normalizedIngredient));
+  const pkInhibitors = systemicEntries.filter((e) => PK_INHIBITOR_INGREDIENTS.has(e.normalizedIngredient));
+  const pkInducers = systemicEntries.filter((e) => PK_INDUCER_INGREDIENTS.has(e.normalizedIngredient));
   const renalHemodynamic = systemicEntries.filter((e) => RENAL_HEMODYNAMIC_CAVEAT_MEDS.has(e.normalizedIngredient));
 
   const duplications = [];
@@ -382,9 +407,28 @@ export function normalizeIndiaHybridDdi({
     elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
   }
 
+  const additiveBleedingStacks = [];
+  if (antiplatelets.length >= 1 && nsaids.length >= 1 && !hasFdcDapt) {
+    additiveBleedingStacks.push(
+      `Additive bleeding risk: antiplatelet (${antiplatelets.map((a) => a.normalizedIngredient).join(', ')}) + NSAID (${nsaids.map((n) => n.normalizedIngredient).join(', ')}); review GI protection and necessity.`
+    );
+    if (SEVERITY_ORDER[highest] < SEVERITY_ORDER.CLINICAL_REVIEW_REQUIRED) {
+      elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
+    }
+  }
+
   const pkStacks = [];
+  const conflictingPkDirections = [];
   if (pkModifiers.length >= 2) {
     pkStacks.push(`Multiple concurrent CYP3A4/P-gp modifiers (${pkModifiers.map((p) => p.normalizedIngredient).join(' + ')}): compound exposure uncertain; apply strictest restriction without guessing dose scaling.`);
+    if (SEVERITY_ORDER[highest] < SEVERITY_ORDER.CLINICAL_REVIEW_REQUIRED) {
+      elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
+    }
+  }
+  if (pkInhibitors.length >= 1 && pkInducers.length >= 1) {
+    conflictingPkDirections.push(
+      `Conflicting CYP3A4/P-gp directions: inhibitor (${pkInhibitors.map((p) => p.normalizedIngredient).join(', ')}) + inducer (${pkInducers.map((p) => p.normalizedIngredient).join(', ')}). Net exposure is unpredictable and effects do NOT cancel out; specialist pharmacology review required.`
+    );
     if (SEVERITY_ORDER[highest] < SEVERITY_ORDER.CLINICAL_REVIEW_REQUIRED) {
       elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
     }
@@ -405,7 +449,7 @@ export function normalizeIndiaHybridDdi({
     elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
   }
 
-  const summaryAlerts = [...duplications, ...pkStacks, ...pkPlusPdStacks, ...renalStacks];
+  const summaryAlerts = [...duplications, ...additiveBleedingStacks, ...pkStacks, ...conflictingPkDirections, ...pkPlusPdStacks, ...renalStacks];
   for (const a of summaryAlerts) {
     if (!monitoringRecommendations.includes(a)) monitoringRecommendations.push(a);
   }
@@ -421,7 +465,9 @@ export function normalizeIndiaHybridDdi({
     compoundAnalysis: {
       multidrugEvaluated: true,
       duplications,
+      additiveBleedingStacks,
       pkStacks,
+      conflictingPkDirections,
       pkPlusPdStacks,
       renalStacks,
       summaryAlerts,

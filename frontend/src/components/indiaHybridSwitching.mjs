@@ -139,8 +139,10 @@ const ORAL_AGENTS = new Set(['apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban'
 function canon(value) {
   const s = canonicalSwitchAgent(value).trim().toLowerCase();
   if (s === 'heparin' || s === 'unfractionated heparin' || s === 'ufh') return 'ufh';
-  if (s === 'enoxaparin' || s === 'dalteparin' || s === 'lmwh' || s.includes('low-molecular')) return 'lmwh';
-  if (s === 'coumadin' || s === 'warfarin') return 'warfarin';
+  if (s === 'enoxaparin' || s === 'dalteparin' || s === 'tinzaparin' || s === 'lmwh' || s.includes('low-molecular')) return 'lmwh';
+  if (s === 'coumadin' || s === 'warfarin' || s === 'warfin' || s === 'uniwarfin') return 'warfarin';
+  if (s === 'acitrom' || s === 'acenocoumarol' || s === 'nicoumalone') return 'acenocoumarol';
+  if (s === 'arixtra' || s === 'fondaparinux') return 'fondaparinux';
   return s;
 }
 
@@ -157,6 +159,7 @@ export function evaluateIndiaHybridSwitching({
   lastDoseDate = '',
   lastDoseTime = '',
   initialParenteralDays = null,
+  activeBleeding = null,
 } = {}) {
   const target = canon(ingredient);
   const source = canon(currentAnticoagulant);
@@ -194,6 +197,10 @@ export function evaluateIndiaHybridSwitching({
   const key = `${source}->${target}`;
   const spec = SWITCHING_MATRIX[key] || null;
   const requiredChecks = [];
+
+  if (activeBleeding === true) {
+    requiredChecks.push('Active bleeding recorded: hold anticoagulant switching and resolve bleeding risk before initiating any target anticoagulant.');
+  }
 
   const parsedInr = submittedPositiveNumber(inr);
   const renal = submittedPositiveNumber(crcl);
@@ -239,6 +246,26 @@ export function evaluateIndiaHybridSwitching({
   if (renal === null) requiredChecks.push('Verify valid current Cockcroft-Gault CrCl before interpreting transition timing.');
   if (renalTierApplied === 'CRCL_50_SOURCE_CONFLICT') requiredChecks.push('At CrCl exactly 50, overlap bands in the Abbott insert intersect; obtain individual source adjudication.');
 
+  // Active bleeding holds ALL switching pathways regardless of drug pair or evidence tier.
+  if (activeBleeding === true) {
+    return {
+      requested: true,
+      direction: key,
+      indication,
+      treatmentPhase,
+      evidenceTier: SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP,
+      status: 'HOLD_ACTIVE_BLEEDING',
+      verificationStatus: 'CONTRAINDICATED_ACTIVE_BLEEDING_HOLD',
+      inrThreshold: 'Not assessed (active bleeding hold)',
+      timingRule: 'Active clinically significant bleeding recorded: hold all anticoagulant switching and resolve bleeding risk before initiating any target anticoagulant.',
+      source: 'Universal anticoagulant active-bleeding safety hold',
+      inrCheckStatus,
+      renalTierApplied,
+      lastDoseRecorded,
+      requiredChecks,
+    };
+  }
+
   // Handle Edoxaban (Supexa OD controlled PI unverified) and NOAC->NOAC transitions without inventing timings
   if (source === 'edoxaban' || target === 'edoxaban') {
     return {
@@ -259,8 +286,58 @@ export function evaluateIndiaHybridSwitching({
     };
   }
 
+  // Acenocoumarol (Acitrom) is commonly used in India, but Indian NOAC PIs specify warfarin-specific INR rules.
+  // Never fabricate unverified Acenocoumarol overlap schedules or INR cutoffs.
+  if (source === 'acenocoumarol' || target === 'acenocoumarol') {
+    if (source === 'acenocoumarol' && parsedInr === null) {
+      inrCheckStatus = 'INR_MISSING';
+      requiredChecks.push('Current INR measurement is required before planning transition from acenocoumarol.');
+    }
+    requiredChecks.push('Indian NOAC prescribing information specifies warfarin-based INR transition windows; confirm acenocoumarol half-life and INR plan with specialist.');
+    return {
+      requested: true,
+      direction: key,
+      indication,
+      treatmentPhase,
+      evidenceTier: SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP,
+      status: activeBleeding === true ? 'HOLD_ACTIVE_BLEEDING' : 'REFERENCE_ONLY_EVIDENCE_GAP',
+      verificationStatus: 'EVIDENCE_GAP_MANUAL_REVIEW_ONLY',
+      inrThreshold: 'Warfarin-specific INR cutoffs are NOT automatically substituted for acenocoumarol; specialist coagulation monitoring required.',
+      timingRule: 'No verified Indian NOAC PI timing rule encoded specifically for acenocoumarol; do not invent overlap or washout windows. Obtain specialist cardiology/hematology transition plan.',
+      source: 'Indian VKA evidence gap (Acenocoumarol / Acitrom not directly specified in Indian NOAC PI transition tables)',
+      inrCheckStatus,
+      renalTierApplied,
+      lastDoseRecorded,
+      requiredChecks,
+    };
+  }
+
+  // Fondaparinux (Arixtra): parenteral FXa inhibitor; prevent overlap and never fabricate timing.
+  if (source === 'fondaparinux' || target === 'fondaparinux') {
+    requiredChecks.push('Never administer fondaparinux simultaneously with a NOAC; verify renal clearance (CrCl) and last administered dose timing.');
+    return {
+      requested: true,
+      direction: key,
+      indication,
+      treatmentPhase,
+      evidenceTier: SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP,
+      status: activeBleeding === true ? 'HOLD_ACTIVE_BLEEDING' : 'REFERENCE_ONLY_EVIDENCE_GAP',
+      verificationStatus: 'EVIDENCE_GAP_MANUAL_REVIEW_ONLY',
+      inrThreshold: 'N/A (no VKA overlap)',
+      timingRule: 'No verified Indian NOAC PI overlap/washout interval encoded for fondaparinux; confirm prolonged half-life (~17-21h, extended in renal impairment) under specialist supervision before initiating target agent.',
+      source: 'Fondaparinux transition evidence gap (manual specialist review required)',
+      inrCheckStatus,
+      renalTierApplied,
+      lastDoseRecorded,
+      requiredChecks,
+    };
+  }
+
   if (ORAL_AGENTS.has(source) && ORAL_AGENTS.has(target)) {
     const crclWarn = target === 'dabigatran' && renal !== null && renal < 30;
+    if (renal !== null && renal < 50 && !crclWarn) {
+      requiredChecks.push(`Renal impairment (CrCl ${renal.toFixed(1)} mL/min): clearance of ${source} may be prolonged; individualize transition timing.`);
+    }
     return {
       requested: true,
       direction: key,
