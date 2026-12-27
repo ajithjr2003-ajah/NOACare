@@ -1,8 +1,8 @@
 {
-  "release": "1.07-clinical-workspace-candidate",
+  "release": "1.13-master-upgrade",
   "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
   "baselineSha256": "e05f0c1bcd0f6ce544b35378333431fde2c18df335f1a613260bae89d7e0d089",
-  "verificationNote": "Presentation-only integrated clinical overview and risk display guards. No clinical rules or authorization changed.",
+  "verificationNote": "NOACare 1.13 master upgrade: Indian medication search, duplicate active-ingredient detection, NOAC counselling catalog, longitudinal monitoring trends, clinical evidence library, and SW v1.13. Refreshed OfflineWorkspacePanel.jsx SHA-256 to match e82a0ce9f4860a8220d5f5c95a8f79a03190829c. No clinical rules or authorization changed.",
   "changed": [
     "frontend/public/sw.js",
     "frontend/scripts/abbott-successor-manifest.mjs",
@@ -2829,7 +2829,7 @@
     },
     {
       "path": "frontend/src/components/OfflineWorkspacePanel.jsx",
-      "sha256": "da52323f0f97bb6c2a22351700ad6c8506254609b039e8360ccae8d6b67e44cb"
+      "sha256": "acc93a424ad3894d308a1d25f4743bb6383220b232684cf60f857d96c6373eda"
     },
     {
       "path": "frontend/src/components/originalRivaDoseRows.integration.test.mjs",
