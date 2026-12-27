@@ -1,3 +1,4 @@
+import {riskDisplay} from './components/clinicalWorkspaceOverview.mjs';
 import { REPORT_FILTERS } from './components/workspaceReference.mjs';
 import { LegalLinks, LegalReader } from './components/AccountDialogs.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1162,17 +1163,18 @@ function Dashboard({
                           const meds = savedData.medicationDetails || {};
 
                           const indianRisk = isIndiaRegion(patient.regulatoryRegion);
-                          const risk = indianRisk ? { ...Object.fromEntries(indiaRiskReview(patient, clinical, labs, meds).map(row => [row.key, row.result])), hestia: clinical.assessments?.hestia, lvt: clinical.assessments?.lvt } : (clinical.assessments || {});
+                          const recalculatedRiskRows = indianRisk ? indiaRiskReview(patient, clinical, labs, meds) : [];
+                          const risk = indianRisk ? { ...Object.fromEntries(recalculatedRiskRows.map(row => [row.key, row.result])), hestia: clinical.assessments?.hestia, lvt: clinical.assessments?.lvt } : (clinical.assessments || {});
                           const childPugh = labs.childPugh || {};
                           const interaction = meds.interactionReview || {};
 
                           const riskItems = [
-                            { label: 'CHA₂DS₂-VASc', data: risk.cha2ds2vasc },
-                            { label: 'CHA₂DS₂-VA', data: risk.cha2ds2va },
-                            { label: 'HAS-BLED', data: risk.hasbled },
-                            { label: 'VTE-BLEED', data: risk.vteBleed },
+                            { label: 'CHA₂DS₂-VASc', key: 'cha2ds2vasc', data: risk.cha2ds2vasc },
+                            { label: 'CHA₂DS₂-VA', key: 'cha2ds2va', data: risk.cha2ds2va },
+                            { label: 'HAS-BLED', key: 'hasbled', data: risk.hasbled },
+                            { label: 'VTE-BLEED', key: 'vteBleed', data: risk.vteBleed },
                             { label: 'HESTIA', data: risk.hestia },
-                            { label: 'sPESI', data: risk.spesi },
+                            { label: 'sPESI', key: 'spesi', data: risk.spesi },
                             { label: 'LVT Assessment', data: risk.lvt }
                           ].filter(item =>
                             item.data &&
@@ -1238,19 +1240,17 @@ function Dashboard({
                                 {riskItems.length > 0 ? (
                                   <div className="profile-summary-grid">
                                     {riskItems.map(item => {
-                                      const complete = item.data.complete === true;
-                                      const score = item.data.score;
+                                      const recalculated = recalculatedRiskRows.find(row => row.key === item.key);
+                                      const display = riskDisplay(item.data,{recalculated:!!recalculated,recordedMatches:recalculated?.recordedMatches,separateReference:recalculated?.key==='cha2ds2va'});
 
                                       return (
                                         <div className="profile-risk-item" key={item.label}>
                                           <span>{item.label}</span>
                                           <strong>
-                                            {score !== null && score !== undefined
-                                              ? score
-                                              : 'Not calculated'}
+                                            {display.value}
                                           </strong>
                                           <small>
-                                            {complete ? 'Completed' : (item.data.reason || 'Incomplete')}
+                                            {display.note}
                                           </small>
                                         </div>
                                       );

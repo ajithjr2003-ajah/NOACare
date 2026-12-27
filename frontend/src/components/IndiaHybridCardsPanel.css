@@ -216,3 +216,10 @@
   border-top: 1px solid #cbd5e1;
   padding-top: 0.6rem;
 }
+
+.hybrid-comparison-scroll { overflow-x:auto; margin-top:.75rem; }
+.hybrid-comparison-scroll:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+.hybrid-comparison-table { border-collapse:collapse; width:100%; min-width:660px; font-size:.82rem; text-align:left; }
+.hybrid-comparison-table th,.hybrid-comparison-table td { padding:.65rem; border-bottom:1px solid #e2e8f0; vertical-align:top; }
+.hybrid-comparison-table thead { background:#f1f5f9; color:#334155; }
+.hybrid-comparison-table tbody th { text-transform:capitalize; color:#0f172a; }

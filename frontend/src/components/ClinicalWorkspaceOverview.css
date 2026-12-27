@@ -1,0 +1,20 @@
+.nc-clinical-overview{margin:0 0 1.25rem;padding:1.25rem;border:1px solid #dce4ed;border-radius:14px;background:#fff;color:#14213d;}
+.nc-clinical-overview header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;}
+.nc-clinical-overview h2{font-size:1.2rem;line-height:1.4;margin:0;color:#0f2746;}
+.nc-clinical-overview header p{font-size:.88rem;color:#526176;margin:.3rem 0 0;line-height:1.45;}
+.nc-clinical-overview-tag{font-size:.78rem;line-height:1.4;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;padding:.45rem .65rem;}
+.nc-clinical-module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;}
+.nc-clinical-module{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:.55rem;padding:.9rem;background:#f8fafc;border:1px solid #e1e7ef;border-top:3px solid #335d85;border-radius:8px;}
+.nc-clinical-module h3{font-size:.85rem;font-weight:650;color:#475569;line-height:1.4;margin:0;}
+.nc-clinical-module-status{font-size:.96rem;line-height:1.4;color:#183b59;font-weight:700;overflow-wrap:anywhere;}
+.nc-clinical-module dl{margin:0;display:grid;gap:.5rem;}
+.nc-clinical-score{border-top:1px solid #dce4ed;padding-top:.55rem;}
+.nc-clinical-score dt{font-size:.79rem;font-weight:650;color:#334155;}
+.nc-clinical-score dd{margin:0;display:grid;gap:.25rem;color:#14213d;}
+.nc-clinical-score dd strong{font-size:1.16rem;line-height:1.3;font-variant-numeric:tabular-nums;}
+.nc-clinical-score small{font-size:.76rem;line-height:1.4;color:#475569;}
+.nc-clinical-review-link{align-self:flex-start;margin-top:auto;border:0;padding:.2rem 0;background:transparent;color:#235798;font-weight:650;font-size:.8rem;cursor:pointer;text-align:left;}
+.nc-clinical-review-link:hover{text-decoration:underline;}.nc-clinical-review-link:focus-visible{outline:2px solid #2563eb;outline-offset:3px;}
+@media(max-width:1000px){.nc-clinical-module-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:580px){.nc-clinical-module-grid{grid-template-columns:1fr;}.nc-clinical-overview{padding:.85rem;}}
+@media print{.nc-clinical-review-link{display:none;}.nc-clinical-module{break-inside:avoid;}.nc-clinical-module-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}

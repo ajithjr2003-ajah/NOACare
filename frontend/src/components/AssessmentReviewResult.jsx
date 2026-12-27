@@ -1,3 +1,4 @@
+import ClinicalWorkspaceOverview from './ClinicalWorkspaceOverview.jsx';
 import DoseCorrectionLink from './DoseCorrectionLink.jsx';
 import {IndiaContinuitySummary} from './IndiaContinuityRecordPanel.jsx';
 import IndiaHybridCardsPanel from './IndiaHybridCardsPanel.jsx';
@@ -876,6 +877,8 @@ export default function AssessmentReviewResult({
         </div>
       )}
 
+      <ClinicalWorkspaceOverview integrated={integrated108} riskRows={indiaRiskRows} switchRequested={medication.isSwitching === 'Yes'} onJump={jumpToReviewSection} />
+
       <nav id="nc81-index" className="nc80-review-nav nc81-review-index" aria-label="Clinical report sections">
         <span className="nc81-index-label">Jump to section</span>
         {reportSections(medication.isSwitching === 'Yes').map(([id, label]) => <button type="button" key={id} onClick={() => jumpToReviewSection(id)}>{label}</button>)}
@@ -894,12 +897,6 @@ export default function AssessmentReviewResult({
               readOnly
             />
           )}
-          {integrated108 && <section className="review-rule-panel" aria-label="Integrated clinical engine status">
-            <h3>Five-engine clinical assessment</h3>
-            <p>{integrated108.currentWorkflowRecorded ? 'Current review records are present. Server verification is required at completion.' : 'Repeat Medication Details to record the current integrated clinical review.'}</p>
-            <div className="review-summary-grid">{integrated108.rows.map(row=><div className="review-summary-card" key={row.key}><span>{row.label}</span><strong>{formatValue(row.status).replaceAll('_',' ')}</strong></div>)}</div>
-            <p>Assessment documentation only. A held result is not clearance; independent clinical validation and clinician approval remain required.</p>
-          </section>}
           <DoseCandidateReviewPanel integratedReview={integrated108} medication={medication} region={assessmentData.regulatoryRegion} indication={clinical.indication} patient={patient} clinicalInfo={clinical} laboratoryVitals={labs} onCorrect={reportMode ? undefined : onDoseCorrection} />
           <ClinicalRuleReviewPanel medication={medication} contextIssue={auxiliaryIssue} />
           {medication.isSwitching === 'Yes' && (
@@ -997,7 +994,7 @@ export default function AssessmentReviewResult({
             <p>No procedural clearance or treatment order. Existing product-specific dose, DDI and independent review gates still apply.</p>
             <a href={INDIA_CARDIOVERSION_GUIDANCE.url} target="_blank" rel="noreferrer">{INDIA_CARDIOVERSION_GUIDANCE.title}</a>
           </section>}
-          {indiaRiskRows.length > 0 && <section className="review-section">
+          {indiaRiskRows.length > 0 && <section id="nc80-risk" className="review-section">
             <h3>Recalculated Indian risk assessment — review only</h3>
             {indiaRiskRows.map(({key,label,result,context,recordedMatches,source,guidance,modifiableFactors}) => <div key={key}>
               <h4>{label}: {result.complete ? result.score : 'Incomplete'}</h4>

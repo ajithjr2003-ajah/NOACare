@@ -1,4 +1,5 @@
 import './IndiaHybridCardsPanel.css';
+import {buildWorkflowComparison, groupedWorkflowChecks} from './clinicalWorkflowOverview.mjs';
 
 const STATUS_LABELS = Object.freeze({
   EVIDENCE_SUPPORTED: 'Evidence Supported',
@@ -17,6 +18,9 @@ export default function IndiaHybridCardsPanel({
   readOnly = false,
 }) {
   if (!evaluation || !Array.isArray(evaluation.cards)) return null;
+
+  const comparison = buildWorkflowComparison(evaluation);
+  const pendingChecks = groupedWorkflowChecks(comparison);
 
   const readOverrideValue = (fieldPath) => {
     if (!followUpOverrides) return '';
@@ -41,6 +45,18 @@ export default function IndiaHybridCardsPanel({
               : ''}
           </p>
         </div>
+      </div>
+
+      <div className="hybrid-product-toolbar">
+        <h4>Four-NOAC comparison</h4>
+        <p className="hybrid-panel-sub">Existing assessment outputs only — no ranking, prescribing decision or additional dose calculation.</p>
+        <div className="hybrid-comparison-scroll" tabIndex={0} role="region" aria-label="Four-NOAC comparison table">
+          <table className="hybrid-comparison-table">
+            <thead><tr><th scope="col">NOAC</th><th scope="col">Assessment status</th><th scope="col">Regimen</th><th scope="col">DDI</th><th scope="col">Switching</th><th scope="col">Evidence</th></tr></thead>
+            <tbody>{comparison.map(row=><tr key={row.drug}><th scope="row">{row.drug}</th><td>{STATUS_LABELS[row.status]||'Review required'}</td><td>{row.regimen}</td><td>{row.ddi.replaceAll('_',' ')}</td><td>{row.switching.replaceAll('_',' ')}</td><td>{row.evidence.replaceAll('_',' ')}</td></tr>)}</tbody>
+          </table>
+        </div>
+        {pendingChecks.length>0&&<details className="hybrid-details"><summary>Consolidated review checks ({pendingChecks.length})</summary><p>Review the recorded facts and use the applicable existing follow-up fields. Do not change accurate findings to obtain a dose.</p><ul>{pendingChecks.map(check=><li key={check.message}><strong>{check.drugs.join(', ')}:</strong> {check.message}</li>)}</ul></details>}
       </div>
 
       {!readOnly && onProductSelectionChange && productSelectionState && (

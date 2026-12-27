@@ -1,0 +1,2 @@
+# Workflow 1.07 candidate
+Presentation-only four-NOAC comparison in the existing opt-in hybrid panel; consolidated existing follow-up checks; possible repeated recorded medication identity hints in Step 4. No clinical rule, evidence, dose, switch, or reconciliation-status policy is changed. No brand-to-ingredient inference. The opt-in flag remains unchanged. Clinical release authorization remains NOT_ESTABLISHED. Existing detailed cards and original correction fields remain authoritative. This is not a prescribing ranking or a clinical validation.

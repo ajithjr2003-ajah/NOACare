@@ -1,3 +1,4 @@
+import {repeatedMedicationRecords} from './clinicalWorkflowOverview.mjs';
 import IndiaContinuityRecordPanel from './IndiaContinuityRecordPanel.jsx';
 import IndiaHybridCardsPanel from './IndiaHybridCardsPanel.jsx';
 import { evaluateAllIndiaHybridNoacs } from './indiaHybridAdaptiveEngine.mjs';
@@ -651,6 +652,7 @@ function MedicationDetails({
   // remains recorded independently and is never silently substituted.
   const anticoagulantForReview = noacUnderAssessment;
   const unresolvedMedicationCount = countUnresolvedMedicationEntries(medications);
+  const repeatedRecords = repeatedMedicationRecords(medications);
   const effectiveMedicationReconciliationStatus =
     getEffectiveMedicationReconciliationStatus({
       selectedStatus: medicationReconciliationStatus,
@@ -2545,6 +2547,13 @@ const baseInteractionReview = useMemo(() => ({
                   Reconciliation is treated as INCOMPLETE because the selected status
                   conflicts with the recorded medicines or an ingredient remains unresolved.
                 </small>
+              )}
+              {repeatedRecords.length > 0 && (
+                <div className="md-ingredient-status md-ingredient-status--review" role="status">
+                  <strong>Possible repeated recorded medicines — review the list</strong>
+                  <ul>{repeatedRecords.map(({recorded,positions})=><li key={recorded}>{recorded}: entries {positions.join(', ')}</li>)}</ul>
+                  <small>Matching recorded names do not establish therapeutic duplication. Verify actual current medicines, formulation and instructions before removing or changing any entry. Reconciliation status is unchanged.</small>
+                </div>
               )}
               <small role="status">
                 Effective reconciliation status: {effectiveMedicationReconciliationStatus.replace(/_/g, ' ')}
