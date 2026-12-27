@@ -121,3 +121,10 @@ test('Supexa NVAF source deconfliction attestation is available in the actual fo
  assert.match(ui,/requiresSupexaLastSourceConfirmation\(/);assert.match(ui,/\|\|supexaLastSourceReview/);
  assert.match(ui,/verifiedLastSourceKey === lastSourceKey/);assert.match(ui,/checked=\{confirmedLastSourceDose\}/);
 });
+
+test('positive legacy dialysis field cannot be overridden by verified non-dialysis transition record',()=>{
+ const x=fixture();x.laboratoryVitals.onDialysis='Yes';notMatches(x);
+ for(const modality of ['INTERMITTENT_HEMODIALYSIS','PERITONEAL_DIALYSIS','CONTINUOUS_RENAL_REPLACEMENT']){
+  const review=fixture();review.laboratoryVitals.renalReplacementStatus=modality;review.laboratoryVitals.onDialysis='No';notMatches(review);
+ }
+});

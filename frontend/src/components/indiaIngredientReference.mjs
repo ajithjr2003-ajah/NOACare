@@ -1,3 +1,4 @@
+import { classifyRenalContext } from '../clinicalRules/advancedRenalReview.js';
 import { hepaticAssessmentIssue } from './childPughCalculator.mjs';
 import {doseFlagCorrectionTarget} from './doseCorrectionNavigation.mjs';
 import { indiaMaintenanceContext, compareIndiaMaintenanceReference } from './indiaMaintenanceReference.mjs';
@@ -251,7 +252,7 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  // The existing shared gate permits legacy records without raw measurement metadata.
  // For a hypothetical reference calculation require the reproducible, unit-bearing record.
  if(!labs || !Object.hasOwn(labs,'serumCreatinineRaw') || !Object.hasOwn(labs,'serumCreatinineUnit') || !renalMeasurementAgrees(input.patient,labs))return result('RENAL_VERIFICATION_REQUIRED','Re-enter serum creatinine and its unit in Laboratory & Vitals, and verify the unrounded Cockcroft–Gault clearance before reference calculation.');
- if(labs.renalReplacementStatus!=='NONE'||labs.renalFunctionStability!=='STABLE')return result('RENAL_CONTEXT_REQUIRED','Confirm stable renal function and absence of renal replacement therapy. Otherwise specialist review is required.');
+ if(labs.renalReplacementStatus!=='NONE'||labs.renalFunctionStability!=='STABLE'||!classifyRenalContext(labs).verifiedNonDialysis)return result('RENAL_CONTEXT_REQUIRED','Confirm stable renal function and absence of renal replacement therapy. Otherwise specialist review is required.');
  if(pendingMedicationEntryIssue(input.medicationEntry,input.selectedRxNormId,input.selectedDrugDetails))return result('SAFETY_HELD','Reconcile the pending medicine first.',null,['medication']);
  // Model the named reference product ONLY, not the entered brand. The attestation above
  // explicitly concerns that hypothetical product. No actual product confirmation is returned,

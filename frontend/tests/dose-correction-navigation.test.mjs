@@ -98,3 +98,9 @@ test('hepatic snapshot issues target visible Child–Pugh or parent liver sectio
  assert.equal(route('childPugh').fallback,'nc-dose-liver');
  assert.ok(source('components/LaboratoryVitals.jsx').includes('id="nc-dose-child-pugh"'));
 });
+
+test('renal context and specialist review flags focus renal modality rather than changing the measured creatinine',()=>{
+ assert.equal(flagRoute('RENAL_CONTEXT_UNVERIFIED'),'renal');
+ assert.equal(flagRoute('ADVANCED_RENAL_SPECIALIST_REVIEW'),'renal');
+ assert.equal(flagRoute('RENAL_MEASUREMENT_CONFLICT'),'creatinine');
+});

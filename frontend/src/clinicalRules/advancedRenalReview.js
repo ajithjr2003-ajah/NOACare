@@ -1,4 +1,4 @@
-const DIALYSIS_MODALITIES = new Set(['INTERMITTENT_HEMODIALYSIS', 'PERITONEAL_DIALYSIS', 'CONTINUOUS_RENAL_REPLACEMENT']);
+const DIALYSIS_MODALITIES = new Set(['INTERMITTENT_HEMODIALYSIS', 'PERITONEAL_DIALYSIS', 'CONTINUOUS_RENAL_REPLACEMENT', 'HD', 'PD', 'DIALYSIS', 'YES']);
 const APIXABAN_RENAL_EVIDENCE = {
   usa: {
     document: 'FDA Eliquis prescribing information',
@@ -24,15 +24,37 @@ function key(value) {
   return String(value ?? '').trim().toLowerCase();
 }
 
+// Explicit renal status normalization shared by the candidate, hybrid and
+// documentary paths. Known positive dialysis evidence is never overridden by
+// a negative answer elsewhere. Legacy absent fields remain distinguishable
+// from explicitly unknown or contradictory data.
+export function classifyRenalContext(labs = {}) {
+  const modality = key(labs.renalReplacementStatus).toUpperCase();
+  const stability = key(labs.renalFunctionStability).toUpperCase();
+  const legacy = key(labs.onDialysis);
+  const modalityPositive = DIALYSIS_MODALITIES.has(modality);
+  const modalityNegative = ['NONE','NO'].includes(modality);
+  const legacyPositive = labs.onDialysis === true || ['yes','true','1'].includes(legacy);
+  const legacyNegative = labs.onDialysis === false || ['no','false','0'].includes(legacy);
+  const dialysis = modalityPositive || legacyPositive;
+  const unstable = ['UNSTABLE','AKI','ACUTE_KIDNEY_INJURY'].includes(stability);
+  const conflict = (modalityPositive && legacyNegative) || (modalityNegative && legacyPositive);
+  const unknownModality = labs.renalReplacementStatus != null && !modalityPositive && !modalityNegative;
+  const unknownLegacy = labs.onDialysis != null && !legacyPositive && !legacyNegative;
+  const unknownStability = labs.renalFunctionStability != null && stability !== 'STABLE' && !unstable;
+  const unverified = unknownModality || unknownLegacy || unknownStability;
+  return { dialysis, unstable, conflict, unverified,
+    verifiedNonDialysis: !dialysis && !unverified && (modalityNegative || legacyNegative),
+    stable: stability === 'STABLE' };
+}
+
 export function buildAdvancedRenalFlag({ drug, region, profile, labs = {} }) {
-  const modality = labs.renalReplacementStatus;
-  const stable = labs.renalFunctionStability;
+  const context = classifyRenalContext(labs);
   const crcl = labs.crcl == null || labs.crcl === '' ? NaN : Number(labs.crcl);
-  const onDialysis = DIALYSIS_MODALITIES.has(modality);
+  const onDialysis = context.dialysis;
   const advanced = Number.isFinite(crcl) && crcl > 0 && crcl < 15;
-  const unstable = stable === 'UNSTABLE';
-  const missing = (modality != null && modality !== 'NONE' && !onDialysis) ||
-    (stable != null && stable !== 'STABLE' && !unstable);
+  const unstable = context.unstable;
+  const missing = context.unverified || context.conflict;
 
   if (!onDialysis && !advanced && !unstable && !missing) return null;
   const regionKey = key(region);
@@ -41,7 +63,8 @@ export function buildAdvancedRenalFlag({ drug, region, profile, labs = {} }) {
       : regionKey === 'in' ? 'india' : regionKey;
   const evidence = key(drug) === 'apixaban' && (normalizedRegion !== 'india' || profile === 'PFIZER_INDIA_PI')
     ? APIXABAN_RENAL_EVIDENCE[normalizedRegion] : undefined;
-  const reason = onDialysis ? 'Renal replacement therapy is recorded.'
+  const reason = context.conflict ? 'Recorded renal replacement answers disagree; a positive dialysis record is not cleared by another negative answer. Reconcile the actual modality.'
+    : onDialysis ? 'Renal replacement therapy is recorded.'
     : advanced ? 'Unrounded Cockcroft–Gault CrCl is below 15 mL/min.'
       : unstable ? 'Renal function is recorded as unstable.'
         : 'Verify renal replacement status and stability before patient-specific dosing.';

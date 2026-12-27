@@ -61,3 +61,15 @@ test('server refuses prior numerical candidate after a contradictory hepatic sna
   const r=await validateIndiaCandidateRecomputation(d);assert.equal(r.valid,false,JSON.stringify(r));
  }
 });
+
+test('server rejects earlier candidate after contradictory renal replacement status, even with refreshed record binding',async()=>{
+ for(const [drug,profile] of [['Apixaban','PFIZER_INDIA_PI'],['Rivaroxaban','RIVAXA']]){
+  const d=await record(drug,'exact',profile),m=d.medicationDetails;
+  assert.ok(m.doseCandidateReview.candidate,drug+' baseline candidate');
+  d.laboratoryVitals.onDialysis='Yes';
+  const {clinicalInfo,laboratoryVitals,medicationDetails,...patient}=d;delete patient.regulatoryRegion;
+  const binding=makeReviewInputBinding({patient,clinicalInfo,laboratoryVitals,medicationDetails});
+  m.doseCandidateReview.reviewInputBinding=binding;m.interactionReview.reviewInputBinding=binding;
+  const r=await validateIndiaCandidateRecomputation(d);assert.equal(r.valid,false,JSON.stringify(r));
+ }
+});

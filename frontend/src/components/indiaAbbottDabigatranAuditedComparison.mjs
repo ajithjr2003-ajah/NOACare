@@ -1,4 +1,5 @@
 /** Pure documentary comparison of an already audited engine result. No dose selection. */
+import { classifyRenalContext } from '../clinicalRules/advancedRenalReview.js';
 import { reviewIndiaAbbottDabigatranEvidence } from '../clinicalRules/indiaAbbottDabigatranEvidenceReview.mjs';
 
 const text = (value) => typeof value === 'string' ? value.trim().toUpperCase() : '';
@@ -24,10 +25,8 @@ export function compareAuditedIndiaAbbottDabigatran(input, baseline, options = {
   const bleedingValues = [info.activeMajorBleeding, labs.activeBleeding];
   const activeBleeding = bleedingValues.some(yes) ? true :
     bleedingValues.every(no) ? false : null;
-  const replacement = text(labs.renalReplacementStatus);
-  const dialysis = yes(labs.onDialysis) || ['HD','PD','DIALYSIS','YES'].includes(replacement) ? true :
-    (no(labs.onDialysis) && (!replacement || ['NONE','NO'].includes(replacement))) ||
-    (labs.onDialysis === undefined && ['NONE','NO'].includes(replacement)) ? false : null;
+  const renalContext = classifyRenalContext(labs);
+  const dialysis = renalContext.dialysis ? true : renalContext.verifiedNonDialysis ? false : null;
   const medDetails = input.medicationDetails ?? {};
   const medicationLists = [input.medications, medDetails.medications].filter((value) => value !== undefined);
   const medications = medicationLists.length && medicationLists.every(Array.isArray)

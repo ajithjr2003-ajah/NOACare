@@ -44,3 +44,18 @@ test('Explicit unknown renal status holds, while stable verified non-dialysis ca
   assert.match(us.flags.find(f=>f.code==='ADVANCED_RENAL_SPECIALIST_REVIEW').message, /pharmacokinetic extrapolation/);
   assert.match(eu.flags.find(f=>f.code==='ADVANCED_RENAL_SPECIALIST_REVIEW').message, /does not recommend/);
 });
+
+test('shared renal context recognizes UI modalities and legacy dialysis without false negative overrides',async()=>{
+ const {classifyRenalContext}=await import('../src/clinicalRules/advancedRenalReview.js');
+ for(const modality of ['INTERMITTENT_HEMODIALYSIS','PERITONEAL_DIALYSIS','CONTINUOUS_RENAL_REPLACEMENT','HD','PD','DIALYSIS']){
+  const labs={renalReplacementStatus:modality,renalFunctionStability:'STABLE',onDialysis:'No'};
+  const r=classifyRenalContext(labs);assert.equal(r.dialysis,true);assert.equal(r.conflict,true);assert.equal(r.verifiedNonDialysis,false);
+  for(const drug of medicines){const result=assess('INDIA',drug,labs);assert.equal(result.candidate,null);assert.ok(result.flags.some(f=>f.code==='ADVANCED_RENAL_SPECIALIST_REVIEW'));}
+ }
+ for(const onDialysis of [true,1,'Yes','true','1']){
+  const labs={renalReplacementStatus:'NONE',renalFunctionStability:'STABLE',onDialysis};
+  assert.equal(classifyRenalContext(labs).conflict,true);assert.equal(assess('INDIA','Apixaban',labs).candidate,null);
+ }
+ for(const onDialysis of ['Unknown','not assessed'])assert.equal(assess('INDIA','Apixaban',{onDialysis,renalReplacementStatus:'NONE',renalFunctionStability:'STABLE'}).candidate,null);
+ assert.equal(classifyRenalContext({renalReplacementStatus:'NONE',renalFunctionStability:'STABLE',onDialysis:'No'}).verifiedNonDialysis,true);
+});

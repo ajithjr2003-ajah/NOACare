@@ -110,3 +110,11 @@ test('hepatic correction identifies inconsistent score and gives drug-specific n
   assert.ok(label,drug);
  }
 });
+
+test('contradictory renal modality suppresses numerical documentary options and links to the verified clinical field',()=>{
+ for(const drug of drugs){
+  const x=fixture(drug);x.laboratoryVitals.onDialysis='Yes';
+  const r=guide(x);neverDose(r);assert.equal(r.documentaryOptions.length,0);
+  const tasks=r.tasks.filter(t=>t.target==='renal');assert.equal(tasks.length,1);assert.equal(tasks[0].kind,'CLINICAL_REVIEW');
+ }
+});

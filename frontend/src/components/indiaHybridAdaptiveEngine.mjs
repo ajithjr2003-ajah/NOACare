@@ -16,6 +16,8 @@ import {
 } from './noacClinicalRuleAdapter.js';
 import { analyzeNoacInteractions } from './medicationInteractionChecker.js';
 import { hepaticAssessmentIssue } from './childPughCalculator.mjs';
+import { classifyRenalContext } from '../clinicalRules/advancedRenalReview.js';
+import { renalMeasurementAgrees } from './renalMeasurement.mjs';
 import {
   HYBRID_RESULT_STATES,
   CONDITIONAL_ALERT_TEXT,
@@ -181,11 +183,11 @@ function buildNormalizedPatientContext(input = {}) {
     input.medicationReconciliationStatus || medDetails.medicationReconciliationStatus || ''
   );
 
-  const dialysis = ['HD', 'PD', 'DIALYSIS', 'YES'].includes(upper(labs.renalReplacementStatus)) ||
-    explicitBool(labs.onDialysis) === true;
+  const renalContext = classifyRenalContext(labs);
+  const dialysis = renalContext.dialysis;
 
   const childPugh = normalizeChildPugh(labs, safety);
-  const akiOrUnstableRenal = ['UNSTABLE', 'AKI', 'ACUTE_KIDNEY_INJURY'].includes(upper(labs.renalFunctionStability));
+  const akiOrUnstableRenal = renalContext.unstable;
   const hepaticSevere = childPugh === 'C' ||
     childPugh === 'B' ||
     explicitBool(labs.cirrhosis) === true ||
@@ -284,6 +286,23 @@ function buildUniversalSafetyBlocks(ctx) {
   }
   if (ctx.akiOrUnstableRenal) {
     blocks.push({ code: 'AKI_OR_UNSTABLE_RENAL', message: 'Acute kidney injury or unstable renal function: Cockcroft-Gault CrCl is not steady-state; hold autonomous DOAC dosing for specialist nephrology/clinical management.' });
+  }
+  const renalContext = classifyRenalContext(ctx.laboratoryVitals);
+  if (renalContext.conflict || renalContext.unverified) {
+    blocks.push({ code: 'RENAL_CONTEXT_UNVERIFIED', reviewOnly: true, message: 'Reconcile conflicting or unverified renal replacement and stability information. No numerical regimen is selected while this record is unresolved.' });
+  }
+  const renalLab = ctx.laboratoryVitals;
+  const hasRaw = Object.hasOwn(renalLab, 'serumCreatinineRaw');
+  const hasUnit = Object.hasOwn(renalLab, 'serumCreatinineUnit');
+  const hasRecordedContext = Object.hasOwn(renalLab, 'renalReplacementStatus') ||
+    Object.hasOwn(renalLab, 'renalFunctionStability');
+  // The legacy hybrid comparison API accepts raw-only measurements and approximate
+  // reported CrCl. Saved assessment records with explicit renal context must
+  // instead reproduce the canonical measurement and exact clearance.
+  const invalidRaw = (hasRaw || hasUnit) && (!hasRaw || !hasUnit ||
+    !normalizeSerumCreatinine(renalLab.serumCreatinineRaw, renalLab.serumCreatinineUnit).ok);
+  if (invalidRaw || (hasRecordedContext && !renalMeasurementAgrees(ctx.patient, renalLab))) {
+    blocks.push({code: 'RENAL_MEASUREMENT_CONFLICT', reviewOnly: true, message: 'Recorded creatinine, unit or unrounded Cockcroft–Gault clearance is inconsistent. Re-enter the actual measurements before interpreting dosing.'});
   }
   const hepaticIssue = hepaticAssessmentIssue(ctx.laboratoryVitals);
   if (hepaticIssue) blocks.push({ ...hepaticIssue, reviewOnly: true });

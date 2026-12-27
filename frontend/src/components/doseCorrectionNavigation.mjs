@@ -96,7 +96,7 @@ export function doseFlagCorrectionTarget(code){
  if(/COAGULOPATHY/.test(value))return 'coagulopathy';
  if(/HYPERSENSITIVITY|BREASTFEED|TRIPLE_POSITIVE/.test(value))return 'safety';
  if(/VALVE|MITRAL|PREGNAN|APS/.test(value))return 'valveAps';
- if(/DIALYSIS|RENAL_REPLACEMENT|RENAL_STABILITY|AKI|UNSTABLE_RENAL/.test(value))return 'renal';
+ if(/DIALYSIS|RENAL_REPLACEMENT|RENAL_STABILITY|RENAL_CONTEXT|ADVANCED_RENAL_SPECIALIST_REVIEW|AKI|UNSTABLE_RENAL/.test(value))return 'renal';
  if(/CRCL|CREATININE|RENAL/.test(value))return 'creatinine';
  if(/HEPATIC|LIVER|BILIRUBIN|TRANSAMINASE/.test(value))return 'liver';
  if(/WEIGHT|SEX/.test(value))return 'body';

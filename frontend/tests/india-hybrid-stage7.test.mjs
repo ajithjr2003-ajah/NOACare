@@ -263,3 +263,15 @@ test('hybrid cards cannot release a numerical dose from a stale structured Child
  assert.ok(r.universalBlocks.some(b=>b.code==='CHILD_PUGH_RECORD_CONFLICT'&&b.reviewOnly===true));
  for(const c of r.cards){assert.equal(c.dose,null);assert.equal(c.frequency,null);assert.equal(c.status,'CONDITIONAL_DOSING');assert.deepEqual(c.conditionalRegimens,[]);}
 });
+
+test('hybrid: full UI dialysis modalities, unknown context and versioned clearance conflicts cannot release a dose or conditional numerical option',()=>{
+ const b=cleanBase(),l={...b.laboratoryVitals,renalReplacementStatus:'NONE',renalFunctionStability:'STABLE'};
+ for(const patch of [
+  {renalReplacementStatus:'INTERMITTENT_HEMODIALYSIS'},{renalReplacementStatus:'PERITONEAL_DIALYSIS'},{renalReplacementStatus:'CONTINUOUS_RENAL_REPLACEMENT'},
+  {onDialysis:'Yes'},{renalReplacementStatus:'UNKNOWN'},{renalFunctionStability:'UNKNOWN'},
+  {serumCreatinineRaw:'1.0',serumCreatinineUnit:'invalid'},{serumCreatinineRaw:'1.0',serumCreatinineUnit:'mg/dL',crcl:76.21}
+ ]){
+  const r=evaluateAllIndiaHybridNoacs({...b,laboratoryVitals:{...l,...patch}});
+  for(const c of r.cards){assert.equal(c.dose,null,JSON.stringify([patch,c.drug,c.status]));assert.equal(c.frequency,null);assert.deepEqual(c.conditionalRegimens,[]);}
+ }
+});

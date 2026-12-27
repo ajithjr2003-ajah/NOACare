@@ -1,3 +1,4 @@
+import { classifyRenalContext } from '../clinicalRules/advancedRenalReview.js';
 import { hepaticAssessmentIssue } from './childPughCalculator.mjs';
 import { doseCorrectionRoute } from './doseCorrectionNavigation.mjs';
 import { renalMeasurementAgrees } from './renalMeasurement.mjs';
@@ -54,7 +55,9 @@ export function indiaDoseResolutionGuide({region,drug,indication,patient={},clin
  if(!adult)add('Patient Details','Confirm age from the record; children need specialist dosing review.','age',Number.isFinite(number(p.age))&&number(p.age)<18);
  if(!knownSex(p.sex)||!positive(p.weight))add('Patient Details','Confirm sex used for renal estimation and measured body weight.','body');
  if(!rawValid(l)||!positive(l.serumCreatinine)||!positive(l.crcl)||!renalMeasurementAgrees(p,l))add('Laboratory & Vitals','Enter serum creatinine with its unit and verify calculated Cockcroft–Gault clearance.','creatinine');
- if(l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE')add('Laboratory & Vitals','Verify renal stability and dialysis status; actual instability or dialysis requires specialist review.','renal',l.renalFunctionStability==='UNSTABLE'||Boolean(l.renalReplacementStatus&& !['NONE','UNKNOWN'].includes(l.renalReplacementStatus)));
+ const renalContext=classifyRenalContext(l);
+ if(renalContext.conflict)add('Laboratory & Vitals','Recorded dialysis answers disagree. Verify the actual renal replacement modality and retain the accurate clinical findings.','renal',true);
+ else if(l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE'||!renalContext.verifiedNonDialysis)add('Laboratory & Vitals','Verify renal stability and dialysis status; actual instability or dialysis requires specialist review.','renal',l.renalFunctionStability==='UNSTABLE'||Boolean(l.renalReplacementStatus&& !['NONE','UNKNOWN'].includes(l.renalReplacementStatus)));
  const hepaticIssue=hepaticAssessmentIssue(l);
  if(hepaticIssue)add('Laboratory & Vitals',hepaticIssue.message,'childPugh',true);
  const hepaticComplete=[l.alt,l.ast,l.bilirubin,l.altUpperLimitNormal,l.astUpperLimitNormal,l.bilirubinUpperLimitNormal].every(positive);

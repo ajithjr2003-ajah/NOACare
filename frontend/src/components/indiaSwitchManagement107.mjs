@@ -1,3 +1,4 @@
+import { classifyRenalContext } from '../clinicalRules/advancedRenalReview.js';
 // Documentary review of submitted fields, not a new clinical transition rule.
 // Indian PI first. Never return a dose, start/stop order, or clearance.
 import {canonicalSwitchAgent} from './switchingLabelCriteria.js';
@@ -61,7 +62,7 @@ export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c=
  if(!(dab?/^150\s*mg\s+(?:hard )?capsules?$/:supexa?/^(30|60)\s*mg\s+(?:film[- ]coated )?tablets?$/:/^(15|20)\s*mg\s+(?:film[- ]coated )?tablets?$/).test(presentation))return out('PRODUCT_REVIEW','Verify the exact supported product presentation.');
  if(m.switchProductIdentityVerified!==true||m.switchSourceRevisionVerified!==true||m.switchIndicationMappingVerified!==true||m.switch107Confirmed!==true)return out('DOCUMENTATION_REQUIRED','Verify the exact Indian PI and independently confirm the submitted transition fields.');
  const crcl=calculateCockcroftGault({ageYears:patient.age,weightKg:patient.weight,sex:patient.sex,creatinineMgDl:l.serumCreatinine});
- if(!r||!Number.isInteger(num(patient.age))||num(patient.age)<18||num(patient.age)>74||crcl===null||crcl!==l.crcl||!renalMeasurementAgrees(patient,l)||crcl<=30+1e-9||crcl>150||num(patient.weight)<50||num(patient.weight)>150||l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE'||c.activeMajorBleeding!=='No'||l.activeBleeding!=='No'||l.liverDisease!=='No'||l.cirrhosis!=='No')return out('SAFETY_REVIEW','Conservative adult reference requires stable verified renal measurements, no dialysis, and explicit negative bleeding/hepatic findings.');
+ if(!r||!Number.isInteger(num(patient.age))||num(patient.age)<18||num(patient.age)>74||crcl===null||crcl!==l.crcl||!renalMeasurementAgrees(patient,l)||crcl<=30+1e-9||crcl>150||num(patient.weight)<50||num(patient.weight)>150||l.renalFunctionStability!=='STABLE'||l.renalReplacementStatus!=='NONE'||!classifyRenalContext(l).verifiedNonDialysis||c.activeMajorBleeding!=='No'||l.activeBleeding!=='No'||l.liverDisease!=='No'||l.cirrhosis!=='No')return out('SAFETY_REVIEW','Conservative adult reference requires stable verified renal measurements, no dialysis, and explicit negative bleeding/hepatic findings.');
  if(c.majorBleedingLesion!=='No'||c.bleedingHistory!=='No'||c.anemia!=='No'||!Number.isFinite(num(patient.sbp))||num(patient.sbp)<100||num(patient.sbp)>160||
     !Object.hasOwn(l,'serumCreatinineRaw')||!Object.hasOwn(l,'serumCreatinineUnit')||
     [[l.alt,l.altUpperLimitNormal],[l.ast,l.astUpperLimitNormal],[l.bilirubin,l.bilirubinUpperLimitNormal]].some(([v,u])=>!Number.isFinite(num(v))||!Number.isFinite(num(u))||num(v)<=0||num(u)<=0||num(v)>num(u)))

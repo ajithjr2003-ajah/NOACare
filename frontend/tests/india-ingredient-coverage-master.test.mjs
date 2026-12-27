@@ -464,3 +464,28 @@ test('four-NOAC hepatic snapshot audit: 360 contradictory or incomplete comparis
  }
  assert.equal(checked,360);t.diagnostic(JSON.stringify({checked,unsafeNumeric:0}));
 });
+
+test('four-NOAC renal record safety audit: 540 review-required comparisons never select doses',t=>{
+ let checked=0;
+ for(const product of products)for(const phase of phases)for(const age of [55,66,74]){
+  const x=fixture(product,phase,age,75,65),l=x.laboratoryVitals;
+  for(const [patch,code] of [
+   [{renalReplacementStatus:'INTERMITTENT_HEMODIALYSIS'},'ADVANCED_RENAL_SPECIALIST_REVIEW'],
+   [{renalReplacementStatus:'PERITONEAL_DIALYSIS'},'ADVANCED_RENAL_SPECIALIST_REVIEW'],
+   [{renalReplacementStatus:'CONTINUOUS_RENAL_REPLACEMENT'},'ADVANCED_RENAL_SPECIALIST_REVIEW'],
+   [{onDialysis:'Yes'},'ADVANCED_RENAL_SPECIALIST_REVIEW'],
+   [{renalReplacementStatus:'UNKNOWN'},'RENAL_CONTEXT_UNVERIFIED'],
+   [{renalFunctionStability:'UNKNOWN'},'RENAL_CONTEXT_UNVERIFIED'],
+   [{renalFunctionStability:'ACUTE_KIDNEY_INJURY'},'ADVANCED_RENAL_SPECIALIST_REVIEW'],
+   [{serumCreatinineUnit:'unverified'},'RENAL_MEASUREMENT_CONFLICT'],
+   [{crcl:l.crcl+0.25},'RENAL_MEASUREMENT_CONFLICT']
+  ]){
+   const input={...x,laboratoryVitals:{...l,...patch}};
+   const r=ingredientReference(input);assert.equal(r.reference,null);assert.equal(r.candidate,null);assert.equal(r.actionable,false);
+   const shared=evaluateNoacClinicalRules(input);assert.ok(shared.flags.some(f=>f.code===code),JSON.stringify([product.drug,phase.name,patch,shared.flags]));
+   assert.equal(shared.dose,null);assert.equal(shared.frequency,null);assert.equal(evaluateNoacDoseCandidate(input).candidate,null);
+   checked++;
+  }
+ }
+ assert.equal(checked,540);t.diagnostic(JSON.stringify({checked,unsafeNumeric:0}));
+});
