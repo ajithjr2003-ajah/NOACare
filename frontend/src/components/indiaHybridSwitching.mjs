@@ -7,6 +7,7 @@
  */
 
 import { indiaClinicalTimestamp } from './indiaSwitchClock.mjs';
+import { canonicalSwitchAgent } from './switchingLabelCriteria.js';
 
 // Never coerce boolean, array, whitespace, hex or other malformed values
 // into a clinically documented number.
@@ -136,7 +137,7 @@ const SWITCHING_MATRIX = Object.freeze({
 const ORAL_AGENTS = new Set(['apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban']);
 
 function canon(value) {
-  const s = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  const s = canonicalSwitchAgent(value).trim().toLowerCase();
   if (s === 'heparin' || s === 'unfractionated heparin' || s === 'ufh') return 'ufh';
   if (s === 'enoxaparin' || s === 'dalteparin' || s === 'lmwh' || s.includes('low-molecular')) return 'lmwh';
   if (s === 'coumadin' || s === 'warfarin') return 'warfarin';
@@ -146,6 +147,8 @@ function canon(value) {
 export function evaluateIndiaHybridSwitching({
   ingredient,
   currentAnticoagulant,
+  recordedSourceAnticoagulant,
+  switchRequestedByHistory = false,
   isSwitching = 'No',
   crcl = null,
   indication = '',
@@ -157,6 +160,19 @@ export function evaluateIndiaHybridSwitching({
 } = {}) {
   const target = canon(ingredient);
   const source = canon(currentAnticoagulant);
+  const recordedSource = canon(recordedSourceAnticoagulant);
+  const requested = typeof isSwitching === 'string' && isSwitching.trim().toLowerCase() === 'yes';
+  // Compare the independent Step 2 history and Step 4 selection. Never choose
+  // a transition window from conflicting source identities or switch intent.
+  if ((requested || switchRequestedByHistory === true) &&
+      (switchRequestedByHistory === true && !requested ||
+       source && recordedSource && source !== recordedSource)) {
+    return {requested:true,direction:'unreconciled source->'+(target||'unconfirmed target'),
+      status:'SWITCH_SOURCE_REVIEW_REQUIRED',evidenceTier:SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP,
+      verificationStatus:'EVIDENCE_GAP_MANUAL_REVIEW_ONLY',inrThreshold:'Not assessed',
+      timingRule:'Reconcile the independently recorded anticoagulant history and switch selection before interpreting any transition.',
+      requiredChecks:['Review current anticoagulant and switch intent in clinical history and medication details.']};
+  }
 
   if (typeof isSwitching !== 'string' || isSwitching.trim().toLowerCase() !== 'yes' || (source && source === target)) {
     return {

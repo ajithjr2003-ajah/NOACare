@@ -305,3 +305,13 @@ test('hybrid dose/frequency remains unset for every unresolved medication or swi
   for(const c of r.cards){assert.equal(c.dose,null,JSON.stringify([patch,c.drug]));assert.equal(c.frequency,null);assert.deepEqual(c.conditionalRegimens,[]);if(patch.isSwitching)assert.equal(c.switchingSummary.status,'SWITCH_SOURCE_REVIEW_REQUIRED');}
  }
 });
+
+test('hybrid rejects discordant recorded anticoagulant source or switch intent across all four cards',()=>{
+ const b=cleanBase(),clinicalInfo={...b.clinicalInfo,currentAnticoagulant:'Warfarin',treatmentStatus:'Switching anticoagulant'};
+ for(const patch of [{isSwitching:'Yes',currentAnticoagulant:'Apixaban'},{isSwitching:'Yes',currentAnticoagulant:'None'},{isSwitching:'No',currentAnticoagulant:'Warfarin'}]){
+  const r=evaluateAllIndiaHybridNoacs({...b,clinicalInfo,...patch});
+  for(const card of r.cards){assert.equal(card.switchingSummary.status,'SWITCH_SOURCE_REVIEW_REQUIRED');assert.equal(card.dose,null);assert.equal(card.frequency,null);assert.deepEqual(card.conditionalRegimens,[]);}
+ }
+ const same=evaluateIndiaHybridSwitching({ingredient:'Apixaban',currentAnticoagulant:'Coumadin',recordedSourceAnticoagulant:'Warfarin',isSwitching:'Yes',switchRequestedByHistory:true});
+ assert.notEqual(same.status,'SWITCH_SOURCE_REVIEW_REQUIRED');
+});

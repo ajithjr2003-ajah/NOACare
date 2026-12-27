@@ -342,10 +342,28 @@ export function rivaroxabanStandardExtendedPair(input={},mode){
    c.priorVteTreatmentCompleted!=='Yes'||!Number.isFinite(months)||months<6||months>120||
    c.treatmentStatus!=='Already on NOAC'||norm(input.currentAnticoagulant)!=='rivaroxaban'||norm(c.currentAnticoagulant)!=='rivaroxaban'||
    !['10','10 mg'].includes(norm(input.currentDose))||input.currentFrequency!=='Once daily'||input.isSwitching!=='No'||
-   !Number.isInteger(age)||age<18||age>=75||!Number.isFinite(weight)||weight<=60||weight>120||!Number.isFinite(crcl)||crcl<50||crcl>80||
+   !Number.isInteger(age)||age<18||age>=75||!Number.isFinite(weight)||weight<=60||weight>120||!Number.isFinite(crcl)||crcl<30||crcl>80||
    l.renalReplacementStatus!=='NONE'||l.renalFunctionStability!=='STABLE'||
    [c.activeCancer,c.anemia,c.bleedingHistory,c.activeMajorBleeding,l.activeBleeding].some(v=>v!=='No')||
    (c.indication==='PE'&&(c.hestiaInstability!=='No'||c.hestiaThrombolysis!=='No'||(c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'&&c.hemodynamicallyUnstablePE!==false)))||
+   input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(input.medications)||input.medications.length!==1)return null;
+ const m=input.medications[0],pair=oralPairEvidence(m,'rivaroxaban',input);
+ const documented=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100&&!['unknown','n/a','na','not known','not documented','none','-'].includes(norm(v));
+ return pair.status==='PAIRWISE_DOCUMENTARY_AGREEMENT'&&['omeprazole','atorvastatin','digoxin'].includes(pair.ingredient)&&[m.dose,m.frequency].every(documented)?pair.ingredient:null;
+}
+// Conservative comparison for an established standard DVT maintenance regimen
+// in moderate renal impairment plus exactly one separately reviewed oral pair.
+// Never selects a reduced regimen, or applies to acute PE or a requested switch.
+export function rivaroxabanModerateContinuationPair(input={},mode){
+ const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{};
+ const age=number(p.age),weight=number(p.weight),crcl=number(l.crcl),day=number(c.rivaroxabanTreatmentDay);
+ if(mode!=='ingredient'||norm(input.drug)!=='rivaroxaban'||!['india','in'].includes(norm(input.region))||
+   c.indication!=='DVT'||!['TREATMENT','CONTINUATION'].includes(c.treatmentPhase)||!Number.isSafeInteger(day)||day<22||
+   c.treatmentStatus!=='Already on NOAC'||norm(input.currentAnticoagulant)!=='rivaroxaban'||norm(c.currentAnticoagulant)!=='rivaroxaban'||
+   !['20','20 mg'].includes(norm(input.currentDose))||input.currentFrequency!=='Once daily'||input.isSwitching!=='No'||
+   !Number.isInteger(age)||age<18||age>=75||!Number.isFinite(weight)||weight<=60||weight>120||
+   !Number.isFinite(crcl)||crcl<30||crcl>=50||l.renalReplacementStatus!=='NONE'||l.renalFunctionStability!=='STABLE'||
+   [c.activeCancer,c.anemia,c.bleedingHistory,c.activeMajorBleeding,l.activeBleeding].some(v=>v!=='No')||
    input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(input.medications)||input.medications.length!==1)return null;
  const m=input.medications[0],pair=oralPairEvidence(m,'rivaroxaban',input);
  const documented=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100&&!['unknown','n/a','na','not known','not documented','none','-'].includes(norm(v));
@@ -397,7 +415,7 @@ export function ingredientEvidenceScope(input={}){
   if(!(age>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))return hold('Document an applicable NVAF stroke-risk factor.','nvaf');
   return result('LIMITED_DOCUMENTARY_AGREEMENT',drug==='dabigatran'?'Dablexa and AFOGATRAN describe a studied '+studiedPair+' pair without material pharmacokinetic interaction. A separate clinician-selected, limited usual-regimen reference is available only in this narrowly scoped routine NVAF profile; the DDI screen and exact product remain unverified.':'Supexa OD and supporting EMA Lixiana describe no additional dose change solely for digoxin. Reverse digoxin exposure wording varies in the public Indian text; review the digoxin regimen and clinically indicated monitoring. Limited clinician-selected hypothetical NVAF comparison only; DDI and actual product remain unverified.');
  }
- if((['dabigatran','edoxaban'].includes(drug)||drug==='rivaroxaban'&&c.treatmentPhase==='EXTENDED')&&c.treatmentStatus==='Already on NOAC'&&norm(input.currentAnticoagulant)===drug&&norm(c.currentAnticoagulant)===drug&&input.isSwitching==='No'&&input.medicationReconciliationStatus==='COMPLETE'&&Array.isArray(input.medications)&&input.medications.length===1){
+ if((['dabigatran','edoxaban'].includes(drug)||drug==='rivaroxaban'&&(c.treatmentPhase==='EXTENDED'||c.indication==='DVT'&&['TREATMENT','CONTINUATION'].includes(c.treatmentPhase)&&crcl>=30&&crcl<50&&number(c.rivaroxabanTreatmentDay)>=22))&&c.treatmentStatus==='Already on NOAC'&&norm(input.currentAnticoagulant)===drug&&norm(c.currentAnticoagulant)===drug&&input.isSwitching==='No'&&input.medicationReconciliationStatus==='COMPLETE'&&Array.isArray(input.medications)&&input.medications.length===1){
   const pair=oralPairEvidence(input.medications[0],drug,input);
   if(drug==='dabigatran'?['atorvastatin','digoxin'].includes(pair.ingredient):drug==='rivaroxaban'?['omeprazole','atorvastatin','digoxin'].includes(pair.ingredient):pair.ingredient==='digoxin'){
    const documented=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100&&!['unknown','n/a','na','not known','not documented','none','-'].includes(norm(v));
@@ -438,7 +456,7 @@ export function ingredientEvidenceScope(input={}){
   if(c.indication==='PE'&&c.treatmentPhase!=='EXTENDED')return hold('Indian acute PE indication wording conflicts across reviewed product documents; no ingredient-wide dose is established.');
   if(c.treatmentPhase==='EXTENDED'){
    const reviewedPair=rivaroxabanStandardExtendedPair(input,'ingredient');
-   if(reviewedPair)return result('LIMITED_DOCUMENTARY_AGREEMENT','Rivaxa and Rovor §§4.2 and 4.5 describe standard extended prevention and the studied '+reviewedPair+' pair. The recorded existing standard regimen, completed course, renal function, recurrence/bleeding risk and medicine monitoring require separate clinician review. No exact 10 mg product authorization, DDI clearance or continuation order is inferred.');
+   if(reviewedPair)return result('LIMITED_DOCUMENTARY_AGREEMENT','Rivaxa and Rovor §§4.2 and 4.5 describe standard extended prevention and the studied '+reviewedPair+' pair.'+(crcl<50?' Their renal provisions do not require a further reduction of the selected standard extended regimen; this narrow moderate-renal comparison requires separate clinician review.':'')+' The recorded existing standard regimen, completed course, renal function, recurrence/bleeding risk and medicine monitoring require separate clinician review. No exact 10 mg product authorization, DDI clearance or continuation order is inferred.');
    if(crcl<30||!['NOT_HIGH','HIGH'].includes(c.extendedVteRecurrenceRisk)||!empty||
       [c.activeCancer,c.anemia,c.bleedingHistory].some(v=>v!=='No')||
       (c.indication==='PE'&&(c.hestiaInstability!=='No'||c.hestiaThrombolysis!=='No'||(c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'))))
@@ -449,6 +467,8 @@ export function ingredientEvidenceScope(input={}){
    return result('LIMITED_DOCUMENTARY_AGREEMENT','Abbott, Torrent and Cipla public documents agree on standard extended recurrence prevention after at least six months. CDSCO lists recurrence prevention for 15/20 mg; specific 10 mg authorization and actual product eligibility remain unestablished. Prescriber review required; acute PE treatment remains held.');
   }
   if(c.indication==='DVT'&&crcl<50&&number(c.rivaroxabanTreatmentDay)>=22){
+   const reviewedContinuationPair=rivaroxabanModerateContinuationPair(input,'ingredient');
+   if(reviewedContinuationPair)return result('LIMITED_DOCUMENTARY_AGREEMENT','Rivaxa and Rovor §§4.2 and 4.5 describe the standard continuing DVT regimen and the studied '+reviewedContinuationPair+' pair. Separate prescriber review must confirm bleeding risk does not outweigh recurrence risk, actual co-medication, renal and clinical monitoring. PK-based reduction is not selected. No actual product, DDI or continuation authorization.');
    if(crcl<30||!empty||!['TREATMENT','CONTINUATION'].includes(c.treatmentPhase)||[c.activeCancer,c.anemia,c.bleedingHistory].some(v=>v!=='No'))return hold('Renal continuation options differ across reviewed inserts; individual product and prescriber review required.');
    return result('LIMITED_DOCUMENTARY_AGREEMENT','Rivaxa and Rovor agree on standard DVT continuation after day 21 in moderate renal impairment. A reduced option requires individual bleeding/recurrence assessment and is based on PK modelling, not clinical outcomes. Only the independently selected standard reference is compared; no actual product authorization.');
   }

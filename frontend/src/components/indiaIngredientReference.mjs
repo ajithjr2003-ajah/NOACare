@@ -11,7 +11,7 @@ import { getDisplayableDoseCandidate } from './doseCandidateDisplayGuard.js';
 import { findIndiaHospitalMedicine } from '../clinicalRules/indiaHospitalFormulary.js';
 import { INDIA_LVT_GUIDANCE } from './indiaIndicationScope.mjs';
 import { pendingMedicationEntryIssue } from './pendingMedicationEntry.mjs';
-import { ingredientEvidenceScope, edoxabanPreservedNvafReviewApplicable, edoxabanPreservedNvafNewStartApplicable, studiedNvafPairReferenceApplicable, studiedVtePairReferenceApplicable, studiedNvafMaintenancePairReferenceApplicable, studiedEdoxabanReducedPairApplicable, studiedEdoxabanExtendedPairApplicable, studiedDabigatranExtendedPairApplicable, rivaroxabanStandardExtendedPair } from './indiaIngredientEvidenceConsensus.mjs';
+import { ingredientEvidenceScope, edoxabanPreservedNvafReviewApplicable, edoxabanPreservedNvafNewStartApplicable, studiedNvafPairReferenceApplicable, studiedVtePairReferenceApplicable, studiedNvafMaintenancePairReferenceApplicable, studiedEdoxabanReducedPairApplicable, studiedEdoxabanExtendedPairApplicable, studiedDabigatranExtendedPairApplicable, rivaroxabanStandardExtendedPair, rivaroxabanModerateContinuationPair } from './indiaIngredientEvidenceConsensus.mjs';
 import { renalMeasurementAgrees } from './renalMeasurement.mjs';
 const profiles = Object.freeze({
   apixaban: Object.freeze({profile:'PFIZER_INDIA_PI',name:'Pfizer India Eliquis',revision:'LPDELI042025',url:'https://labeling.pfizer.com/ShowLabeling.aspx?id=14028'}),
@@ -157,7 +157,8 @@ export function rivaroxabanReferenceReviewKind(input={},mode){
  const same=norm(input.currentAnticoagulant)==='rivaroxaban'&&norm(c.currentAnticoagulant)==='rivaroxaban'&&c.treatmentStatus==='Already on NOAC';
  const day=['string','number'].includes(typeof c.rivaroxabanTreatmentDay)?Number(c.rivaroxabanTreatmentDay):NaN;
  if(mode==='ingredient'){
-  if(rivaroxabanStandardExtendedPair(input,mode))return 'STANDARD_EXTENDED_SINGLE_PAIR_INGREDIENT';
+  if(rivaroxabanStandardExtendedPair(input,mode))return crcl<50?'MODERATE_EXTENDED_SINGLE_PAIR_INGREDIENT':'STANDARD_EXTENDED_SINGLE_PAIR_INGREDIENT';
+  if(rivaroxabanModerateContinuationPair(input,mode))return 'MODERATE_CONTINUATION_SINGLE_PAIR_INGREDIENT';
   if(c.indication==='DVT'&&['TREATMENT','CONTINUATION'].includes(c.treatmentPhase)&&same&&Number.isSafeInteger(day)&&day>=22&&crcl>=30&&crcl<50&&ingredientEvidenceScope(input).status==='LIMITED_DOCUMENTARY_AGREEMENT')return 'STANDARD_CONTINUATION_INGREDIENT';
   if(c.treatmentPhase==='EXTENDED'&&same&&c.priorVteTreatmentCompleted==='Yes'&&crcl>=30&&
    ingredientEvidenceScope(input).status==='LIMITED_DOCUMENTARY_AGREEMENT'){
@@ -180,6 +181,8 @@ export function rivaroxabanReferenceReviewKind(input={},mode){
  return null;
 }
 function rivaroxabanReferenceReviewFlags(kind,choice,crcl){
+ if(kind==='MODERATE_EXTENDED_SINGLE_PAIR_INGREDIENT'&&choice==='MODERATE_EXTENDED_PAIR_REVIEWED'&&crcl>=30&&crcl<50)return {};
+ if(kind==='MODERATE_CONTINUATION_SINGLE_PAIR_INGREDIENT'&&choice==='MODERATE_CONTINUATION_PAIR_REVIEWED'&&crcl>=30&&crcl<50)return {rivaroxabanRenalStandardConfirmed:true};
  if(kind==='STANDARD_EXTENDED_SINGLE_PAIR_INGREDIENT'&&choice==='STANDARD_EXTENDED_PAIR_REVIEWED'&&crcl>=50&&crcl<=80)return {};
  if(kind==='HIGH_MODERATE_EXTENDED_INGREDIENT'&&choice==='HIGH_MODERATE_RENAL_REVIEWED'&&crcl>=30&&crcl<50)return {rivaroxabanExtendedHighRiskSelected:true,rivaroxabanExtendedModerateRiskBalanced:true};
  if(kind==='MODERATE_EXTENDED_INGREDIENT'&&choice==='MODERATE_RENAL_EXTENDED_REVIEWED'&&crcl>=30&&crcl<50)return {};
@@ -264,15 +267,17 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
   return result('RENAL_REVIEW_REQUIRED','Confirm the separate clinician renal review for this hypothetical Eliquis comparison.');
  const rivaroxabanReviewKind=rivaroxabanReferenceReviewKind(input,pack.mode);
  const rivaroxabanReviewFlags=rivaroxabanReferenceReviewFlags(rivaroxabanReviewKind,extendedReview?.rivaroxabanReviewChoice,labs.crcl);
+ if(extendedReview?.rivaroxabanReviewChoice==='MODERATE_EXTENDED_PAIR_REVIEWED'&&rivaroxabanReviewKind!=='MODERATE_EXTENDED_SINGLE_PAIR_INGREDIENT')return result('REFERENCE_CONFIRMATION_REQUIRED','The moderate-renal single-medicine extended review no longer matches the assessment.');
+ if(extendedReview?.rivaroxabanReviewChoice==='MODERATE_CONTINUATION_PAIR_REVIEWED'&&rivaroxabanReviewKind!=='MODERATE_CONTINUATION_SINGLE_PAIR_INGREDIENT')return result('REFERENCE_CONFIRMATION_REQUIRED','The moderate-renal single-medicine DVT continuation review no longer matches the assessment.');
  if(extendedReview?.rivaroxabanReviewChoice==='STANDARD_EXTENDED_PAIR_REVIEWED'&&rivaroxabanReviewKind!=='STANDARD_EXTENDED_SINGLE_PAIR_INGREDIENT')return result('REFERENCE_CONFIRMATION_REQUIRED','The single-medicine extended prevention review no longer matches the assessment.');
  if(extendedReview?.rivaroxabanReviewChoice==='HIGH_RISK_REVIEWED'&&rivaroxabanReviewKind!=='HIGH_EXTENDED_INGREDIENT')return result('REFERENCE_CONFIRMATION_REQUIRED','Higher-intensity selection applies only to the reviewed ingredient-level extended prevention scope. Reconcile the changed assessment.');
  if(extendedReview?.rivaroxabanReviewChoice==='HIGH_MODERATE_RENAL_REVIEWED'&&rivaroxabanReviewKind!=='HIGH_MODERATE_EXTENDED_INGREDIENT')return result('REFERENCE_CONFIRMATION_REQUIRED','The higher-intensity moderate-renal review applies only to its specific context.');
  if(extendedReview?.rivaroxabanReviewChoice==='MODERATE_RENAL_EXTENDED_REVIEWED'&&rivaroxabanReviewKind!=='MODERATE_EXTENDED_INGREDIENT')return result('REFERENCE_CONFIRMATION_REQUIRED','The moderate-renal extended selection applies only to its specific reviewed context.');
- if(ingredientOnly&&drug==='rivaroxaban'&&clinical.treatmentPhase==='EXTENDED'&&!['STANDARD_EXTENDED_SINGLE_PAIR_INGREDIENT','STANDARD_EXTENDED_INGREDIENT','HIGH_EXTENDED_INGREDIENT','MODERATE_EXTENDED_INGREDIENT','HIGH_MODERATE_EXTENDED_INGREDIENT'].includes(rivaroxabanReviewKind))
+ if(ingredientOnly&&drug==='rivaroxaban'&&clinical.treatmentPhase==='EXTENDED'&&!['MODERATE_EXTENDED_SINGLE_PAIR_INGREDIENT','STANDARD_EXTENDED_SINGLE_PAIR_INGREDIENT','STANDARD_EXTENDED_INGREDIENT','HIGH_EXTENDED_INGREDIENT','MODERATE_EXTENDED_INGREDIENT','HIGH_MODERATE_EXTENDED_INGREDIENT'].includes(rivaroxabanReviewKind))
   return result('EVIDENCE_HELD','The limited ingredient-level extended prevention reference requires the documented prescriber review pathway.');
- if(ingredientOnly&&drug==='rivaroxaban'&&clinical.indication==='DVT'&&labs.crcl>=30&&labs.crcl<50&&Number(clinical.rivaroxabanTreatmentDay)>=22&&clinical.treatmentPhase!=='EXTENDED'&&rivaroxabanReviewKind!=='STANDARD_CONTINUATION_INGREDIENT')return result('RENAL_REVIEW_REQUIRED','Confirm the limited standard moderate-renal DVT continuation review.');
+ if(ingredientOnly&&drug==='rivaroxaban'&&clinical.indication==='DVT'&&labs.crcl>=30&&labs.crcl<50&&Number(clinical.rivaroxabanTreatmentDay)>=22&&clinical.treatmentPhase!=='EXTENDED'&&!['STANDARD_CONTINUATION_INGREDIENT','MODERATE_CONTINUATION_SINGLE_PAIR_INGREDIENT'].includes(rivaroxabanReviewKind))return result('RENAL_REVIEW_REQUIRED','Confirm the limited standard moderate-renal DVT continuation review.');
  if(rivaroxabanReviewKind&&(!rivaroxabanReviewFlags||(!ingredientOnly&&!['10','15','20'].includes(pack.strength))))
-  return result('RENAL_REVIEW_REQUIRED',ingredientOnly?'Confirm the prescriber-reviewed ingredient-level extended prevention reference and the unresolved presentation/authorization limitation.':'Confirm the prescriber-selected Rivaxa reference plan and a documented tablet strength (10, 15 or 20 mg).');
+  return result('RENAL_REVIEW_REQUIRED',ingredientOnly?'Confirm the prescriber-reviewed ingredient-level reference for this treatment phase and the unresolved presentation/authorization limitation.':'Confirm the prescriber-selected Rivaxa reference plan and a documented tablet strength (10, 15 or 20 mg).');
  const review=evaluateNoacDoseCandidate({region:'INDIA',drug,currentAnticoagulant:input.currentAnticoagulant,
   patient:input.patient,clinicalInfo:clinical,laboratoryVitals:input.laboratoryVitals,medications:input.medications,
   medicationReconciliationStatus:input.medicationReconciliationStatus,apixabanProfile:drug==='apixaban'?source.profile:undefined,
@@ -389,10 +394,10 @@ export function evaluateIndiaIngredientReference(input={},pack={},referenceConfi
  const c=getDisplayableDoseCandidate(review);
  if(ingredientOnly&&severeReferenceApplicable&&c&&(c.dose!=='2.5 mg'||c.frequency!=='Twice daily'||clinical.indication!=='NVAF'))
   return result('SAFETY_HELD','Shared regimen does not match the limited severe-renal source overlap. Independent review required.');
- if(ingredientOnly&&rivaroxabanReviewKind==='STANDARD_CONTINUATION_INGREDIENT'&&c&&(c.dose!=='20 mg'||c.frequency!=='Once daily'||clinical.indication!=='DVT'))return result('SAFETY_HELD','Shared regimen does not match the reviewed standard DVT continuation overlap.');
- if(ingredientOnly&&rivaroxabanReviewKind==='MODERATE_EXTENDED_INGREDIENT'&&c&&
+ if(ingredientOnly&&['STANDARD_CONTINUATION_INGREDIENT','MODERATE_CONTINUATION_SINGLE_PAIR_INGREDIENT'].includes(rivaroxabanReviewKind)&&c&&(c.dose!=='20 mg'||c.frequency!=='Once daily'||clinical.indication!=='DVT'))return result('SAFETY_HELD','Shared regimen does not match the reviewed standard DVT continuation overlap.');
+ if(ingredientOnly&&['MODERATE_EXTENDED_INGREDIENT','MODERATE_EXTENDED_SINGLE_PAIR_INGREDIENT','STANDARD_EXTENDED_SINGLE_PAIR_INGREDIENT'].includes(rivaroxabanReviewKind)&&c&&
     (c.dose!=='10 mg'||c.frequency!=='Once daily'||!['DVT','PE'].includes(clinical.indication)||clinical.treatmentPhase!=='EXTENDED'||c.treatmentPhase!=='EXTENDED'))
-  return result('SAFETY_HELD','Shared regimen does not match the separately selected moderate-renal standard extended-prevention reference.');
+  return result('SAFETY_HELD','Shared regimen does not match the separately selected standard extended-prevention reference.');
  if(ingredientOnly&&rivaroxabanReviewKind==='HIGH_MODERATE_EXTENDED_INGREDIENT'&&c&&
     (c.dose!=='20 mg'||c.frequency!=='Once daily'||c.ruleId!=='RIVAROXABAN_INDIA_VTE_EXTENDED_HIGH_RISK_MODERATE_RENAL_STANDARD'||!['DVT','PE'].includes(clinical.indication)||clinical.treatmentPhase!=='EXTENDED'||c.treatmentPhase!=='EXTENDED'))
   return result('SAFETY_HELD','Shared regimen does not match the separately confirmed higher-intensity moderate-renal reference.');

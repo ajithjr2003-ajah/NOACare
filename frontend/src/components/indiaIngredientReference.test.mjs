@@ -1180,3 +1180,37 @@ for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('exact
   const r=ingredientEvaluate(withMedication(ingredientInput(drug),verifiedOral(agent,{route:'Subcutaneous'})));held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding,undefined);
  }
 });
+
+for(const indication of ['DVT','PE'])for(const medicine of ['omeprazole','atorvastatin','digoxin'])for(const clearance of [30,40,49.9])test('moderate renal extended single pair '+[indication,medicine,clearance].join(' '),()=>{
+ const x=highRivaExtended(indication,70,75,clearance);
+ const i={...x,currentDose:'10 mg',currentFrequency:'Once daily',clinicalInfo:{...x.clinicalInfo,extendedVteRecurrenceRisk:'NOT_HIGH'},medicationReconciliationStatus:'COMPLETE',medications:[verifiedOral(medicine,{dose:medicine==='digoxin'?'0.125 mg':'20 mg',frequency:'Once daily'})]};
+ const run=(input=i,choice='MODERATE_EXTENDED_PAIR_REVIEWED')=>ingredientRivaExtendedEval(input,choice);
+ const r=run();assert105(r,'10 mg','Once daily');assert.equal(r.actualProductAuthorized,false);assert.equal(r.evidence.clinicalReleaseAuthorized,false);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);assert.match(r.evidence.reason,/moderate-renal/);
+ for(const wrong of ['STANDARD_EXTENDED_PAIR_REVIEWED','MODERATE_RENAL_EXTENDED_REVIEWED','REVIEWED',true,''])held(run(i,wrong));
+ for(const patch of [{isSwitching:'Yes'},{currentDose:'20 mg'},{currentFrequency:'Unknown'},{medications:[...i.medications,verifiedOral('aspirin')]},{medications:[{...i.medications[0],routeConfirmed:false}]},{medications:[{...i.medications[0],dose:'Unknown'}]},{clinicalInfo:{...i.clinicalInfo,extendedVteRecurrenceRisk:'HIGH'}},{clinicalInfo:{...i.clinicalInfo,completedTreatmentMonths:5}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}},{laboratoryVitals:{...i.laboratoryVitals,onDialysis:'Yes'}}])held(run({...i,...patch}));
+});
+for(const medicine of ['omeprazole','atorvastatin','digoxin'])for(const clearance of [30,40,49.9])test('moderate renal standard DVT continuation single pair '+medicine+' '+clearance,()=>{
+ const x=highRivaExtended('DVT',70,75,clearance);
+ const i={...x,currentDose:'20 mg',currentFrequency:'Once daily',clinicalInfo:{...x.clinicalInfo,treatmentPhase:'TREATMENT',rivaroxabanTreatmentDay:22},medicationReconciliationStatus:'COMPLETE',medications:[verifiedOral(medicine,{dose:medicine==='digoxin'?'0.125 mg':'20 mg',frequency:'Once daily'})]};
+ const run=(input=i,choice='MODERATE_CONTINUATION_PAIR_REVIEWED')=>ingredientRivaExtendedEval(input,choice);
+ const r=run();assert105(r,'20 mg','Once daily');assert.equal(r.actualProductAuthorized,false);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);assert.match(r.evidence.reason,/PK-based reduction is not selected/);
+ for(const wrong of ['REVIEWED','STANDARD','PK_REDUCTION','MODERATE_EXTENDED_PAIR_REVIEWED',true,''])held(run(i,wrong));
+ for(const patch of [{isSwitching:'Yes'},{currentDose:'15 mg'},{currentFrequency:'Unknown'},{medications:[...i.medications,verifiedOral('aspirin')]},{medications:[{...i.medications[0],routeConfirmed:false}]},{clinicalInfo:{...i.clinicalInfo,indication:'PE'}},{clinicalInfo:{...i.clinicalInfo,rivaroxabanTreatmentDay:21}},{clinicalInfo:{...i.clinicalInfo,activeCancer:'Yes'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}},{laboratoryVitals:{...i.laboratoryVitals,onDialysis:'Yes'}}])held(run({...i,...patch}));
+});
+test('moderate renal single pair confirmations remain distinct from normal renal and empty-medication contexts',()=>{
+ for(const crcl of [29,50,80,95]){
+  const x=highRivaExtended('DVT',70,75,crcl),i={...x,currentDose:'10 mg',currentFrequency:'Once daily',clinicalInfo:{...x.clinicalInfo,extendedVteRecurrenceRisk:'NOT_HIGH'},medications:[verifiedOral('omeprazole',{dose:'20 mg',frequency:'Once daily'})],medicationReconciliationStatus:'COMPLETE'};
+  held(ingredientRivaExtendedEval(i,'MODERATE_EXTENDED_PAIR_REVIEWED'));
+  held(ingredientRivaExtendedEval({...i,currentDose:'20 mg',clinicalInfo:{...i.clinicalInfo,treatmentPhase:'TREATMENT',rivaroxabanTreatmentDay:22}},'MODERATE_CONTINUATION_PAIR_REVIEWED'));
+ }
+ const ui=readFileSync(new URL('./IndiaIngredientReferencePanel.jsx',import.meta.url),'utf8');
+ assert.match(ui,/value="MODERATE_EXTENDED_PAIR_REVIEWED"/);assert.match(ui,/value="MODERATE_CONTINUATION_PAIR_REVIEWED"/);
+});
+
+test('missing moderate renal continuation pair information points to original correction fields',()=>{
+ const x=highRivaExtended('DVT',70,75,40);
+ const i={...x,currentDose:'20 mg',currentFrequency:'Once daily',clinicalInfo:{...x.clinicalInfo,treatmentPhase:'TREATMENT',rivaroxabanTreatmentDay:22},medicationReconciliationStatus:'COMPLETE',medications:[verifiedOral('omeprazole',{dose:'20 mg',frequency:'Once daily'})]};
+ for(const [patch,target] of [[{currentDose:''},'currentDose'],[{currentFrequency:'Unknown'},'currentFrequency'],[{medications:[{...i.medications[0],dose:''}]},'medication']]){
+  const r=ingredientRivaExtendedEval({...i,...patch},'MODERATE_CONTINUATION_PAIR_REVIEWED');held(r);assert.equal(r.evidence.correctionTarget,target);
+ }
+});

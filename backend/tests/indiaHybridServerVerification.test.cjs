@@ -229,3 +229,15 @@ test('hybrid server rejects forged DDI entries, switching summaries and conditio
   const r=await validateIndiaHybridPayload(data);assert.equal(r.valid,false,JSON.stringify(r));
  }
 });
+
+test('hybrid server rejects prior snapshot after conflicting source identity or switch intent across assessment steps',async()=>{
+ for(const patch of [{isSwitching:'Yes',currentAnticoagulant:'Apixaban'},{isSwitching:'Yes',currentAnticoagulant:'None'},{isSwitching:'No',currentAnticoagulant:'Warfarin'}]){
+  const d=makeInputData(),saved=await computeValidHybridSnapshot(d);
+  assert.ok(saved.cards.some(c=>c.dose!==null));
+  Object.assign(d.clinicalInfo,{currentAnticoagulant:'Warfarin',treatmentStatus:'Switching anticoagulant'});
+  Object.assign(d.medicationDetails,patch,{hybridAdaptiveReview:saved});
+  const computed=await computeValidHybridSnapshot(d);
+  assert.ok(computed.cards.every(c=>c.switchingSummary.status==='SWITCH_SOURCE_REVIEW_REQUIRED'&&c.dose===null&&c.frequency===null&&c.conditionalRegimens.length===0));
+  const result=await validateIndiaHybridPayload(d);assert.equal(result.valid,false,JSON.stringify(result));
+ }
+});

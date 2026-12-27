@@ -468,7 +468,9 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
 
   const switchingPlan = evaluateIndiaHybridSwitching({
     ingredient: displayName,
-    currentAnticoagulant: ctx.clinicalInfo?.currentAnticoagulant || rawInput.currentAnticoagulant,
+    currentAnticoagulant: rawInput.currentAnticoagulant ?? ctx.clinicalInfo?.currentAnticoagulant,
+    recordedSourceAnticoagulant: ctx.clinicalInfo?.currentAnticoagulant,
+    switchRequestedByHistory: ctx.clinicalInfo?.treatmentStatus === 'Switching anticoagulant',
     isSwitching: rawInput.isSwitching || (ctx.clinicalInfo?.treatmentStatus === 'Switching anticoagulant' ? 'Yes' : 'No'),
     crcl: ctx.crcl,
     indication: ctx.indication,
