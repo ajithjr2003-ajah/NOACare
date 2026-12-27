@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { registerNoacareServiceWorker, applyPendingServiceWorkerUpdate } from '../utils/pwaRegistration.mjs';
+import OfflineWorkspacePanel from './OfflineWorkspacePanel.jsx';
 import './ConnectionStatusBadge.css';
 
 export default function ConnectionStatusBadge() {
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
   const [offlineReady, setOfflineReady] = useState(false);
   const [pendingRegistration, setPendingRegistration] = useState(null);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -25,25 +27,36 @@ export default function ConnectionStatusBadge() {
 
   if (pendingRegistration) {
     return (
-      <button
-        type="button"
-        className="nc-conn-badge nc-conn-badge--update"
-        onClick={() => {
-          applyPendingServiceWorkerUpdate(pendingRegistration);
-          window.location.reload();
-        }}
-      >
-        <span className="nc-conn-dot" aria-hidden="true" />
-        Update available
-      </button>
+      <>
+        <button
+          type="button"
+          className="nc-conn-badge nc-conn-badge--update"
+          onClick={() => {
+            applyPendingServiceWorkerUpdate(pendingRegistration);
+            window.location.reload();
+          }}
+        >
+          <span className="nc-conn-dot" aria-hidden="true" />
+          Update available
+        </button>
+        {workspaceOpen && <OfflineWorkspacePanel onClose={() => setWorkspaceOpen(false)} />}
+      </>
     );
   }
 
   const label = online ? (offlineReady ? 'Online · Offline ready' : 'Online') : 'Offline';
   return (
-    <span className={`nc-conn-badge ${online ? 'nc-conn-badge--online' : 'nc-conn-badge--offline'}`} role="status" aria-live="polite">
-      <span className="nc-conn-dot" aria-hidden="true" />
-      {label}
-    </span>
+    <>
+      <button
+        type="button"
+        className={`nc-conn-badge ${online ? 'nc-conn-badge--online' : 'nc-conn-badge--offline'}`}
+        onClick={() => setWorkspaceOpen(true)}
+        title="Open Offline Synthetic Workspace"
+      >
+        <span className="nc-conn-dot" aria-hidden="true" />
+        {label}
+      </button>
+      {workspaceOpen && <OfflineWorkspacePanel onClose={() => setWorkspaceOpen(false)} />}
+    </>
   );
 }

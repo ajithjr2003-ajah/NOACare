@@ -34,7 +34,7 @@ test('PWA manifest.webmanifest is valid standalone NOACare manifest with icons',
 
 test('Service worker strictly excludes API, auth headers, and JSON responses from cache', () => {
   const sw = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /noacare-static-v1\.11/);
+  assert.match(sw, /noacare-static-v1\.12/);
   assert.match(sw, /\/api\//);
   assert.match(sw, /authorization/i);
   assert.match(sw, /SKIP_WAITING/);
@@ -132,7 +132,7 @@ test('Offline engine wrapper matches online engine bit-for-bit with identical in
   assert.equal(offline.executionMode, 'OFFLINE_SHARED_ENGINE');
   assert.equal(offline.clinicalReleaseAuthorization, CLINICAL_RELEASE_AUTHORIZATION);
   assert.equal(offline.clinicalReleaseAuthorization, 'NOT_ESTABLISHED');
-  assert.equal(OFFLINE_CACHE_VERSION, 'noacare-static-v1.11');
+  assert.equal(OFFLINE_CACHE_VERSION, 'noacare-static-v1.12');
   assert.equal(RETAINED_INDIA_EVIDENCE_GAPS.length, 4);
   assert.equal(offline.evaluation.inputDigest, online.inputDigest);
   assert.deepEqual(

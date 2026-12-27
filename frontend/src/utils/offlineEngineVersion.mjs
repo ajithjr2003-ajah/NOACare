@@ -9,7 +9,7 @@ import { evaluateAllIndiaHybridNoacs } from '../components/indiaHybridAdaptiveEn
 import { HYBRID_ENGINE_VERSION } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
 import { validateClinicalInputSnapshot, CLINICAL_VALIDATION_VERSION } from '../components/clinicalInputValidation108.mjs';
 
-export const OFFLINE_CACHE_VERSION = 'noacare-static-v1.11';
+export const OFFLINE_CACHE_VERSION = 'noacare-static-v1.12';
 export const CLINICAL_RELEASE_AUTHORIZATION = 'NOT_ESTABLISHED';
 
 export const RETAINED_INDIA_EVIDENCE_GAPS = Object.freeze([
