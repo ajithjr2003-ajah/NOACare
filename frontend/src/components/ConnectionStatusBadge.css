@@ -1,0 +1,44 @@
+.nc-conn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #0f2b40;
+}
+
+.nc-conn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748b;
+  flex-shrink: 0;
+}
+
+.nc-conn-badge--online {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+.nc-conn-badge--online .nc-conn-dot { background: #16a34a; }
+
+.nc-conn-badge--offline {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+.nc-conn-badge--offline .nc-conn-dot { background: #d97706; }
+
+.nc-conn-badge--update {
+  border-color: #0e7490;
+  background: #ecfeff;
+  color: #0e7490;
+  cursor: pointer;
+}
+.nc-conn-badge--update .nc-conn-dot { background: #0e7490; }

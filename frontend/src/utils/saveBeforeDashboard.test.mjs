@@ -33,11 +33,11 @@ test('decideDashboardExit warns explicitly when offline or draft is unregistered
   assert.match(unregistered.message, /not reached the server/i);
 });
 
-test('AssessmentFrame brand logo, divider, and NOACare wordmark are wired as one clickable save-and-exit button', () => {
+test('AssessmentFrame brand logo and NOACare wordmark are wired as one clickable save-and-exit button without unnecessary divider', () => {
   const frameSrc = fs.readFileSync(new URL('../components/AssessmentFrame.jsx', import.meta.url), 'utf8');
   assert.match(frameSrc, /className="nc-brand-button"[\s\S]*?onClick=\{onExit\}/);
   assert.match(frameSrc, /className="nc-brand-logo-img"/);
-  assert.match(frameSrc, /className="nc-brand-divider"/);
+  assert.doesNotMatch(frameSrc, /nc-brand-divider/);
   assert.match(frameSrc, /className="nc-brand-wordmark"/);
 
   const appSrc = fs.readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');

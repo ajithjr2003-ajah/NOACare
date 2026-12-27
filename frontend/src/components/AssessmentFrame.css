@@ -112,6 +112,9 @@
 
 .nc-header-context {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: var(--nc-text-secondary, #475569);
   font-size: 9px;
   font-weight: 800;

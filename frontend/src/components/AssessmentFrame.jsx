@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import './AssessmentFrame.css';
 import { LoadingStatus } from '../ui/WorkspaceFeedback.jsx';
 import { indiaOnly } from './deploymentScope.mjs';
+import ConnectionStatusBadge from './ConnectionStatusBadge.jsx';
 
 const regionOptions = [
   { value: 'India', label: 'India' },
@@ -57,7 +58,6 @@ export default function AssessmentFrame({
             <span className="nc-brand">
               <img className="nc-brand-logo-img" src="/assets/noacare-logo.png" alt="NOACare" />
             </span>
-            <span className="nc-brand-divider" aria-hidden="true" />
             <span className="nc-brand-caption">
               <strong className="nc-brand-wordmark">
                 <span className="nc-brand-noa">NOA</span>
@@ -70,7 +70,6 @@ export default function AssessmentFrame({
             <span className="nc-brand">
               <img className="nc-brand-logo-img" src="/assets/noacare-logo.png" alt="NOACare" />
             </span>
-            <span className="nc-brand-divider" aria-hidden="true" />
             <span className="nc-brand-caption">
               <strong className="nc-brand-wordmark">
                 <span className="nc-brand-noa">NOA</span>
@@ -79,7 +78,10 @@ export default function AssessmentFrame({
             </span>
           </div>
         )}
-        <div className="nc-header-context">CLINICAL ASSESSMENT</div>
+        <div className="nc-header-context">
+          <ConnectionStatusBadge />
+          <span>CLINICAL ASSESSMENT</span>
+        </div>
       </header>
 
       <p className="nc79-progress-note">Step {activeStep} of 5 · Recorded steps do not establish clinical clearance</p>
