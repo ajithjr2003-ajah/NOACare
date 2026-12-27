@@ -75,6 +75,8 @@ function App() {
   const [autoRetry, setAutoRetry] = useState(0);
   const [notice, setNotice] = useState(null);
   const autoBusy = useRef(false);
+  const pendingDashboardExit = useRef(false);
+  const dashboardExitHandlerRef = useRef(null);
   const [committedRegion, setCommittedRegion] = useState('');
   const editRevision = useRef(0);
   const observedForm = useRef(null);
@@ -207,7 +209,15 @@ function App() {
     if (!section || typeof section !== 'object') return;
     const payload = { step: assessmentStep, section, regulatoryRegion: selectedRegulatoryRegion };
     const serialized = JSON.stringify(payload);
-    if (lastBuffer.current === serialized) { setNeedsSave(false); setAutoState('Draft saved to server · Use Next to validate this step.'); return; }
+    if (lastBuffer.current === serialized) {
+      setNeedsSave(false);
+      setAutoState('Draft saved to server · Use Next to validate this step.');
+      if (pendingDashboardExit.current) {
+        pendingDashboardExit.current = false;
+        dashboardExitHandlerRef.current?.();
+      }
+      return;
+    }
     const scope = scopeRef.current;
     const revision = editRevision.current;
     autoBusy.current = true;
@@ -229,9 +239,18 @@ function App() {
       }
       lastBuffer.current = serialized;
       setAssessmentVersion(version);
-      if (editRevision.current === revision) setNeedsSave(false);
-      setAutoState(editRevision.current === revision ? 'Draft saved to server · Use Next to validate this step.' : 'Draft changes pending…');
+      if (editRevision.current === revision) {
+        setNeedsSave(false);
+        setAutoState('Draft saved to server · Use Next to validate this step.');
+        if (pendingDashboardExit.current) {
+          pendingDashboardExit.current = false;
+          dashboardExitHandlerRef.current?.();
+        }
+      } else {
+        setAutoState('Draft changes pending…');
+      }
     } catch {
+      pendingDashboardExit.current = false;
       if (scope === scopeRef.current) setAutoState(navigator.onLine === false ? 'Offline · Draft edits remain on this page.' : 'Draft not saved · Check connection and retry.');
     } finally {
       autoBusy.current = false;
@@ -763,6 +782,12 @@ function App() {
       return;
     }
     if (decision.action === DASHBOARD_EXIT_ACTIONS.SAVE_THEN_NAVIGATE) {
+      pendingDashboardExit.current = true;
+      dashboardExitHandlerRef.current = () => {
+        writeDraft(assessmentData, assessmentStep);
+        resetProgress();
+        setPage('dashboard');
+      };
       setAutoRetry(n => n + 1);
       notify(decision.message, 'info');
       return;

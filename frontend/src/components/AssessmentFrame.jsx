@@ -46,16 +46,39 @@ export default function AssessmentFrame({
       }} inert={saving} aria-busy={saving}>
       <a className="nc81-skip" href="#nc81-assessment-content">Skip to assessment form</a>
       <header className="nc-brand-header">
-        <div className="nc-brand" aria-label="NOACare">
-          <img className="nc-brand-logo-img" src="/assets/noacare-logo.png" alt="NOACare" />
-        </div>
-        <div className="nc-brand-divider" />
-        <div className="nc-brand-caption">
-          <strong className="nc-brand-wordmark">
-            <span className="nc-brand-noa">NOA</span>
-            <span className="nc-brand-care">Care</span>
-          </strong>
-        </div>
+        {onExit ? (
+          <button
+            type="button"
+            className="nc-brand-button"
+            onClick={onExit}
+            aria-label="Save progress and return to dashboard"
+            title="Save progress and return to dashboard"
+          >
+            <span className="nc-brand">
+              <img className="nc-brand-logo-img" src="/assets/noacare-logo.png" alt="NOACare" />
+            </span>
+            <span className="nc-brand-divider" aria-hidden="true" />
+            <span className="nc-brand-caption">
+              <strong className="nc-brand-wordmark">
+                <span className="nc-brand-noa">NOA</span>
+                <span className="nc-brand-care">Care</span>
+              </strong>
+            </span>
+          </button>
+        ) : (
+          <div className="nc-brand-button nc-brand-button--static" aria-label="NOACare">
+            <span className="nc-brand">
+              <img className="nc-brand-logo-img" src="/assets/noacare-logo.png" alt="NOACare" />
+            </span>
+            <span className="nc-brand-divider" aria-hidden="true" />
+            <span className="nc-brand-caption">
+              <strong className="nc-brand-wordmark">
+                <span className="nc-brand-noa">NOA</span>
+                <span className="nc-brand-care">Care</span>
+              </strong>
+            </span>
+          </div>
+        )}
         <div className="nc-header-context">CLINICAL ASSESSMENT</div>
       </header>
 

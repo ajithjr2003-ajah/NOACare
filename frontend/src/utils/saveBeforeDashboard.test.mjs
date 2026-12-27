@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   DASHBOARD_EXIT_ACTIONS,
   decideDashboardExit,
@@ -30,4 +31,16 @@ test('decideDashboardExit warns explicitly when offline or draft is unregistered
   const unregistered = decideDashboardExit({ saveInFlight: false, needsSave: true, canServerSave: false, online: true });
   assert.equal(unregistered.action, DASHBOARD_EXIT_ACTIONS.CONFIRM_OFFLINE_OR_UNREGISTERED);
   assert.match(unregistered.message, /not reached the server/i);
+});
+
+test('AssessmentFrame brand logo, divider, and NOACare wordmark are wired as one clickable save-and-exit button', () => {
+  const frameSrc = fs.readFileSync(new URL('../components/AssessmentFrame.jsx', import.meta.url), 'utf8');
+  assert.match(frameSrc, /className="nc-brand-button"[\s\S]*?onClick=\{onExit\}/);
+  assert.match(frameSrc, /className="nc-brand-logo-img"/);
+  assert.match(frameSrc, /className="nc-brand-divider"/);
+  assert.match(frameSrc, /className="nc-brand-wordmark"/);
+
+  const appSrc = fs.readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
+  assert.match(appSrc, /pendingDashboardExit\.current\s*=\s*true/);
+  assert.match(appSrc, /setPage\('dashboard'\)/);
 });

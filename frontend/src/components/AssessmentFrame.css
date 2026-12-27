@@ -17,6 +17,40 @@
   border-bottom: 1px solid var(--nc-border, #cbd5e1);
 }
 
+.nc-brand-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: background-color 140ms ease;
+}
+
+.nc-brand-button:hover {
+  background: var(--nc-bg-secondary, #f1f5f9);
+}
+
+.nc-brand-button:focus-visible {
+  outline: 2px solid var(--nc-primary, #0e7490);
+  outline-offset: 2px;
+}
+
+.nc-brand-button--static {
+  cursor: default;
+}
+
+.nc-brand-button--static:hover {
+  background: transparent;
+}
+
 .nc-brand {
   display: inline-flex;
   align-items: center;
@@ -27,7 +61,7 @@
 .nc-brand img {
   display: block;
   width: auto;
-  max-width: 128px;
+  max-width: 44px;
   max-height: 36px;
   object-fit: contain;
 }
