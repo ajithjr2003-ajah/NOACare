@@ -20,6 +20,9 @@ import {
   downloadOfflineReportHtml,
 } from '../utils/offlineReportGenerator.mjs';
 import { clearNoacareStaticCaches } from '../utils/pwaRegistration.mjs';
+import { searchIndianMedications, detectDuplicateActiveIngredients } from './indianMedicationSearch113.mjs';
+import { listAllNoacareCounselling } from './noacCounselling113.mjs';
+import { queryEvidenceLibrary } from './evidenceLibraryIndex113.mjs';
 import './OfflineWorkspacePanel.css';
 
 const DEFAULT_FORM = {
@@ -46,6 +49,8 @@ export default function OfflineWorkspacePanel({ onClose }) {
   const [savedDrafts, setSavedDrafts] = useState([]);
   const [syncItems, setSyncItems] = useState([]);
   const [vaultLocked, setVaultLocked] = useState(true);
+  const [medQuery, setMedQuery] = useState('');
+  const [evidenceSearch, setEvidenceSearch] = useState('');
   const [adapter] = useState(() => (isIndexedDbAvailable() ? indexedDbVaultAdapter : createMemoryVaultAdapter()));
   const [locker] = useState(() => createLocalLockController());
 
@@ -91,6 +96,13 @@ export default function OfflineWorkspacePanel({ onClose }) {
   }, [form]);
 
   const offlineResult = useMemo(() => evaluateNoacareOffline(engineInput), [engineInput]);
+  const medSearchResult = useMemo(() => searchIndianMedications(medQuery, { limit: 6 }), [medQuery]);
+  const duplicateIngredients = useMemo(
+    () => detectDuplicateActiveIngredients(engineInput.medications),
+    [engineInput.medications]
+  );
+  const counsellingCards = useMemo(() => listAllNoacareCounselling(), []);
+  const evidenceView = useMemo(() => queryEvidenceLibrary({ search: evidenceSearch }), [evidenceSearch]);
 
   useEffect(() => {
     let active = true;
@@ -363,6 +375,95 @@ export default function OfflineWorkspacePanel({ onClose }) {
           </div>
           {status && <div className="nc-offline-status" role="status">{status}</div>}
         </div>
+
+        {duplicateIngredients.length > 0 && (
+          <div className="nc-offline-banner" role="alert">
+            <strong>Duplicate active ingredient detected:</strong>{' '}
+            {duplicateIngredients.map((d) => `${d.ingredient} (${d.recordedEntries.join(', ')})`).join('; ')}
+          </div>
+        )}
+
+        <div className="nc-offline-section">
+          <h3>Intelligent Indian Medication Search</h3>
+          <div className="nc-offline-grid">
+            <label className="nc-offline-field">
+              Search brand or generic (typo-tolerant)
+              <input
+                type="text"
+                placeholder="e.g. Ecosprin, Arixtra, Eliquis, ketokonazole"
+                value={medQuery}
+                onChange={(e) => setMedQuery(e.target.value)}
+              />
+            </label>
+          </div>
+          {medQuery.trim() && (
+            medSearchResult.matches.length > 0 ? (
+              <div className="nc-offline-actions">
+                {medSearchResult.matches.map((m, idx) => (
+                  <button
+                    key={`${m.displayName}-${idx}`}
+                    type="button"
+                    className="nc-offline-btn"
+                    onClick={() => {
+                      const next = form.medicationsText.trim()
+                        ? `${form.medicationsText.trim()}, ${m.displayName}`
+                        : m.displayName;
+                      updateField('medicationsText', next);
+                      setMedQuery('');
+                    }}
+                  >
+                    + {m.displayName} ({m.activeIngredient})
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="nc-offline-status" role="status">{medSearchResult.note}</p>
+            )
+          )}
+        </div>
+
+        <details className="nc-offline-section">
+          <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '13px' }}>
+            Drug-Specific Patient Counselling ({counsellingCards.length} NOACs)
+          </summary>
+          <div className="nc-offline-saved-list" style={{ marginTop: '8px' }}>
+            {counsellingCards.map((c) => (
+              <div className="nc-offline-saved-item" key={c.drug} style={{ display: 'block' }}>
+                <strong>{c.drug}</strong> · <small>{c.source}</small>
+                <p style={{ margin: '4px 0 2px' }}><strong>Food:</strong> {c.foodRequirement}</p>
+                <p style={{ margin: '2px 0' }}><strong>Missed dose:</strong> {c.missedDose}</p>
+                <p style={{ margin: '2px 0', color: '#475569' }}><em>{c.disclaimer}</em></p>
+              </div>
+            ))}
+          </div>
+        </details>
+
+        <details className="nc-offline-section">
+          <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '13px' }}>
+            Clinical Evidence Library ({evidenceView.totalCatalogRules} rules · {evidenceView.evidenceGaps.length} gaps)
+          </summary>
+          <div className="nc-offline-grid" style={{ marginTop: '8px' }}>
+            <label className="nc-offline-field">
+              Filter evidence by drug, rule ID, or source
+              <input
+                type="text"
+                placeholder="e.g. apixaban, NVAF, Pradaxa"
+                value={evidenceSearch}
+                onChange={(e) => setEvidenceSearch(e.target.value)}
+              />
+            </label>
+          </div>
+          <p style={{ fontSize: '12px', color: '#475569', margin: '4px 0' }}>
+            Matched rules: {evidenceView.matchedCount} of {evidenceView.totalCatalogRules}
+          </p>
+          <ul style={{ fontSize: '11px', margin: '4px 0', paddingLeft: '18px' }}>
+            {evidenceView.rules.slice(0, 8).map((r) => (
+              <li key={r.ruleId}>
+                <strong>{r.ruleId}</strong> ({r.activeIngredient}, {r.indication}, {r.treatmentPhase}) — {r.sourceDocument}
+              </li>
+            ))}
+          </ul>
+        </details>
 
         <div className="nc-offline-section">
           <h3>Saved Encrypted Drafts ({savedDrafts.length}) · Pending Sync Queue ({syncItems.length})</h3>
