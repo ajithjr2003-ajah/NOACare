@@ -206,3 +206,26 @@ test('Stage 7 Adversarial Security: rejects Stage 6 downgrade, EU downgrade, env
   const { isHybridVerificationRequired } = require('../validation/indiaHybridServerVerifier.cjs');
   assert.equal(isHybridVerificationRequired({ medicationDetails: {} }, { NOACARE_HYBRID_VERIFICATION_MODE: 'required' }), true);
 });
+
+test('hybrid server rejects previously supported dosing after contradictory medication reconciliation or missing switch source',async()=>{
+ for(const patch of [{medications:['metformin'],medicationReconciliationStatus:'EMPTY_CONFIRMED'},{medications:null,medicationReconciliationStatus:'EMPTY_CONFIRMED'},{isSwitching:'Yes',currentAnticoagulant:'None'}]){
+  const data=makeInputData(),saved=await computeValidHybridSnapshot(data);
+  assert.ok(saved.cards.some(c=>c.dose!==null));
+  Object.assign(data.medicationDetails,patch,{hybridAdaptiveReview:saved});
+  const r=await validateIndiaHybridPayload(data);assert.equal(r.valid,false,JSON.stringify(r));
+  const current=await computeValidHybridSnapshot(data);
+  assert.ok(current.cards.every(c=>c.dose===null&&c.frequency===null&&c.conditionalRegimens.length===0));
+ }
+});
+
+test('hybrid server rejects forged DDI entries, switching summaries and conditional options independently of dose',async()=>{
+ for(const mutate of [
+  card=>card.ddiSummary.entries.push({medicationName:'Invented',classification:'NO_SIGNIFICANT_INTERACTION_IDENTIFIED'}),
+  card=>{card.switchingSummary={...card.switchingSummary,requested:true,timingRule:'Fabricated transition'};},
+  card=>card.conditionalRegimens.push({dose:'99 mg',frequency:'Every hour'})
+ ]){
+  const data=makeInputData(),saved=await computeValidHybridSnapshot(data);
+  mutate(saved.cards[0]);data.medicationDetails.hybridAdaptiveReview=saved;
+  const r=await validateIndiaHybridPayload(data);assert.equal(r.valid,false,JSON.stringify(r));
+ }
+});

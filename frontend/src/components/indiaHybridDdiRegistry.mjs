@@ -1,3 +1,5 @@
+import { getMedicationNames, countUnresolvedMedicationEntries } from './noacClinicalRuleAdapter.js';
+
 /**
  * NOACare India — Hybrid Drug-Drug Interaction Evidence Classification
  *
@@ -150,7 +152,7 @@ const DDI_EVIDENCE_DB = Object.freeze({
   ciprofloxacin: { mechanism: 'CYP/renal fluoroquinolone antibiotic (check renal function in infection)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
   oxcarbazepine: { mechanism: 'Antiepileptic CYP3A4/P-gp modulator (uncertain reduction)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
   levetiracetam: { mechanism: 'Antiepileptic with theoretical/EHRA-flagged P-gp induction uncertainty', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
-  valproate: { mechanism: 'Antiepileptic (mild CYP/bleeding uncertainty)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
+  valproate: { mechanism: 'Possible reduced DOAC exposure and abnormal haemostasis; evidence uncertain (NHS SPS interaction guidance, contextual only)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
   rifabutin: { mechanism: 'Rifamycin CYP3A4/P-gp inducer (monitor/avoid combination)', affects: { apixaban: 'AVOID_OR_NOT_RECOMMENDED', rivaroxaban: 'AVOID_OR_NOT_RECOMMENDED', dabigatran: 'AVOID_OR_NOT_RECOMMENDED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
   aceclofenac: { mechanism: 'NSAID (additive GI/systemic bleeding risk)', affects: { apixaban: 'MONITORING_REQUIRED', rivaroxaban: 'MONITORING_REQUIRED', dabigatran: 'MONITORING_REQUIRED', edoxaban: 'MONITORING_REQUIRED' } },
   piroxicam: { mechanism: 'NSAID (long half-life GI bleeding risk)', affects: { apixaban: 'CLINICAL_REVIEW_REQUIRED', rivaroxaban: 'CLINICAL_REVIEW_REQUIRED', dabigatran: 'CLINICAL_REVIEW_REQUIRED', edoxaban: 'CLINICAL_REVIEW_REQUIRED' } },
@@ -217,7 +219,7 @@ export function normalizeMedicationBrandName(name) {
 
 export function normalizeIndiaHybridDdi({
   ingredient,
-  medications = [],
+  medications,
   medicationReconciliationStatus = '',
   crcl = null,
   indication = '',
@@ -226,6 +228,9 @@ export function normalizeIndiaHybridDdi({
   const ingKey = String(ingredient || '').trim().toLowerCase();
   const entries = [];
   const monitoringRecommendations = [];
+  const recordIntegrityIssues = [];
+  const validCrcl = typeof crcl === 'number' && Number.isFinite(crcl) && crcl > 0 ? crcl : null;
+  crcl = validCrcl;
   let highest = DDI_CLASSIFICATIONS.NO_SIGNIFICANT_INTERACTION_IDENTIFIED;
 
   const elevate = (cls) => {
@@ -234,7 +239,12 @@ export function normalizeIndiaHybridDdi({
     }
   };
 
-  if (medicationReconciliationStatus !== 'COMPLETE' && medicationReconciliationStatus !== 'EMPTY_CONFIRMED') {
+  const listProvided = Array.isArray(medications);
+  const contradictoryReconciliation = !listProvided ||
+    (medicationReconciliationStatus === 'EMPTY_CONFIRMED' && medications.length > 0) ||
+    (medicationReconciliationStatus === 'COMPLETE' && medications.length === 0);
+  if (contradictoryReconciliation) recordIntegrityIssues.push('Medication reconciliation conflicts with the submitted list. Confirm all medicines or explicitly confirm an empty list.');
+  if (contradictoryReconciliation || (medicationReconciliationStatus !== 'COMPLETE' && medicationReconciliationStatus !== 'EMPTY_CONFIRMED')) {
     elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
     entries.push({
       medicationName: 'Medication Reconciliation',
@@ -244,19 +254,26 @@ export function normalizeIndiaHybridDdi({
     });
   }
 
-  for (const med of Array.isArray(medications) ? medications : []) {
-    const rawName = normalizeName(med);
+  // Evaluate every resolved constituent, never just the brand/display name of
+  // a combination. Keep source route provenance attached to each constituent.
+  const exposures = (listProvided ? medications : []).flatMap(med => {
+    if (countUnresolvedMedicationEntries([med]) > 0) return [{med, rawName: normalizeName(med), unresolved: true}];
+    const names = getMedicationNames([med]);
+    return names.flatMap(name => name.split(/\s*\+\s*/).map(rawName => ({med, rawName:rawName.trim(), unresolved:false})));
+  });
+  for (const {med, rawName, unresolved} of exposures) {
     const rawLower = rawName.toLowerCase();
     const key = normalizeMedicationBrandName(rawName);
     const normalizedDisplay = key !== rawLower ? `${rawName} -> ${key}` : rawName;
     const route = typeof med === 'object' && med?.route ? String(med.route).trim().toLowerCase() : 'unspecified';
-    const isLocal = LOCAL_ROUTES.has(route);
-    const isUnresolved = typeof med === 'object' && (
-      ((med.source === 'RxNorm' || med.rxnormId) && med.ingredientResolutionStatus !== 'resolved') ||
-      !rawName
-    );
+    const isLocal = LOCAL_ROUTES.has(route) && med?.routeConfirmed === true;
+    const isUnresolved = unresolved || !rawName;
+    if (LOCAL_ROUTES.has(route) && !isLocal) {
+      recordIntegrityIssues.push('Confirm the actual local formulation and route of '+(rawName||'the medication')+' before using a reduced interaction warning.');
+    }
 
     if (isUnresolved) {
+      recordIntegrityIssues.push('Resolve every active ingredient in the medication list.');
       elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
       entries.push({
         medicationName: rawName || 'Unresolved medication',
@@ -282,6 +299,7 @@ export function normalizeIndiaHybridDdi({
             : 'No clinically significant PK/PD interaction identified within evaluated NOAC evidence (scoped finding; absence of interaction does not imply blanket safety).',
         });
       } else {
+        recordIntegrityIssues.push('No curated interaction evidence for '+normalizedDisplay+'; obtain independent interaction review.');
         elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
         entries.push({
           medicationName: normalizedDisplay,
@@ -325,6 +343,7 @@ export function normalizeIndiaHybridDdi({
       classification: cls,
       mechanism: spec.mechanism,
       route,
+      localExposureConfirmed: isLocal,
       reason,
     });
   }
@@ -338,7 +357,7 @@ export function normalizeIndiaHybridDdi({
   }
 
   // Stage 7: Evaluate concurrent multidrug interactions (duplication, combined PK + PD, renal stacks)
-  const systemicEntries = entries.filter((e) => !LOCAL_ROUTES.has(String(e.route || '').toLowerCase()));
+  const systemicEntries = entries.filter((e) => !e.localExposureConfirmed);
   const antiplatelets = systemicEntries.filter((e) => ANTIPLATELET_INGREDIENTS.has(e.normalizedIngredient));
   const nsaids = systemicEntries.filter((e) => NSAID_INGREDIENTS.has(e.normalizedIngredient));
   const ssris = systemicEntries.filter((e) => SSRI_SNRI_INGREDIENTS.has(e.normalizedIngredient));
@@ -391,8 +410,10 @@ export function normalizeIndiaHybridDdi({
     if (!monitoringRecommendations.includes(a)) monitoringRecommendations.push(a);
   }
 
+  if (recordIntegrityIssues.length) elevate(DDI_CLASSIFICATIONS.CLINICAL_REVIEW_REQUIRED);
   return {
     ingredient,
+    recordIntegrityIssues: [...new Set(recordIntegrityIssues)],
     highestSeverity: highest,
     entries,
     legacyAlertCount: legacyAlerts.length,

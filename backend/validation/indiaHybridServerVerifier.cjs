@@ -170,7 +170,7 @@ async function validateIndiaHybridPayload(data, { allowStaleCheckBypass = false 
       patient: pMerge.merged,
       clinicalInfo: cMerge.merged,
       laboratoryVitals: lMerge.merged,
-      medications: m.medications || [],
+      medications: Object.hasOwn(m, 'medications') ? m.medications : [],
       medicationReconciliationStatus: followUp?.topLevel?.medicationReconciliationStatus || m.medicationReconciliationStatus,
       currentAnticoagulant: m.currentAnticoagulant,
       isSwitching: m.isSwitching,
@@ -232,6 +232,10 @@ async function validateIndiaHybridPayload(data, { allowStaleCheckBypass = false 
         ['clinicalApprovalStatus', expected.evidenceTraceability?.clinicalApprovalStatus, submittedCard.evidenceTraceability?.clinicalApprovalStatus],
         ['evidenceVerificationStatus', expected.evidenceTraceability?.evidenceVerificationStatus, submittedCard.evidenceTraceability?.evidenceVerificationStatus],
         ['ddiSeverity', expected.ddiSummary?.highestSeverity, submittedCard.ddiSummary?.highestSeverity],
+        ['ddiEntries', expected.ddiSummary?.entries, submittedCard.ddiSummary?.entries],
+        ['ddiRecordIntegrity', expected.ddiSummary?.recordIntegrityIssues, submittedCard.ddiSummary?.recordIntegrityIssues],
+        ['switchingSummary', expected.switchingSummary, submittedCard.switchingSummary],
+        ['conditionalRegimens', expected.conditionalRegimens, submittedCard.conditionalRegimens],
       ];
       for (const [label, expVal, gotVal] of criticalFields) {
         if (!isDeepStrictEqual(jsonClone(expVal), jsonClone(gotVal))) {

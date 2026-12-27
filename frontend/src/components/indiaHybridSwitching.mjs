@@ -136,7 +136,7 @@ const SWITCHING_MATRIX = Object.freeze({
 const ORAL_AGENTS = new Set(['apixaban', 'rivaroxaban', 'dabigatran', 'edoxaban']);
 
 function canon(value) {
-  const s = String(value || '').trim().toLowerCase();
+  const s = typeof value === 'string' ? value.trim().toLowerCase() : '';
   if (s === 'heparin' || s === 'unfractionated heparin' || s === 'ufh') return 'ufh';
   if (s === 'enoxaparin' || s === 'dalteparin' || s === 'lmwh' || s.includes('low-molecular')) return 'lmwh';
   if (s === 'coumadin' || s === 'warfarin') return 'warfarin';
@@ -158,7 +158,7 @@ export function evaluateIndiaHybridSwitching({
   const target = canon(ingredient);
   const source = canon(currentAnticoagulant);
 
-  if (String(isSwitching).trim().toLowerCase() !== 'yes' || !source || source === 'none' || source === target) {
+  if (typeof isSwitching !== 'string' || isSwitching.trim().toLowerCase() !== 'yes' || (source && source === target)) {
     return {
       requested: false,
       direction: null,
@@ -168,6 +168,13 @@ export function evaluateIndiaHybridSwitching({
     };
   }
 
+  if (!source || !target || ['none','unknown','not documented'].includes(source)) {
+    return {requested:true,direction:`${source||'unconfirmed source'}->${target||'unconfirmed target'}`,
+      status:'SWITCH_SOURCE_REVIEW_REQUIRED',evidenceTier:SWITCHING_SUPPORT_TIERS.REFERENCE_ONLY_EVIDENCE_GAP,
+      verificationStatus:'EVIDENCE_GAP_MANUAL_REVIEW_ONLY',inrThreshold:'Not assessed',
+      timingRule:'Confirm the existing anticoagulant and intended target before interpreting any transition.',
+      requiredChecks:['Confirm the exact current anticoagulant, product, route and last administration.']};
+  }
   const key = `${source}->${target}`;
   const spec = SWITCHING_MATRIX[key] || null;
   const requiredChecks = [];
@@ -176,7 +183,7 @@ export function evaluateIndiaHybridSwitching({
   const renal = submittedPositiveNumber(crcl);
   const lastDoseRecorded = indiaClinicalTimestamp(lastDoseDate, lastDoseTime) !== null;
   let inrCheckStatus = 'NOT_APPLICABLE';
-  if (source === 'warfarin') {
+  if (source === 'warfarin' && ORAL_AGENTS.has(target)) {
     if (parsedInr === null) {
       inrCheckStatus = 'INR_MISSING';
       requiredChecks.push('Current INR measurement required before stopping/transitioning warfarin.');

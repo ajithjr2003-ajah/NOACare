@@ -1,0 +1,8 @@
+# India medication and switch integrity extension
+
+- Hybrid DDI now evaluates each resolved medication constituent, including fixed combinations. Explicit contradictory/malformed lists, unresolved ingredients, unconfirmed local exposure and unlisted interaction evidence require verification before any definitive or conditional numerical regimen is shown. Confirmed local exposure retains existing scoped rules and never implies clinical clearance.
+- The hybrid switch review distinguishes a requested transition with missing/unknown source from no switch. No new transition times, numerical doses or prescribing authorization are introduced. INR interpretation applies only to known NOAC targets.
+- Server recomputes the DDI rows and record-integrity findings, full switching summary and conditional regimen list in addition to existing dose/status checks. Previously saved hybrid assessments that disagree require fresh review.
+- NHS Specialist Pharmacy Service, Managing interactions with direct oral anticoagulants (https://sps.nhs.uk/articles/managing-interactions-with-direct-oral-anticoagulants-doacs/), contextual evidence for uncertain valproate exposure and additive bleeding risk; not an Indian product-specific adjustment rule. Indian PI evidence remains authoritative for product/indication and regimen.
+- The 3,200-scenario expectation for unlisted herbal medication now explicitly requires nonnumerical review across all four agents rather than a definitive regimen; intentional conservative coverage correction. The historical archived fixtures are unchanged.
+- No clinical release authorization, production database migration, or new product-specific dosing recommendation.

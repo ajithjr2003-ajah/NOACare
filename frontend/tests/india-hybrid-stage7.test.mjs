@@ -275,3 +275,33 @@ test('hybrid: full UI dialysis modalities, unknown context and versioned clearan
   for(const c of r.cards){assert.equal(c.dose,null,JSON.stringify([patch,c.drug,c.status]));assert.equal(c.frequency,null);assert.deepEqual(c.conditionalRegimens,[]);}
  }
 });
+
+test('four-drug DDI reconciles combination constituents, malformed lists and unverifiable local exposure',()=>{
+ for(const ingredient of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban']){
+  const ddi=(medications,medicationReconciliationStatus='COMPLETE')=>normalizeIndiaHybridDdi({ingredient,medications,medicationReconciliationStatus,crcl:65});
+  for(const [meds,status] of [[[],'COMPLETE'],[['metformin'],'EMPTY_CONFIRMED'],[null,'EMPTY_CONFIRMED'],[[''],'COMPLETE'],[[{name:'Metformin',source:'RxNorm',rxnormId:'1',ingredientResolutionStatus:'resolved'}],'COMPLETE']]){
+   const r=ddi(meds,status);assert.ok(r.recordIntegrityIssues.length);assert.notEqual(r.highestSeverity,'NO_SIGNIFICANT_INTERACTION_IDENTIFIED');
+  }
+  const combination=ddi([{name:'Combination',source:'RxNorm',rxnormId:'2',ingredientResolutionStatus:'resolved',ingredients:[{name:'Metformin'},{name:'Rifampicin'}],route:'Oral',routeConfirmed:true}]);
+  assert.equal(combination.entries.length,2);assert.ok(combination.entries.some(e=>e.normalizedIngredient==='rifampicin'));assert.equal(combination.highestSeverity,'AVOID_OR_NOT_RECOMMENDED');
+  const ambiguous=ddi([{name:'Ketoconazole',route:'Topical',routeConfirmed:false}]);
+  assert.ok(ambiguous.recordIntegrityIssues.length);assert.notEqual(ambiguous.entries[0].classification,'MONITORING_REQUIRED');
+  const confirmed=ddi([{name:'Ketoconazole',route:'Topical',routeConfirmed:true}]);assert.equal(confirmed.entries[0].localExposureConfirmed,true);
+  assert.equal(ddi(['valproate']).highestSeverity,'CLINICAL_REVIEW_REQUIRED');
+ }
+});
+test('hybrid dose/frequency remains unset for every unresolved medication or switch record',()=>{
+ const b=cleanBase();
+ for(const patch of [
+  {medications:[],medicationReconciliationStatus:'COMPLETE'},
+  {medications:['metformin'],medicationReconciliationStatus:'EMPTY_CONFIRMED'},
+  {medications:null,medicationReconciliationStatus:'EMPTY_CONFIRMED'},
+  {medications:['unlisted herbal product'],medicationReconciliationStatus:'COMPLETE'},
+  {medications:[{name:'Ketoconazole',route:'Topical'}],medicationReconciliationStatus:'COMPLETE'},
+  {isSwitching:'Yes',clinicalInfo:{...b.clinicalInfo,currentAnticoagulant:'None'}},
+  {isSwitching:'Yes',clinicalInfo:{...b.clinicalInfo,currentAnticoagulant:'Unknown'}}
+ ]){
+  const r=evaluateAllIndiaHybridNoacs({...b,...patch});
+  for(const c of r.cards){assert.equal(c.dose,null,JSON.stringify([patch,c.drug]));assert.equal(c.frequency,null);assert.deepEqual(c.conditionalRegimens,[]);if(patch.isSwitching)assert.equal(c.switchingSummary.status,'SWITCH_SOURCE_REVIEW_REQUIRED');}
+ }
+});

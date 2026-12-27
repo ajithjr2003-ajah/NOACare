@@ -189,7 +189,7 @@ export function generate3200Scenarios() {
     } else if (mode === 2) {
       push('MISSING_DATA', 'NVAF',
         cleanBase({ medications: [{ name: 'HerbalX_Unlisted', route: 'Oral', ingredientResolutionStatus: 'resolved' }], medicationReconciliationStatus: 'COMPLETE' }),
-        { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '150 mg', frequency: 'Twice daily (swallow capsule whole)' }, edoxaban: { status: 'CONDITIONAL_DOSING' } }
+        { apixaban: { status: 'CONDITIONAL_DOSING' }, rivaroxaban: { status: 'CONDITIONAL_DOSING' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'CONDITIONAL_DOSING' } }
       );
     } else {
       push('MISSING_DATA', 'DVT',

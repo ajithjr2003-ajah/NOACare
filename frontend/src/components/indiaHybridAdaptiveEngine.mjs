@@ -179,6 +179,8 @@ function buildNormalizedPatientContext(input = {}) {
       ? medDetails.medications
       : [];
 
+  const medicationListMalformed = (Object.hasOwn(input,'medications') && !Array.isArray(input.medications)) ||
+    (!Object.hasOwn(input,'medications') && Object.hasOwn(medDetails,'medications') && !Array.isArray(medDetails.medications));
   const medsReconStatus = upper(
     input.medicationReconciliationStatus || medDetails.medicationReconciliationStatus || ''
   );
@@ -252,6 +254,7 @@ function buildNormalizedPatientContext(input = {}) {
     severeHypersensitivity: explicitBool(safety.severeHypersensitivity),
     renalCautionConfirmed: explicitBool(input.renalCautionConfirmed ?? input.hybridFollowUpOverrides?.topLevel?.renalCautionConfirmed) === true,
     medications,
+    medicationListMalformed,
     medNames: normalizedMedNames,
     medicationReconciliationStatus: medsReconStatus,
     unresolvedMedCount: countUnresolvedMedicationEntries(medications),
@@ -477,13 +480,19 @@ function evaluateSingleNoacHybrid(ingredientKey, evaluator, ctx, rawInput, unive
   });
 
   // 1. Hard safety / universal blocks (pediatric, active bleeding, valve, pregnancy, liver B/C, APS, contraindicated DDI).
+  const recordBlocks = [
+    ...universalBlocks,
+    ...(ctx.medicationListMalformed ? [{code:'MEDICATION_RECONCILIATION_CONFLICT',message:'Medication list is malformed. Re-enter and reconcile the medicines.',reviewOnly:true}] : []),
+    ...hybridDdi.recordIntegrityIssues.map(message => ({code:'MEDICATION_RECONCILIATION_CONFLICT',message,reviewOnly:true})),
+    ...(switchingPlan.status === 'SWITCH_SOURCE_REVIEW_REQUIRED' ? [{code:'SWITCH_SOURCE_REVIEW_REQUIRED',message:switchingPlan.timingRule,reviewOnly:true}] : []),
+  ];
   const hardDdiBlock = hybridDdi.highestSeverity === 'CONTRAINDICATED' || hybridDdi.highestSeverity === 'AVOID_OR_NOT_RECOMMENDED';
-  if (universalBlocks.length > 0 || hardDdiBlock) {
+  if (recordBlocks.length > 0 || hardDdiBlock) {
     const productCtx = ctx.products[ingredientKey];
-    const recordReviewOnly = !hardDdiBlock && universalBlocks.every(block => block.reviewOnly === true);
+    const recordReviewOnly = !hardDdiBlock && recordBlocks.every(block => block.reviewOnly === true);
     const heldStatus = recordReviewOnly ? HYBRID_RESULT_STATES.CONDITIONAL_DOSING : HYBRID_RESULT_STATES.CONTRAINDICATED_OR_NOT_RECOMMENDED;
     const reasons = [
-      ...universalBlocks.map((b) => b.message),
+      ...recordBlocks.map((b) => b.message),
       ...(hardDdiBlock ? hybridDdi.entries.filter((e) => ['CONTRAINDICATED', 'AVOID_OR_NOT_RECOMMENDED'].includes(e.classification)).map((e) => `${e.medicationName}: ${e.reason}`) : []),
     ];
     return {
