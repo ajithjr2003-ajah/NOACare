@@ -108,3 +108,16 @@ for(const to of ['LMWH','UFH'])test('Supexa NVAF to '+to+' matches only verified
   const y=structuredClone(x);y[section][key]=value;notMatches(y);
  }
 });
+test('Supexa NVAF source deconfliction attestation is available in the actual form',async()=>{
+ const {requiresSupexaLastSourceConfirmation:requires}=await import('./indiaSwitchManagement107.mjs');
+ const {readFileSync}=await import('node:fs');
+ const base={isSwitching:'Yes',indication:'NVAF',productName:'Supexa OD'};
+ for(const criterionId of ['IN_SUPEXA_FROM_VKA','IN_SUPEXA_FROM_ORAL','IN_SUPEXA_FROM_LMWH','IN_SUPEXA_TO_ORAL','IN_SUPEXA_TO_PARENTERAL']){
+  assert.equal(requires({...base,criterionId}),true);
+  for(const patch of [{isSwitching:'No'},{indication:'DVT'},{productName:'Unknown'}])assert.equal(requires({...base,criterionId,...patch}),false);
+ }
+ for(const criterionId of ['IN_SUPEXA_FROM_UFH','IN_SUPEXA_TO_VKA_BRIDGE','UNKNOWN'])assert.equal(requires({...base,criterionId}),false);
+ const ui=readFileSync(new URL('./MedicationDetails.jsx',import.meta.url),'utf8');
+ assert.match(ui,/requiresSupexaLastSourceConfirmation\(/);assert.match(ui,/\|\|supexaLastSourceReview/);
+ assert.match(ui,/verifiedLastSourceKey === lastSourceKey/);assert.match(ui,/checked=\{confirmedLastSourceDose\}/);
+});

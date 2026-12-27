@@ -1128,3 +1128,18 @@ for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('renal
   }
  }
 });
+for(const indication of ['DVT','PE'])for(const medicine of ['omeprazole','atorvastatin','digoxin'])test('ongoing standard rivaroxaban extended studied pair '+indication+' '+medicine,()=>{
+ const x=highRivaExtended(indication,70,75,70);
+ const i={...x,currentDose:'10 mg',currentFrequency:'Once daily',clinicalInfo:{...x.clinicalInfo,extendedVteRecurrenceRisk:'NOT_HIGH'},medicationReconciliationStatus:'COMPLETE',medications:[verifiedOral(medicine,{dose:medicine==='digoxin'?'0.125 mg':'20 mg',frequency:'Once daily'})]};
+ const run=(input=i,choice='STANDARD_EXTENDED_PAIR_REVIEWED')=>ingredientRivaExtendedEval(input,choice);
+ const r=run();assert105(r,'10 mg','Once daily');assert.equal(r.actualProductAuthorized,false);assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ for(const choice of ['REVIEWED','HIGH_RISK_REVIEWED','',true])held(run(i,choice));
+ for(const patch of [{currentDose:'20 mg'},{currentFrequency:'Unknown'},{isSwitching:'Yes'},{medications:[{...i.medications[0],dose:'Unknown'}]},{medications:[{...i.medications[0],routeConfirmed:false}]},{medications:[...i.medications,verifiedOral('aspirin')]},{clinicalInfo:{...i.clinicalInfo,completedTreatmentMonths:5}},{clinicalInfo:{...i.clinicalInfo,extendedVteRecurrenceRisk:'HIGH'}},{laboratoryVitals:{...i.laboratoryVitals,activeBleeding:'Unknown'}},{laboratoryVitals:{...i.laboratoryVitals,renalFunctionStability:'UNSTABLE'}}])held(run({...i,...patch}));
+});
+for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('trimethoprim co-medication risk screening '+drug,()=>{
+ for(const [other,kind] of [['ramipril','CO_MEDICINE_TMP_HYPERKALEMIA_REVIEW'],['dofetilide','CO_MEDICINE_TMP_CONTRAINDICATED_PAIR_REVIEW'],['procainamide','CO_MEDICINE_TMP_ARRHYTHMIA_REVIEW']]){
+  const meds=[verifiedOral('trimethoprim'),verifiedOral(other)],i={...ingredientInput(drug),medicationReconciliationStatus:'COMPLETE',medications:meds};
+  const r=ingredientEvaluate(i);held(r);assert.ok(r.evidence.medicationEvidence.coMedicationFindings.some(f=>f.kind===kind));
+  assert.ok(!ingredientEvaluate({...i,medications:[meds[0],{...meds[1],routeConfirmed:false}]}).evidence.medicationEvidence.coMedicationFindings?.some(f=>f.kind===kind));
+ }
+});

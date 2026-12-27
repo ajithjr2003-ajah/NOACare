@@ -85,3 +85,8 @@ test('reference panel links to existing Step 4 correction handler',()=>{
  assert.match(meds,/<IndiaIngredientReferencePanel[^>]+onCorrect=\{onDoseCorrection\}/);
  assert.match(panel,/Never change accurate positive findings/);
 });
+test('switch correction links target the exact INR, last administration and product fields',()=>{
+ for(const [code,key,id] of [['SWITCH_INR_REQUIRED','switchInr','md-inr'],['LAST_DOSE_TIME_MISSING','lastDose','md-last-dose-date'],['SWITCH_PRODUCT_UNVERIFIED','switchProduct','md-switch-product-name']]){
+  assert.equal(flagRoute(code),key);assert.equal(route(key).id,id);assert.equal(decide(key,context).allowed,true);assert.ok(source('components/MedicationDetails.jsx').includes('id="'+id+'"'));
+ }
+});

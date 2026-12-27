@@ -18,6 +18,12 @@ const norm=v=>typeof v==='string'?v.trim().toLowerCase():'';
 const stamp=(d,t)=>indiaClinicalTimestamp(d,t)?.getTime()??NaN;
 const combinedStamp=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)?stamp(v.slice(0,10),v.slice(11)):NaN;
 const minutes=(a,b)=>(a-b)/60000;
+// UI and supplementary review share the route scope: the independently
+// recorded last administration is required for the applicable NVAF comparisons.
+export function requiresSupexaLastSourceConfirmation({criterionId,indication,productName,isSwitching}={}){
+ return isSwitching==='Yes'&&indication==='NVAF'&&norm(productName)==='supexa od'&&
+  ['IN_SUPEXA_FROM_VKA','IN_SUPEXA_FROM_ORAL','IN_SUPEXA_FROM_LMWH','IN_SUPEXA_TO_ORAL','IN_SUPEXA_TO_PARENTERAL'].includes(criterionId);
+}
 export function buildIndiaSwitchManagement107({region,patient={},clinicalInfo:c={},laboratoryVitals:l={},medicationDetails:m={},switchingReview:r=null}={}){
  if(!['india','in'].includes(norm(region))||m.isSwitching!=='Yes')return null;
  const from=canonicalSwitchAgent(m.currentAnticoagulant),to=canonicalSwitchAgent(m.newAnticoagulant),indication=c.indication||c.primaryIndication||c.condition;

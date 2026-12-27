@@ -200,6 +200,12 @@ function coMedicationExposureReview(records){
  if(ras.length&&nsaids.length&&diuretics.length)add([...ras,...nsaids,...diuretics],'CO_MEDICINE_RENAL_INJURY_REVIEW','An ACE inhibitor or ARB with a systemic NSAID and a diuretic can increase the risk of acute kidney injury, which may affect anticoagulant exposure.');
  if(ras.length&&potassium.length)add([...ras,...potassium],'CO_MEDICINE_HYPERKALEMIA_REVIEW','An ACE inhibitor or ARB with potassium-raising medication can increase hyperkalemia risk.');
  if(ace.length&&arb.length)add([...ace,...arb],'CO_MEDICINE_DUAL_RAS_REVIEW','Combined ACE inhibitor and ARB therapy increases the risk of hypotension, hyperkalemia and renal dysfunction.');
+ if(names.has('trimethoprim')){
+  const addTmp=(ingredients,kind,detail)=>findings.push({ingredients,kind,detail:detail+' Clinician/pharmacist review and clinically indicated monitoring are required; no dose or treatment change is generated.',source:'DailyMed sulfamethoxazole/trimethoprim Drug Interactions (supporting safety evidence)',url:'https://www.dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=5dc03027-cdaf-461f-87fd-630d382fc723&type=display'});
+  if(ace.length)addTmp(['trimethoprim',...ace],'CO_MEDICINE_TMP_HYPERKALEMIA_REVIEW','Trimethoprim with an ACE inhibitor can increase serum potassium, especially with renal impairment.');
+  if(names.has('dofetilide'))addTmp(['trimethoprim','dofetilide'],'CO_MEDICINE_TMP_CONTRAINDICATED_PAIR_REVIEW','The cited label contraindicates concurrent trimethoprim and dofetilide because of increased dofetilide exposure and serious ventricular arrhythmia risk. Promptly review the actual regimen.');
+  if(names.has('procainamide'))addTmp(['trimethoprim','procainamide'],'CO_MEDICINE_TMP_ARRHYTHMIA_REVIEW','Trimethoprim can increase procainamide and active metabolite exposure and prolong QT; review ECG and monitoring.');
+ }
  return findings;
 }
 function ingredientMedicationEvidence(input,drug){
@@ -300,6 +306,25 @@ export function edoxabanPreservedNvafNewStartApplicable(input={},mode){
  return edoxabanPreservedNvafBase(input,mode)&&c.treatmentStatus==='Newly diagnosed'&&norm(input.currentAnticoagulant)==='none'&&['','none'].includes(norm(c.currentAnticoagulant))&&
   [input.currentDose,input.currentFrequency].every(v=>v==null||v==='');
 }
+// Separate reviewed scope for a single documented oral medicine and an existing
+// standard rivaroxaban extended regimen. Never a new initiation or switch.
+export function rivaroxabanStandardExtendedPair(input={},mode){
+ const c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{};
+ const age=number(p.age),weight=number(p.weight),crcl=number(l.crcl),months=number(c.completedTreatmentMonths);
+ if(mode!=='ingredient'||norm(input.drug)!=='rivaroxaban'||!['india','in'].includes(norm(input.region))||
+   !['DVT','PE'].includes(c.indication)||c.treatmentPhase!=='EXTENDED'||c.extendedVteRecurrenceRisk!=='NOT_HIGH'||
+   c.priorVteTreatmentCompleted!=='Yes'||!Number.isFinite(months)||months<6||months>120||
+   c.treatmentStatus!=='Already on NOAC'||norm(input.currentAnticoagulant)!=='rivaroxaban'||norm(c.currentAnticoagulant)!=='rivaroxaban'||
+   !['10','10 mg'].includes(norm(input.currentDose))||input.currentFrequency!=='Once daily'||input.isSwitching!=='No'||
+   !Number.isInteger(age)||age<18||age>=75||!Number.isFinite(weight)||weight<=60||weight>120||!Number.isFinite(crcl)||crcl<50||crcl>80||
+   l.renalReplacementStatus!=='NONE'||l.renalFunctionStability!=='STABLE'||
+   [c.activeCancer,c.anemia,c.bleedingHistory,c.activeMajorBleeding,l.activeBleeding].some(v=>v!=='No')||
+   (c.indication==='PE'&&(c.hestiaInstability!=='No'||c.hestiaThrombolysis!=='No'||(c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'&&c.hemodynamicallyUnstablePE!==false)))||
+   input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(input.medications)||input.medications.length!==1)return null;
+ const m=input.medications[0],pair=oralPairEvidence(m,'rivaroxaban',input);
+ const documented=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100&&!['unknown','n/a','na','not known','not documented','none','-'].includes(norm(v));
+ return pair.status==='PAIRWISE_DOCUMENTARY_AGREEMENT'&&['omeprazole','atorvastatin','digoxin'].includes(pair.ingredient)&&[m.dose,m.frequency].every(documented)?pair.ingredient:null;
+}
 export function ingredientEvidenceScope(input={}){
  const drug=norm(input.drug),c=input.clinicalInfo??{},p=input.patient??{},l=input.laboratoryVitals??{};
  const inventory=Object.hasOwn(sources,drug)?sources[drug]:[];
@@ -379,6 +404,8 @@ export function ingredientEvidenceScope(input={}){
   if(c.indication==='NVAF'&&crcl===50)return hold('Exact renal boundary comparison is limited to a reconciled empty list or one already corroborated oral pair; review multi-medicine exposure independently.','medication');
   if(c.indication==='PE'&&c.treatmentPhase!=='EXTENDED')return hold('Indian acute PE indication wording conflicts across reviewed product documents; no ingredient-wide dose is established.');
   if(c.treatmentPhase==='EXTENDED'){
+   const reviewedPair=rivaroxabanStandardExtendedPair(input,'ingredient');
+   if(reviewedPair)return result('LIMITED_DOCUMENTARY_AGREEMENT','Rivaxa and Rovor §§4.2 and 4.5 describe standard extended prevention and the studied '+reviewedPair+' pair. The recorded existing standard regimen, completed course, renal function, recurrence/bleeding risk and medicine monitoring require separate clinician review. No exact 10 mg product authorization, DDI clearance or continuation order is inferred.');
    if(crcl<30||!['NOT_HIGH','HIGH'].includes(c.extendedVteRecurrenceRisk)||!empty||
       [c.activeCancer,c.anemia,c.bleedingHistory].some(v=>v!=='No')||
       (c.indication==='PE'&&(c.hestiaInstability!=='No'||c.hestiaThrombolysis!=='No'||(c.hemodynamicallyUnstablePE!=null&&c.hemodynamicallyUnstablePE!=='No'))))

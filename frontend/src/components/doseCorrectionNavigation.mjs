@@ -33,6 +33,9 @@ const routes=Object.freeze({
  currentFrequency:route(4,'md-current-frequency','Current recorded frequency','md-current-drug'),
  medication:route(4,'md-medication-reconciliation','Medication reconciliation','nc-dose-medications'),
  switching:route(4,'nc-dose-switching','Switching plan'),
+ switchInr:route(4,'md-inr','INR result and collection date','nc-dose-switching'),
+ lastDose:route(4,'md-last-dose-date','Last recorded anticoagulant administration','md-current-drug'),
+ switchProduct:route(4,'md-switch-product-name','Exact transition product','nc-dose-switching'),
  safety:route(4,'nc-dose-med-safety','Additional safety confirmations','nc-dose-product'),
  coagulopathy:route(4,'md-hepatic-coagulopathy','Hepatic coagulopathy','nc-dose-med-safety'),
  product:route(4,'nc-dose-product','NOAC selection and evidence review'),
@@ -65,7 +68,10 @@ export function doseFlagCorrectionTarget(code){
  if(/APIXABAN.*TREATMENT_DAY/.test(value))return 'apixabanDay';
  if(/RIVAROXABAN.*TREATMENT_DAY/.test(value))return 'rivaroxabanDay';
  if(/MEDICATION_RECONCILIATION|UNFINISHED_MEDICINE|PENDING_MEDICATION|MEDICATION_IDENTITY|MEDICATION_ROUTE/.test(value))return 'medication';
- if(/SWITCH.*(?:SOURCE|TARGET)|SOURCE_SCHEDULE|LAST_DOSE|FOLLOW_UP|SWITCH_INR/.test(value))return 'switching';
+ if(/SWITCH_INR/.test(value))return 'switchInr';
+ if(/LAST_DOSE/.test(value))return 'lastDose';
+ if(/SWITCH.*PRODUCT/.test(value))return 'switchProduct';
+ if(/SWITCH.*(?:SOURCE|TARGET)|SOURCE_SCHEDULE|FOLLOW_UP/.test(value))return 'switching';
  if(/STROKE_RISK|NVAF_RISK|CHA2DS2/.test(value))return 'nvaf';
  if(/ACTIVE_CANCER|CANCER_ASSOCIATED/.test(value))return 'cancer';
  if(/LABORATORY.*BLEEDING|LAB_ACTIVE_BLEED/.test(value))return 'laboratoryBleeding';

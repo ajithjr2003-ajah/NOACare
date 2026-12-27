@@ -4,7 +4,7 @@ import { evaluateAllIndiaHybridNoacs } from './indiaHybridAdaptiveEngine.mjs';
 import { isHybridEngineEnabled } from '../config/hybridEngineFlag.mjs';
 import {continuityRecordIssue, UNKNOWN_CONTINUITY} from './indiaContinuityRecord.mjs';
 import IndiaProductDdiEvidence110 from './IndiaProductDdiEvidence110.jsx';
-import {buildIndiaSwitchManagement107} from './indiaSwitchManagement107.mjs';
+import {buildIndiaSwitchManagement107, requiresSupexaLastSourceConfirmation} from './indiaSwitchManagement107.mjs';
 import { indiaCivilDate } from './indiaSwitchClock.mjs';
 import {indiaPackModes,indiaDocumentaryProduct,indiaDocumentaryOptions} from './indiaProductSelection.mjs';
 import IndiaBayerXareltoPanel from './IndiaBayerXareltoPanel.jsx';
@@ -504,13 +504,14 @@ function MedicationDetails({
     : baseScheduleKey;
   const confirmedSourceSchedule = scheduleKey !== null && verifiedScheduleKey === scheduleKey;
   const [verifiedLastSourceKey, setVerifiedLastSourceKey] = useState(null);
+  const supexaLastSourceReview = requiresSupexaLastSourceConfirmation({criterionId:additionalSwitch?.id,indication:clinicalInfo?.indication,productName:switchProductName,isSwitching});
   const reviewsLastSourceDose = isSwitching === 'Yes' &&
-    ['minimum720', 'renalMinimum'].includes(additionalSwitch?.mode);
+    (['minimum720', 'renalMinimum'].includes(additionalSwitch?.mode)||supexaLastSourceReview);
   const lastSourceBaseKey = reviewsLastSourceDose ? JSON.stringify([
     currentSwitchAgent, newAnticoagulant, regulatoryRegion, lastDoseDate, lastDoseTime,
     switchProductName, switchProductPresentation, laboratoryVitals?.crcl
   ]) : null;
-  const lastSourceKey = lastSourceBaseKey !== null && afogatranFondaReview
+  const lastSourceKey = lastSourceBaseKey !== null && (afogatranFondaReview||supexaLastSourceReview)
     ? JSON.stringify([lastSourceBaseKey, currentDose, currentFrequency, patient, clinicalInfo, laboratoryVitals, medications, medicationReconciliationStatus, switchDate, switchTime]) : lastSourceBaseKey;
   const confirmedLastSourceDose = lastSourceKey !== null && verifiedLastSourceKey === lastSourceKey;
 
@@ -1764,7 +1765,7 @@ const baseInteractionReview = useMemo(() => ({
                 <label className="md-field">
                   <input type="checkbox" checked={confirmedLastSourceDose} disabled={!lastDoseDate || !lastDoseTime}
                     onChange={event => setVerifiedLastSourceKey(event.target.checked ? lastSourceKey : null)} />
-                  <span>I verified the last dabigatran capsule administration, cessation plan and current renal result.{afogatranFondaReview ? ' I also verified the actual subcutaneous fondaparinux product and independent indication, full clinical plan, renal and hepatic function, interactions and no unintended overlap with the prescriber. Parenteral-class comparison only.' : ''}</span>
+                  <span>{supexaLastSourceReview?'I verified the actual last anticoagulant administration, current regimen, cessation plan and clinical context.':'I verified the last dabigatran capsule administration, cessation plan and current renal result.'}{afogatranFondaReview ? ' I also verified the actual subcutaneous fondaparinux product and independent indication, full clinical plan, renal and hepatic function, interactions and no unintended overlap with the prescriber. Parenteral-class comparison only.' : ''}</span>
                 </label>
               )}
 
