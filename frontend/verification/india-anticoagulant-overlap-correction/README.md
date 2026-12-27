@@ -1,0 +1,10 @@
+# India anticoagulant overlap and correction extension
+
+Scope: adult India ingredient-mode NVAF, DVT, PE, including extended treatment, synthetic verification only.
+
+- Verified single injectable anticoagulant records (heparin, enoxaparin, dalteparin, fondaparinux and explicitly enumerated ingredient variants) now receive a review-only overlap finding. An IV or SC report is not evidence of a valid regimen, indication, or route for a particular presentation. Unconfirmed, contradictory, topical or unresolved records cannot establish a specific finding.
+- Exact oral VKA names acenocoumarol, acenocoumarin, nicoumalone and phenprocoumon receive the general other-anticoagulant overlap review. No brand-to-ingredient inference or warfarin transition criterion is applied to these medicines. The selected same ingredient in the reconciled list requires distinguishing an existing treatment record from a duplicate administration.
+- Sources: Pfizer India Eliquis April 2025 §§4.3–4.5; Torrent Apixator §4.3; Abbott Rivaxa v5 §4.3 and Torrent Rovor §4.3; Abbott Dablexa v4 §4.3 and Torrent AFOGATRAN §4.3; Zuventus Supexa OD §4.3 and patient leaflet sections 2–3. NLM MeSH D000074 supports the acenocoumarol synonym identity; Supexa leaflet names acenocoumarol and phenprocoumon. These sources establish a review of concurrent anticoagulation, not a patient-specific overlap exception or timing rule.
+- Existing reviewed extended rivaroxaban pair, and studied ongoing dabigatran/edoxaban pair, now identify missing actual dose/frequency, completed treatment course, applicable initial parenteral course, or co-medication documentation explicitly. No scope expansion or changes to executable candidate dosing, switches, database or product authorization.
+- Added 540 four-drug synthetic overlap comparisons across five indication/phases, three ages and nine medication identities, plus route/identity/confirmation/duplicate record regression checks. No numeric regimen is permitted in these scenarios.
+- Clinical release authorization remains NOT_ESTABLISHED. Independent clinical validation and authenticated production workflow verification remain required.

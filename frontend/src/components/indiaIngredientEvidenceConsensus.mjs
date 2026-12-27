@@ -122,8 +122,10 @@ const overlapSections=Object.freeze({
  dabigatran:'Dablexa §4.3 p. 4; AFOGATRAN §4.3 p. 7',
  edoxaban:'Supexa §4.3 and PIL §2'
 });
-const otherOralAnticoagulants=Object.freeze(['apixaban','rivaroxaban','dabigatran','edoxaban','warfarin']);
+const otherOralAnticoagulants=Object.freeze(['apixaban','rivaroxaban','dabigatran','edoxaban','warfarin','acenocoumarol','acenocoumarin','nicoumalone','phenprocoumon']);
 function documentedPairFinding(drug,ingredient,input){
+ if(Object.hasOwn(overlapSections,drug)&&ingredient===drug)
+  return finding('SAME_INGREDIENT_DUPLICATION_REVIEW','The selected anticoagulant also appears in the reconciled medication list. Verify whether this is the same current treatment record or a second administration/presentation; do not count or administer an additional dose. Reconcile the duplicate record and actual treatment with the prescriber. No regimen or transition is authorized.',overlapSections[drug]);
  if(Object.hasOwn(overlapSections,drug)&&ingredient!==drug&&otherOralAnticoagulants.includes(ingredient))
   return finding('ANTICOAGULANT_OVERLAP_REVIEW','Reviewed Indian product information contraindicates routine concomitant anticoagulation. Specific supervised transitions can be exceptions; verify whether this medicine is current, historical or part of a documented transition and reconcile timing and bleeding risk. No automatic overlap, discontinuation, dose or switching schedule is authorized.',overlapSections[drug]);
  if(Object.hasOwn(antidepressantFindings,drug)&&classifyInteractionIngredient(ingredient).ssriSnri)return antidepressantFindings[drug];
@@ -138,16 +140,40 @@ function documentedPairFinding(drug,ingredient,input){
  const catalog=Object.hasOwn(documentaryFindings,drug)?documentaryFindings[drug]:null;
  return catalog&&Object.hasOwn(catalog,ingredient)?catalog[ingredient]:null;
 }
-function oralPairEvidence(m,drug,input){
- const unresolved={ingredient:null,status:'IDENTITY_OR_ROUTE_REVIEW'};
- if(!m||typeof m!=='object'||Array.isArray(m)||m.routeConfirmed!==true||norm(m.route)!=='oral'||m.ingredientResolutionStatus!=='resolved'||!Array.isArray(m.ingredients)||m.ingredients.length!==1)return unresolved;
+const injectableAnticoagulantRoutes=Object.freeze({
+ heparin:Object.freeze(['intravenous','subcutaneous']),
+ enoxaparin:Object.freeze(['subcutaneous','intravenous']),
+ dalteparin:Object.freeze(['subcutaneous','intravenous']),
+ fondaparinux:Object.freeze(['subcutaneous','intravenous']),
+ 'heparin sodium':Object.freeze(['intravenous','subcutaneous']),
+ 'unfractionated heparin':Object.freeze(['intravenous','subcutaneous']),
+ 'enoxaparin sodium':Object.freeze(['subcutaneous','intravenous']),
+ 'dalteparin sodium':Object.freeze(['subcutaneous','intravenous']),
+ 'fondaparinux sodium':Object.freeze(['subcutaneous','intravenous'])
+});
+// The route is reported, not inferred from the name or available formulation.
+// A verified IV/SC entry is a review trigger, not proof of a valid indication.
+function verifiedSingleIngredient(m,routes){
+ if(!m||typeof m!=='object'||Array.isArray(m)||m.routeConfirmed!==true||!routes.includes(norm(m.route))||m.ingredientResolutionStatus!=='resolved'||!Array.isArray(m.ingredients)||m.ingredients.length!==1)return null;
  const member=m.ingredients[0];
  const name=norm(typeof member==='string'?member:member?.name||member?.genericName||member?.ingredient);
- if(member&&typeof member==='object'&&[member.name,member.genericName,member.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return unresolved;
+ if(member&&typeof member==='object'&&[member.name,member.genericName,member.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return null;
  const resolvedRxNorm=m.source==='RxNorm'&&typeof m.rxnormId==='string'&&/^\d+$/.test(m.rxnormId);
- if(!name||(norm(m.genericName)!==name&&!resolvedRxNorm)||[m.genericName,m.activeIngredient,m.active_ingredient,m.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return unresolved;
+ if(!name||(norm(m.genericName)!==name&&!resolvedRxNorm)||[m.genericName,m.activeIngredient,m.active_ingredient,m.ingredient].some(v=>v!=null&&v!==''&&norm(v)!==name))return null;
+ return name;
+}
+function oralPairEvidence(m,drug,input){
+ const name=verifiedSingleIngredient(m,['oral']);
+ if(!name)return {ingredient:null,status:'IDENTITY_OR_ROUTE_REVIEW'};
  const reviewFinding=documentedPairFinding(drug,name,input);
  return {ingredient:name,status:Object.hasOwn(corroboratedOralPairs,drug)&&corroboratedOralPairs[drug].includes(name)?'PAIRWISE_DOCUMENTARY_AGREEMENT':'PAIRWISE_EVIDENCE_NOT_ESTABLISHED',...(reviewFinding?{reviewFinding}: {})};
+}
+function parenteralOverlapEvidence(m,drug){
+ if(!Object.hasOwn(overlapSections,drug))return null;
+ const name=verifiedSingleIngredient(m,['intravenous','subcutaneous']);
+ if(!name||!Object.hasOwn(injectableAnticoagulantRoutes,name)||!injectableAnticoagulantRoutes[name].includes(norm(m.route)))return null;
+ return {ingredient:name,status:'PARENTERAL_OVERLAP_REVIEW_REQUIRED',reviewFinding:finding('PARENTERAL_ANTICOAGULANT_OVERLAP_REVIEW',
+  'The Indian prescribing information contraindicates routine concurrent anticoagulation. Confirm actual injectable product, purpose, dose, last administration, and whether the entry is historical, a supervised transition, or an applicable documented procedural/catheter exception. No exception, dose, omission or transition timing is inferred from this record.',overlapSections[drug])};
 }
 function combinationComponentEvidence(m,drug,input){
  // No inference from brand name, display string or a partially resolved pack.
@@ -214,7 +240,7 @@ function ingredientMedicationEvidence(input,drug){
  if(input.medicationReconciliationStatus!=='COMPLETE'||!Array.isArray(meds)||meds.length===0)return {status:'RECONCILIATION_REQUIRED',records:[]};
  const adultIndiaScope=['india','in'].includes(norm(input.region))&&['NVAF','DVT','PE'].includes(input.clinicalInfo?.indication)&&Number.isInteger(number(input.patient?.age))&&number(input.patient?.age)>=18;
  const records=Array.from(meds,(m,index)=>{
-  const record=oralPairEvidence(m,drug,input);
+  const record=(adultIndiaScope?parenteralOverlapEvidence(m,drug):null)??oralPairEvidence(m,drug,input);
   if(!adultIndiaScope)delete record.reviewFinding;
   const componentFindings=adultIndiaScope?combinationComponentEvidence(m,drug,input):null;
   return componentFindings?{index,ingredient:null,status:'COMBINATION_REGIMEN_REVIEW',componentFindings}:{index,...record};
@@ -371,12 +397,19 @@ export function ingredientEvidenceScope(input={}){
   if(!(age>=75||[c.hypertension,c.diabetes,c.heartFailure,c.strokeHistory].includes('Yes')))return hold('Document an applicable NVAF stroke-risk factor.','nvaf');
   return result('LIMITED_DOCUMENTARY_AGREEMENT',drug==='dabigatran'?'Dablexa and AFOGATRAN describe a studied '+studiedPair+' pair without material pharmacokinetic interaction. A separate clinician-selected, limited usual-regimen reference is available only in this narrowly scoped routine NVAF profile; the DDI screen and exact product remain unverified.':'Supexa OD and supporting EMA Lixiana describe no additional dose change solely for digoxin. Reverse digoxin exposure wording varies in the public Indian text; review the digoxin regimen and clinically indicated monitoring. Limited clinician-selected hypothetical NVAF comparison only; DDI and actual product remain unverified.');
  }
- if(['dabigatran','edoxaban'].includes(drug)&&c.treatmentStatus==='Already on NOAC'&&norm(input.currentAnticoagulant)===drug&&norm(c.currentAnticoagulant)===drug&&input.isSwitching==='No'&&input.medicationReconciliationStatus==='COMPLETE'&&Array.isArray(input.medications)&&input.medications.length===1){
+ if((['dabigatran','edoxaban'].includes(drug)||drug==='rivaroxaban'&&c.treatmentPhase==='EXTENDED')&&c.treatmentStatus==='Already on NOAC'&&norm(input.currentAnticoagulant)===drug&&norm(c.currentAnticoagulant)===drug&&input.isSwitching==='No'&&input.medicationReconciliationStatus==='COMPLETE'&&Array.isArray(input.medications)&&input.medications.length===1){
   const pair=oralPairEvidence(input.medications[0],drug,input);
-  if(drug==='dabigatran'?['atorvastatin','digoxin'].includes(pair.ingredient):pair.ingredient==='digoxin'){
+  if(drug==='dabigatran'?['atorvastatin','digoxin'].includes(pair.ingredient):drug==='rivaroxaban'?['omeprazole','atorvastatin','digoxin'].includes(pair.ingredient):pair.ingredient==='digoxin'){
    const documented=v=>typeof v==='string'&&v.trim().length>0&&v.length<=100&&!['unknown','n/a','na','not known','not documented','none','-'].includes(norm(v));
    if(!documented(input.currentDose))return hold('Verify the actual current anticoagulant dose from the clinical record; do not substitute a reference dose.','currentDose');
    if(!documented(input.currentFrequency))return hold('Verify the actual current anticoagulant frequency from the clinical record.','currentFrequency');
+   if(['DVT','PE'].includes(c.indication)&&c.treatmentPhase==='EXTENDED'&&(c.priorVteTreatmentCompleted!=='Yes'||!Number.isFinite(number(c.completedTreatmentMonths))||number(c.completedTreatmentMonths)<6||number(c.completedTreatmentMonths)>120))
+    return hold('Verify the completed prior VTE treatment course before comparing extended prevention.','recurrence');
+   if(['dabigatran','edoxaban'].includes(drug)&&['DVT','PE'].includes(c.indication)&&['TREATMENT','EXTENDED'].includes(c.treatmentPhase)&&(!Number.isInteger(number(c.initialParenteralDays))||number(c.initialParenteralDays)<5||number(c.initialParenteralDays)>10))
+    return hold('Verify the documented initial therapeutic parenteral course; this limited reference does not infer the course from the current regimen.','leadIn');
+   const m=input.medications[0];
+   if(!documented(m.dose)||!documented(m.frequency))return hold('Verify the actual co-medication dose and frequency in the medication record.','medication');
+
   }
  }
  if(!empty&&!coMedicine&&!dualReview)return hold('Ingredient-wide interaction agreement has not been established for this medication list; review unresolved pairs, duplicate therapies and combined exposure.','medication');

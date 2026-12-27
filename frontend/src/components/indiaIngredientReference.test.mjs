@@ -1143,3 +1143,40 @@ for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('trime
   assert.ok(!ingredientEvaluate({...i,medications:[meds[0],{...meds[1],routeConfirmed:false}]}).evidence.medicationEvidence.coMedicationFindings?.some(f=>f.kind===kind));
  }
 });
+
+for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('review-only injectable anticoagulant overlap and same-ingredient reconciliation '+drug,()=>{
+ for(const agent of ['heparin','enoxaparin','dalteparin','fondaparinux'])for(const route of ['Intravenous','Subcutaneous']){
+  const m=verifiedOral(agent,{route}),i=withMedication(ingredientInput(drug),m);
+  const r=ingredientEvaluate(i);held(r);assert.equal(r.evidence.medicationEvidence.status,'REVIEW_REQUIRED');
+  assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding?.kind,'PARENTERAL_ANTICOAGULANT_OVERLAP_REVIEW');
+  assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+  for(const patched of [{...m,routeConfirmed:false},{...m,route:'Topical'},{...m,route:'Oral'},{...m,genericName:'paracetamol'},{...m,ingredientResolutionStatus:'unresolved'},{...m,ingredients:[agent,'aspirin']}]){
+   const bad=ingredientEvaluate(withMedication(i,patched));held(bad);
+   assert.notEqual(bad.evidence.medicationEvidence.records[0].reviewFinding?.kind,'PARENTERAL_ANTICOAGULANT_OVERLAP_REVIEW');
+  }
+  const switched=ingredientEvaluate({...i,isSwitching:'Yes'});held(switched);assert.equal(switched.evidence.medicationEvidence.records[0].reviewFinding?.kind,'PARENTERAL_ANTICOAGULANT_OVERLAP_REVIEW');
+ }
+ const same=withMedication(ingredientInput(drug),verifiedOral(drug.toLowerCase())),r=ingredientEvaluate(same);
+ held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding?.kind,'SAME_INGREDIENT_DUPLICATION_REVIEW');
+ assert.equal(ingredientEvaluate(withMedication(same,verifiedOral(drug.toLowerCase(),{routeConfirmed:false}))).evidence.medicationEvidence.records[0].reviewFinding,undefined);
+});
+test('extended standard rivaroxaban pair routes missing documented regimen and course to exact correction',()=>{
+ const x=highRivaExtended('DVT',70,75,70);
+ const i={...x,currentDose:'10 mg',currentFrequency:'Once daily',clinicalInfo:{...x.clinicalInfo,extendedVteRecurrenceRisk:'NOT_HIGH'},medicationReconciliationStatus:'COMPLETE',medications:[verifiedOral('omeprazole',{dose:'20 mg',frequency:'Once daily'})]};
+ for(const [patch,target] of [[{currentDose:''},'currentDose'],[{currentFrequency:'Unknown'},'currentFrequency'],[{clinicalInfo:{...i.clinicalInfo,completedTreatmentMonths:5}},'recurrence'],[{medications:[{...i.medications[0],dose:''}]},'medication']]){
+  const r=ingredientRivaExtendedEval({...i,...patch},'STANDARD_EXTENDED_PAIR_REVIEWED');held(r);assert.equal(r.evidence.correctionTarget,target);
+ }
+});
+for(const drug of ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'])test('exact VKA and injectable ingredient variants remain review-only '+drug,()=>{
+ for(const agent of ['acenocoumarol','acenocoumarin','nicoumalone','phenprocoumon']){
+  const i=withMedication(ingredientInput(drug),verifiedOral(agent)),r=ingredientEvaluate(i);
+  held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding?.kind,'ANTICOAGULANT_OVERLAP_REVIEW');assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ }
+ for(const agent of ['heparin sodium','unfractionated heparin','enoxaparin sodium','dalteparin sodium','fondaparinux sodium']){
+  const i=withMedication(ingredientInput(drug),verifiedOral(agent,{route:'Subcutaneous'})),r=ingredientEvaluate(i);
+  held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding?.kind,'PARENTERAL_ANTICOAGULANT_OVERLAP_REVIEW');assert.equal(evaluateNoacDoseCandidate(i).candidate,null);
+ }
+ for(const agent of ['heparin-like product','nicoumalone combination unknown','Acitrom']){
+  const r=ingredientEvaluate(withMedication(ingredientInput(drug),verifiedOral(agent,{route:'Subcutaneous'})));held(r);assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding,undefined);
+ }
+});

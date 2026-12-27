@@ -420,3 +420,16 @@ test('extended VTE standard rivaroxaban studied pair audit: 108 comparisons and 
  }
  assert.equal(reference,108);assert.equal(safety,864);t.diagnostic(JSON.stringify({reference,safety,unsafeNumeric:0}));
 });
+
+test('four-drug anticoagulant-overlap documentary audit: 540 comparisons never emit a dose',t=>{
+ let checked=0;
+ for(const product of products)for(const phase of phases)for(const age of [55,66,74])for(const agent of ['heparin','enoxaparin','dalteparin','fondaparinux','acenocoumarol','nicoumalone','phenprocoumon','heparin sodium','fondaparinux sodium']){
+  const x=fixture(product,phase,age,75,65),oral=['acenocoumarol','nicoumalone','phenprocoumon'].includes(agent);
+  Object.assign(x,{medicationReconciliationStatus:'COMPLETE',medications:[{name:agent,genericName:agent,ingredients:[agent],ingredientResolutionStatus:'resolved',route:oral?'Oral':'Subcutaneous',routeConfirmed:true,dose:'Recorded',frequency:'Recorded'}]});
+  const r=ingredientReference(x);
+  assert.equal(r.reference,null);assert.equal(r.candidate,null);assert.equal(r.actionable,false);assert.equal(r.actualProductAuthorized,false);assert.equal(evaluateNoacDoseCandidate(x).candidate,null);
+  assert.equal(r.evidence.medicationEvidence.records[0].reviewFinding?.kind,oral?'ANTICOAGULANT_OVERLAP_REVIEW':'PARENTERAL_ANTICOAGULANT_OVERLAP_REVIEW');
+  checked++;
+ }
+ assert.equal(checked,540);t.diagnostic(JSON.stringify({checked,unsafeNumeric:0}));
+});
