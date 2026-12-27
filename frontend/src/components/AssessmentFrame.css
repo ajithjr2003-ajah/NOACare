@@ -11,44 +11,67 @@
   min-height: 62px;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   padding: 9px clamp(16px, 3vw, 42px);
   background: var(--nc-bg-surface, #ffffff);
   border-bottom: 1px solid var(--nc-border, #cbd5e1);
 }
 
 .nc-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .nc-brand img {
   display: block;
   width: auto;
   max-width: 128px;
-  max-height: 38px;
+  max-height: 36px;
   object-fit: contain;
 }
 
 .nc-brand-divider {
   width: 1px;
-  height: 30px;
+  height: 26px;
+  flex-shrink: 0;
   background: var(--nc-border, #cbd5e1);
 }
 
 .nc-brand-caption {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
-.nc-brand-caption strong {
-  font-size: 14px;
-  letter-spacing: 0.01em;
+.nc-brand-caption strong,
+.nc-brand-caption .nc-brand-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
   color: var(--nc-text-primary, #0f2b40);
 }
 
-.nc-brand-caption span {
+.nc-brand-caption .nc-brand-noa {
+  font-size: inherit;
+  font-weight: inherit;
+  color: var(--nc-text-primary, #0f2b40);
+}
+
+.nc-brand-caption .nc-brand-care {
+  font-size: inherit;
+  font-weight: inherit;
+  color: var(--nc-primary, #0e7490);
+}
+
+.nc-brand-caption > span {
   color: var(--nc-text-secondary, #475569);
   font-size: 10px;
 }
@@ -265,8 +288,11 @@
 }
 
 @media (max-width: 760px) {
-  .nc-brand-header { min-height: 56px; }
-  .nc-brand img { max-width: 100px; max-height: 32px; }
+  .nc-brand-header { min-height: 56px; gap: 9px; }
+  .nc-brand img { max-width: 96px; max-height: 30px; }
+  .nc-brand-divider { height: 22px; }
+  .nc-brand-caption strong,
+  .nc-brand-caption .nc-brand-wordmark { font-size: 16px; }
   .nc-header-context { font-size: 8px; }
   .nc-workflow { margin-top: 12px; padding: 0 10px 3px; }
   .nc-workflow-list { gap: 2px; }

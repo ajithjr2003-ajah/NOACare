@@ -12,6 +12,7 @@ import { readServerDraft, draftSectionNames } from './utils/serverDraft';
 import { LoadingStatus, Notice } from './ui/WorkspaceFeedback.jsx';
 import WorkspaceLoadBoundary from './ui/WorkspaceLoadBoundary.jsx';
 import { assessmentDraftMemory, draftKeyForUser, purgeLegacyAssessmentDrafts, clearWorkspaceNavigation } from './utils/volatileAssessmentDraft.mjs';
+import { DASHBOARD_EXIT_ACTIONS, decideDashboardExit } from './utils/saveBeforeDashboard.mjs';
 import './App.css';
 import PasswordRecovery from './components/PasswordRecovery.jsx';
 import './ui/pilot94-ui.css';
@@ -751,9 +752,24 @@ function App() {
   };
 
   const goToDashboard = () => {
-    if (autoBusy.current || saving.current) { notify('Wait for the current save to finish.', 'info'); return; }
-    if (needsSave &&
-      !window.confirm('Leave this assessment? Changes that have not reached the server may be lost.')) return;
+    const decision = decideDashboardExit({
+      saveInFlight: autoBusy.current || saving.current,
+      needsSave,
+      canServerSave: Boolean(databasePatientId && databaseAssessmentId),
+      online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+    });
+    if (decision.action === DASHBOARD_EXIT_ACTIONS.WAIT_FOR_SAVE) {
+      notify(decision.message, 'info');
+      return;
+    }
+    if (decision.action === DASHBOARD_EXIT_ACTIONS.SAVE_THEN_NAVIGATE) {
+      setAutoRetry(n => n + 1);
+      notify(decision.message, 'info');
+      return;
+    }
+    if (decision.action === DASHBOARD_EXIT_ACTIONS.CONFIRM_OFFLINE_OR_UNREGISTERED) {
+      if (!window.confirm(decision.message)) return;
+    }
     writeDraft(assessmentData, assessmentStep);
     resetProgress();
     setPage('dashboard');

@@ -41,18 +41,31 @@
 }
 
 .topbar-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-size: 21px;
+  gap: 10px;
+  font-size: 20px;
   font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
   color: var(--navy);
 }
 
 .topbar-brand img {
-  width: 43px;
-  height: 43px;
+  display: block;
+  width: auto;
+  height: 36px;
+  max-width: 40px;
   object-fit: contain;
+  flex-shrink: 0;
+}
+
+.topbar-brand .topbar-brand-name {
+  display: inline-flex;
+  align-items: baseline;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .topbar-right {
@@ -652,7 +665,8 @@
     gap: 12px;
   }
 
-  .topbar-brand span,
+  .topbar-brand { gap: 8px; font-size: 17px; }
+  .topbar-brand img { height: 30px; max-width: 34px; }
   .secure-label,
   .profile-details,
   .profile-arrow {
