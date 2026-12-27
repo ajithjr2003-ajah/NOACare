@@ -21,7 +21,7 @@ import {
 } from '../utils/offlineReportGenerator.mjs';
 import { clearNoacareStaticCaches } from '../utils/pwaRegistration.mjs';
 import { searchIndianMedications, detectDuplicateActiveIngredients } from './indianMedicationSearch113.mjs';
-import { listAllNoacareCounselling } from './noacCounselling113.mjs';
+import { listAllNoacCounselling as listAllNoacareCounselling } from './noacCounselling113.mjs';
 import { queryEvidenceLibrary } from './evidenceLibraryIndex113.mjs';
 import './OfflineWorkspacePanel.css';
 
