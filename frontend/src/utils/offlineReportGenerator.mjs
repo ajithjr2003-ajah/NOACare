@@ -20,11 +20,13 @@ export function buildOfflineClinicalReportHtml({
   label = 'Synthetic Offline Assessment',
   generatedAt = new Date().toISOString(),
   isFictional = true,
+  counsellingCards = [],
 } = {}) {
   const evaluation = offlineResult?.evaluation || {};
   const cards = Array.isArray(evaluation.cards) ? evaluation.cards : [];
   const gaps = Array.isArray(offlineResult?.offlineEvidenceGaps) ? offlineResult.offlineEvidenceGaps : [];
   const issues = Array.isArray(offlineResult?.inputValidation?.issues) ? offlineResult.inputValidation.issues : [];
+  const counselling = Array.isArray(counsellingCards) ? counsellingCards : [];
   const watermarkText = isFictional
     ? 'SYNTHETIC / RESEARCH ONLY — NOT AUTHORIZED FOR CLINICAL PRESCRIBING'
     : 'CLINICAL RELEASE AUTHORIZATION: NOT ESTABLISHED — VERIFY INDEPENDENTLY';
@@ -50,22 +52,39 @@ export function buildOfflineClinicalReportHtml({
 
   const gapRows = gaps.map((g) => `<li>${escapeHtml(g)}</li>`).join('');
 
+  const counsellingSection = counselling.length
+    ? `<h2>Drug-Specific Patient Counselling</h2>
+  <table>
+    <thead>
+      <tr><th>Drug</th><th>Food</th><th>Missed Dose</th><th>Source / Disclaimer</th></tr>
+    </thead>
+    <tbody>
+      ${counselling.map((c) => `<tr>
+        <td><strong>${escapeHtml(c.drug)}</strong></td>
+        <td>${escapeHtml(c.foodRequirement)}</td>
+        <td>${escapeHtml(c.missedDose)}</td>
+        <td>${escapeHtml(c.source)} — ${escapeHtml(c.disclaimer)}</td>
+      </tr>`).join('\n')}
+    </tbody>
+  </table>`
+    : '';
+
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <title>NOACare Offline Report — ${escapeHtml(label)}</title>
 <style>
-  body { font-family: "Segoe UI", Arial, sans-serif; color: #0f2b40; background: #ffffff; margin: 24px; line-height: 1.45; }
-  .watermark { border: 2px solid #b91c1c; background: #fef2f2; color: #b91c1c; padding: 10px 14px; font-weight: 700; font-size: 13px; text-align: center; margin-bottom: 18px; letter-spacing: 0.03em; }
-  h1 { font-size: 20px; margin: 0 0 4px; color: #0f2b40; }
-  h2 { font-size: 14px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #cbd5e1; color: #0e7490; text-transform: uppercase; letter-spacing: 0.04em; }
-  .meta { font-size: 12px; color: #475569; margin-bottom: 14px; }
+  body { font-family: "Inter", "Segoe UI", Arial, sans-serif; color: #163665; background: #ffffff; margin: 24px; line-height: 1.45; }
+  .watermark { border: 2px solid #b42318; background: #fef2f2; color: #b42318; padding: 10px 14px; font-weight: 700; font-size: 13px; text-align: center; margin-bottom: 18px; letter-spacing: 0.03em; }
+  h1 { font-size: 20px; margin: 0 0 4px; color: #163665; }
+  h2 { font-size: 14px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #dce4ed; color: #1769aa; text-transform: uppercase; letter-spacing: 0.04em; }
+  .meta { font-size: 12px; color: #52647b; margin-bottom: 14px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
-  th { background: #f1f5f9; color: #0f2b40; }
+  th, td { border: 1px solid #dce4ed; padding: 7px 9px; text-align: left; }
+  th { background: #f5f7fa; color: #163665; }
   ul { margin: 6px 0; padding-left: 18px; font-size: 12px; }
-  .disclaimer { margin-top: 22px; padding: 10px 12px; background: #f4f7f9; border-left: 4px solid #0e7490; font-size: 11px; color: #334155; }
+  .disclaimer { margin-top: 22px; padding: 10px 12px; background: #f5f7fa; border-left: 4px solid #1769aa; font-size: 11px; color: #163665; }
   @media print { body { margin: 12mm; } }
 </style>
 </head>
@@ -92,6 +111,8 @@ export function buildOfflineClinicalReportHtml({
 
   <h2>Input Validation Findings</h2>
   ${issueRows}
+
+  ${counsellingSection}
 
   <h2>Retained Indian Prescribing Evidence Gaps</h2>
   <ul>${gapRows}</ul>

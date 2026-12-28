@@ -23,7 +23,7 @@ test('NOACare 1.14 design-system.css enforces authoritative light-only clinical 
   }
 });
 
-test('NOACare 1.14 OfflineWorkspacePanel uses accessible 4-tab clinical layout and preserves safety gates', () => {
+test('NOACare 1.14 OfflineWorkspacePanel uses accessible tabbed clinical layout and preserves safety gates', () => {
   const jsx = fs.readFileSync(new URL('../components/OfflineWorkspacePanel.jsx', import.meta.url), 'utf8');
   assert.match(jsx, /role="tablist"/);
   assert.match(jsx, /role="tab"/);
@@ -38,10 +38,10 @@ test('NOACare 1.14 OfflineWorkspacePanel uses accessible 4-tab clinical layout a
   assert.match(jsx, /Retained Indian Evidence Gaps/);
 });
 
-test('NOACare 1.14 service worker and offlineEngineVersion agree on noacare-static-v1.14', () => {
+test('Service worker and offlineEngineVersion agree on noacare-static-v1.15', () => {
   const sw = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
   const engineVer = fs.readFileSync(new URL('./offlineEngineVersion.mjs', import.meta.url), 'utf8');
-  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.14';/);
-  assert.match(engineVer, /export const OFFLINE_CACHE_VERSION = 'noacare-static-v1\.14';/);
+  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.15';/);
+  assert.match(engineVer, /export const OFFLINE_CACHE_VERSION = 'noacare-static-v1\.15';/);
   assert.match(sw, /'\/sw-bootstrap\.js'/);
 });

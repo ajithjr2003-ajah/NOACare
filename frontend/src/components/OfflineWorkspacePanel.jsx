@@ -23,6 +23,7 @@ import { clearNoacareStaticCaches } from '../utils/pwaRegistration.mjs';
 import { searchIndianMedications, detectDuplicateActiveIngredients } from './indianMedicationSearch113.mjs';
 import { listAllNoacCounselling as listAllNoacareCounselling } from './noacCounselling113.mjs';
 import { queryEvidenceLibrary } from './evidenceLibraryIndex113.mjs';
+import { classifyFollowUpStatus, buildLongitudinalTimeline } from './longitudinalMonitoring113.mjs';
 import './OfflineWorkspacePanel.css';
 
 const DEFAULT_FORM = {
@@ -46,6 +47,7 @@ const WORKSPACE_TABS = [
   { id: 'assessment', label: 'Assessment' },
   { id: 'medications', label: 'Medications' },
   { id: 'evidence', label: 'Counselling & Evidence' },
+  { id: 'history', label: 'Follow-up & History' },
   { id: 'vault', label: 'Vault & Reports' },
 ];
 
@@ -67,6 +69,8 @@ export default function OfflineWorkspacePanel({ onClose }) {
   const [vaultLocked, setVaultLocked] = useState(true);
   const [medQuery, setMedQuery] = useState('');
   const [evidenceSearch, setEvidenceSearch] = useState('');
+  const [followUpDate, setFollowUpDate] = useState('');
+  const [followUpCompleted, setFollowUpCompleted] = useState(false);
   const [adapter] = useState(() => (isIndexedDbAvailable() ? indexedDbVaultAdapter : createMemoryVaultAdapter()));
   const [locker] = useState(() => createLocalLockController());
 
@@ -119,6 +123,29 @@ export default function OfflineWorkspacePanel({ onClose }) {
   );
   const counsellingCards = useMemo(() => listAllNoacareCounselling(), []);
   const evidenceView = useMemo(() => queryEvidenceLibrary({ search: evidenceSearch }), [evidenceSearch]);
+  const followUpStatus = useMemo(
+    () => classifyFollowUpStatus({ scheduledDate: followUpDate || undefined, completed: followUpCompleted }),
+    [followUpDate, followUpCompleted]
+  );
+  const timelineEntries = useMemo(() => {
+    const items = savedDrafts.map((d) => ({
+      id: d.id,
+      date: d.updatedAt || new Date().toISOString(),
+      indication: 'SAVED_ENCRYPTED_DRAFT',
+      engineVersion: d.engineVersion,
+      crclMlMin: null,
+      weightKg: null,
+    }));
+    items.push({
+      id: `${form.draftId || 'SYN-OFFLINE-001'} (current)`,
+      date: new Date().toISOString(),
+      indication: form.indication,
+      engineVersion: offlineResult.engineVersion,
+      crclMlMin: offlineResult.evaluation?.normalizedUnits?.crclMlMin ?? null,
+      weightKg: form.weight ? Number(form.weight) : null,
+    });
+    return buildLongitudinalTimeline(items);
+  }, [savedDrafts, form.draftId, form.indication, form.weight, offlineResult]);
 
   useEffect(() => {
     let active = true;
@@ -228,6 +255,7 @@ export default function OfflineWorkspacePanel({ onClose }) {
       offlineResult,
       label: form.draftId || 'SYN-OFFLINE-001',
       isFictional: true,
+      counsellingCards,
     });
     const opened = openOfflineReportPrintPreview(html);
     setStatus(opened ? 'Opened offline printable report preview (use Print → Save as PDF).' : 'Pop-up blocked; use Download Report instead.');
@@ -238,6 +266,7 @@ export default function OfflineWorkspacePanel({ onClose }) {
       offlineResult,
       label: form.draftId || 'SYN-OFFLINE-001',
       isFictional: true,
+      counsellingCards,
     });
     downloadOfflineReportHtml(html, `${(form.draftId || 'noacare-offline').replace(/[^A-Za-z0-9_-]/g, '-')}.html`);
     setStatus('Downloaded offline clinical report (synthetic watermark included).');
@@ -425,7 +454,17 @@ export default function OfflineWorkspacePanel({ onClose }) {
                 <h3>Validation Issues ({offlineResult.inputValidation.issues.length})</h3>
                 <ul className="nc-offline-list">
                   {offlineResult.inputValidation.issues.map((i, idx) => (
-                    <li key={`${i.code}-${idx}`}><strong>{i.label} (Step {i.stepNumber}):</strong> {i.message}</li>
+                    <li key={`${i.code}-${idx}`}>
+                      <strong>{i.label} (Step {i.stepNumber}):</strong> {i.message}{' '}
+                      <button
+                        type="button"
+                        className="nc-offline-btn"
+                        style={{ padding: '2px 8px', marginLeft: '6px' }}
+                        onClick={() => setActiveTab(i.stepNumber === 4 ? 'medications' : 'assessment')}
+                      >
+                        Go to fix
+                      </button>
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -554,6 +593,62 @@ export default function OfflineWorkspacePanel({ onClose }) {
                   </li>
                 ))}
               </ul>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'history' && (
+          <div role="tabpanel" id="nc-offline-panel-history" aria-labelledby="nc-offline-tab-history">
+            <div className="nc-offline-section">
+              <h3>Follow-Up Review Status (Synthetic / Clinician-Selected)</h3>
+              <div className="nc-offline-grid">
+                <label className="nc-offline-field">
+                  Clinician-Selected Follow-Up Date
+                  <input type="date" value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)} />
+                </label>
+                <label className="nc-offline-field">
+                  Review Completed?
+                  <select value={followUpCompleted ? 'Yes' : 'No'} onChange={(e) => setFollowUpCompleted(e.target.value === 'Yes')}>
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </label>
+              </div>
+              <p className="nc-offline-muted">
+                Status:{' '}
+                <span className={`nc-offline-pill ${followUpStatus === 'COMPLETED' ? 'is-success' : followUpStatus === 'OVERDUE' ? 'is-danger' : 'is-info'}`}>
+                  {followUpStatus}
+                </span>{' '}
+                (Intervals are clinician-selected — NOACare never invents universal monitoring intervals.)
+              </p>
+            </div>
+
+            <div className="nc-offline-section">
+              <h3>Longitudinal Assessment Timeline ({timelineEntries.length})</h3>
+              <div className="nc-offline-table-wrap">
+                <table className="nc-offline-table" aria-label="Longitudinal assessment timeline">
+                  <thead>
+                    <tr>
+                      <th>Assessment</th>
+                      <th>Date</th>
+                      <th>Indication</th>
+                      <th>Engine</th>
+                      <th>CrCl Trend</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {timelineEntries.map((item) => (
+                      <tr key={item.id}>
+                        <td><strong>{item.id}</strong></td>
+                        <td>{String(item.date).slice(0, 10)}</td>
+                        <td>{item.indication}</td>
+                        <td>{item.engineVersion}</td>
+                        <td>{item.crclTrend.comparable ? `${item.crclTrend.direction} (${item.crclTrend.delta} mL/min)` : item.crclTrend.reason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
