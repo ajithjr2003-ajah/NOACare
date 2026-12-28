@@ -42,7 +42,23 @@ const DEFAULT_FORM = {
   inr: '',
 };
 
+const WORKSPACE_TABS = [
+  { id: 'assessment', label: 'Assessment' },
+  { id: 'medications', label: 'Medications' },
+  { id: 'evidence', label: 'Counselling & Evidence' },
+  { id: 'vault', label: 'Vault & Reports' },
+];
+
+function statusTone(statusText) {
+  const s = String(statusText || '').toUpperCase();
+  if (s === 'EVIDENCE_SUPPORTED') return { cls: 'is-success', icon: '✓' };
+  if (s.includes('CONTRAINDICAT') || s.includes('HOLD') || s.includes('AVOID')) return { cls: 'is-danger', icon: '!' };
+  if (s.includes('GAP') || s.includes('REFERENCE') || s.includes('REVIEW') || s.includes('MISSING')) return { cls: 'is-warning', icon: '▲' };
+  return { cls: 'is-info', icon: 'i' };
+}
+
 export default function OfflineWorkspacePanel({ onClose }) {
+  const [activeTab, setActiveTab] = useState('assessment');
   const [form, setForm] = useState(DEFAULT_FORM);
   const [passphrase, setPassphrase] = useState('');
   const [status, setStatus] = useState('');
@@ -118,6 +134,14 @@ export default function OfflineWorkspacePanel({ onClose }) {
     return () => { active = false; };
   }, [adapter]);
 
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const updateField = (key, value) => {
     locker.touch();
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -178,6 +202,7 @@ export default function OfflineWorkspacePanel({ onClose }) {
         setForm(decrypted.form);
         locker.unlock();
         setVaultLocked(false);
+        setActiveTab('assessment');
         setStatus(`Restored encrypted draft "${id}" cleanly.`);
       }
     } catch {
@@ -223,10 +248,12 @@ export default function OfflineWorkspacePanel({ onClose }) {
     setStatus(`Cleared ${count} static service-worker cache(s). Encrypted drafts were preserved.`);
   };
 
+  const recordedMeds = engineInput.medications;
+
   return (
     <div className="nc-offline-backdrop" role="dialog" aria-modal="true" aria-labelledby="nc-offline-title">
       <div className="nc-offline-dialog">
-        <div className="nc-offline-header">
+        <header className="nc-offline-header">
           <div>
             <h2 id="nc-offline-title">NOACare Offline Synthetic Workspace</h2>
             <p>
@@ -234,255 +261,350 @@ export default function OfflineWorkspacePanel({ onClose }) {
               Vault: {vaultLocked ? 'Locked' : 'Unlocked'} · clinicalReleaseAuthorization: {offlineResult.clinicalReleaseAuthorization}
             </p>
           </div>
-          <button type="button" className="nc-offline-close" onClick={onClose}>Close</button>
-        </div>
+          <button type="button" className="nc-offline-close" onClick={onClose} aria-label="Close Offline Workspace">
+            Close
+          </button>
+        </header>
 
         <div className="nc-offline-banner" role="note">
           <strong>Synthetic / Research Mode Only:</strong> Do not enter real patient identifiers.
           Offline evaluations use the exact same clinical rules as online NOACare and never fabricate evidence-gap doses.
         </div>
 
-        <div className="nc-offline-grid">
-          <label className="nc-offline-field">
-            Draft ID (Synthetic)
-            <input type="text" value={form.draftId} onChange={(e) => updateField('draftId', e.target.value)} />
-          </label>
-          <label className="nc-offline-field">
-            Age (years)
-            <input type="number" value={form.age} onChange={(e) => updateField('age', e.target.value)} />
-          </label>
-          <label className="nc-offline-field">
-            Sex
-            <select value={form.sex} onChange={(e) => updateField('sex', e.target.value)}>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-            </select>
-          </label>
-          <label className="nc-offline-field">
-            Weight (kg)
-            <input type="number" value={form.weight} onChange={(e) => updateField('weight', e.target.value)} />
-          </label>
-          <label className="nc-offline-field">
-            Serum Creatinine (mg/dL)
-            <input type="number" step="0.1" value={form.serumCreatinine} onChange={(e) => updateField('serumCreatinine', e.target.value)} />
-          </label>
-          <label className="nc-offline-field">
-            Indication
-            <select value={form.indication} onChange={(e) => updateField('indication', e.target.value)}>
-              <option value="NVAF">NVAF</option>
-              <option value="DVT">DVT</option>
-              <option value="PE">PE</option>
-              <option value="EXTENDED_VTE">EXTENDED_VTE</option>
-              <option value="LVT">LVT</option>
-            </select>
-          </label>
-          <label className="nc-offline-field">
-            Active Bleeding
-            <select value={form.activeBleeding} onChange={(e) => updateField('activeBleeding', e.target.value)}>
-              <option value="No">No</option>
-              <option value="Yes">Yes</option>
-              <option value="Unknown">Unknown</option>
-            </select>
-          </label>
-          <label className="nc-offline-field">
-            Child-Pugh
-            <select value={form.childPugh} onChange={(e) => updateField('childPugh', e.target.value)}>
-              <option value="A">A</option>
-              <option value="B">B</option>
-              <option value="C">C</option>
-            </select>
-          </label>
-          <label className="nc-offline-field">
-            Concomitant Meds (comma-separated)
-            <input type="text" placeholder="e.g. Ecosprin, Naprosyn" value={form.medicationsText} onChange={(e) => updateField('medicationsText', e.target.value)} />
-          </label>
-          <label className="nc-offline-field">
-            Switching?
-            <select value={form.isSwitching} onChange={(e) => updateField('isSwitching', e.target.value)}>
-              <option value="No">No</option>
-              <option value="Yes">Yes</option>
-            </select>
-          </label>
-          {form.isSwitching === 'Yes' && (
-            <>
-              <label className="nc-offline-field">
-                Current Anticoagulant
-                <select value={form.currentAnticoagulant} onChange={(e) => updateField('currentAnticoagulant', e.target.value)}>
-                  <option value="Warfarin">Warfarin</option>
-                  <option value="Acitrom">Acitrom (Acenocoumarol)</option>
-                  <option value="Arixtra">Arixtra (Fondaparinux)</option>
-                  <option value="Enoxaparin">Enoxaparin (LMWH)</option>
-                  <option value="UFH">UFH</option>
-                  <option value="Rivaroxaban">Rivaroxaban</option>
-                </select>
-              </label>
-              <label className="nc-offline-field">
-                INR (if VKA)
-                <input type="number" step="0.1" value={form.inr} onChange={(e) => updateField('inr', e.target.value)} />
-              </label>
-            </>
-          )}
+        <div className="nc-offline-summary" aria-label="Clinical summary">
+          <div className="nc-offline-stat"><span>Indication</span><strong>{form.indication}</strong></div>
+          <div className="nc-offline-stat"><span>Age / Weight</span><strong>{form.age || '—'} y · {form.weight || '—'} kg</strong></div>
+          <div className="nc-offline-stat"><span>CrCl (C-G)</span><strong>{offlineResult.evaluation?.crcl ? `${offlineResult.evaluation.crcl} mL/min` : 'Review'}</strong></div>
+          <div className="nc-offline-stat"><span>Child-Pugh</span><strong>{form.childPugh}</strong></div>
+          <div className="nc-offline-stat"><span>Active Bleeding</span><strong>{form.activeBleeding}</strong></div>
         </div>
 
-        <table className="nc-offline-table" aria-label="Offline four-NOAC evaluation">
-          <thead>
-            <tr>
-              <th>Drug</th>
-              <th>Status</th>
-              <th>Regimen</th>
-              <th>DDI</th>
-              <th>Switching</th>
-            </tr>
-          </thead>
-          <tbody>
-            {offlineResult.evaluation.cards.map((card) => (
-              <tr key={card.drug}>
-                <td><strong>{card.drug}</strong></td>
-                <td>{card.status}</td>
-                <td>{card.status === 'EVIDENCE_SUPPORTED' && card.dose ? `${card.dose} — ${card.frequency}` : 'No numerical dose'}</td>
-                <td>{card.ddiSummary?.highestSeverity || 'N/A'}</td>
-                <td>{card.switchingSummary?.status || 'NOT_REQUESTED'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {offlineResult.inputValidation.issues.length > 0 && (
-          <div className="nc-offline-section">
-            <h3>Validation Issues ({offlineResult.inputValidation.issues.length})</h3>
-            <ul>
-              {offlineResult.inputValidation.issues.map((i, idx) => (
-                <li key={`${i.code}-${idx}`}><strong>{i.label} (Step {i.stepNumber}):</strong> {i.message}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <div className="nc-offline-section">
-          <h3>Encrypted Local Storage (AES-GCM 256-bit) &amp; Offline Report</h3>
-          <div className="nc-offline-grid">
-            <label className="nc-offline-field">
-              Vault Passphrase (8+ chars, never stored)
-              <input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} placeholder="Enter passphrase" autoComplete="new-password" />
-            </label>
-          </div>
-          <div className="nc-offline-actions">
-            <button type="button" className="nc-offline-btn nc-offline-btn--primary" onClick={handleEncryptedSave}>Save Encrypted Draft</button>
-            <button type="button" className="nc-offline-btn" onClick={handleLockVault}>Lock Vault</button>
-            <button type="button" className="nc-offline-btn" onClick={handlePrintReport}>Preview / Print PDF</button>
-            <button type="button" className="nc-offline-btn" onClick={handleDownloadReport}>Download Report</button>
-            <button type="button" className="nc-offline-btn" onClick={handleClearCaches}>Recover Static Cache</button>
-          </div>
-          {status && <div className="nc-offline-status" role="status">{status}</div>}
-        </div>
+        <nav className="nc-offline-tabs" role="tablist" aria-label="Offline workspace sections">
+          {WORKSPACE_TABS.map((tab) => {
+            const count =
+              tab.id === 'medications' && recordedMeds.length > 0 ? ` (${recordedMeds.length})` :
+                tab.id === 'vault' && savedDrafts.length > 0 ? ` (${savedDrafts.length})` : '';
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`nc-offline-tab-${tab.id}`}
+                aria-selected={activeTab === tab.id}
+                aria-controls={`nc-offline-panel-${tab.id}`}
+                className={`nc-offline-tab ${activeTab === tab.id ? 'is-active' : ''}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}{count}
+              </button>
+            );
+          })}
+        </nav>
 
         {duplicateIngredients.length > 0 && (
-          <div className="nc-offline-banner" role="alert">
-            <strong>Duplicate active ingredient detected:</strong>{' '}
+          <div className="nc-offline-alert" role="alert">
+            <strong>! Duplicate active ingredient detected:</strong>{' '}
             {duplicateIngredients.map((d) => `${d.ingredient} (${d.recordedEntries.join(', ')})`).join('; ')}
           </div>
         )}
 
-        <div className="nc-offline-section">
-          <h3>Intelligent Indian Medication Search</h3>
-          <div className="nc-offline-grid">
-            <label className="nc-offline-field">
-              Search brand or generic (typo-tolerant)
-              <input
-                type="text"
-                placeholder="e.g. Ecosprin, Arixtra, Eliquis, ketokonazole"
-                value={medQuery}
-                onChange={(e) => setMedQuery(e.target.value)}
-              />
-            </label>
+        {activeTab === 'assessment' && (
+          <div role="tabpanel" id="nc-offline-panel-assessment" aria-labelledby="nc-offline-tab-assessment">
+            <div className="nc-offline-grid">
+              <label className="nc-offline-field">
+                Draft ID (Synthetic)
+                <input type="text" value={form.draftId} onChange={(e) => updateField('draftId', e.target.value)} />
+              </label>
+              <label className="nc-offline-field">
+                Age (years)
+                <input type="number" value={form.age} onChange={(e) => updateField('age', e.target.value)} />
+              </label>
+              <label className="nc-offline-field">
+                Sex
+                <select value={form.sex} onChange={(e) => updateField('sex', e.target.value)}>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </label>
+              <label className="nc-offline-field">
+                Weight (kg)
+                <input type="number" value={form.weight} onChange={(e) => updateField('weight', e.target.value)} />
+              </label>
+              <label className="nc-offline-field">
+                Serum Creatinine (mg/dL)
+                <input type="number" step="0.1" value={form.serumCreatinine} onChange={(e) => updateField('serumCreatinine', e.target.value)} />
+              </label>
+              <label className="nc-offline-field">
+                Indication
+                <select value={form.indication} onChange={(e) => updateField('indication', e.target.value)}>
+                  <option value="NVAF">NVAF</option>
+                  <option value="DVT">DVT</option>
+                  <option value="PE">PE</option>
+                  <option value="EXTENDED_VTE">EXTENDED_VTE</option>
+                  <option value="LVT">LVT</option>
+                </select>
+              </label>
+              <label className="nc-offline-field">
+                Active Bleeding
+                <select value={form.activeBleeding} onChange={(e) => updateField('activeBleeding', e.target.value)}>
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                  <option value="Unknown">Unknown</option>
+                </select>
+              </label>
+              <label className="nc-offline-field">
+                Child-Pugh
+                <select value={form.childPugh} onChange={(e) => updateField('childPugh', e.target.value)}>
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                </select>
+              </label>
+              <label className="nc-offline-field">
+                Switching?
+                <select value={form.isSwitching} onChange={(e) => updateField('isSwitching', e.target.value)}>
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                </select>
+              </label>
+              {form.isSwitching === 'Yes' && (
+                <>
+                  <label className="nc-offline-field">
+                    Current Anticoagulant
+                    <select value={form.currentAnticoagulant} onChange={(e) => updateField('currentAnticoagulant', e.target.value)}>
+                      <option value="Warfarin">Warfarin</option>
+                      <option value="Acitrom">Acitrom (Acenocoumarol)</option>
+                      <option value="Arixtra">Arixtra (Fondaparinux)</option>
+                      <option value="Enoxaparin">Enoxaparin (LMWH)</option>
+                      <option value="UFH">UFH</option>
+                      <option value="Rivaroxaban">Rivaroxaban</option>
+                    </select>
+                  </label>
+                  <label className="nc-offline-field">
+                    INR (if VKA)
+                    <input type="number" step="0.1" value={form.inr} onChange={(e) => updateField('inr', e.target.value)} />
+                  </label>
+                </>
+              )}
+            </div>
+
+            <div className="nc-offline-table-wrap">
+              <table className="nc-offline-table" aria-label="Offline four-NOAC evaluation">
+                <thead>
+                  <tr>
+                    <th>Drug</th>
+                    <th>Status</th>
+                    <th>Regimen</th>
+                    <th>DDI</th>
+                    <th>Switching</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {offlineResult.evaluation.cards.map((card) => {
+                    const tone = statusTone(card.status);
+                    return (
+                      <tr key={card.drug}>
+                        <td><strong>{card.drug}</strong></td>
+                        <td>
+                          <span className={`nc-offline-pill ${tone.cls}`}>
+                            <span aria-hidden="true">{tone.icon}</span> {card.status}
+                          </span>
+                        </td>
+                        <td>{card.status === 'EVIDENCE_SUPPORTED' && card.dose ? `${card.dose} — ${card.frequency}` : 'No numerical dose'}</td>
+                        <td>{card.ddiSummary?.highestSeverity || 'N/A'}</td>
+                        <td>{card.switchingSummary?.status || 'NOT_REQUESTED'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {offlineResult.inputValidation.issues.length > 0 && (
+              <div className="nc-offline-section">
+                <h3>Validation Issues ({offlineResult.inputValidation.issues.length})</h3>
+                <ul className="nc-offline-list">
+                  {offlineResult.inputValidation.issues.map((i, idx) => (
+                    <li key={`${i.code}-${idx}`}><strong>{i.label} (Step {i.stepNumber}):</strong> {i.message}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-          {medQuery.trim() && (
-            medSearchResult.matches.length > 0 ? (
-              <div className="nc-offline-actions">
-                {medSearchResult.matches.map((m, idx) => (
-                  <button
-                    key={`${m.displayName}-${idx}`}
-                    type="button"
-                    className="nc-offline-btn"
-                    onClick={() => {
-                      const next = form.medicationsText.trim()
-                        ? `${form.medicationsText.trim()}, ${m.displayName}`
-                        : m.displayName;
-                      updateField('medicationsText', next);
-                      setMedQuery('');
-                    }}
-                  >
-                    + {m.displayName} ({m.activeIngredient})
-                  </button>
+        )}
+
+        {activeTab === 'medications' && (
+          <div role="tabpanel" id="nc-offline-panel-medications" aria-labelledby="nc-offline-tab-medications">
+            <div className="nc-offline-section">
+              <h3>Intelligent Indian Medication Search</h3>
+              <div className="nc-offline-grid">
+                <label className="nc-offline-field">
+                  Concomitant Meds (comma-separated)
+                  <input
+                    type="text"
+                    placeholder="e.g. Ecosprin, Naprosyn"
+                    value={form.medicationsText}
+                    onChange={(e) => updateField('medicationsText', e.target.value)}
+                  />
+                </label>
+                <label className="nc-offline-field">
+                  Search brand or generic (typo-tolerant)
+                  <input
+                    type="text"
+                    placeholder="e.g. Ecosprin, Arixtra, Eliquis, ketokonazole"
+                    value={medQuery}
+                    onChange={(e) => setMedQuery(e.target.value)}
+                  />
+                </label>
+              </div>
+              {medQuery.trim() && (
+                medSearchResult.matches.length > 0 ? (
+                  <div className="nc-offline-actions">
+                    {medSearchResult.matches.map((m, idx) => (
+                      <button
+                        key={`${m.displayName}-${idx}`}
+                        type="button"
+                        className="nc-offline-btn"
+                        onClick={() => {
+                          const next = form.medicationsText.trim()
+                            ? `${form.medicationsText.trim()}, ${m.displayName}`
+                            : m.displayName;
+                          updateField('medicationsText', next);
+                          setMedQuery('');
+                        }}
+                      >
+                        + {m.displayName} ({m.activeIngredient})
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="nc-offline-status" role="status">{medSearchResult.note}</p>
+                )
+              )}
+              <div className="nc-offline-saved-list" style={{ marginTop: '10px' }}>
+                {recordedMeds.length === 0 ? (
+                  <p className="nc-offline-muted">No concomitant medications recorded (EMPTY_CONFIRMED).</p>
+                ) : (
+                  recordedMeds.map((med, idx) => (
+                    <div className="nc-offline-saved-item" key={`${med}-${idx}`}>
+                      <span><strong>{med}</strong></span>
+                      <button
+                        type="button"
+                        className="nc-offline-btn nc-offline-btn--danger"
+                        onClick={() => {
+                          const next = recordedMeds.filter((_, i) => i !== idx).join(', ');
+                          updateField('medicationsText', next);
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'evidence' && (
+          <div role="tabpanel" id="nc-offline-panel-evidence" aria-labelledby="nc-offline-tab-evidence">
+            <div className="nc-offline-section">
+              <h3>Drug-Specific Patient Counselling ({counsellingCards.length} NOACs)</h3>
+              <div className="nc-offline-counselling-grid">
+                {counsellingCards.map((c) => (
+                  <article className="nc-offline-card" key={c.drug}>
+                    <h4>{c.drug}</h4>
+                    <p className="nc-offline-meta">{c.source}</p>
+                    <p><strong>Food:</strong> {c.foodRequirement}</p>
+                    <p><strong>Missed dose:</strong> {c.missedDose}</p>
+                    <p className="nc-offline-muted"><em>{c.disclaimer}</em></p>
+                  </article>
                 ))}
               </div>
-            ) : (
-              <p className="nc-offline-status" role="status">{medSearchResult.note}</p>
-            )
-          )}
-        </div>
-
-        <details className="nc-offline-section">
-          <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '13px' }}>
-            Drug-Specific Patient Counselling ({counsellingCards.length} NOACs)
-          </summary>
-          <div className="nc-offline-saved-list" style={{ marginTop: '8px' }}>
-            {counsellingCards.map((c) => (
-              <div className="nc-offline-saved-item" key={c.drug} style={{ display: 'block' }}>
-                <strong>{c.drug}</strong> · <small>{c.source}</small>
-                <p style={{ margin: '4px 0 2px' }}><strong>Food:</strong> {c.foodRequirement}</p>
-                <p style={{ margin: '2px 0' }}><strong>Missed dose:</strong> {c.missedDose}</p>
-                <p style={{ margin: '2px 0', color: '#475569' }}><em>{c.disclaimer}</em></p>
-              </div>
-            ))}
-          </div>
-        </details>
-
-        <details className="nc-offline-section">
-          <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '13px' }}>
-            Clinical Evidence Library ({evidenceView.totalCatalogRules} rules · {evidenceView.evidenceGaps.length} gaps)
-          </summary>
-          <div className="nc-offline-grid" style={{ marginTop: '8px' }}>
-            <label className="nc-offline-field">
-              Filter evidence by drug, rule ID, or source
-              <input
-                type="text"
-                placeholder="e.g. apixaban, NVAF, Pradaxa"
-                value={evidenceSearch}
-                onChange={(e) => setEvidenceSearch(e.target.value)}
-              />
-            </label>
-          </div>
-          <p style={{ fontSize: '12px', color: '#475569', margin: '4px 0' }}>
-            Matched rules: {evidenceView.matchedCount} of {evidenceView.totalCatalogRules}
-          </p>
-          <ul style={{ fontSize: '11px', margin: '4px 0', paddingLeft: '18px' }}>
-            {evidenceView.rules.slice(0, 8).map((r) => (
-              <li key={r.ruleId}>
-                <strong>{r.ruleId}</strong> ({r.activeIngredient}, {r.indication}, {r.treatmentPhase}) — {r.sourceDocument}
-              </li>
-            ))}
-          </ul>
-        </details>
-
-        <div className="nc-offline-section">
-          <h3>Saved Encrypted Drafts ({savedDrafts.length}) · Pending Sync Queue ({syncItems.length})</h3>
-          {savedDrafts.length === 0 ? (
-            <p style={{ fontSize: '12px', color: '#475569', margin: 0 }}>No encrypted drafts saved on this device.</p>
-          ) : (
-            <div className="nc-offline-saved-list">
-              {savedDrafts.map((d) => (
-                <div className="nc-offline-saved-item" key={d.id}>
-                  <span><strong>{d.id}</strong> · Encrypted ({d.engineVersion}) · {d.updatedAt}</span>
-                  <span>
-                    <button type="button" className="nc-offline-btn" onClick={() => handleRestoreDraft(d.id)}>Restore</button>{' '}
-                    <button type="button" className="nc-offline-btn nc-offline-btn--danger" onClick={() => handleDeleteDraft(d.id)}>Delete</button>
-                  </span>
-                </div>
-              ))}
             </div>
-          )}
-        </div>
+
+            <div className="nc-offline-section">
+              <h3>Clinical Evidence Library ({evidenceView.totalCatalogRules} rules · {evidenceView.evidenceGaps.length} gaps)</h3>
+              <div className="nc-offline-grid">
+                <label className="nc-offline-field">
+                  Filter evidence by drug, rule ID, or source
+                  <input
+                    type="text"
+                    placeholder="e.g. apixaban, NVAF, Pradaxa"
+                    value={evidenceSearch}
+                    onChange={(e) => setEvidenceSearch(e.target.value)}
+                  />
+                </label>
+              </div>
+              <p className="nc-offline-muted">
+                Matched rules: {evidenceView.matchedCount} of {evidenceView.totalCatalogRules}
+              </p>
+              <ul className="nc-offline-list">
+                {evidenceView.rules.slice(0, 8).map((r) => (
+                  <li key={r.ruleId}>
+                    <strong>{r.ruleId}</strong> ({r.activeIngredient}, {r.indication}, {r.treatmentPhase}) — {r.sourceDocument}
+                  </li>
+                ))}
+              </ul>
+              <h4 className="nc-offline-subhead">Retained Indian Evidence Gaps</h4>
+              <ul className="nc-offline-list">
+                {evidenceView.evidenceGaps.map((g) => (
+                  <li key={g.gapId || g.id}>
+                    <strong>{g.gapId || g.id}</strong>: {g.summary || g.description || g.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'vault' && (
+          <div role="tabpanel" id="nc-offline-panel-vault" aria-labelledby="nc-offline-tab-vault">
+            <div className="nc-offline-section">
+              <h3>Encrypted Local Storage (AES-GCM 256-bit) &amp; Offline Report</h3>
+              <div className="nc-offline-grid">
+                <label className="nc-offline-field">
+                  Vault Passphrase (8+ chars, never stored)
+                  <input
+                    type="password"
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    placeholder="Enter passphrase"
+                    autoComplete="new-password"
+                  />
+                </label>
+              </div>
+              <div className="nc-offline-actions">
+                <button type="button" className="nc-offline-btn nc-offline-btn--primary" onClick={handleEncryptedSave}>Save Encrypted Draft</button>
+                <button type="button" className="nc-offline-btn" onClick={handleLockVault}>Lock Vault</button>
+                <button type="button" className="nc-offline-btn" onClick={handlePrintReport}>Preview / Print PDF</button>
+                <button type="button" className="nc-offline-btn" onClick={handleDownloadReport}>Download Report</button>
+                <button type="button" className="nc-offline-btn" onClick={handleClearCaches}>Recover Static Cache</button>
+              </div>
+            </div>
+
+            <div className="nc-offline-section">
+              <h3>Saved Encrypted Drafts ({savedDrafts.length}) · Pending Sync Queue ({syncItems.length})</h3>
+              {savedDrafts.length === 0 ? (
+                <p className="nc-offline-muted">No encrypted drafts saved on this device.</p>
+              ) : (
+                <div className="nc-offline-saved-list">
+                  {savedDrafts.map((d) => (
+                    <div className="nc-offline-saved-item" key={d.id}>
+                      <span><strong>{d.id}</strong> · Encrypted ({d.engineVersion}) · {d.updatedAt}</span>
+                      <span>
+                        <button type="button" className="nc-offline-btn" onClick={() => handleRestoreDraft(d.id)}>Restore</button>{' '}
+                        <button type="button" className="nc-offline-btn nc-offline-btn--danger" onClick={() => handleDeleteDraft(d.id)}>Delete</button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {status && <div className="nc-offline-status" role="status">{status}</div>}
       </div>
     </div>
   );

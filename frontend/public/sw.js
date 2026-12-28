@@ -6,7 +6,7 @@
  * authentication tokens, passwords, or patient records.
  */
 
-const CACHE_VERSION = 'noacare-static-v1.13';
+const CACHE_VERSION = 'noacare-static-v1.14';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
