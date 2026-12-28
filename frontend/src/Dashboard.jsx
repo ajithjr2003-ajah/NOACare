@@ -621,13 +621,22 @@ function Dashboard({
           </svg>
         </button>
 
-        <div className="topbar-brand">
-          <img className="nc-brand-logo-img" src="/assets/noacare-logo.png" alt="NOACare" />
+        <button
+          type="button"
+          className="topbar-brand topbar-brand-button"
+          onClick={() => {
+            setProfileOpen(false);
+            if (activePage !== 'Home') openPage('Home');
+          }}
+          aria-label="Go to NOACare dashboard"
+          title="Return to NOACare dashboard"
+        >
+          <img className="nc-brand-logo-img" src="/assets/noacare-logo.png" alt="" aria-hidden="true" />
           <span className="topbar-brand-name nc-brand-wordmark">
             <span className="nc-brand-noa">NOA</span>
             <span className="nc-brand-care">Care</span>
           </span>
-        </div>
+        </button>
 
         <div className="topbar-right">
 

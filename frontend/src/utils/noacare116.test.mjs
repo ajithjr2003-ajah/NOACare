@@ -70,9 +70,9 @@ test('NOACare 1.16 A4 report CSS includes @page A4, repeating thead, and row bre
   assert.doesNotMatch(html, /https?:\/\//i);
 });
 
-test('NOACare 1.16 service worker and offlineEngineVersion agree on noacare-static-v1.16', () => {
+test('NOACare 1.16 service worker and offlineEngineVersion agree on noacare-static-v1.17', () => {
   const sw = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
   const engineVer = fs.readFileSync(new URL('./offlineEngineVersion.mjs', import.meta.url), 'utf8');
-  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.16';/);
-  assert.match(engineVer, /export const OFFLINE_CACHE_VERSION = 'noacare-static-v1\.16';/);
+  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.17';/);
+  assert.match(engineVer, /export const OFFLINE_CACHE_VERSION = 'noacare-static-v1\.17';/);
 });

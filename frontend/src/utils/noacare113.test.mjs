@@ -102,7 +102,7 @@ test('Landing startup auto-registers service worker via CSP-safe sw-bootstrap.js
   assert.match(boot, /register\('\/sw\.js', \{ scope: '\/' \}\)/);
   assert.match(boot, /noacareSwState/);
   assert.match(sw, /'\/sw-bootstrap\.js'/);
-  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.16';/);
+  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.17';/);
 });
 
 test('Access Confirmation landing screen exposes ConnectionStatusBadge for Offline Workspace discoverability', () => {
