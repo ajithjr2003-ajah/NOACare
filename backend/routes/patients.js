@@ -710,7 +710,7 @@ router.get("/analytics", async (req, res) => {
         SELECT a.status, a.created_at,
           CASE WHEN lower(a.patient_data->'medicationDetails'->>'noacUnderAssessment') IN ('apixaban','rivaroxaban','dabigatran','edoxaban')
                THEN initcap(a.patient_data->'medicationDetails'->>'noacUnderAssessment') ELSE 'Other / unrecorded' END AS drug,
-          CASE WHEN upper(a.patient_data->'clinicalInfo'->>'indication') IN ('NVAF','DVT','PE','LVT','VTE')
+          CASE WHEN upper(a.patient_data->'clinicalInfo'->>'indication') IN ('NVAF','DVT','PE','EXTENDED_VTE','VTE')
                THEN upper(a.patient_data->'clinicalInfo'->>'indication') ELSE 'Other / unrecorded' END AS indication,
           CASE WHEN jsonb_typeof(a.patient_data->'medicationDetails'->'interactionReview'->'alerts') = 'array'
                THEN jsonb_array_length(a.patient_data->'medicationDetails'->'interactionReview'->'alerts') ELSE NULL END AS alerts

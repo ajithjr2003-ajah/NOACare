@@ -370,7 +370,6 @@ export default function OfflineWorkspacePanel({ onClose }) {
                   <option value="DVT">DVT</option>
                   <option value="PE">PE</option>
                   <option value="EXTENDED_VTE">EXTENDED_VTE</option>
-                  <option value="LVT">LVT</option>
                 </select>
               </label>
               <label className="nc-offline-field">

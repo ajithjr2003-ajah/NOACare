@@ -18,7 +18,7 @@ async function record(mode,drug,profile,indication='NVAF',active='No'){
  return JSON.parse(JSON.stringify({...patient,clinicalInfo,laboratoryVitals,medicationDetails,regulatoryRegion:'India'}));
 }
 for(const [mode,drug,profile] of modes)test(`U103 full held-dose disposition ${mode} ${drug}`,async()=>{
- for(const indication of ['NVAF','DVT','PE','LVT']){
+ for(const indication of ['NVAF','DVT','PE','EXTENDED_VTE']){
   const d=await record(mode,drug,profile,indication,'Yes'),r=d.medicationDetails.doseCandidateReview;
   assert.equal(r.candidate,null);assert.ok(r.flags.length);assert.deepEqual(await validate(d),{valid:true,errors:[]},JSON.stringify({mode,indication,r}));
   for(const change of [x=>x.reason='forged',x=>x.flags=[],x=>x.status='REVIEW_REQUIRED',x=>x.sourceSet='forged',x=>x.ruleVersion='forged',x=>x.ddiScreeningStatus='COMPLETED_FORGED']){const copy=structuredClone(d);change(copy.medicationDetails.doseCandidateReview);assert.equal((await validate(copy)).valid,false,JSON.stringify({mode,indication}));}

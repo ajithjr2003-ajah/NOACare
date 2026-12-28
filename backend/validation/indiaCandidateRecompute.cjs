@@ -72,7 +72,7 @@ async function validateIndiaCandidateRecomputation(data){
   }catch{return fail('Supplementary Indian transition review could not be reproduced. Repeat Medication Details.');}
  }
  const indication=data?.clinicalInfo?.indication;
- if(indication!=null&&!require('./indiaScope.cjs').indiaIndicationAllowed(indication))return fail('Indian clinical recomputation requires NVAF, DVT, PE or LVT; classify VTE as DVT or PE.');
+ if(indication!=null&&!require('./indiaScope.cjs').indiaIndicationAllowed(indication))return fail('Indian clinical recomputation requires NVAF, DVT, PE or EXTENDED_VTE. LVT is outside the active supported scope.');
  if(indication==='LVT'&&saved?.candidate!=null)return fail('LVT requires specialist review; no numerical candidate can be completed.');
  const {indiaProductSelectionIssue,indiaDocumentaryProduct}=require('./indiaProductSelection.cjs');
  const productIssue=indiaProductSelectionIssue(m);

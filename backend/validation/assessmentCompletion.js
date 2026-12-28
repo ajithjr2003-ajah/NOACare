@@ -11,7 +11,7 @@ const { reviewInputBindingIssue } = require("./reviewInputBinding.cjs");
 const { pendingMedicationEntryIssue } = require("./pendingMedicationEntry.cjs");
 const { validateAndNormalizeClinicalInputs } = require("./universalClinicalUnits.cjs");
 
-const ALLOWED_INDICATIONS = new Set(["NVAF", "DVT", "PE", "LVT"]);
+const ALLOWED_INDICATIONS = new Set(["NVAF", "DVT", "PE", "EXTENDED_VTE"]);
 const REGIONAL_ASSESSMENTS = {
   ORTHO_VTEP: {
     USA: ["Apixaban", "Dabigatran", "Rivaroxaban"],

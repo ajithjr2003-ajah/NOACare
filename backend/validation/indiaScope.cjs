@@ -1,6 +1,6 @@
 "use strict";
 const { normalizeRegulatoryRegion } = require("./regulatoryRegion");
-const INDIA_INDICATIONS = Object.freeze(["NVAF", "DVT", "PE", "LVT"]);
+const INDIA_INDICATIONS = Object.freeze(["NVAF", "DVT", "PE", "EXTENDED_VTE"]);
 const INDIA_REGION_MESSAGE = "Prescribing reference regions must agree. An established Indian assessment cannot be moved to a foreign region or vice versa; create a new assessment instead.";
 // Normalize the two declaration locations, never let one silently override the other.
 function resolveDraftRegion(top, data) {
@@ -24,7 +24,7 @@ function sectionRegionAgrees(section, top) {
   const declared = normalizeRegulatoryRegion(section?.regulatoryRegion);
   return declared !== false && (!declared || (Boolean(top) && declared === top));
 }
-const INDIA_SCOPE_MESSAGE = "Indian assessment scope requires NVAF, DVT, PE or LVT. VTE must be classified as DVT or PE.";
+const INDIA_SCOPE_MESSAGE = "Indian assessment scope requires NVAF, DVT, PE or EXTENDED_VTE. LVT is outside the active supported scope.";
 function indiaIndicationAllowed(indication) { return INDIA_INDICATIONS.includes(indication); }
 function draftScopeAllowed(data) {
   const region = normalizeRegulatoryRegion(data?.regulatoryRegion);
@@ -33,7 +33,7 @@ function draftScopeAllowed(data) {
 }
 // Fixed SQL expressions only. No request value is interpolated into SQL text.
 // Unknown or malformed stored regions cannot enable an expanded indication.
-const IN_SCOPE_SQL = "('NVAF', 'DVT', 'PE', 'LVT')";
+const IN_SCOPE_SQL = "('NVAF', 'DVT', 'PE', 'EXTENDED_VTE')";
 const effectiveRegion = "COALESCE($2::text, patient_data->>'regulatoryRegion')";
 const merged = "(COALESCE(patient_data, '{}'::jsonb) || $1::jsonb)";
 const storedRegion = "(patient_data->>'regulatoryRegion')";
