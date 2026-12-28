@@ -15,6 +15,7 @@ import { assessmentDraftMemory, draftKeyForUser, purgeLegacyAssessmentDrafts, cl
 import { DASHBOARD_EXIT_ACTIONS, decideDashboardExit } from './utils/saveBeforeDashboard.mjs';
 import './App.css';
 import PasswordRecovery from './components/PasswordRecovery.jsx';
+import ConnectionStatusBadge from './components/ConnectionStatusBadge.jsx';
 import './ui/pilot94-ui.css';
 import './design-system.css';
 import './NOACare_Assessment_Unified.css';
@@ -1331,6 +1332,7 @@ setCurrentUser(user);
 
           <footer className="confirmation-footer">
             <button type="button" className="text-link" onClick={()=>setModal('disclaimer')}>Clinical Disclaimer</button>
+            <ConnectionStatusBadge />
 
             <p role="status">
               {canContinue

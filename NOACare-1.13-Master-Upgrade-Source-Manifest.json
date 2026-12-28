@@ -2,26 +2,58 @@
   "release": "1.13-master-upgrade",
   "clinicalReleaseAuthorization": "NOT_ESTABLISHED",
   "baselineSha256": "e05f0c1bcd0f6ce544b35378333431fde2c18df335f1a613260bae89d7e0d089",
-  "verificationNote": "NOACare 1.13 master upgrade: Indian medication search, duplicate active-ingredient detection, NOAC counselling catalog, longitudinal monitoring trends, clinical evidence library, and SW v1.13. Refreshed OfflineWorkspacePanel.jsx SHA-256 to match e82a0ce9f4860a8220d5f5c95a8f79a03190829c. No clinical rules or authorization changed.",
+  "verificationNote": "NOACare 1.13 master upgrade + offline defect closure: added CSP-safe sw-bootstrap.js auto-registration on startup, precached /sw-bootstrap.js, mounted ConnectionStatusBadge on landing Access Confirmation for Offline Workspace discoverability, and preserved all clinical rules and authorization=NOT_ESTABLISHED.",
   "changed": [
+    "frontend/index.html",
     "frontend/public/sw.js",
     "frontend/scripts/abbott-successor-manifest.mjs",
+    "frontend/src/App.jsx",
     "frontend/src/components/OfflineWorkspacePanel.jsx",
     "frontend/src/utils/offlineEngineVersion.mjs",
-    "frontend/src/utils/offlinePwa111.test.mjs"
+    "frontend/src/utils/offlinePwa111.test.mjs",
+    "frontend/src/utils/pwaRegistration.mjs"
   ],
   "added": [
+    "frontend/public/sw-bootstrap.js",
     "frontend/src/components/evidenceLibraryIndex113.mjs",
     "frontend/src/components/indianMedicationSearch113.mjs",
     "frontend/src/components/longitudinalMonitoring113.mjs",
     "frontend/src/components/noacCounselling113.mjs",
     "frontend/src/utils/noacare113.test.mjs"
   ],
-  "fileCount": 1027,
+  "fileCount": 1028,
   "files": [
     {
       "path": ".gitattributes",
       "sha256": "4ccc0329a20521563a359239883ad9309868553b1dab2c78610432f383b04a1a"
+    },
+    {
+      "path": "backend/.gitignore",
+      "sha256": "a8db166167d30d2c36fa95cc3163e77a4bc33205ede3b81a368750f25ded3879"
+    },
+    {
+      "path": "backend/PHASE18C_LOGGER_EVENT_BACKUP_20261206_141400/safeLogger.js",
+      "sha256": "55fe1c3e5982680e943a353f838c03d5204c95e1f1f4fe03c9d3f20bbfeb71e1"
+    },
+    {
+      "path": "backend/PHASE18C_LOGGER_EVENT_BACKUP_20261206_141400/safeLogger.test.cjs",
+      "sha256": "13bafb5e7426e93cd38e0b9d55f7d20b96660f51087f942e59e539ad3b09f573"
+    },
+    {
+      "path": "backend/PHASE18E_FINAL_CHECKS_BACKUP_20261206_142011/gracefulShutdown.js",
+      "sha256": "26f7c175db8ad44a6ebc1874e1ed45548440771ee32ef1925e7cf983517ecf0b"
+    },
+    {
+      "path": "backend/PHASE18E_FINAL_CHECKS_BACKUP_20261206_142011/gracefulShutdown.test.cjs",
+      "sha256": "3de2d05119b5e97c46433f64bf0786a28223e1067d7f7222ef6a882031e2dd86"
+    },
+    {
+      "path": "backend/PHASE18E_FINAL_CHECKS_BACKUP_20261206_142011/server.js",
+      "sha256": "fa425cac5c12ce6b0d52bda4ea6a8952a473e96291c9e49a5f21b1aba50585f6"
+    },
+    {
+      "path": "backend/PHASE18E_SHUTDOWN_BACKUP_20261206_141747/server.js",
+      "sha256": "ad0b657fed2b84c7574cea795f7c19b10644006b8ebfcb2f1a48301092c8ebbd"
     },
     {
       "path": "backend/_phase28k_audit/PHASE28K22_BACKEND_SQL_INVENTORY.txt",
@@ -30,10 +62,6 @@
     {
       "path": "backend/_phase29_299_backup_20261211_110755/db.js.original",
       "sha256": "ec6556cd3b33ba2dc63bbe146a1ba0d52cd3a883e178d1c88606cc802558fb5a"
-    },
-    {
-      "path": "backend/.gitignore",
-      "sha256": "a8db166167d30d2c36fa95cc3163e77a4bc33205ede3b81a368750f25ded3879"
     },
     {
       "path": "backend/check-db.js",
@@ -68,6 +96,18 @@
       "sha256": "bfc3df68a55950e57bcd71ce35d4ef1addf148b28c782ea10b21c1a0824cdc4e"
     },
     {
+      "path": "backend/docs/LOCAL_VERIFICATION_2026-12-03.md",
+      "sha256": "e8ad6d3d5873542326fe25361a48b4bb917920ae1c5953806937ea70ba97d7ec"
+    },
+    {
+      "path": "backend/docs/NOACare_Regional_Clinical_Dose_Evidence_Update.md",
+      "sha256": "7f8441935ce6b20e42c32427950f5fbb39f9f8da205e3de254b2376217882050"
+    },
+    {
+      "path": "backend/docs/NOACare_Regional_Clinical_Dose_Verification_Matrix_2026-12-03.xlsx",
+      "sha256": "68d94394faf28403a7a91a8c58f724b474cbe02ab566a8b01c5c4870d632a5a1"
+    },
+    {
       "path": "backend/docs/evidence/Australia_NSW_CEC_DOAC_Guidelines_V1.1_March_2025.pdf",
       "sha256": "9c2232684a461b4243c3f0400e4be9a79eb53a979d9b0ef8390b7f021c61b9b7"
     },
@@ -80,12 +120,12 @@
       "sha256": "deb9652e0df7d7e1b85b0f0103ba762124e7c3f874f9856c01eda57a519f00d8"
     },
     {
-      "path": "backend/docs/evidence/EU_Eliquis_EMA_SmPC_uploaded.pdf",
-      "sha256": "2c0830820630062f4840bfa3480c75f2e906f4d88046edf420c3e31195b50b2d"
-    },
-    {
       "path": "backend/docs/evidence/EU_ESC_AF_Guideline_2024.pdf",
       "sha256": "ccaa5b08be09ed53f61588354bddcb58ea5d07794d686fde5594215f91b03a60"
+    },
+    {
+      "path": "backend/docs/evidence/EU_Eliquis_EMA_SmPC_uploaded.pdf",
+      "sha256": "2c0830820630062f4840bfa3480c75f2e906f4d88046edf420c3e31195b50b2d"
     },
     {
       "path": "backend/docs/evidence/EU_Lixiana_EMA_SmPC_2025-08-27.pdf",
@@ -136,18 +176,6 @@
       "sha256": "76423b2dcdd1f288d49e94d6bb1c047f4733e7b7b4c38898670eed298981dba5"
     },
     {
-      "path": "backend/docs/LOCAL_VERIFICATION_2026-12-03.md",
-      "sha256": "e8ad6d3d5873542326fe25361a48b4bb917920ae1c5953806937ea70ba97d7ec"
-    },
-    {
-      "path": "backend/docs/NOACare_Regional_Clinical_Dose_Evidence_Update.md",
-      "sha256": "7f8441935ce6b20e42c32427950f5fbb39f9f8da205e3de254b2376217882050"
-    },
-    {
-      "path": "backend/docs/NOACare_Regional_Clinical_Dose_Verification_Matrix_2026-12-03.xlsx",
-      "sha256": "68d94394faf28403a7a91a8c58f724b474cbe02ab566a8b01c5c4870d632a5a1"
-    },
-    {
       "path": "backend/inspect-account-status.cjs",
       "sha256": "e6e4228356de4467f236877bbfcfd97bb8a06f3793a7c90fbdadc5226ce23cbe"
     },
@@ -168,20 +196,20 @@
       "sha256": "813cb9186b5229fa085bb7d1bd3b4f0b4a044cf4395b17b48272929da84a06bb"
     },
     {
-      "path": "backend/migrations/002_settings_preferences_and_feedback_rollback.sql",
-      "sha256": "dd19a80a09c47eed62c37197b52bad73e8706407330a30f35b14fb9bf8a742b8"
-    },
-    {
       "path": "backend/migrations/002_settings_preferences_and_feedback.sql",
       "sha256": "728cafaf31675138b85d12436a6f7f1a2a5b62fa1da361750fb6b04e972fdbbc"
     },
     {
-      "path": "backend/migrations/003_password_reset_otp_rollback.sql",
-      "sha256": "32a165a24a84288c6ee1f003ada0aa63016ca287f59dfa2d1cab4286309d99cb"
+      "path": "backend/migrations/002_settings_preferences_and_feedback_rollback.sql",
+      "sha256": "dd19a80a09c47eed62c37197b52bad73e8706407330a30f35b14fb9bf8a742b8"
     },
     {
       "path": "backend/migrations/003_password_reset_otp.sql",
       "sha256": "1fd7d3e159253895c2f9da8383f38ce454543d3060814f39b6bef65cbdbb9669"
+    },
+    {
+      "path": "backend/migrations/003_password_reset_otp_rollback.sql",
+      "sha256": "32a165a24a84288c6ee1f003ada0aa63016ca287f59dfa2d1cab4286309d99cb"
     },
     {
       "path": "backend/migrations/004_email_ownership.sql",
@@ -804,30 +832,6 @@
       "sha256": "cf4b4de4390ea660a8cc8e45c2b4a24beb8be610dceed6b60885b4dd9027e605"
     },
     {
-      "path": "backend/PHASE18C_LOGGER_EVENT_BACKUP_20261206_141400/safeLogger.js",
-      "sha256": "55fe1c3e5982680e943a353f838c03d5204c95e1f1f4fe03c9d3f20bbfeb71e1"
-    },
-    {
-      "path": "backend/PHASE18C_LOGGER_EVENT_BACKUP_20261206_141400/safeLogger.test.cjs",
-      "sha256": "13bafb5e7426e93cd38e0b9d55f7d20b96660f51087f942e59e539ad3b09f573"
-    },
-    {
-      "path": "backend/PHASE18E_FINAL_CHECKS_BACKUP_20261206_142011/gracefulShutdown.js",
-      "sha256": "26f7c175db8ad44a6ebc1874e1ed45548440771ee32ef1925e7cf983517ecf0b"
-    },
-    {
-      "path": "backend/PHASE18E_FINAL_CHECKS_BACKUP_20261206_142011/gracefulShutdown.test.cjs",
-      "sha256": "3de2d05119b5e97c46433f64bf0786a28223e1067d7f7222ef6a882031e2dd86"
-    },
-    {
-      "path": "backend/PHASE18E_FINAL_CHECKS_BACKUP_20261206_142011/server.js",
-      "sha256": "fa425cac5c12ce6b0d52bda4ea6a8952a473e96291c9e49a5f21b1aba50585f6"
-    },
-    {
-      "path": "backend/PHASE18E_SHUTDOWN_BACKUP_20261206_141747/server.js",
-      "sha256": "ad0b657fed2b84c7574cea795f7c19b10644006b8ebfcb2f1a48301092c8ebbd"
-    },
-    {
       "path": "backend/pilotAdmin/configure.cjs",
       "sha256": "5eea97a487663638a3d62fab7f4d92ac50c6f07f08fad9d2001936266b66935e"
     },
@@ -1128,12 +1132,12 @@
       "sha256": "8c968bdd8988eedf318f547b4e5f2bb9c21fe3d053785515a1897911b2b53a23"
     },
     {
-      "path": "backend/tests/authorizationTrustContinuity.test.cjs",
-      "sha256": "b33f24ebb2fa766c859ad9c81019f77fdd853b117f84848157cc6afb64e177f1"
-    },
-    {
       "path": "backend/tests/authSettingsFeedback.test.cjs",
       "sha256": "cc8ddd09d72688eacde886074560e6a2e3bd87958972fa2c11e1a49f1a3bda76"
+    },
+    {
+      "path": "backend/tests/authorizationTrustContinuity.test.cjs",
+      "sha256": "b33f24ebb2fa766c859ad9c81019f77fdd853b117f84848157cc6afb64e177f1"
     },
     {
       "path": "backend/tests/brevoEmailProvider.test.cjs",
@@ -1460,48 +1464,8 @@
       "sha256": "2fd1e712eb9239c7cb79078e3c67482babb9ad748666f5c99970df834b8d137a"
     },
     {
-      "path": "frontend/docs/NOACare_PHASE9D_UPLOADED_EVIDENCE_INVENTORY.md",
-      "sha256": "e0c840e538d5fdfd0e1075f66afa30026b00430d276df86f4165ed0d8114f9a7"
-    },
-    {
-      "path": "frontend/edoxaban-bleeding-diagnostic.mjs",
-      "sha256": "1a14303fbf214e5c8a51b14bb539d5f1d2f61af8bb7cca51925f5f8dc882f43e"
-    },
-    {
-      "path": "frontend/edoxaban-hepatic-adapter.regression.test.mjs",
-      "sha256": "62d55416e43069e108a51fd030dab521ef347fb4d479bcdd10caae0d260059ba"
-    },
-    {
-      "path": "frontend/edoxaban-hepatic-regression.test.mjs",
-      "sha256": "c6f9e6a2975704a2340c7ec7b9a7d4f013747db151a66f4c2570758835b418b5"
-    },
-    {
-      "path": "frontend/eslint.config.js",
-      "sha256": "032e0e9c46416e8aaeb37029d036560144dc2ac8fc0a5085ffdb7b43f85971c4"
-    },
-    {
-      "path": "frontend/eslint.config.js.PHASE24YJ_BACKUP_20261209_184345",
-      "sha256": "64aeed2d09eb35a5820ab31f61ae78b37434f69e6e072547b3c23de5d5f43ec3"
-    },
-    {
-      "path": "frontend/functions/api/[[path]].js",
-      "sha256": "f9b9bc762a32587a641c14a04178b7c3e5faba36687edc0c3f28553d6ad7fb51"
-    },
-    {
-      "path": "frontend/functions/api/[[path]].js.PHASE24ZI_BACKUP_20261209_185305",
-      "sha256": "3f3a0e87004e6149f22155ba29b794911aa65df947253a8c9621557a27383271"
-    },
-    {
       "path": "frontend/IMPLEMENTATION-NOTES.md",
       "sha256": "15a03fdadd14d8d11ec6d4d8bbf23398d87054fb5a365c8ec50aa9a050d505db"
-    },
-    {
-      "path": "frontend/index.html",
-      "sha256": "48d6b26ba165aff8e760dd181879d321affde860ecc6eb6ae8648136b9d5d7b7"
-    },
-    {
-      "path": "frontend/inspect-india-apixaban.mjs",
-      "sha256": "ff12c71a070975918f6fb4b54ef3615ab02a90cc3e01281e71632a4b519b2bc0"
     },
     {
       "path": "frontend/NOACare_AUDIT_FINDINGS_v1.2.0.md",
@@ -1516,16 +1480,20 @@
       "sha256": "67607c0e17e7904ac1dfcba1c8940e4728669d5a8eb1db7f5f9ec7d2b8426b6a"
     },
     {
-      "path": "frontend/NOACare_Evidence_References/clinical_evidence_registry.json",
-      "sha256": "7257dc43caa86ca09ff1c5ea29281ca45283ce83c452803e4691b7c737ceda75"
+      "path": "frontend/NOACare_EVIDENCE_SOURCE_AUDIT_2026-12-03.md",
+      "sha256": "cd6bfaf0e65afe08c3fcac412dff4d7ff5f19d344ad2fe5088242ad8002d6d8a"
     },
     {
-      "path": "frontend/NOACare_Evidence_References/EU_Eliquis_SmPC.pdf",
-      "sha256": "2c0830820630062f4840bfa3480c75f2e906f4d88046edf420c3e31195b50b2d"
+      "path": "frontend/NOACare_EVIDENCE_SOURCE_MANIFEST.md",
+      "sha256": "3aa7463644845b4aee7ce44e78c19fbef7cd98429fa6441053cdd9153238bd51"
     },
     {
       "path": "frontend/NOACare_Evidence_References/EU_ESC_AF_Guideline_2024.pdf",
       "sha256": "ccaa5b08be09ed53f61588354bddcb58ea5d07794d686fde5594215f91b03a60"
+    },
+    {
+      "path": "frontend/NOACare_Evidence_References/EU_Eliquis_SmPC.pdf",
+      "sha256": "2c0830820630062f4840bfa3480c75f2e906f4d88046edf420c3e31195b50b2d"
     },
     {
       "path": "frontend/NOACare_Evidence_References/EU_Lixiana_SmPC.pdf",
@@ -1584,12 +1552,8 @@
       "sha256": "af27ece0c96b19727c1febdb50e2a9971728ebeea224ece558dc003421557050"
     },
     {
-      "path": "frontend/NOACare_EVIDENCE_SOURCE_AUDIT_2026-12-03.md",
-      "sha256": "cd6bfaf0e65afe08c3fcac412dff4d7ff5f19d344ad2fe5088242ad8002d6d8a"
-    },
-    {
-      "path": "frontend/NOACare_EVIDENCE_SOURCE_MANIFEST.md",
-      "sha256": "3aa7463644845b4aee7ce44e78c19fbef7cd98429fa6441053cdd9153238bd51"
+      "path": "frontend/NOACare_Evidence_References/clinical_evidence_registry.json",
+      "sha256": "7257dc43caa86ca09ff1c5ea29281ca45283ce83c452803e4691b7c737ceda75"
     },
     {
       "path": "frontend/NOACare_India_Clinical_Rules_Integration_README.md",
@@ -1616,24 +1580,92 @@
       "sha256": "c7c7acacfc07b8ebb33ff75287487b89649460effdb6f2fe6219b96b2e395adc"
     },
     {
-      "path": "frontend/package-lock.json",
-      "sha256": "8f0f3c199088fd31384671aa48ed96b961f8147a80d556017e59728b07401994"
-    },
-    {
-      "path": "frontend/package-lock.PHASE19F_BACKUP.json",
-      "sha256": "4201e502e078320350d6a6886208b51b7ebc2224cb141aee656ad5216150799b"
-    },
-    {
-      "path": "frontend/package.json",
-      "sha256": "f6475588b302310b3179359d83b16e3f5827e6bed476dd7888b123e3bc8b88af"
-    },
-    {
       "path": "frontend/PATCH_NOTES.txt",
       "sha256": "9423806a2134b23ac831b7167d5cf709942d77d1322c503adb99a1aa3eb1a6f2"
     },
     {
       "path": "frontend/PATCH_README.txt",
       "sha256": "c7d92ab8b03922d7b21ca2c043e9d4995977ce44b83e3307f26862545d8c8c89"
+    },
+    {
+      "path": "frontend/README-UNIFIED-DESIGN.md",
+      "sha256": "ffc3d34cd1e9f4649502b1d524b03040beb2d56ae9a0905e8aa595e1a6d8f973"
+    },
+    {
+      "path": "frontend/README.md",
+      "sha256": "a460b4dc7e6392e76aa54d844c9261b8db0adb7f967ba8300526456f1dcf5fb4"
+    },
+    {
+      "path": "frontend/README.txt",
+      "sha256": "84b3c0c3b19e79a64fd7fdb6727c6cd8fed66bb787e0b2c28bd8d1e575d3f56e"
+    },
+    {
+      "path": "frontend/README_NOACare_Core_Safety_Overhaul_v1.2.0.txt",
+      "sha256": "4fa6cce803a4f69ac9908952422c52ebeb4cf1dd4625dcc24f540e8ca9d5399f"
+    },
+    {
+      "path": "frontend/README_PHASE2_STATUS_CONTRACT.txt",
+      "sha256": "efa661d7deb140201f38a2f09a998165b8bdd1bb82916f855784ed47046d873d"
+    },
+    {
+      "path": "frontend/SECURITY_BACKUPS/CRCL_SOURCE_FIX_20261208_161235/Dashboard.jsx",
+      "sha256": "c257a11ac5992f730bd312812f0b564c291ce7b2ad470081eb0b3bd43076d227"
+    },
+    {
+      "path": "frontend/SECURITY_BACKUPS/CRCL_SOURCE_FIX_20261208_161235/LaboratoryVitals.jsx",
+      "sha256": "7e1b1dc97d9db5244c13a3f7920acc62cde56a6eb5b973efd03fb199ea4e194e"
+    },
+    {
+      "path": "frontend/docs/NOACare_PHASE9D_UPLOADED_EVIDENCE_INVENTORY.md",
+      "sha256": "e0c840e538d5fdfd0e1075f66afa30026b00430d276df86f4165ed0d8114f9a7"
+    },
+    {
+      "path": "frontend/edoxaban-bleeding-diagnostic.mjs",
+      "sha256": "1a14303fbf214e5c8a51b14bb539d5f1d2f61af8bb7cca51925f5f8dc882f43e"
+    },
+    {
+      "path": "frontend/edoxaban-hepatic-adapter.regression.test.mjs",
+      "sha256": "62d55416e43069e108a51fd030dab521ef347fb4d479bcdd10caae0d260059ba"
+    },
+    {
+      "path": "frontend/edoxaban-hepatic-regression.test.mjs",
+      "sha256": "c6f9e6a2975704a2340c7ec7b9a7d4f013747db151a66f4c2570758835b418b5"
+    },
+    {
+      "path": "frontend/eslint.config.js",
+      "sha256": "032e0e9c46416e8aaeb37029d036560144dc2ac8fc0a5085ffdb7b43f85971c4"
+    },
+    {
+      "path": "frontend/eslint.config.js.PHASE24YJ_BACKUP_20261209_184345",
+      "sha256": "64aeed2d09eb35a5820ab31f61ae78b37434f69e6e072547b3c23de5d5f43ec3"
+    },
+    {
+      "path": "frontend/functions/api/[[path]].js",
+      "sha256": "f9b9bc762a32587a641c14a04178b7c3e5faba36687edc0c3f28553d6ad7fb51"
+    },
+    {
+      "path": "frontend/functions/api/[[path]].js.PHASE24ZI_BACKUP_20261209_185305",
+      "sha256": "3f3a0e87004e6149f22155ba29b794911aa65df947253a8c9621557a27383271"
+    },
+    {
+      "path": "frontend/index.html",
+      "sha256": "2dd3ad69cca393f7efc1a5e0ee57b9f038147be49917ad67200130cd0750ba1f"
+    },
+    {
+      "path": "frontend/inspect-india-apixaban.mjs",
+      "sha256": "ff12c71a070975918f6fb4b54ef3615ab02a90cc3e01281e71632a4b519b2bc0"
+    },
+    {
+      "path": "frontend/package-lock.PHASE19F_BACKUP.json",
+      "sha256": "4201e502e078320350d6a6886208b51b7ebc2224cb141aee656ad5216150799b"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "sha256": "8f0f3c199088fd31384671aa48ed96b961f8147a80d556017e59728b07401994"
+    },
+    {
+      "path": "frontend/package.json",
+      "sha256": "f6475588b302310b3179359d83b16e3f5827e6bed476dd7888b123e3bc8b88af"
     },
     {
       "path": "frontend/public/assets/dashboard-background.png.png",
@@ -1660,32 +1692,16 @@
       "sha256": "660480cc3c7e6d685ddbf7c19cfddb181e262df0756e9d700d03abf4a67a209d"
     },
     {
+      "path": "frontend/public/sw-bootstrap.js",
+      "sha256": "c0404b76f64f38b225e0b064fbd826d985973ee352c24beb32e988f810e0ef31"
+    },
+    {
       "path": "frontend/public/sw.js",
-      "sha256": "a886f68aa2cff540400ca94098db036894f6ba327453755570246e578d5808df"
+      "sha256": "bbd767209f96deef511b4f29b9e317cda3385c063f95b6dae674e7e6e32c10b6"
     },
     {
       "path": "frontend/public/theme-init.js",
       "sha256": "a118dd7d3510c7d1869fb8b87c3bc9f5d5183614be1a60d32dce0b790ea0b7d8"
-    },
-    {
-      "path": "frontend/README_NOACare_Core_Safety_Overhaul_v1.2.0.txt",
-      "sha256": "4fa6cce803a4f69ac9908952422c52ebeb4cf1dd4625dcc24f540e8ca9d5399f"
-    },
-    {
-      "path": "frontend/README_PHASE2_STATUS_CONTRACT.txt",
-      "sha256": "efa661d7deb140201f38a2f09a998165b8bdd1bb82916f855784ed47046d873d"
-    },
-    {
-      "path": "frontend/README-UNIFIED-DESIGN.md",
-      "sha256": "ffc3d34cd1e9f4649502b1d524b03040beb2d56ae9a0905e8aa595e1a6d8f973"
-    },
-    {
-      "path": "frontend/README.md",
-      "sha256": "a460b4dc7e6392e76aa54d844c9261b8db0adb7f967ba8300526456f1dcf5fb4"
-    },
-    {
-      "path": "frontend/README.txt",
-      "sha256": "84b3c0c3b19e79a64fd7fdb6727c6cd8fed66bb787e0b2c28bd8d1e575d3f56e"
     },
     {
       "path": "frontend/run-noacare-core-suite.mjs",
@@ -1697,7 +1713,7 @@
     },
     {
       "path": "frontend/scripts/abbott-successor-manifest.mjs",
-      "sha256": "5cecbce3ef79cfd1ee7b2f1eecf30201484adeab8a9b6e9415bde4f1768a7f73"
+      "sha256": "88216ec15e265eeb1983b55c3dc065d01087694f38b644a580d178f8d9ba02dc"
     },
     {
       "path": "frontend/scripts/archived-source.mjs",
@@ -1832,24 +1848,40 @@
       "sha256": "b3fd41dc12572e9b30b8a8247e1802fa2c361f229d10d5ba6e88245a5676da24"
     },
     {
-      "path": "frontend/SECURITY_BACKUPS/CRCL_SOURCE_FIX_20261208_161235/Dashboard.jsx",
-      "sha256": "c257a11ac5992f730bd312812f0b564c291ce7b2ad470081eb0b3bd43076d227"
-    },
-    {
-      "path": "frontend/SECURITY_BACKUPS/CRCL_SOURCE_FIX_20261208_161235/LaboratoryVitals.jsx",
-      "sha256": "7e1b1dc97d9db5244c13a3f7920acc62cde56a6eb5b973efd03fb199ea4e194e"
-    },
-    {
       "path": "frontend/src/App.css",
       "sha256": "7f91044b36d4155172ee55cc5938f668ccb1a12b8395b428f0f684a0b85d4b4b"
     },
     {
       "path": "frontend/src/App.jsx",
-      "sha256": "1fc57178ec3c6a6d9dffed6297840fa1139d3c236cbf86d494612ffeb4005c91"
+      "sha256": "50c988694a527c423435082874fd0b548e106954b117ffe17b097a0fc1018c88"
     },
     {
       "path": "frontend/src/App.jsx.diff",
       "sha256": "5acde725e23c0b9ec7d3369634daeb3df715d181d636d3ac4f06c9842030bc4b"
+    },
+    {
+      "path": "frontend/src/Dashboard.css",
+      "sha256": "9dfb9ece8df09eaa6a287397e7a9af11991ab92787f4b10aba3eee4e961a7842"
+    },
+    {
+      "path": "frontend/src/Dashboard.jsx",
+      "sha256": "666b6bf313676e5d485e191d7e1e17a7af6414dd58e6b6b732ad541739dc65fa"
+    },
+    {
+      "path": "frontend/src/NOACare_Assessment_Unified.css",
+      "sha256": "8eb2e494a0eec6b3ced47c03ffb4b8427b88552269c1e9982630213fac8504cc"
+    },
+    {
+      "path": "frontend/src/NOACare_Centering_Fix.css",
+      "sha256": "a8a2a3b7cb33ff56043e28f8e612ccdfdee3d4a970b7c59f0dd067ef0e41fa22"
+    },
+    {
+      "path": "frontend/src/NOACare_Professional_Overrides.css",
+      "sha256": "d2ec04bdb42ebb91ba8534898ae0aba572665de6f63be9269b19ec9219a3da6b"
+    },
+    {
+      "path": "frontend/src/NOACare_Visual_Theme.css",
+      "sha256": "fd30d24f19e85f0cac32434cda0124701d14275f3a0b77cad1b407d5535ed489"
     },
     {
       "path": "frontend/src/assets/dashboard-bg.png",
@@ -2004,6 +2036,214 @@
       "sha256": "3034894a05415238ecf5c962484ee5f3b7e8189c7ce71ec8e48ab9a1e7c64015"
     },
     {
+      "path": "frontend/src/components/AssessmentFrame.css",
+      "sha256": "75fd0b2b2edb417ef67a33c2c69c5f10a792d643de328db14b75019c3944bbb8"
+    },
+    {
+      "path": "frontend/src/components/AssessmentFrame.jsx",
+      "sha256": "35e9b610a176641f10839c31b90b550a5bf56fb72078c0c08b37d4a9ca8c2e8a"
+    },
+    {
+      "path": "frontend/src/components/AssessmentReviewResult.css",
+      "sha256": "af5eadfa9a02360788e43651c9abd1088865d1d66fdb11c8694c87d385776727"
+    },
+    {
+      "path": "frontend/src/components/AssessmentReviewResult.jsx",
+      "sha256": "ddaa85b5fa1a76b6b44bfdf0d202e839d2eed8449e44a6477ea319cd0599d4e5"
+    },
+    {
+      "path": "frontend/src/components/BleedingRiskChecker.css",
+      "sha256": "cbcc345288c318bae59c86d995ca1a7011c6cb65351431a075d3313c5b2cb5a5"
+    },
+    {
+      "path": "frontend/src/components/BleedingRiskChecker.jsx",
+      "sha256": "80e15ff71aa47b01215f7b09fa1f7bec1402067927061eaa433244bdafb7b3ab"
+    },
+    {
+      "path": "frontend/src/components/ClinicalInfo.css",
+      "sha256": "8dd7470795374186b21097cc1d150962e7373049427837284cd5ec8e0a6959cc"
+    },
+    {
+      "path": "frontend/src/components/ClinicalInfo.jsx",
+      "sha256": "64131f070902205fcb95dd0cbb196419c9d6bbaf51a833f88edd803dcd3423e6"
+    },
+    {
+      "path": "frontend/src/components/ClinicalWorkspaceOverview.css",
+      "sha256": "f741451fd050e8b8c2b2ca2d9f42cdf2d8178bfc7fe404454cede66b2a5a50a1"
+    },
+    {
+      "path": "frontend/src/components/ClinicalWorkspaceOverview.jsx",
+      "sha256": "7888d115cf7777d7e2c7c0d55639bb021fb904d49bb8efedb46c2404d2f83107"
+    },
+    {
+      "path": "frontend/src/components/ClinicianAuthorization.jsx",
+      "sha256": "171f2d4b8c9e7b2d3c7d1d7bee967a980f8b9e97e82dc1ad1fd376e777ef2b45"
+    },
+    {
+      "path": "frontend/src/components/ConnectionStatusBadge.css",
+      "sha256": "b9b8cc3c4f95f5b373ee70ca8110c6555380f2c39a9712eb8a50a7c355bd2e52"
+    },
+    {
+      "path": "frontend/src/components/ConnectionStatusBadge.jsx",
+      "sha256": "15134b5dc1a56db1bb85d9afd1c9f6f0f6b775d41c1cd10a79bb7d90af4b0363"
+    },
+    {
+      "path": "frontend/src/components/DoseCorrectionLink.jsx",
+      "sha256": "75c1c24bf7ecc55f7f5de4847003d8cb6e52114f105be2a8da1bc791e0fdc9ea"
+    },
+    {
+      "path": "frontend/src/components/GeneralDdiChecker.css",
+      "sha256": "484b641de222b210d1c80f06d80dd7c8da288482a909f3e3f45d9ae49487822a"
+    },
+    {
+      "path": "frontend/src/components/GeneralDdiChecker.jsx",
+      "sha256": "68ab010e54280aef44c68b065eb8a42e259fbf48b7976c833ed7872e99cd0c36"
+    },
+    {
+      "path": "frontend/src/components/IndiaAdministrationReviewPanel.jsx",
+      "sha256": "c0c3c8b18783c0ac8da77729780d2759aecfed42752032839ddc690c1997b868"
+    },
+    {
+      "path": "frontend/src/components/IndiaBayerTransitionPanel.jsx",
+      "sha256": "c56b7ad8b252d3abb98e0288fda83978a8a218adcabda491eeb45a1695b7fc28"
+    },
+    {
+      "path": "frontend/src/components/IndiaBayerXareltoPanel.jsx",
+      "sha256": "9138ae37c05fd6c285e5e8045fd1234ca8b1b660142f8545a721dd3588c4437d"
+    },
+    {
+      "path": "frontend/src/components/IndiaClinicalCoveragePanel.jsx",
+      "sha256": "3da11ec483958e037fea1cd43c3482f3579fd07a51bce0da264115a2898301d8"
+    },
+    {
+      "path": "frontend/src/components/IndiaContinuityRecordPanel.jsx",
+      "sha256": "734638e50baf1bd872909dceb0b77bbbbbc1f7e0d3f109c897258d8719d04473"
+    },
+    {
+      "path": "frontend/src/components/IndiaDoseOutcomePanel.jsx",
+      "sha256": "812ffdf5090fded66cf91717f69cfb2515c5fd3c12071f53a75d3663378410c9"
+    },
+    {
+      "path": "frontend/src/components/IndiaDoseResolutionGuide.jsx",
+      "sha256": "fc4c01eaec364296d92568f4388d7fe9ef513f0a716213b9285c005995979a1b"
+    },
+    {
+      "path": "frontend/src/components/IndiaHybridCardsPanel.css",
+      "sha256": "418bf7ff9ed2dc9dad186f7bec72e2e5f5114c791e08ac7d25d226b06ad9288f"
+    },
+    {
+      "path": "frontend/src/components/IndiaHybridCardsPanel.jsx",
+      "sha256": "856a91d7abd125582acae02019df71489382ae145daa0e48dc440b76a50684b9"
+    },
+    {
+      "path": "frontend/src/components/IndiaIngredientReferencePanel.jsx",
+      "sha256": "01bb31e577bc8f903c4209b5862027755a85b276f24b686de7abdcc4a8e72e25"
+    },
+    {
+      "path": "frontend/src/components/IndiaProductDdiEvidence110.jsx",
+      "sha256": "c7d632422000463cde51f84ec4700e69799888cbb5344a47805ab3882b48e14b"
+    },
+    {
+      "path": "frontend/src/components/IndiaProductEvidencePanel.jsx",
+      "sha256": "b68118a5e02ba68856f65d06b76e6dad99e9e92f1ea767ad62930e707efb432d"
+    },
+    {
+      "path": "frontend/src/components/IndiaRegimenReconciliationPanel.jsx",
+      "sha256": "304915aaaa39f0963b629a390bf9b249ae738c1232d79c55557edae778d48002"
+    },
+    {
+      "path": "frontend/src/components/IndiaSubmittedFields96Panel.jsx",
+      "sha256": "fa5478bef4398e1dbeb71ca1708e6d5a9c73d1d79a120fb7cf3ef04030e2f689"
+    },
+    {
+      "path": "frontend/src/components/LaboratoryVitals.css",
+      "sha256": "b027ee3e3b5ba373a6f0a287723540f3ab4c69434bece3f33522be60bce0eb34"
+    },
+    {
+      "path": "frontend/src/components/LaboratoryVitals.jsx",
+      "sha256": "a7f13d09356de727c4661e2a51dd87d502c4aff958836f00326612af03813d8d"
+    },
+    {
+      "path": "frontend/src/components/MedicationDetails.css",
+      "sha256": "4626c80a1b3960cd2a34f2e7405909d0605b4068af5fc019495a7fa4a309ebeb"
+    },
+    {
+      "path": "frontend/src/components/MedicationDetails.jsx",
+      "sha256": "8ba0801bdfcba6d8a0704f827e17849800058d5c6c149a7827a58ca95aef8203"
+    },
+    {
+      "path": "frontend/src/components/MedicationDetailsProfessional.css",
+      "sha256": "95646cdf1459e3b3a793feec682ae3b8130ff22ccd81a45f0fbf7ea60b7c8de9"
+    },
+    {
+      "path": "frontend/src/components/MigrationRehearsal.jsx",
+      "sha256": "e428f6635291e4125aa7ae883872b0a1d1dcf1fcada7498866e8a74a9c72fae2"
+    },
+    {
+      "path": "frontend/src/components/OfflineWorkspacePanel.css",
+      "sha256": "3d8f2bed52f3fcae6c2b7632c542214b26bc4e2cb5b6b31191cd96203f227722"
+    },
+    {
+      "path": "frontend/src/components/OfflineWorkspacePanel.jsx",
+      "sha256": "acc93a424ad3894d308a1d25f4743bb6383220b232684cf60f857d96c6373eda"
+    },
+    {
+      "path": "frontend/src/components/PasswordRecovery.css",
+      "sha256": "bccd3f4ae9790e48c151a0729266ce9cdb6bc585dd177ed2ed2e0f62e24f401c"
+    },
+    {
+      "path": "frontend/src/components/PasswordRecovery.jsx",
+      "sha256": "e92540542866d6c39e274b35b0efdd72a3c5305564fdc1d70f021ba66cd171b3"
+    },
+    {
+      "path": "frontend/src/components/PatientDetails.css",
+      "sha256": "4e1e154598417dd60a2746180c511921296730db0350b5d80f6f00b2d7d33565"
+    },
+    {
+      "path": "frontend/src/components/PatientDetails.jsx",
+      "sha256": "b8946009627a90ea8a85d568b240f99b0ae545bbedca5a03c6b28b73a55d26b2"
+    },
+    {
+      "path": "frontend/src/components/PatientReport.jsx",
+      "sha256": "70a0dde59e8dffcd2f455c3d5d4eb9f0fedd4e7876dc518cbb88c5056dd67874"
+    },
+    {
+      "path": "frontend/src/components/PilotAdminPage.css",
+      "sha256": "243ca862a79b0c9ae64be2363fb893554ab062f58059f412778734ac81cab202"
+    },
+    {
+      "path": "frontend/src/components/PilotAdminPage.jsx",
+      "sha256": "4dd6380e37f5d740a4fddc772af0b6eae25976f1d857f3562d26f041b227700e"
+    },
+    {
+      "path": "frontend/src/components/PilotUsabilityPage.jsx",
+      "sha256": "a7134ae4f8206dd9166a6269ac6d5b4e829fe242262a32094dc6fc5747397e29"
+    },
+    {
+      "path": "frontend/src/components/SettingsWorkspace.css",
+      "sha256": "50444c7c8172c0e7c76d7a2bc15331ae542db8e3754ece0fb0ccc6d1f7fcedeb"
+    },
+    {
+      "path": "frontend/src/components/SettingsWorkspace.jsx",
+      "sha256": "98976acba6eee1e0ef8063800b802a333e330b491e2da32425a7e9132d4c724e"
+    },
+    {
+      "path": "frontend/src/components/SwitchingReference.css",
+      "sha256": "b309599fbf73b9b78c895955de96c5d63f4a6378a37966103be28bad7a553246"
+    },
+    {
+      "path": "frontend/src/components/SwitchingReference.jsx",
+      "sha256": "9fbb30f19aa0041c84f5ced462fd7b07596747c562153d0a36e36a7281d632aa"
+    },
+    {
+      "path": "frontend/src/components/WorkspaceReferencePages.css",
+      "sha256": "4ec4525ebbffb7e9d9144bcd8c4052c3bd48620b0a769ce0ba3813e79852808b"
+    },
+    {
+      "path": "frontend/src/components/WorkspaceReferencePages.jsx",
+      "sha256": "0d8d4c0f3f93e02c4e3af14718cb0ad522ebb6373cb5f07234cc51f23a4414e7"
+    },
+    {
       "path": "frontend/src/components/adultApixabanRivaroxabanDenominator.test.mjs",
       "sha256": "701d280401f4c335f6a635bd57ec94afa47424e6ffdfaaf69828ffc20dd2137a"
     },
@@ -2016,24 +2256,8 @@
       "sha256": "300bc6404687be6cdf6991ea2e993df74379c188f46fad87d0de778c4640dff9"
     },
     {
-      "path": "frontend/src/components/AssessmentFrame.css",
-      "sha256": "75fd0b2b2edb417ef67a33c2c69c5f10a792d643de328db14b75019c3944bbb8"
-    },
-    {
-      "path": "frontend/src/components/AssessmentFrame.jsx",
-      "sha256": "35e9b610a176641f10839c31b90b550a5bf56fb72078c0c08b37d4a9ca8c2e8a"
-    },
-    {
       "path": "frontend/src/components/assessmentReviewContext.mjs",
       "sha256": "057e022c08514880b8c558e1ba9855f54c042a5d48b51de053aaba7459b7f8e4"
-    },
-    {
-      "path": "frontend/src/components/AssessmentReviewResult.css",
-      "sha256": "af5eadfa9a02360788e43651c9abd1088865d1d66fdb11c8694c87d385776727"
-    },
-    {
-      "path": "frontend/src/components/AssessmentReviewResult.jsx",
-      "sha256": "ddaa85b5fa1a76b6b44bfdf0d202e839d2eed8449e44a6477ea319cd0599d4e5"
     },
     {
       "path": "frontend/src/components/assessmentStageConsistency.mjs",
@@ -2042,14 +2266,6 @@
     {
       "path": "frontend/src/components/bayerInteraction89.mjs",
       "sha256": "c61d27cd63bd16f7bfb2d75920400a5d5d4df33642269139091719870612c619"
-    },
-    {
-      "path": "frontend/src/components/BleedingRiskChecker.css",
-      "sha256": "cbcc345288c318bae59c86d995ca1a7011c6cb65351431a075d3313c5b2cb5a5"
-    },
-    {
-      "path": "frontend/src/components/BleedingRiskChecker.jsx",
-      "sha256": "80e15ff71aa47b01215f7b09fa1f7bec1402067927061eaa433244bdafb7b3ab"
     },
     {
       "path": "frontend/src/components/bleedingRiskReference.mjs",
@@ -2062,14 +2278,6 @@
     {
       "path": "frontend/src/components/childPughCalculator.mjs",
       "sha256": "92b3de2e0aba0950052313dfd448b8d30c38d8eb738b07198581942a60d52198"
-    },
-    {
-      "path": "frontend/src/components/ClinicalInfo.css",
-      "sha256": "8dd7470795374186b21097cc1d150962e7373049427837284cd5ec8e0a6959cc"
-    },
-    {
-      "path": "frontend/src/components/ClinicalInfo.jsx",
-      "sha256": "64131f070902205fcb95dd0cbb196419c9d6bbaf51a833f88edd803dcd3423e6"
     },
     {
       "path": "frontend/src/components/clinicalInputValidation108.mjs",
@@ -2100,14 +2308,6 @@
       "sha256": "3c0693056ee50f5cb745e66da2bd955205fc4a567957281b29765829d6ca5a0b"
     },
     {
-      "path": "frontend/src/components/ClinicalWorkspaceOverview.css",
-      "sha256": "f741451fd050e8b8c2b2ca2d9f42cdf2d8178bfc7fe404454cede66b2a5a50a1"
-    },
-    {
-      "path": "frontend/src/components/ClinicalWorkspaceOverview.jsx",
-      "sha256": "7888d115cf7777d7e2c7c0d55639bb021fb904d49bb8efedb46c2404d2f83107"
-    },
-    {
       "path": "frontend/src/components/clinicalWorkspaceOverview.mjs",
       "sha256": "db4f0f282598ac68b62c612716404780e6e4f61521713c943f9292bcd8fc3bd3"
     },
@@ -2116,24 +2316,12 @@
       "sha256": "5d56b825f37be35f78dec69697dc83ac5f5136e79622919ae1d88cfeb6cc40ca"
     },
     {
-      "path": "frontend/src/components/ClinicianAuthorization.jsx",
-      "sha256": "171f2d4b8c9e7b2d3c7d1d7bee967a980f8b9e97e82dc1ad1fd376e777ef2b45"
-    },
-    {
       "path": "frontend/src/components/cockcroftGault.mjs",
       "sha256": "d5c7f77853f3d0180f1792ea1aaa6442522506a105279bd202f5bf42dc5bf6db"
     },
     {
       "path": "frontend/src/components/cockcroftGault.test.mjs",
       "sha256": "b300aba08cdf491d2c0038b2729ad9a93463086220381eda12d1b6f2db81fe12"
-    },
-    {
-      "path": "frontend/src/components/ConnectionStatusBadge.css",
-      "sha256": "b9b8cc3c4f95f5b373ee70ca8110c6555380f2c39a9712eb8a50a7c355bd2e52"
-    },
-    {
-      "path": "frontend/src/components/ConnectionStatusBadge.jsx",
-      "sha256": "15134b5dc1a56db1bb85d9afd1c9f6f0f6b775d41c1cd10a79bb7d90af4b0363"
     },
     {
       "path": "frontend/src/components/dabigatran-orthopaedic.integration.test.mjs",
@@ -2166,10 +2354,6 @@
     {
       "path": "frontend/src/components/doseCandidateDisplayGuard.test.mjs",
       "sha256": "43162bec64577c491c1291b4082cf6172ab6043367090d2a4d32675c49e56111"
-    },
-    {
-      "path": "frontend/src/components/DoseCorrectionLink.jsx",
-      "sha256": "75c1c24bf7ecc55f7f5de4847003d8cb6e52114f105be2a8da1bc791e0fdc9ea"
     },
     {
       "path": "frontend/src/components/doseCorrectionNavigation.mjs",
@@ -2212,14 +2396,6 @@
       "sha256": "39ac353fbb91c4a852376ccb41a58c041293a077b4bb2db7b3e543b47049fa31"
     },
     {
-      "path": "frontend/src/components/GeneralDdiChecker.css",
-      "sha256": "484b641de222b210d1c80f06d80dd7c8da288482a909f3e3f45d9ae49487822a"
-    },
-    {
-      "path": "frontend/src/components/GeneralDdiChecker.jsx",
-      "sha256": "68ab010e54280aef44c68b065eb8a42e259fbf48b7976c833ed7872e99cd0c36"
-    },
-    {
       "path": "frontend/src/components/generalDdiReference.mjs",
       "sha256": "f70b639c70696ca2485e02ee9ed94e19aff4dcd7a6c288d9fb910699e3b6d760"
     },
@@ -2256,10 +2432,6 @@
       "sha256": "379e583917084b1f84777f67060ca726e174f802d7795421ce51ff749731b710"
     },
     {
-      "path": "frontend/src/components/IndiaAdministrationReviewPanel.jsx",
-      "sha256": "c0c3c8b18783c0ac8da77729780d2759aecfed42752032839ddc690c1997b868"
-    },
-    {
       "path": "frontend/src/components/indiaAdvancedCandidates.test.mjs",
       "sha256": "96adf4f6a26b8945a613be1624419200553afa4d7d1efa3c679200672955cb3d"
     },
@@ -2282,14 +2454,6 @@
     {
       "path": "frontend/src/components/indiaBayerTransitionEvidence.test.mjs",
       "sha256": "6467536ad2ab05ec9588767fc536c1fce9b76c7c62ed4130aa171e25e8cbef74"
-    },
-    {
-      "path": "frontend/src/components/IndiaBayerTransitionPanel.jsx",
-      "sha256": "c56b7ad8b252d3abb98e0288fda83978a8a218adcabda491eeb45a1695b7fc28"
-    },
-    {
-      "path": "frontend/src/components/IndiaBayerXareltoPanel.jsx",
-      "sha256": "9138ae37c05fd6c285e5e8045fd1234ca8b1b660142f8545a721dd3588c4437d"
     },
     {
       "path": "frontend/src/components/indiaBayerXareltoReview.mjs",
@@ -2328,10 +2492,6 @@
       "sha256": "194527b57a3ee8b773c08035268a95c4f23094a9a911e60c5d1548a0bb5fe4c1"
     },
     {
-      "path": "frontend/src/components/IndiaClinicalCoveragePanel.jsx",
-      "sha256": "3da11ec483958e037fea1cd43c3482f3579fd07a51bce0da264115a2898301d8"
-    },
-    {
       "path": "frontend/src/components/indiaClinicalEngineCompletion.test.mjs",
       "sha256": "8bad2782dc75a8a49bcf28496603422379b7711028c30504dd0110f549796c61"
     },
@@ -2346,10 +2506,6 @@
     {
       "path": "frontend/src/components/indiaContinuityRecord.test.mjs",
       "sha256": "442312e73e2e1700efbf37353ff28a4ca4af923f45af4697c7e15c0c8ca70e4b"
-    },
-    {
-      "path": "frontend/src/components/IndiaContinuityRecordPanel.jsx",
-      "sha256": "734638e50baf1bd872909dceb0b77bbbbbc1f7e0d3f109c897258d8719d04473"
     },
     {
       "path": "frontend/src/components/indiaCrossClinical104.mjs",
@@ -2428,14 +2584,6 @@
       "sha256": "db3125a6840b97ee1f550f6c50374d62cbe9ca2bdc849e702850e84e99ef537b"
     },
     {
-      "path": "frontend/src/components/IndiaDoseOutcomePanel.jsx",
-      "sha256": "812ffdf5090fded66cf91717f69cfb2515c5fd3c12071f53a75d3663378410c9"
-    },
-    {
-      "path": "frontend/src/components/IndiaDoseResolutionGuide.jsx",
-      "sha256": "fc4c01eaec364296d92568f4388d7fe9ef513f0a716213b9285c005995979a1b"
-    },
-    {
       "path": "frontend/src/components/indiaDoseResolutionGuide.mjs",
       "sha256": "8fc1f10090f9366ba081aa6294b13a9748e1bccee71bf584b4d3d29e27bc380d"
     },
@@ -2476,14 +2624,6 @@
       "sha256": "f779ce9a0607d9f66cedfbd4ee882cc9b5e3d53d00e9813b5333bb07029683af"
     },
     {
-      "path": "frontend/src/components/IndiaHybridCardsPanel.css",
-      "sha256": "418bf7ff9ed2dc9dad186f7bec72e2e5f5114c791e08ac7d25d226b06ad9288f"
-    },
-    {
-      "path": "frontend/src/components/IndiaHybridCardsPanel.jsx",
-      "sha256": "856a91d7abd125582acae02019df71489382ae145daa0e48dc440b76a50684b9"
-    },
-    {
       "path": "frontend/src/components/indiaHybridDdiRegistry.mjs",
       "sha256": "6e6a6a7b0bbf9d6544c3eea532a6b92e0a8ccf1ea882839dd1cae7503d840ff8"
     },
@@ -2510,10 +2650,6 @@
     {
       "path": "frontend/src/components/indiaIngredientReference.test.mjs",
       "sha256": "d8d5e5038c254e09583b33e3751f4a6786c0fb43a1209ae90dce0f36874471ef"
-    },
-    {
-      "path": "frontend/src/components/IndiaIngredientReferencePanel.jsx",
-      "sha256": "01bb31e577bc8f903c4209b5862027755a85b276f24b686de7abdcc4a8e72e25"
     },
     {
       "path": "frontend/src/components/indiaIntegratedReview108.mjs",
@@ -2556,10 +2692,6 @@
       "sha256": "4ea1ed854d8919e7e0e57b0d46e2bc9e12e7442c51c91801647527b21b5fd36c"
     },
     {
-      "path": "frontend/src/components/indianMedicationSearch113.mjs",
-      "sha256": "74b7d21117f65dc661054b8abc45e34ee2831425b29fdaea02e45fee741d204e"
-    },
-    {
       "path": "frontend/src/components/indiaOralGuidance.test.mjs",
       "sha256": "84418d8bd578272d36c7d29c249364887a75241e7ec6ffa080f034856bee82d5"
     },
@@ -2580,20 +2712,12 @@
       "sha256": "e38a4fffe98f6e6d4ac9d5b192c4d84f318c960616be5688da74d4dc7e3cbf09"
     },
     {
-      "path": "frontend/src/components/IndiaProductDdiEvidence110.jsx",
-      "sha256": "c7d632422000463cde51f84ec4700e69799888cbb5344a47805ab3882b48e14b"
-    },
-    {
       "path": "frontend/src/components/indiaProductEvidence.js",
       "sha256": "2d6531b00877454e3209e2cb2ffb009a3c95536e878717a19f40fe8155fb572b"
     },
     {
       "path": "frontend/src/components/indiaProductEvidence.test.mjs",
       "sha256": "e3774eec6c64fc67cc31cc5a4915a9e0d5b45f86b34c82c047acfc145e279b4c"
-    },
-    {
-      "path": "frontend/src/components/IndiaProductEvidencePanel.jsx",
-      "sha256": "b68118a5e02ba68856f65d06b76e6dad99e9e92f1ea767ad62930e707efb432d"
     },
     {
       "path": "frontend/src/components/indiaProductSelection.mjs",
@@ -2622,10 +2746,6 @@
     {
       "path": "frontend/src/components/indiaRegimenReconciliation.test.mjs",
       "sha256": "95e5dd7c13249887a254fccb604ca8a3e3402d3302fde13f9e3d706b9568aea1"
-    },
-    {
-      "path": "frontend/src/components/IndiaRegimenReconciliationPanel.jsx",
-      "sha256": "304915aaaa39f0963b629a390bf9b249ae738c1232d79c55557edae778d48002"
     },
     {
       "path": "frontend/src/components/indiaRemainingNoacSwitch.test.mjs",
@@ -2666,10 +2786,6 @@
     {
       "path": "frontend/src/components/indiaSubmittedFields96.test.mjs",
       "sha256": "33ba88583ae213bdf1166f52ba307f6958c8113af56afdde39d0feb15d40f302"
-    },
-    {
-      "path": "frontend/src/components/IndiaSubmittedFields96Panel.jsx",
-      "sha256": "fa5478bef4398e1dbeb71ca1708e6d5a9c73d1d79a120fb7cf3ef04030e2f689"
     },
     {
       "path": "frontend/src/components/indiaSupexaSwitch.test.mjs",
@@ -2724,6 +2840,10 @@
       "sha256": "9721e3deb61bcd27b34a3bae2132c2a9c0433bf83b2b5e8b45e217a819cd31f8"
     },
     {
+      "path": "frontend/src/components/indianMedicationSearch113.mjs",
+      "sha256": "74b7d21117f65dc661054b8abc45e34ee2831425b29fdaea02e45fee741d204e"
+    },
+    {
       "path": "frontend/src/components/integratedClinicalMilestone.test.mjs",
       "sha256": "4d7dd87fbb050275811ac25da458a464cf2a97b83661a477975ff1d845168e18"
     },
@@ -2748,32 +2868,12 @@
       "sha256": "44fc98ea362d46e843464865cd3412a4f1f0fa163429d156c863060a617a5d8f"
     },
     {
-      "path": "frontend/src/components/LaboratoryVitals.css",
-      "sha256": "b027ee3e3b5ba373a6f0a287723540f3ab4c69434bece3f33522be60bce0eb34"
-    },
-    {
-      "path": "frontend/src/components/LaboratoryVitals.jsx",
-      "sha256": "a7f13d09356de727c4661e2a51dd87d502c4aff958836f00326612af03813d8d"
-    },
-    {
       "path": "frontend/src/components/legalDocuments.mjs",
       "sha256": "26dc51bf9a6dbe57294a44450cb6bf1be7b2bf2a1e947cd04364347b7b16d88f"
     },
     {
       "path": "frontend/src/components/longitudinalMonitoring113.mjs",
       "sha256": "5e647742751d975fca72467d1456e409b1e83cbd4d8b08317360e14fbd01b144"
-    },
-    {
-      "path": "frontend/src/components/MedicationDetails.css",
-      "sha256": "4626c80a1b3960cd2a34f2e7405909d0605b4068af5fc019495a7fa4a309ebeb"
-    },
-    {
-      "path": "frontend/src/components/MedicationDetails.jsx",
-      "sha256": "8ba0801bdfcba6d8a0704f827e17849800058d5c6c149a7827a58ca95aef8203"
-    },
-    {
-      "path": "frontend/src/components/MedicationDetailsProfessional.css",
-      "sha256": "95646cdf1459e3b3a793feec682ae3b8130ff22ccd81a45f0fbf7ea60b7c8de9"
     },
     {
       "path": "frontend/src/components/medicationInteractionChecker.js",
@@ -2784,16 +2884,8 @@
       "sha256": "4c8c6959151cae2fea81f6cb5bb702e40a882bef909169ffdf9201d495ef7cfc"
     },
     {
-      "path": "frontend/src/components/MigrationRehearsal.jsx",
-      "sha256": "e428f6635291e4125aa7ae883872b0a1d1dcf1fcada7498866e8a74a9c72fae2"
-    },
-    {
       "path": "frontend/src/components/migrationRehearsal.mjs",
       "sha256": "a7a48ab19b2e0daf389b78df2159922f75fbc2db7597a091a470b89eb185ab71"
-    },
-    {
-      "path": "frontend/src/components/noacare-manual-scenarios.test.mjs",
-      "sha256": "89c96f77c6ce3b1ff46c5c46dc31e8367429a36b2f8351dc2a66a490803ab7b8"
     },
     {
       "path": "frontend/src/components/noacClinicalRuleAdapter.integration.test.mjs",
@@ -2824,36 +2916,12 @@
       "sha256": "d2a6c7ceddbb240c778e102e4ea59a570ee26f41a6184053cd7c97d8924dc589"
     },
     {
-      "path": "frontend/src/components/OfflineWorkspacePanel.css",
-      "sha256": "3d8f2bed52f3fcae6c2b7632c542214b26bc4e2cb5b6b31191cd96203f227722"
-    },
-    {
-      "path": "frontend/src/components/OfflineWorkspacePanel.jsx",
-      "sha256": "acc93a424ad3894d308a1d25f4743bb6383220b232684cf60f857d96c6373eda"
+      "path": "frontend/src/components/noacare-manual-scenarios.test.mjs",
+      "sha256": "89c96f77c6ce3b1ff46c5c46dc31e8367429a36b2f8351dc2a66a490803ab7b8"
     },
     {
       "path": "frontend/src/components/originalRivaDoseRows.integration.test.mjs",
       "sha256": "e2efe3292b0f1a2c564184f86689caf0c734582a662fd6ae63e8a817964cf2b8"
-    },
-    {
-      "path": "frontend/src/components/PasswordRecovery.css",
-      "sha256": "bccd3f4ae9790e48c151a0729266ce9cdb6bc585dd177ed2ed2e0f62e24f401c"
-    },
-    {
-      "path": "frontend/src/components/PasswordRecovery.jsx",
-      "sha256": "e92540542866d6c39e274b35b0efdd72a3c5305564fdc1d70f021ba66cd171b3"
-    },
-    {
-      "path": "frontend/src/components/PatientDetails.css",
-      "sha256": "4e1e154598417dd60a2746180c511921296730db0350b5d80f6f00b2d7d33565"
-    },
-    {
-      "path": "frontend/src/components/PatientDetails.jsx",
-      "sha256": "b8946009627a90ea8a85d568b240f99b0ae545bbedca5a03c6b28b73a55d26b2"
-    },
-    {
-      "path": "frontend/src/components/PatientReport.jsx",
-      "sha256": "70a0dde59e8dffcd2f455c3d5d4eb9f0fedd4e7876dc518cbb88c5056dd67874"
     },
     {
       "path": "frontend/src/components/pendingMedicationEntry.mjs",
@@ -2874,18 +2942,6 @@
     {
       "path": "frontend/src/components/phase-a-rivaroxaban.integration.test.mjs",
       "sha256": "a4c871ea1de43521a2ef39a67c5988c5f973d8317ec18eb4f7c3af67b3cc649f"
-    },
-    {
-      "path": "frontend/src/components/PilotAdminPage.css",
-      "sha256": "243ca862a79b0c9ae64be2363fb893554ab062f58059f412778734ac81cab202"
-    },
-    {
-      "path": "frontend/src/components/PilotAdminPage.jsx",
-      "sha256": "4dd6380e37f5d740a4fddc772af0b6eae25976f1d857f3562d26f041b227700e"
-    },
-    {
-      "path": "frontend/src/components/PilotUsabilityPage.jsx",
-      "sha256": "a7134ae4f8206dd9166a6269ac6d5b4e829fe242262a32094dc6fc5747397e29"
     },
     {
       "path": "frontend/src/components/regionalSafetyMatrix.test.mjs",
@@ -2916,16 +2972,16 @@
       "sha256": "f10a7ce59cb3cb23d27da80502d1b6d2e3731c6f5c95235cc1fde8749acd48e5"
     },
     {
-      "path": "frontend/src/components/SettingsWorkspace.css",
-      "sha256": "50444c7c8172c0e7c76d7a2bc15331ae542db8e3754ece0fb0ccc6d1f7fcedeb"
-    },
-    {
-      "path": "frontend/src/components/SettingsWorkspace.jsx",
-      "sha256": "98976acba6eee1e0ef8063800b802a333e330b491e2da32425a7e9132d4c724e"
-    },
-    {
       "path": "frontend/src/components/supexaEvidence.test.mjs",
       "sha256": "05833d4cc86107e5e176aed529e0056e9d7cc66deb64213b3be51ca9a3b0e350"
+    },
+    {
+      "path": "frontend/src/components/switchPlanPresentation.mjs",
+      "sha256": "d6197391e886b81420dd684f16027c5bcc77ecbc9ec2c4b24b9458ec6b8e1a1f"
+    },
+    {
+      "path": "frontend/src/components/switchPlanPresentation.test.mjs",
+      "sha256": "ab02073b0162b522f9118cce6444a7e8d65e5216767e8e3ed53b5e452b0434ed"
     },
     {
       "path": "frontend/src/components/switchingClockSafety.test.mjs",
@@ -2934,14 +2990,6 @@
     {
       "path": "frontend/src/components/switchingLabelCriteria.js",
       "sha256": "7c27511ed1fe63107ed2c07d34c4dde4534f9d1570377cb6a6508733c1d1f67e"
-    },
-    {
-      "path": "frontend/src/components/SwitchingReference.css",
-      "sha256": "b309599fbf73b9b78c895955de96c5d63f4a6378a37966103be28bad7a553246"
-    },
-    {
-      "path": "frontend/src/components/SwitchingReference.jsx",
-      "sha256": "9fbb30f19aa0041c84f5ced462fd7b07596747c562153d0a36e36a7281d632aa"
     },
     {
       "path": "frontend/src/components/switchingReference.mjs",
@@ -2954,14 +3002,6 @@
     {
       "path": "frontend/src/components/switchingSourceProfileGate.js",
       "sha256": "7cf20d4e56da731a298914a681a33f3b2658c78aab54c94d642085feb0c21cac"
-    },
-    {
-      "path": "frontend/src/components/switchPlanPresentation.mjs",
-      "sha256": "d6197391e886b81420dd684f16027c5bcc77ecbc9ec2c4b24b9458ec6b8e1a1f"
-    },
-    {
-      "path": "frontend/src/components/switchPlanPresentation.test.mjs",
-      "sha256": "ab02073b0162b522f9118cce6444a7e8d65e5216767e8e3ed53b5e452b0434ed"
     },
     {
       "path": "frontend/src/components/test-adapter-medication-normalization.mjs",
@@ -3120,14 +3160,6 @@
       "sha256": "f7d85ccb08e1340f1b27ff7ed5be7aa0da133c6c6fefb229630f938c1b40cc7d"
     },
     {
-      "path": "frontend/src/components/WorkspaceReferencePages.css",
-      "sha256": "4ec4525ebbffb7e9d9144bcd8c4052c3bd48620b0a769ce0ba3813e79852808b"
-    },
-    {
-      "path": "frontend/src/components/WorkspaceReferencePages.jsx",
-      "sha256": "0d8d4c0f3f93e02c4e3af14718cb0ad522ebb6373cb5f07234cc51f23a4414e7"
-    },
-    {
       "path": "frontend/src/components/xareltoStudiedPairs.integration.test.mjs",
       "sha256": "3ce11fd016c9f91ed992017536f7ebd7521ded2c83f488a42890af2552e49c64"
     },
@@ -3144,14 +3176,6 @@
       "sha256": "6c027f9c135a591d53ea257e6dc2c670220842456e1c8108a41699bac44fb3b6"
     },
     {
-      "path": "frontend/src/Dashboard.css",
-      "sha256": "9dfb9ece8df09eaa6a287397e7a9af11991ab92787f4b10aba3eee4e961a7842"
-    },
-    {
-      "path": "frontend/src/Dashboard.jsx",
-      "sha256": "666b6bf313676e5d485e191d7e1e17a7af6414dd58e6b6b732ad541739dc65fa"
-    },
-    {
       "path": "frontend/src/design-system.css",
       "sha256": "af5e4d6e366f1714fb613caf47fc946922e975a93943712065f406619a555969"
     },
@@ -3164,20 +3188,20 @@
       "sha256": "1a14f4f7a17016dfed08101b123fa6dc6cbea40f55fa173136c44bacc73371eb"
     },
     {
-      "path": "frontend/src/NOACare_Assessment_Unified.css",
-      "sha256": "8eb2e494a0eec6b3ced47c03ffb4b8427b88552269c1e9982630213fac8504cc"
+      "path": "frontend/src/ui/DashboardAnalytics.jsx",
+      "sha256": "813675289f0a5d33a4b7b38656be1024c57455ff4abf427d2a77458b7d48b730"
     },
     {
-      "path": "frontend/src/NOACare_Centering_Fix.css",
-      "sha256": "a8a2a3b7cb33ff56043e28f8e612ccdfdee3d4a970b7c59f0dd067ef0e41fa22"
+      "path": "frontend/src/ui/TAILWIND-LICENSE.txt",
+      "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
     },
     {
-      "path": "frontend/src/NOACare_Professional_Overrides.css",
-      "sha256": "d2ec04bdb42ebb91ba8534898ae0aba572665de6f63be9269b19ec9219a3da6b"
+      "path": "frontend/src/ui/WorkspaceFeedback.jsx",
+      "sha256": "83be0ed1a2f6f4388fbc565907d985deb319598a7c4298af4b0e9928ea014bac"
     },
     {
-      "path": "frontend/src/NOACare_Visual_Theme.css",
-      "sha256": "fd30d24f19e85f0cac32434cda0124701d14275f3a0b77cad1b407d5535ed489"
+      "path": "frontend/src/ui/WorkspaceLoadBoundary.jsx",
+      "sha256": "b8f9e7c19b07f3dd7028c123f5eb62e5bf26e49bf8bce77e9b1fc5bbec7564d4"
     },
     {
       "path": "frontend/src/ui/clinical-design-system.css",
@@ -3194,10 +3218,6 @@
     {
       "path": "frontend/src/ui/clinical-workspace81.css",
       "sha256": "408f9b87c1ebf1931ba83c0f2f7021596b8d01dabc8f8423f7a8067fa56a9098"
-    },
-    {
-      "path": "frontend/src/ui/DashboardAnalytics.jsx",
-      "sha256": "813675289f0a5d33a4b7b38656be1024c57455ff4abf427d2a77458b7d48b730"
     },
     {
       "path": "frontend/src/ui/pilot94-ui.css",
@@ -3234,10 +3254,6 @@
     {
       "path": "frontend/src/ui/reviewPresentation.test.mjs",
       "sha256": "351711f384f7db24f2c80debc40836d1e9fba75c15814706a8736d95e4a5e580"
-    },
-    {
-      "path": "frontend/src/ui/TAILWIND-LICENSE.txt",
-      "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
     },
     {
       "path": "frontend/src/ui/theme-appearance.css",
@@ -3284,14 +3300,6 @@
       "sha256": "25076004b7e6c0e2e8fb8fb8a28791f7586c97f9074bba49d51d088e3571aae9"
     },
     {
-      "path": "frontend/src/ui/WorkspaceFeedback.jsx",
-      "sha256": "83be0ed1a2f6f4388fbc565907d985deb319598a7c4298af4b0e9928ea014bac"
-    },
-    {
-      "path": "frontend/src/ui/WorkspaceLoadBoundary.jsx",
-      "sha256": "b8f9e7c19b07f3dd7028c123f5eb62e5bf26e49bf8bce77e9b1fc5bbec7564d4"
-    },
-    {
       "path": "frontend/src/ui/workspaceRecovery.mjs",
       "sha256": "f397d642d4d895b1000d161fd85423deae794a56d0d4bd8d7d821831871dc8e3"
     },
@@ -3309,7 +3317,7 @@
     },
     {
       "path": "frontend/src/utils/noacare113.test.mjs",
-      "sha256": "61ce07ee0e7a40b3dca82c9ba52e3a6419a8811a397054f7db9f1b7a08df4e89"
+      "sha256": "0ff177d29fa0c94d9eace1ebbc91726bc0d11a0ebbe59e19454d1b9f02d76df8"
     },
     {
       "path": "frontend/src/utils/offlineEncryptedVault.mjs",
@@ -3341,7 +3349,7 @@
     },
     {
       "path": "frontend/src/utils/pwaRegistration.mjs",
-      "sha256": "81093363e3bcffdac8efd25523e8ed82839e13f783984d2e03092b6ba34b2fa3"
+      "sha256": "332ceccee782eab2e71fc27e327d20e1adcf4c9b405d84ad1929f7ebbde370b8"
     },
     {
       "path": "frontend/src/utils/saveBeforeDashboard.mjs",
@@ -3620,12 +3628,12 @@
       "sha256": "bd07632d1e46b2b3dd3dd9495763694ca086b7e68d9cc6cc291b62269355caca"
     },
     {
-      "path": "frontend/verification/candidate-0b30ab6/candidate-manifest.json",
-      "sha256": "c35273bd0c6ce44254ea171174f7b01232b8e9da5f13acd52708ea0b40963249"
-    },
-    {
       "path": "frontend/verification/candidate-0b30ab6/README.md",
       "sha256": "125e17477136ad4414451bfa8169b42bba25b12bc780c14a3a1aaf356c5bfc02"
+    },
+    {
+      "path": "frontend/verification/candidate-0b30ab6/candidate-manifest.json",
+      "sha256": "c35273bd0c6ce44254ea171174f7b01232b8e9da5f13acd52708ea0b40963249"
     },
     {
       "path": "frontend/verification/candidate-0b30ab6/verify-candidate-manifest.mjs",
@@ -3696,6 +3704,10 @@
       "sha256": "f6af578205b777fa5b29f14c7713f0c6f6b110f3439c6891150ef3882c45de77"
     },
     {
+      "path": "frontend/verification/india-hybrid-master/README.md",
+      "sha256": "3e7d28033a3576bcb3145b1802bec5d46a11f275bbd174c315325850093afbdf"
+    },
+    {
       "path": "frontend/verification/india-hybrid-master/clinical-validation-1600-report.json",
       "sha256": "25ee5ae0dfc8cd371a7c339dbaedbc508945be925a88b909b67b0841fc3d05e2"
     },
@@ -3708,16 +3720,16 @@
       "sha256": "0ea922541a7455d427a8b7768acbc7b23a890621479257495685a44179890b96"
     },
     {
-      "path": "frontend/verification/india-hybrid-master/README.md",
-      "sha256": "3e7d28033a3576bcb3145b1802bec5d46a11f275bbd174c315325850093afbdf"
-    },
-    {
       "path": "frontend/verification/india-hybrid-master/validation-matrix-report.json",
       "sha256": "c6d32138cd1e695fba5338d31ab6f8e099eebe2d5a80b149f70c2badb7494099"
     },
     {
       "path": "frontend/verification/india-hybrid-stage3/review-source-lock.json",
       "sha256": "cbda8d080ac0ea79e4516b455faf49dc43562dce2caf3de70f7777cc8bfb98ee"
+    },
+    {
+      "path": "frontend/verification/india-hybrid-stage4/README.md",
+      "sha256": "54d7b09faa17a96114f0f2bdf654f999eb60315f74f3bd69142c39345105a345"
     },
     {
       "path": "frontend/verification/india-hybrid-stage4/clinical-validation-3200-report.json",
@@ -3728,16 +3740,16 @@
       "sha256": "0ddebd95194c6c88630d48f1ad37642fa5f30c34c128f6b338be8f9b75d1337e"
     },
     {
-      "path": "frontend/verification/india-hybrid-stage4/README.md",
-      "sha256": "54d7b09faa17a96114f0f2bdf654f999eb60315f74f3bd69142c39345105a345"
-    },
-    {
       "path": "frontend/verification/india-hybrid-stage4/review-source-lock.json",
       "sha256": "6a2d1c15b887b171e51ede15c8d578dbaa459e8b9375fcbf1af7efc112e3c02e"
     },
     {
       "path": "frontend/verification/india-hybrid-stage4/stage2-vs-3-vs-4-comparison.json",
       "sha256": "b5d3db89ac40201f25785443dbde710d369e225412f2a241f3f0a26f5ffa0ceb"
+    },
+    {
+      "path": "frontend/verification/india-hybrid-stage5/README.md",
+      "sha256": "fafdcde6794e97bd7d247a25e5d5ddd112d5247ce0cb238a5354aca5b0170ce4"
     },
     {
       "path": "frontend/verification/india-hybrid-stage5/clinical-validation-1600-report.json",
@@ -3764,16 +3776,16 @@
       "sha256": "ff1e9d5958ac5d2617014fde3b05d5f6ec43b75e8cf48618e2cf8d4af0a17d12"
     },
     {
-      "path": "frontend/verification/india-hybrid-stage5/README.md",
-      "sha256": "fafdcde6794e97bd7d247a25e5d5ddd112d5247ce0cb238a5354aca5b0170ce4"
-    },
-    {
       "path": "frontend/verification/india-hybrid-stage5/review-source-lock.json",
       "sha256": "56d649f247dee4d59d4051d814de4ab7679819990b15817b30a82408995dc1df"
     },
     {
       "path": "frontend/verification/india-hybrid-stage5/stage2-to-5-comparison.json",
       "sha256": "f544a626e3ff2dcf0989b39a88fce618851865a4dfc8c5cba4fce4a9800b163a"
+    },
+    {
+      "path": "frontend/verification/india-hybrid-stage6/README.md",
+      "sha256": "6410746cf573148f1b02915315f2b934e8a345d79eecbb05ae2016984d602685"
     },
     {
       "path": "frontend/verification/india-hybrid-stage6/clinical-release-qualification-package.json",
@@ -3816,16 +3828,16 @@
       "sha256": "92b30adb48ed9827301914ad6519a105a0bed925d383b40dabdb424eda694a2e"
     },
     {
-      "path": "frontend/verification/india-hybrid-stage6/README.md",
-      "sha256": "6410746cf573148f1b02915315f2b934e8a345d79eecbb05ae2016984d602685"
-    },
-    {
       "path": "frontend/verification/india-hybrid-stage6/review-source-lock.json",
       "sha256": "1a15d378dbbba419e0390f1c9d9110946e9137d1ef04379091151f0d8a028a0a"
     },
     {
       "path": "frontend/verification/india-hybrid-stage6/stage2-to-6-comparison.json",
       "sha256": "48ffd132aa956be449952b06fa1f9c8c5ec4d604c79900dc309720fcf6303c1f"
+    },
+    {
+      "path": "frontend/verification/india-hybrid-stage7/README.md",
+      "sha256": "9fe8ec037ccb15c607e702b629ac82f866a437a7efab33712dd693b6ef21a357"
     },
     {
       "path": "frontend/verification/india-hybrid-stage7/clinical-release-qualification-package.json",
@@ -3870,10 +3882,6 @@
     {
       "path": "frontend/verification/india-hybrid-stage7/missing-evidence-requests.json",
       "sha256": "92b30adb48ed9827301914ad6519a105a0bed925d383b40dabdb424eda694a2e"
-    },
-    {
-      "path": "frontend/verification/india-hybrid-stage7/README.md",
-      "sha256": "9fe8ec037ccb15c607e702b629ac82f866a437a7efab33712dd693b6ef21a357"
     },
     {
       "path": "frontend/verification/india-hybrid-stage7/review-source-lock.json",
@@ -3968,12 +3976,12 @@
       "sha256": "672a4e5987102b3bcfb22d8913405aa4f923b673716d64e1b741fea04e82da88"
     },
     {
-      "path": "frontend/verification/india-new-case-coverage/checkout-baseline.json",
-      "sha256": "a9df5f31384cc567305fc10e3632da5af67147adf22c5f13ae096e9f199794cf"
-    },
-    {
       "path": "frontend/verification/india-new-case-coverage/README.md",
       "sha256": "f2ce6c6ef0d501bda52d4f73d4967ce0376ef9df3aafaf1a95c82ed07c158aa8"
+    },
+    {
+      "path": "frontend/verification/india-new-case-coverage/checkout-baseline.json",
+      "sha256": "a9df5f31384cc567305fc10e3632da5af67147adf22c5f13ae096e9f199794cf"
     },
     {
       "path": "frontend/verification/india-nvaf-maintenance-correction-transition/README.md",
@@ -4040,12 +4048,16 @@
       "sha256": "fa3c62ca156a5f10a9931ac6290e692c032c76692e816aed7b6e4675b47d5351"
     },
     {
+      "path": "frontend/verification/master25-comparator/README.md",
+      "sha256": "e32b1d1af31fdb7856fccc6099b4bf869f2a3aad81a8abf697b3f9f3b45b1266"
+    },
+    {
       "path": "frontend/verification/master25-comparator/intake-template.json",
       "sha256": "1eb6a5aa681c7a3343055e7c05a5d0a6986c8fcfb9bf2861a7c9a0994c9a80f7"
     },
     {
-      "path": "frontend/verification/master25-comparator/README.md",
-      "sha256": "e32b1d1af31fdb7856fccc6099b4bf869f2a3aad81a8abf697b3f9f3b45b1266"
+      "path": "frontend/verification/master26/README.md",
+      "sha256": "f45113d345081a279abcff9d7d6a60a23a321113282ad8453cc394e3a239f916"
     },
     {
       "path": "frontend/verification/master26/clinician-intake.json",
@@ -4056,8 +4068,8 @@
       "sha256": "b0b7eb1d8db249581f0dedc99d9d9baaae7c5bc94ee69b0de2e6b2262c1842ce"
     },
     {
-      "path": "frontend/verification/master26/README.md",
-      "sha256": "f45113d345081a279abcff9d7d6a60a23a321113282ad8453cc394e3a239f916"
+      "path": "frontend/verification/master27/README.md",
+      "sha256": "c0db95f4f5463ce88aafb13a7154ae364064f90ba04e876a3ca57bf3543b9f16"
     },
     {
       "path": "frontend/verification/master27/clinician-intake.json",
@@ -4066,10 +4078,6 @@
     {
       "path": "frontend/verification/master27/fixed-inputs.json",
       "sha256": "39a516cadad64c3a01dea7b24ecd898ecda591aab447ddfbc8db2d16258e8cf9"
-    },
-    {
-      "path": "frontend/verification/master27/README.md",
-      "sha256": "c0db95f4f5463ce88aafb13a7154ae364064f90ba04e876a3ca57bf3543b9f16"
     },
     {
       "path": "frontend/verification/master28-handoff.md",
@@ -4084,6 +4092,10 @@
       "sha256": "a816b2b1fd50b412daefaacbb2efee165ace3442f2e4c732ebb4dc9665c6769e"
     },
     {
+      "path": "frontend/verification/master30/README.md",
+      "sha256": "c10912dbce2d80994d1a0dd5e08f4e9c118503c97f7d2196cb52a674ab197767"
+    },
+    {
       "path": "frontend/verification/master30/clinician-intake.json",
       "sha256": "9554e907c0757e3430afcbbf4a1110d585554945fd5361b200b40dd00a5ffd66"
     },
@@ -4094,10 +4106,6 @@
     {
       "path": "frontend/verification/master30/fixed-inputs.json",
       "sha256": "49f22823f5dd603948dc33757f80455e78b695990a184ff95d791907fbce3c8c"
-    },
-    {
-      "path": "frontend/verification/master30/README.md",
-      "sha256": "c10912dbce2d80994d1a0dd5e08f4e9c118503c97f7d2196cb52a674ab197767"
     },
     {
       "path": "frontend/verification/release-ui-units-settings/release-manifest.json",

@@ -14,9 +14,10 @@ export function registerNoacareServiceWorker({
     return Promise.resolve(null);
   }
   return navigator.serviceWorker
-    .register(SW_URL, { scope: '/' })
+    .getRegistration('/')
+    .then((existing) => existing || navigator.serviceWorker.register(SW_URL, { scope: '/' }))
     .then((registration) => {
-      if (registration.active && !navigator.serviceWorker.controller) {
+      if (registration.active) {
         onOfflineReady?.();
       }
       registration.addEventListener('updatefound', () => {

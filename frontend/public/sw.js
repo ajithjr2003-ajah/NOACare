@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/favicon.svg',
   '/theme-init.js',
+  '/sw-bootstrap.js',
   '/assets/noacare-logo.png',
 ];
 

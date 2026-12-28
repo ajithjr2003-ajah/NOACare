@@ -91,3 +91,22 @@ test('OfflineWorkspacePanel integrates 1.13 medication search, duplicate alert, 
   assert.match(src, /listAllNoacCounselling/);
   assert.match(src, /queryEvidenceLibrary/);
 });
+
+test('Landing startup auto-registers service worker via CSP-safe sw-bootstrap.js and precaches it', () => {
+  const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const boot = fs.readFileSync(new URL('../../public/sw-bootstrap.js', import.meta.url), 'utf8');
+  const sw = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
+
+  assert.match(html, /<script src="\/sw-bootstrap\.js" defer><\/script>/);
+  assert.match(boot, /getRegistration\('\/'\)/);
+  assert.match(boot, /register\('\/sw\.js', \{ scope: '\/' \}\)/);
+  assert.match(boot, /noacareSwState/);
+  assert.match(sw, /'\/sw-bootstrap\.js'/);
+  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.13';/);
+});
+
+test('Access Confirmation landing screen exposes ConnectionStatusBadge for Offline Workspace discoverability', () => {
+  const appSrc = fs.readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
+  assert.match(appSrc, /import ConnectionStatusBadge from '\.\/components\/ConnectionStatusBadge\.jsx';/);
+  assert.match(appSrc, /<ConnectionStatusBadge \/>/);
+});
