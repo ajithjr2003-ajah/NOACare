@@ -127,6 +127,54 @@ export function bootstrapCsrf(apiBaseUrl = "/api", retryOptions = undefined) {
   return csrfBootstrapPromise;
 }
 
+export async function parseApiResponseJson(response) {
+  const contentType = String(response?.headers?.get?.("content-type") || "").toLowerCase();
+  const isJsonLike = contentType.includes("application/json") || contentType.includes("+json");
+  let rawText;
+  try {
+    rawText = await response.text();
+  } catch (error) {
+    throw new Error(requestNetworkErrorMessage(error), { cause: error });
+  }
+
+  if (rawText.trim()) {
+    try {
+      return JSON.parse(rawText);
+    } catch (error) {
+      if (!response.ok) {
+        const status = Number(response.status) || null;
+        if (status === 429) {
+          const retryMs = parseRetryAfterMs(response.headers?.get?.("Retry-After") ?? null);
+          const waitHint = retryMs !== null && retryMs > 0
+            ? ` Please wait ${Math.max(1, Math.ceil(retryMs / 1000))} seconds and try again.`
+            : " Please wait a moment and try again.";
+          throw new Error(`The NOACare server is temporarily busy (HTTP 429).${waitHint}`, { cause: error });
+        }
+        if (status === 502 || status === 503 || status === 504) {
+          throw new Error(`The NOACare server is temporarily unavailable (HTTP ${status}). The server may be restarting or busy. Please try again shortly.`, { cause: error });
+        }
+        if (!isJsonLike && status) {
+          throw new Error(`The NOACare server returned an unreadable error response (HTTP ${status}). Please try again shortly.`, { cause: error });
+        }
+      }
+      throw new Error("Invalid response from NOACare server.", { cause: error });
+    }
+  }
+
+  if (!response.ok) {
+    const status = Number(response.status) || null;
+    if (status === 429) {
+      throw new Error("The NOACare server is temporarily busy (HTTP 429). Please wait a moment and try again.");
+    }
+    if (status === 502 || status === 503 || status === 504) {
+      throw new Error(`The NOACare server is temporarily unavailable (HTTP ${status}). The server may be restarting or busy. Please try again shortly.`);
+    }
+    throw new Error(status ? `The NOACare server returned an empty error response (HTTP ${status}). Please try again shortly.` : "Invalid response from NOACare server.");
+  }
+
+  throw new Error("Invalid response from NOACare server.");
+}
+
 export async function apiFetch(url, options = {}) {
   const { retryOptions, ...fetchOptions } = options;
   const method = String(fetchOptions.method || "GET").toUpperCase();

@@ -7,7 +7,7 @@ import { DEFAULT_CLINICAL_UNIT_PREFERENCES } from './components/universalClinica
 
 import { lazy, useEffect, useEffectEvent, useState, useRef } from 'react';
 import { API_BASE_URL } from './config/api';
-import { apiFetch, bootstrapCsrf, clearCsrfToken, setCsrfToken } from './utils/apiClient';
+import { apiFetch, bootstrapCsrf, clearCsrfToken, parseApiResponseJson, setCsrfToken } from './utils/apiClient';
 import { readServerDraft, draftSectionNames } from './utils/serverDraft';
 import { LoadingStatus, Notice } from './ui/WorkspaceFeedback.jsx';
 import WorkspaceLoadBoundary from './ui/WorkspaceLoadBoundary.jsx';
@@ -864,13 +864,7 @@ function App() {
   // API RESPONSE HANDLER
   // =====================================
 
-  const getResponseData = async (response) => {
-    try {
-      return await response.json();
-    } catch {
-      throw new Error('Invalid response from NOACare server.');
-    }
-  };
+  const getResponseData = (response) => parseApiResponseJson(response);
 
   // =====================================
   // USER LOGIN
