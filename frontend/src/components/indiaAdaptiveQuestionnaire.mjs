@@ -103,6 +103,26 @@ const QUESTIONS_CATALOG = Object.freeze({
     priority: 'CLINICIAN_ADJUDICATION',
     clinicalRationale: 'Pradaxa India PI §4.2 specifies individualized clinician choice between 150 mg and 110 mg BID.',
   },
+  priorVteTreatmentCompleted: {
+    id: 'Q_EXTENDED_VTE_PRIOR_COMPLETION',
+    fieldPath: 'clinicalInfo.priorVteTreatmentCompleted',
+    label: 'Prior DVT/PE treatment completion',
+    prompt: 'Confirm completion from the clinical record; do not assume or estimate.',
+    inputType: 'select',
+    options: [{ value: 'Yes', label: 'Completion confirmed' }, { value: 'No', label: 'Not completed' }, { value: 'Unknown', label: 'Unknown' }],
+    priority: 'ESSENTIAL_DOSE_AND_ELIGIBILITY',
+    clinicalRationale: 'Extended recurrence prevention requires prior treatment documentation.',
+  },
+  completedTreatmentMonths: {
+    id: 'Q_EXTENDED_VTE_PRIOR_MONTHS',
+    fieldPath: 'clinicalInfo.completedTreatmentMonths',
+    label: 'Completed prior DVT/PE treatment duration',
+    prompt: 'Enter verified duration in months from the clinical record.',
+    inputType: 'number',
+    unitHint: 'months',
+    priority: 'ESSENTIAL_DOSE_AND_ELIGIBILITY',
+    clinicalRationale: 'Apixaban and rivaroxaban extended dose pathways require completion of at least six months of prior treatment.',
+  },
   extendedVteRecurrenceRisk: {
     id: 'Q_EXTENDED_VTE_RISK',
     fieldPath: 'clinicalInfo.extendedVteRecurrenceRisk',
@@ -233,19 +253,45 @@ export function buildIndiaAdaptiveQuestionnaire(ctx = {}, cards = []) {
     }
   }
 
-  if (ctx.indication === 'EXTENDED_VTE' && !['LOW', 'STANDARD', 'HIGH'].includes(String(ctx.clinicalInfo?.extendedVteRecurrenceRisk || '').toUpperCase())) {
-    pushQ(QUESTIONS_CATALOG.extendedVteRecurrenceRisk, ['Rivaroxaban']);
+  const extended = ctx.indication === 'EXTENDED_VTE' || (['DVT', 'PE'].includes(ctx.indication) && String(ctx.clinicalInfo?.treatmentPhase || '').toUpperCase() === 'EXTENDED');
+  if (extended) {
+    const priorDone = ctx.clinicalInfo?.priorVteTreatmentCompleted;
+    const months = ctx.clinicalInfo?.completedTreatmentMonths;
+    if (![true, 1, 'Yes', 'YES', 'true', 'TRUE', '1'].includes(priorDone)) {
+      pushQ(QUESTIONS_CATALOG.priorVteTreatmentCompleted, ['Apixaban', 'Rivaroxaban', 'Dabigatran']);
+    }
+    if (months === undefined || months === null || months === '' || !Number.isFinite(Number(months)) || Number(months) < 6) {
+      pushQ(QUESTIONS_CATALOG.completedTreatmentMonths, ['Apixaban', 'Rivaroxaban']);
+    }
+    if (!['LOW', 'STANDARD', 'HIGH'].includes(String(ctx.clinicalInfo?.extendedVteRecurrenceRisk || '').toUpperCase())) {
+      pushQ(QUESTIONS_CATALOG.extendedVteRecurrenceRisk, ['Rivaroxaban']);
+    }
   }
 
   const dabCard = cards.find((c) => c.drug === 'Dabigatran');
+  const dabHasVerapamil = Array.isArray(ctx.medNames) && ctx.medNames.some((n) => String(n).toLowerCase().includes('verapamil'));
+  const dabMandatoryReduced = (ctx.age !== null && ctx.age >= 80) || dabHasVerapamil;
+  const dabExplicitBleedRisk = Boolean(
+    ctx.additionalSafety?.euPradaxaGiCondition ||
+    ctx.clinicalInfo?.hasbledBleeding === 'Yes' ||
+    ctx.priorBleedingHistory
+  );
   if (
     dabCard?.status === 'CONDITIONAL_DOSING' &&
     ctx.crcl !== null &&
     ctx.crcl >= 30 &&
+    !dabMandatoryReduced &&
     !ctx.clinicalInfo?.dabigatranBleedSelection &&
-    ((ctx.crcl <= 50) || (ctx.age !== null && ctx.age >= 75 && ctx.age < 80))
+    ((ctx.crcl <= 50) || (ctx.age !== null && ctx.age >= 75 && ctx.age < 80) || dabExplicitBleedRisk)
   ) {
-    pushQ(QUESTIONS_CATALOG.dabigatranBleedSelection, ['Dabigatran']);
+    const q = dabExplicitBleedRisk
+      ? {
+          ...QUESTIONS_CATALOG.dabigatranBleedSelection,
+          prompt: 'Documented GI or bleeding risk precludes standard 150 mg BID selection. Confirm 110 mg BID after individualized review.',
+          options: QUESTIONS_CATALOG.dabigatranBleedSelection.options.filter((o) => o.value === 'PREFER_110'),
+        }
+      : QUESTIONS_CATALOG.dabigatranBleedSelection;
+    pushQ(q, ['Dabigatran']);
   }
 
   const isSwitchingYes = cards.some((c) => c.switchingSummary?.requested);

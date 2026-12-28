@@ -333,11 +333,10 @@ function resolveVtePhase(clinicalInfo = {}, ingredient) {
   const priorDone = explicitBool(clinicalInfo.priorVteTreatmentCompleted);
   const months = num(clinicalInfo.completedTreatmentMonths);
   if (rawPhase === 'EXTENDED' || priorDone === true) {
-    if (priorDone === false || (months !== null && months < 6)) {
+    if (priorDone !== true || months === null || months < 6) {
       return 'EXTENDED_PREREQUISITE_UNMET';
     }
     if (months !== null && months >= 6) return 'EXTENDED';
-    if (rawPhase === 'EXTENDED') return 'EXTENDED';
   }
   if (ingredient === 'apixaban') {
     const day = num(clinicalInfo.apixabanTreatmentDay);
@@ -470,7 +469,7 @@ export function evaluateApixabanIndiaHybrid(ctx) {
     const months = num(ctx.clinicalInfo?.completedTreatmentMonths);
     const extPrereqUnmet =
       resolvedPhase === 'EXTENDED_PREREQUISITE_UNMET' ||
-      (ctx.indication === 'EXTENDED_VTE' && (priorDone === false || (months !== null && months < 6)));
+      (ctx.indication === 'EXTENDED_VTE' && (priorDone !== true || months === null || months < 6));
     const phase = ctx.indication === 'EXTENDED_VTE'
       ? (extPrereqUnmet ? 'EXTENDED_PREREQUISITE_UNMET' : 'EXTENDED')
       : resolvedPhase;
@@ -693,7 +692,7 @@ export function evaluateRivaroxabanIndiaHybrid(ctx) {
     const completedMonths = num(ctx.clinicalInfo?.completedTreatmentMonths);
     const extPrereqUnmet =
       resolvedPhase === 'EXTENDED_PREREQUISITE_UNMET' ||
-      (ctx.indication === 'EXTENDED_VTE' && (priorDone === false || (completedMonths !== null && completedMonths < 6)));
+      (ctx.indication === 'EXTENDED_VTE' && (priorDone !== true || completedMonths === null || completedMonths < 6));
     const phase = ctx.indication === 'EXTENDED_VTE'
       ? (extPrereqUnmet ? 'EXTENDED_PREREQUISITE_UNMET' : 'EXTENDED')
       : resolvedPhase;
@@ -703,8 +702,8 @@ export function evaluateRivaroxabanIndiaHybrid(ctx) {
         phase === 'EXTENDED' &&
         crcl !== null &&
         crcl >= 50 &&
-        (ctx.indication === 'EXTENDED_VTE' ? priorDone !== false : priorDone === true) &&
-        (completedMonths === null || completedMonths >= 6) &&
+        priorDone === true &&
+        completedMonths !== null && completedMonths >= 6 &&
         ['LOW', 'STANDARD', 'HIGH'].includes(extRisk)
       ) {
         const isHigh = extRisk === 'HIGH';
@@ -734,6 +733,7 @@ export function evaluateRivaroxabanIndiaHybrid(ctx) {
         doseAdjustmentCriteria: ['Standard extended prevention: 10 mg OD; high recurrence risk: 20 mg OD.'],
         missingInformation: [
           ...(crcl === null || crcl < 50 ? ['CrCl >=50 mL/min confirmation (CrCl 15-49 requires PK risk adjudication)'] : []),
+          ...(priorDone !== true || completedMonths === null || completedMonths < 6 ? ['Confirmation of completed prior VTE treatment and at least 6 months of therapy'] : []),
           ...(!['LOW', 'STANDARD', 'HIGH'].includes(extRisk) ? ['Individualized VTE recurrence risk level (STANDARD/LOW -> 10 mg OD vs HIGH -> 20 mg OD)'] : []),
         ],
         conditionalRegimens: [
@@ -933,6 +933,9 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
 
   const isAcuteVte = ['DVT', 'PE'].includes(ctx.indication);
   const leadDays = num(ctx.clinicalInfo?.initialParenteralDays);
+  if ((ctx.indication === 'EXTENDED_VTE' || (isAcuteVte && upper(ctx.clinicalInfo?.treatmentPhase) === 'EXTENDED')) && explicitBool(ctx.clinicalInfo?.priorVteTreatmentCompleted) !== true) {
+    missing.push('Explicit confirmation of prior VTE treatment completion for recurrence prevention');
+  }
   if (isAcuteVte && (leadDays === null || leadDays < 5)) {
     missing.push('Completion of >=5 days initial parenteral anticoagulation (Pradaxa India VTE requirement)');
   }
@@ -952,17 +955,25 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
     ctx.clinicalInfo?.hasbledBleeding === 'Yes' ||
     ctx.priorBleedingHistory
   );
+  // Mandatory 110 mg BID triggers (Pradaxa India PI §4.2: age >=80 or concomitant verapamil)
+  // take precedence over discretionary dose selection when moderate renal impairment
+  // (CrCl 30-50) or age 75-79 / GI risk overlaps.
+  const mandatoryReduced =
+    (ctx.age !== null && ctx.age >= 80) ||
+    hasVerapamil;
   const needsIndividualChoice =
-    (crcl !== null && crcl >= 30 && crcl <= 50) ||
-    (ctx.age !== null && ctx.age >= 75 && ctx.age < 80) ||
-    hasExplicitBleedRisk;
+    !mandatoryReduced && (
+      (crcl !== null && crcl >= 30 && crcl <= 50) ||
+      (ctx.age !== null && ctx.age >= 75 && ctx.age < 80) ||
+      hasExplicitBleedRisk
+    );
 
   const bleedSelection = upper(ctx.clinicalInfo?.dabigatranBleedSelection);
   // Clinician preference cannot override mandatory 110 mg safety triggers (age >=80, verapamil)
   // or explicit high bleeding/GI risk when attempting PREFER_150.
   const preferenceConflictsSafety =
     bleedSelection === 'PREFER_150' &&
-    (ctx.age >= 80 || hasVerapamil || hasExplicitBleedRisk);
+    (mandatoryReduced || hasExplicitBleedRisk);
   const explicitSelectionResolved =
     missing.length === 0 &&
     needsIndividualChoice &&
@@ -974,10 +985,9 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
     ? ['Clinician PREFER_150 preference rejected: cannot override mandatory 110 mg safety criteria (age >=80, verapamil) or documented GI/bleeding risk.']
     : [];
 
-  if (missing.length === 0 && (!needsIndividualChoice || explicitSelectionResolved) && crcl >= 30) {
+  if (missing.length === 0 && (mandatoryReduced || !needsIndividualChoice || explicitSelectionResolved) && crcl >= 30) {
     const isReduced =
-      ctx.age >= 80 ||
-      hasVerapamil ||
+      mandatoryReduced ||
       (explicitSelectionResolved && bleedSelection === 'PREFER_110');
     const resolvedRule = findRule(
       isVte
@@ -1011,6 +1021,25 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
     });
   }
 
+  const allow150Option = !mandatoryReduced && !hasExplicitBleedRisk;
+  const vteLeadInClause = isAcuteVte ? ', and >=5d parenteral lead-in complete' : '';
+  const compatibleRegimens = [
+    ...(allow150Option ? [{
+      dose: '150 mg',
+      frequency: 'Twice daily (capsule)',
+      condition: `If CrCl >50, age <75 (or low bleeding risk in 75-79 / CrCl 30-50), no verapamil${vteLeadInClause}.`,
+    }] : []),
+    {
+      dose: '110 mg',
+      frequency: 'Twice daily (capsule)',
+      condition: mandatoryReduced
+        ? `Mandatory 110 mg BID (${ctx.age >= 80 ? 'age >=80' : 'concomitant verapamil'})${isAcuteVte ? ' once >=5d parenteral lead-in is verified' : ''}.`
+        : hasExplicitBleedRisk
+          ? `110 mg BID required/preferred due to documented GI or bleeding risk${isAcuteVte ? ' once >=5d parenteral lead-in is verified' : ''}.`
+          : `If age >=80, concomitant verapamil, or elevated bleeding/GI risk in age 75-79 / CrCl 30-50${vteLeadInClause}.`,
+    },
+  ];
+
   return buildOutcome({
     ingredient: 'Dabigatran',
     status: HYBRID_RESULT_STATES.CONDITIONAL_DOSING,
@@ -1018,9 +1047,15 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
     administrationInstructions: admin,
     clinicalReasoning: [
       ...(preferenceAlerts),
-      needsIndividualChoice
-        ? 'Moderate renal impairment (CrCl 30-50 mL/min), age 75-79 years, or GI/bleeding risk requires individualized thromboembolic vs bleeding choice between 150 mg BID and 110 mg BID (India Pradaxa §4.2).'
-        : 'Missing clinical prerequisite (CrCl >=30, age, or acute VTE >=5-day parenteral lead-in) prevents unique regimen selection.',
+      mandatoryReduced
+        ? `Mandatory 110 mg BID criteria (${ctx.age >= 80 ? 'age >=80' : 'concomitant verapamil'}) apply; missing prerequisite prevents unique regimen release.`
+        : hasExplicitBleedRisk
+          ? 'Documented GI or bleeding risk precludes offering standard 150 mg BID; confirm 110 mg BID after individualized bleeding-risk review (India Pradaxa §4.2).'
+          : needsIndividualChoice
+            ? 'Moderate renal impairment (CrCl 30-50 mL/min), age 75-79 years, or GI/bleeding risk requires individualized thromboembolic vs bleeding choice between 150 mg BID and 110 mg BID (India Pradaxa §4.2).'
+            : isAcuteVte
+              ? 'Missing acute VTE clinical prerequisite (CrCl >=30, age, or >=5-day parenteral lead-in) prevents unique regimen selection.'
+              : 'Missing clinical prerequisite (CrCl >=30 or age) prevents unique regimen selection.',
     ],
     doseAdjustmentCriteria: [
       '150 mg BID: standard adult (<75 yr, CrCl >50, no verapamil).',
@@ -1028,12 +1063,9 @@ export function evaluateDabigatranIndiaHybrid(ctx) {
     ],
     missingInformation: [
       ...missing,
-      ...(needsIndividualChoice ? ['Clinician individualized bleeding-risk selection (150 mg BID vs 110 mg BID)'] : []),
+      ...(needsIndividualChoice ? [allow150Option ? 'Clinician individualized bleeding-risk selection (150 mg BID vs 110 mg BID)' : 'Clinician confirmation of 110 mg BID (high bleeding/GI risk precludes 150 mg BID)'] : []),
     ],
-    conditionalRegimens: [
-      { dose: '150 mg', frequency: 'Twice daily (capsule)', condition: 'If CrCl >50, age <75 (or low bleeding risk in 75-79 / CrCl 30-50), no verapamil, and VTE >=5d parenteral lead-in complete.' },
-      { dose: '110 mg', frequency: 'Twice daily (capsule)', condition: 'If age >=80, concomitant verapamil, or elevated bleeding/GI risk in age 75-79 / CrCl 30-50.' },
-    ],
+    conditionalRegimens: compatibleRegimens,
     alerts: [sourceNotice, ...preferenceAlerts],
     rule,
     productSelection: product,

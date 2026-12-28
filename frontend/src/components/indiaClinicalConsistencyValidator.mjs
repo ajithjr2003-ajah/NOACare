@@ -146,6 +146,23 @@ export function validateSingleCardConsistency(card, ctx, universalBlocks = []) {
   }
 
   // 5. Phase & label-specific safety wording invariants
+  const rawIndUpper = String(ctx?.indication || '').trim().toUpperCase();
+  const rawPhaseUpper = String(ctx?.clinicalInfo?.treatmentPhase || '').trim().toUpperCase();
+  const isExtendedVtePath = rawIndUpper === 'EXTENDED_VTE' || (['DVT', 'PE'].includes(rawIndUpper) && rawPhaseUpper === 'EXTENDED');
+  if (isExtendedVtePath && isSupported) {
+    const rawPriorDone = ctx?.clinicalInfo?.priorVteTreatmentCompleted;
+    const priorDoneExplicit = [true, 1, 'Yes', 'YES', 'true', 'TRUE', '1'].includes(rawPriorDone);
+    if (!priorDoneExplicit) {
+      violations.push('EXTENDED_VTE_MISSING_PRIOR_COMPLETION_WITH_SUPPORTED_DOSE');
+    }
+    if (ingKey.includes('apixaban') || ingKey.includes('rivaroxaban')) {
+      const mRaw = ctx?.clinicalInfo?.completedTreatmentMonths;
+      const mNum = mRaw === '' || mRaw === null || mRaw === undefined ? NaN : Number(mRaw);
+      if (!Number.isFinite(mNum) || mNum < 6) {
+        violations.push('EXTENDED_VTE_INSUFFICIENT_OR_MISSING_6M_DURATION');
+      }
+    }
+  }
   if (ingKey.includes('apixaban') && ['DVT', 'PE'].includes(ctx?.indication) && ctx?.clinicalInfo?.apixabanTreatmentDay) {
     const day = Number(ctx.clinicalInfo.apixabanTreatmentDay);
     if (Number.isFinite(day) && day >= 1 && day <= 7 && isSupported && card?.dose !== '10 mg') {
@@ -162,6 +179,21 @@ export function validateSingleCardConsistency(card, ctx, universalBlocks = []) {
     const freqAndAdmin = `${card?.frequency || ''} ${(card?.administrationInstructions || []).join(' ')}`.toLowerCase();
     if (!freqAndAdmin.includes('whole')) {
       violations.push('DABIGATRAN_MISSING_SWALLOW_WHOLE_WARNING');
+    }
+  }
+  if (ingKey.includes('dabigatran') && Array.isArray(card?.conditionalRegimens)) {
+    const dabHasVerapamil = Array.isArray(ctx?.medNames) && ctx.medNames.some((n) => String(n).toLowerCase().includes('verapamil'));
+    const dabMandatory110 = (ctx?.age !== null && ctx?.age >= 80) || dabHasVerapamil;
+    const dabBleedRisk = Boolean(
+      ctx?.additionalSafety?.euPradaxaGiCondition ||
+      ctx?.clinicalInfo?.hasbledBleeding === 'Yes' ||
+      ctx?.priorBleedingHistory
+    );
+    if ((dabMandatory110 || dabBleedRisk) && card.conditionalRegimens.some((r) => String(r?.dose || '').includes('150'))) {
+      violations.push('DABIGATRAN_INCOMPATIBLE_150MG_CONDITIONAL_OPTION');
+    }
+    if (rawIndUpper === 'NVAF' && card.conditionalRegimens.some((r) => /parenteral lead-in|\bVTE\b/i.test(`${r?.condition || ''} ${(r?.eligibilityConditions || []).join(' ')}`))) {
+      violations.push('DABIGATRAN_NVAF_CONTAINS_VTE_LEAD_IN_WORDING');
     }
   }
 

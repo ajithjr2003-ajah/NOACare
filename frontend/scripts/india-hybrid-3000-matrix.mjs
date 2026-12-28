@@ -82,7 +82,7 @@ export function generate3200Scenarios() {
       const apiDose = met2of3 ? '2.5 mg' : '5 mg';
       const rivDose = g.crcl >= 50 ? '20 mg' : '15 mg';
       const hasVerapamil = g.meds.some((m) => m.name === 'Calaptin' || m.name === 'Verapamil');
-      const needsIndiv = (g.crcl >= 30 && g.crcl <= 50) || (g.age >= 75 && g.age < 80);
+      const needsIndiv = g.age < 80 && !hasVerapamil && ((g.crcl >= 30 && g.crcl <= 50) || (g.age >= 75 && g.age < 80));
       let dabExp;
       if (needsIndiv && !g.bleedPref) {
         dabExp = { status: 'CONDITIONAL_DOSING' };
@@ -249,7 +249,7 @@ export function generate3200Scenarios() {
           clinicalInfo: { indication: 'NVAF', treatmentStatus: 'Switching anticoagulant', currentAnticoagulant: 'Warfarin', activeMajorBleeding: 'No', majorBleedingLesion: 'No', mechanicalValve: 'No', rheumaticMitralStenosis: 'No', antiphospholipidSyndrome: 'No', pregnancy: 'No' },
           inr: '1.8', lastDoseDate: '2026-12-18', lastDoseTime: '08:00',
         }),
-        { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '2.5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'REFERENCE_ONLY' } }
+        { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '2.5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '110 mg', frequency: 'Twice daily (swallow capsule whole)' }, edoxaban: { status: 'REFERENCE_ONLY' } }
       );
     } else {
       push('SWITCHING_LMWH', 'NVAF',

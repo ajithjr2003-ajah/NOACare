@@ -71,7 +71,7 @@ export function generate520Scenarios() {
     { age: 70, sex: 'male', weight: 128, scr: '1.1', crcl: 112, verapamil: false }, // Obesity
     { age: 40, sex: 'male', weight: 60, scr: '1.5', crcl: 55.6, verapamil: false }, // weight<=60 + SCr>=1.5 (2/3 Apixaban, CrCl >50 for standard Rivaroxaban & Dabigatran)
     { age: 80, sex: 'male', weight: 75, scr: '1.2', crcl: 52.1, verapamil: false }, // age>=80 (Dabigatran 110, Apixaban 5 if SCr<1.5 & wt>60)
-    { age: 82, sex: 'female', weight: 56, scr: '1.1', crcl: 34.9, verapamil: false }, // Rivaroxaban 15 OD, Apixaban 2.5 BID, Dabigatran conditional 30-50
+    { age: 82, sex: 'female', weight: 56, scr: '1.1', crcl: 34.9, verapamil: false }, // Rivaroxaban 15 OD, Apixaban 2.5 BID, Dabigatran 110 BID mandatory (age >=80)
     { age: 64, sex: 'male', weight: 80, scr: '1.0', crcl: 84, verapamil: true }, // Dabigatran 110 mandatory verapamil
     { age: 60, sex: 'male', weight: 68, scr: '1.49', crcl: 51, verapamil: false }, // Boundary SCr 1.49, CrCl >50
     { age: 73, sex: 'male', weight: 70, scr: '1.3', crcl: 50.1, verapamil: false }, // Boundary CrCl 50.1
@@ -92,7 +92,7 @@ export function generate520Scenarios() {
       const apiDose = twoOfThree || (g.crcl < 30 && g.crcl >= 15) ? '2.5 mg' : '5 mg';
       const rivaDose = g.crcl >= 50 ? '20 mg' : '15 mg';
       const dabExpected =
-        g.crcl <= 50 || (g.age >= 75 && g.age < 80)
+        g.age < 80 && !g.verapamil && (g.crcl <= 50 || (g.age >= 75 && g.age < 80))
           ? { status: 'CONDITIONAL_DOSING' }
           : { status: 'EVIDENCE_SUPPORTED', dose: g.age >= 80 || g.verapamil ? '110 mg' : '150 mg', frequency: 'Twice daily (swallow capsule whole)' };
 
@@ -313,7 +313,7 @@ export function generate520Scenarios() {
     const variant = i % 3;
     const expected =
       variant === 0
-        ? { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '2.5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'REFERENCE_ONLY' } }
+        ? { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '2.5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '110 mg', frequency: 'Twice daily (swallow capsule whole)' }, edoxaban: { status: 'REFERENCE_ONLY' } }
         : variant === 1
           ? { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'CONDITIONAL_DOSING' }, edoxaban: { status: 'CONDITIONAL_DOSING' } }
           : { apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '5 mg', frequency: 'Twice daily' }, rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '20 mg', frequency: 'Once daily with food' }, dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '150 mg', frequency: 'Twice daily (swallow capsule whole)' }, edoxaban: { status: 'CONDITIONAL_DOSING' } };

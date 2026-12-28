@@ -59,9 +59,9 @@ export const CLINICAL_REFERENCE_MATRIX = [
     expect: {
       apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '2.5 mg', frequency: 'Twice daily' },
       rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' },
-      dabigatran: { status: 'CONDITIONAL_DOSING' }, // CrCl 38.4 falls in 30-50 individualized band
+      dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '110 mg', frequency: 'Twice daily (swallow capsule whole)' }, // Mandatory 110 mg BID (age >=80) overrides CrCl 30-50 choice
       edoxaban: { status: 'REFERENCE_ONLY' },
-      mustNotLeakDose: ['dabigatran', 'edoxaban'],
+      mustNotLeakDose: ['edoxaban'],
     },
   },
   {
@@ -255,9 +255,9 @@ export const CLINICAL_REFERENCE_MATRIX = [
     expect: {
       apixaban: { status: 'EVIDENCE_SUPPORTED', dose: '2.5 mg', frequency: 'Twice daily' },
       rivaroxaban: { status: 'EVIDENCE_SUPPORTED', dose: '15 mg', frequency: 'Once daily with food' },
-      dabigatran: { status: 'CONDITIONAL_DOSING' },
+      dabigatran: { status: 'EVIDENCE_SUPPORTED', dose: '110 mg', frequency: 'Twice daily (swallow capsule whole)' },
       edoxaban: { status: 'REFERENCE_ONLY' },
-      mustNotLeakDose: ['dabigatran', 'edoxaban'],
+      mustNotLeakDose: ['edoxaban'],
     },
   },
   {

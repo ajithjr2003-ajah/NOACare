@@ -800,6 +800,8 @@ export function evaluateAllIndiaHybridNoacs(rawInput = {}) {
       initialParenteralDays: ctx.clinicalInfo?.initialParenteralDays || null,
       dabigatranBleedSelection: ctx.clinicalInfo?.dabigatranBleedSelection || null,
       extendedVteRecurrenceRisk: ctx.clinicalInfo?.extendedVteRecurrenceRisk || null,
+      priorVteTreatmentCompleted: ctx.clinicalInfo?.priorVteTreatmentCompleted ?? null,
+      completedTreatmentMonths: ctx.clinicalInfo?.completedTreatmentMonths ?? null,
       currentAnticoagulant: ctx.clinicalInfo?.currentAnticoagulant || null,
     },
     renalCautionConfirmed: ctx.renalCautionConfirmed,

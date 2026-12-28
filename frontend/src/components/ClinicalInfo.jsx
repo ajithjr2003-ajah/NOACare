@@ -381,7 +381,7 @@ function ClinicalInfo({
   };
 
   const updateIndication = (value) => {
-    setForm(prev => isIndiaRegion(regulatoryRegion) ? {...lvtEdit(prev, 'indication', value), indiaPePresentationConfirmed:'Unknown'} : ({ ...prev, indication: value }));
+    setForm(prev => isIndiaRegion(regulatoryRegion) ? {...lvtEdit(prev, 'indication', value), indiaPePresentationConfirmed:'Unknown', ...(prev.indication !== value ? {treatmentPhase:'', apixabanTreatmentDay:'', rivaroxabanTreatmentDay:'', initialParenteralDays:'', priorVteTreatmentCompleted:'Unknown', completedTreatmentMonths:'', extendedVteRecurrenceRisk:''} : {})} : ({ ...prev, indication: value }));
 
     setError('');
   };
@@ -793,11 +793,12 @@ function ClinicalInfo({
   // ===================================================
 
   const handleNext = () => {
-
     if (!indiaIndicationAllowed(regulatoryRegion, form.indication)) {
       setError(INDIA_SCOPE_MESSAGE);
       return;
     }
+
+    const isExtendedVte = isIndiaRegion(regulatoryRegion) && form.indication === 'EXTENDED_VTE';
 
     if (!form.indication || !form.treatmentStatus) {
       setError('Please select an indication and treatment status.');
@@ -878,10 +879,11 @@ function ClinicalInfo({
       apixabanTreatmentDay: form.treatmentPhase === 'TREATMENT' ? form.apixabanTreatmentDay : '',
       rivaroxabanTreatmentDay: form.treatmentPhase === 'TREATMENT' ? form.rivaroxabanTreatmentDay : '',
       initialParenteralDays: ['DVT', 'PE'].includes(form.indication) ? form.initialParenteralDays : '',
-      priorVteTreatmentCompleted: ['DVT', 'PE'].includes(form.indication) && form.treatmentPhase === 'EXTENDED'
+      treatmentPhase: isExtendedVte ? 'EXTENDED' : form.treatmentPhase,
+      priorVteTreatmentCompleted: (isExtendedVte || (['DVT', 'PE'].includes(form.indication) && form.treatmentPhase === 'EXTENDED'))
         ? form.priorVteTreatmentCompleted : 'Unknown',
-      completedTreatmentMonths: form.treatmentPhase === 'EXTENDED' ? form.completedTreatmentMonths : '',
-      extendedVteRecurrenceRisk: form.treatmentPhase === 'EXTENDED' ? form.extendedVteRecurrenceRisk : '',
+      completedTreatmentMonths: isExtendedVte || form.treatmentPhase === 'EXTENDED' ? form.completedTreatmentMonths : '',
+      extendedVteRecurrenceRisk: isExtendedVte || form.treatmentPhase === 'EXTENDED' ? form.extendedVteRecurrenceRisk : '',
       assessmentInputs: {
         age,
         sex,
@@ -1017,6 +1019,7 @@ function ClinicalInfo({
             <div className="ci-indication-grid">
 
               {filterIndiaIndications(regulatoryRegion, [...indicationOptions,
+                ...(isIndiaRegion(regulatoryRegion) ? [{ value: 'EXTENDED_VTE', title: 'Extended VTE', subtitle: 'Prevention of recurrent DVT or PE', icon: '↻' }] : []),
                 ...(['USA', 'EU'].includes(String(regulatoryRegion).trim().toUpperCase()) ? [
                   { value: 'CAD', title: 'Coronary artery disease', subtitle: 'Xarelto vascular prevention', icon: '+' },
                   { value: 'PAD', title: 'Peripheral artery disease', subtitle: 'Xarelto vascular prevention', icon: '+' }
@@ -1393,7 +1396,7 @@ function ClinicalInfo({
                           onChange={update}
                           options={[
                             { value: '', label: 'Not assessed' },
-                            { value: 'NOT_HIGH', label: 'Confirmed not high' },
+                            { value: isIndiaRegion(regulatoryRegion) ? 'STANDARD' : 'NOT_HIGH', label: 'Confirmed not high' },
                             { value: 'HIGH', label: 'High recurrence risk' }
                           ]}
                         />
@@ -1409,6 +1412,17 @@ function ClinicalInfo({
 
               </div>
 
+            )}
+
+            {isIndiaRegion(regulatoryRegion) && form.indication === 'EXTENDED_VTE' && (
+              <div className="ci-subsection">
+                <SectionHeading title="Extended VTE prevention" description="Document prior treatment from the clinical record. Unknown inputs must remain unknown." />
+                <div className="ci-form-grid">
+                  <YesNoField label="Prior DVT/PE treatment course completed?" name="priorVteTreatmentCompleted" value={form.priorVteTreatmentCompleted} onChange={update} />
+                  <NumberField label="Completed standard DVT/PE treatment" name="completedTreatmentMonths" value={form.completedTreatmentMonths} onChange={update} unit="months" min={0} />
+                  <SelectField label="Rivaroxaban recurrence risk assessment" name="extendedVteRecurrenceRisk" value={form.extendedVteRecurrenceRisk} onChange={update} options={[{value:'',label:'Not assessed'},{value:'STANDARD',label:'Confirmed standard recurrence risk'},{value:'HIGH',label:'High recurrence risk'}]} />
+                </div>
+              </div>
             )}
 
             {form.indication === 'LVT' && (
