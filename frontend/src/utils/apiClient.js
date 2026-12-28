@@ -6,6 +6,11 @@ let csrfToken = null;
 let csrfBootstrapPromise = null;
 
 const unsafeMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const safeRetryMethods = new Set(["GET", "HEAD"]);
+const retryableStatuses = new Set([429, 502, 503, 504]);
+const MAX_SAFE_RETRIES = 2;
+const BASE_RETRY_DELAY_MS = 600;
+const MAX_RETRY_DELAY_MS = 10000;
 
 export function setCsrfToken(value) {
   csrfToken = typeof value === "string" && value.trim() ? value : null;
@@ -17,8 +22,39 @@ export function clearCsrfToken() {
 
 const isProductionBuild = Boolean(import.meta?.env?.PROD);
 
+export function parseRetryAfterMs(headerValue) {
+  if (typeof headerValue !== "string" || !headerValue.trim()) return null;
+  const trimmed = headerValue.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return seconds * 1000;
+    }
+  }
+  const dateMs = Date.parse(trimmed);
+  if (Number.isFinite(dateMs)) {
+    const delta = dateMs - Date.now();
+    return delta >= 0 ? delta : 0;
+  }
+  return null;
+}
+
+function computeBackoffMs(attempt, retryAfterMs = null, randomFn = Math.random) {
+  if (retryAfterMs !== null) return retryAfterMs;
+  const exp = BASE_RETRY_DELAY_MS * (2 ** attempt);
+  const jitter = Math.floor(Math.max(0, Math.min(1, randomFn())) * 250);
+  return Math.min(exp + jitter, MAX_RETRY_DELAY_MS);
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function securityServiceErrorMessage(status = null) {
   if (isProductionBuild) {
+    if (status === 429) {
+      return "The NOACare service is temporarily busy (HTTP 429). Please wait a moment and try again.";
+    }
     if (status === 502 || status === 503 || status === 504) {
       return `The NOACare security service is temporarily unavailable (HTTP ${status}). The server may be restarting or busy. Please try again shortly.`;
     }
@@ -43,17 +79,41 @@ function requestNetworkErrorMessage(error) {
     : "Cannot reach the local API server. Ensure the backend is running and check the Vite proxy.";
 }
 
-export function bootstrapCsrf(apiBaseUrl = "/api") {
+async function fetchWithSafeRetry(url, init, method, { maxRetries = MAX_SAFE_RETRIES, sleep = delay } = {}) {
+  const canRetry = safeRetryMethods.has(method);
+  const attempts = canRetry ? maxRetries : 0;
+
+  for (let attempt = 0; attempt <= attempts; attempt += 1) {
+    const response = await fetch(url, init);
+    if (!canRetry || !retryableStatuses.has(response.status) || attempt === attempts) {
+      return response;
+    }
+    const retryAfterMs = parseRetryAfterMs(response.headers?.get?.("Retry-After") ?? null);
+    if (retryAfterMs !== null && retryAfterMs > MAX_RETRY_DELAY_MS) {
+      return response;
+    }
+    const waitMs = computeBackoffMs(attempt, retryAfterMs);
+    await sleep(waitMs);
+  }
+  throw new Error("Request retry loop exited unexpectedly.");
+}
+
+export function bootstrapCsrf(apiBaseUrl = "/api", retryOptions = undefined) {
   // React StrictMode can mount effects twice in development. Share one
   // in-flight bootstrap so parallel requests cannot rotate the cookie twice.
   if (csrfBootstrapPromise) return csrfBootstrapPromise;
 
   csrfBootstrapPromise = (async () => {
-    const response = await fetch(`${apiBaseUrl}/auth/csrf`, {
-      method: "GET",
-      credentials: "include",
-      cache: "no-store"
-    }).catch(() => { throw new Error(securityServiceErrorMessage()); });
+    const response = await fetchWithSafeRetry(
+      `${apiBaseUrl}/auth/csrf`,
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store"
+      },
+      "GET",
+      retryOptions
+    ).catch(() => { throw new Error(securityServiceErrorMessage()); });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || typeof data.csrfToken !== "string" || !data.csrfToken) {
       throw new Error(data.message || securityServiceErrorMessage(response.status));
@@ -68,8 +128,9 @@ export function bootstrapCsrf(apiBaseUrl = "/api") {
 }
 
 export async function apiFetch(url, options = {}) {
-  const method = String(options.method || "GET").toUpperCase();
-  const headers = new Headers(options.headers || {});
+  const { retryOptions, ...fetchOptions } = options;
+  const method = String(fetchOptions.method || "GET").toUpperCase();
+  const headers = new Headers(fetchOptions.headers || {});
 
   if (unsafeMethods.has(method)) {
     if (!csrfToken) {
@@ -79,13 +140,18 @@ export async function apiFetch(url, options = {}) {
   }
 
   try {
-    return await fetch(url, {
-      ...options,
+    return await fetchWithSafeRetry(
+      url,
+      {
+        ...fetchOptions,
+        method,
+        headers,
+        credentials: "include",
+        cache: "no-store"
+      },
       method,
-      headers,
-      credentials: "include",
-      cache: "no-store"
-    });
+      retryOptions
+    );
   } catch (error) {
     throw new Error(requestNetworkErrorMessage(error), { cause: error });
   }
