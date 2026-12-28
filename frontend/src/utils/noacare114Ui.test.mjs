@@ -38,10 +38,10 @@ test('NOACare 1.14 OfflineWorkspacePanel uses accessible tabbed clinical layout 
   assert.match(jsx, /Retained Indian Evidence Gaps/);
 });
 
-test('Service worker and offlineEngineVersion agree on noacare-static-v1.15', () => {
+test('Service worker and offlineEngineVersion agree on noacare-static-v1.16', () => {
   const sw = fs.readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
   const engineVer = fs.readFileSync(new URL('./offlineEngineVersion.mjs', import.meta.url), 'utf8');
-  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.15';/);
-  assert.match(engineVer, /export const OFFLINE_CACHE_VERSION = 'noacare-static-v1\.15';/);
+  assert.match(sw, /const CACHE_VERSION = 'noacare-static-v1\.16';/);
+  assert.match(engineVer, /export const OFFLINE_CACHE_VERSION = 'noacare-static-v1\.16';/);
   assert.match(sw, /'\/sw-bootstrap\.js'/);
 });

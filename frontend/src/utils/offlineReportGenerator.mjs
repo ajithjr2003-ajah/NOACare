@@ -85,7 +85,11 @@ export function buildOfflineClinicalReportHtml({
   th { background: #f5f7fa; color: #163665; }
   ul { margin: 6px 0; padding-left: 18px; font-size: 12px; }
   .disclaimer { margin-top: 22px; padding: 10px 12px; background: #f5f7fa; border-left: 4px solid #1769aa; font-size: 11px; color: #163665; }
-  @media print { body { margin: 12mm; } }
+  @page { size: A4; margin: 12mm; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  h2 { break-after: avoid; page-break-after: avoid; }
+  @media print { body { margin: 0; } }
 </style>
 </head>
 <body>
