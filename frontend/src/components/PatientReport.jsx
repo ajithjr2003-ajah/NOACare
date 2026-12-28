@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import AssessmentReviewResult from './AssessmentReviewResult.jsx';
+import { sanitizeReportFilename } from '../utils/dashboardAnalytics116.mjs';
 
 export default function PatientReport({ assessment, patientCode, user, onClose, returnToReports = false }) {
   const { clinicalInfo, laboratoryVitals, medicationDetails, regulatoryRegion, _workspaceDraft, ...patient } = assessment.patient_data || {};
   // Completed records must not contain an editing buffer.
   const invalid = _workspaceDraft !== undefined || assessment.status !== 'completed';
-  const title = `NOACare-assessment-${assessment.id}-v${assessment.version}`;
+  const title = sanitizeReportFilename(`NOACare-assessment-${assessment.id}-v${assessment.version}`, 'pdf').replace(/\.pdf$/i, '');
   useEffect(() => {
     const old = document.title;
     document.title = title;
@@ -30,6 +31,7 @@ export default function PatientReport({ assessment, patientCode, user, onClose, 
         <div><dt>Completed (UTC)</dt><dd>{Number.isFinite(Date.parse(assessment.completed_at)) ? new Date(assessment.completed_at).toISOString() : 'Not recorded'}</dd></div>
         <div><dt>Report generated for</dt><dd>{user?.full_name || user?.fullName || user?.username || 'Signed-in professional'}</dd></div>
         <div><dt>Record status</dt><dd>Completed workflow · Clinical approval not established</dd></div>
+        <div><dt>Clinical release authorization</dt><dd>NOT_ESTABLISHED</dd></div>
       </dl>
       <p className="nc104-report-disclaimer">This is an unsigned presentation of a saved assessment using current display safeguards. It is decision support only and does not constitute a prescribing order or clinical approval. Check the patient profile for subsequent corrections and independently verify all clinical findings. Use the separate signed snapshot for integrity verification.</p>
       {invalid ? <p role="alert">The record cannot be printed. Refresh and verify the completed assessment version.</p> :

@@ -4,13 +4,14 @@ import { apiFetch } from '../utils/apiClient';
 import { LoadingStatus, Notice } from './WorkspaceFeedback.jsx';
 
 function Distribution({ title, rows }) {
-  const max = Math.max(1, ...rows.map(row => row.count));
+  const safeRows = Array.isArray(rows) ? rows.filter(row => row && Number.isFinite(row.count) && row.count >= 0) : [];
+  const max = Math.max(1, ...safeRows.map(row => row.count));
   return <section className="nc104-distribution" aria-label={title}>
     <h3>{title}</h3>
-    {!rows.length ? <p>No recorded assessments in this period.</p> :
-      <ul>{rows.map(({ label, count }) => <li key={label}>
+    {!safeRows.length ? <p>No recorded assessments in this period.</p> :
+      <ul>{safeRows.map(({ label, count }) => <li key={label}>
         <span>{label}</span><strong>{count}</strong>
-        <div className="nc104-track" aria-hidden="true"><span style={{width: `${count / max * 100}%`}} /></div>
+        <div className="nc104-track" aria-hidden="true"><span style={{width: `${Math.min(100, (count / max) * 100)}%`}} /></div>
       </li>)}</ul>}
   </section>;
 }
@@ -38,9 +39,10 @@ export default function DashboardAnalytics({ refresh, userId }) {
   const statusCount = name => group('status').find(row => row.label === name)?.count || 0;
   return <section className="nc104-analytics" aria-label="Assessment analytics" aria-busy={!current}>
     <header><div><h2>Assessment analytics</h2><p>Assessments created during the selected period. Includes drafts and completed records.</p></div>
-      <label>Reporting period <select value={days} onChange={e => setDays(Number(e.target.value))}>
+      <label>Reporting period <select aria-label="Analytics reporting period" value={days} onChange={e => setDays(Number(e.target.value))}>
         <option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 365 days</option>
       </select></label>
+      {days !== 90 && <button type="button" onClick={() => setDays(90)}>Reset period</button>}
       <button type="button" onClick={() => setRevision(n => n + 1)}>Refresh analytics</button>
     </header>
     {!current ? <LoadingStatus>Loading assessment analytics…</LoadingStatus> : current.error ? <Notice kind="error">{current.error}</Notice> : <>
