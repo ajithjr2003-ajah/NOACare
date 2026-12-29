@@ -2,7 +2,7 @@ import { SWITCHING_DRUGS, getAnticoagulantSwitchCoverage } from './anticoagulant
 import { getAdditionalSwitchCriterion, isIndiaExpertGuidanceCriterion, isIndiaAfogatranCriterion, isIndiaSupexaCriterion, isIndiaSupexaVteCriterion, isIndiaSupexaFondaCriterion, isIndiaFondaparinuxCriterion } from './switchingLabelCriteria.js';
 
 export const AGENTS = SWITCHING_DRUGS;
-export const INDICATIONS = Object.freeze(['NVAF', 'DVT', 'PE', 'Other / unknown']);
+export const INDICATIONS = Object.freeze(['NVAF', 'DVT', 'PE', 'EXTENDED_VTE', 'Other / unknown']);
 const coverage = getAnticoagulantSwitchCoverage('INDIA');
 const noacs = ['Apixaban','Rivaroxaban','Dabigatran','Edoxaban'];
 const modes = Object.freeze({
@@ -38,7 +38,12 @@ const held = (reason, extra={}) => ({ ...safety, status:'MANUAL_REVIEW_REQUIRED'
 export function getSwitchReference({from='',to='',indication=''}={}) {
  if (!AGENTS.includes(from)||!AGENTS.includes(to)) return held('Select both anticoagulants.');
  if (from===to) return held('Current and intended anticoagulants must differ.');
+ if (indication==='EXTENDED_VTE') return held('Extended VTE prevention requires documented prior treatment completion, treatment-phase review, and independent clinician assessment. Acute DVT/PE transition guidance is not automatically reused.');
  if (!['NVAF','DVT','PE'].includes(indication)) return held('Only adult NVAF, DVT or PE reference scopes are supported. Other or unknown indications require specialist review.');
+ if (from==='Fondaparinux'||to==='Fondaparinux') {
+  const row=coverage.find(r=>r.from===from&&r.to===to);
+  return held('Indian prescribing information does not establish verified overlap, washout, timing, or INR intervals for fondaparinux (Arixtra) transitions. Independent clinician review is required.',{evidenceGap:'FONDAPARINUX_ARIXTRA_NOAC_OVERLAP_WASHOUT_UNSPECIFIED_IN_INDIA_PI',requirement:row?.sourceRequirement||'Preserve the open Indian fondaparinux PI evidence gap; do not present documentary notes as executable switching guidance.'});
+ }
  const row=coverage.find(r=>r.from===from&&r.to===to);
  const rule=getAdditionalSwitchCriterion('INDIA',from,to);
  const vte=indication==='DVT'||indication==='PE';

@@ -1,0 +1,51 @@
+# NOACare Render Blueprint Configuration (Official Spec)
+# Ensures backend deployments include shared frontend clinical modules imported by backend/.
+# Uses explicit manual/gated release deployment (autoDeployTrigger: off) so unapproved
+# clinical candidates committed to main are NOT automatically activated in production.
+#
+# IMPORTANT: buildFilter paths are ALWAYS relative to the repository root (not rootDir).
+# Coordinate Vercel and Render deployments to the exact same approved commit SHA.
+
+services:
+  - type: web
+    name: noacare-backend
+    runtime: node
+    branch: main
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health/ready
+    autoDeployTrigger: off
+    buildFilter:
+      paths:
+        - backend/**
+        - frontend/src/components/**
+        - frontend/src/clinicalRules/**
+        - frontend/src/config/**
+        - render.yaml
+      ignoredPaths:
+        - "**/*.md"
+        - "**/*.test.mjs"
+        - "**/*.test.cjs"
+        - backend/docs/**
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: NOACARE_EMAIL_PROVIDER
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        sync: false
+      - key: NOACARE_FEEDBACK_EMAIL
+        sync: false
+      - key: NOACARE_DEPLOYMENT_REGION
+        value: India
+      - key: NOACARE_HYBRID_VERIFICATION_MODE
+        value: required

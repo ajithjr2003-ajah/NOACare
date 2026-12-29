@@ -161,6 +161,12 @@
   border: 1px solid var(--nc-ok-border, #059669);
 }
 
+.sw-badge-review {
+  background: var(--nc-surface-muted, #f1f5f9);
+  color: var(--nc-text-primary, #0f2b40);
+  border: 1px solid var(--nc-border-strong, #64748b);
+}
+
 .sw-badge-warn {
   background: var(--nc-warn-bg, #fffbeb);
   color: var(--nc-warn-text, #92400e);

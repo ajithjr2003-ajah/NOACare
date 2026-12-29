@@ -5,12 +5,17 @@ import './SwitchingReference.css';
 const names = {
   UFH: 'Unfractionated heparin (UFH)',
   LMWH: 'Low-molecular-weight heparin (LMWH)',
+  Fondaparinux: 'Fondaparinux (Arixtra)',
+};
+const indicationNames = {
+  EXTENDED_VTE: 'Extended VTE',
 };
 const displayName = (v) => names[v] || v;
+const displayIndication = (v) => indicationNames[v] || v;
 
 const statusLabel = {
-  PRODUCT_LABEL_REFERENCE: 'Timing criterion available',
-  EXPERT_GUIDANCE_REFERENCE: 'Guidance available (scoped)',
+  PRODUCT_LABEL_REFERENCE: 'Documentary criterion — review required',
+  EXPERT_GUIDANCE_REFERENCE: 'Documentary guidance — review required',
   MANUAL_REVIEW_REQUIRED: 'Clinician review required',
 };
 
@@ -81,7 +86,7 @@ export default function SwitchingReference() {
             >
               <option value="">Select indication</option>
               {INDICATIONS.map((a) => (
-                <option key={a} value={a}>{a}</option>
+                <option key={a} value={a}>{displayIndication(a)}</option>
               ))}
             </select>
 
@@ -113,7 +118,7 @@ export default function SwitchingReference() {
             <div className="sw-output">
               <div className="sw-result">
                 <strong>{displayName(from)} → {displayName(to)}</strong>
-                <span className={`sw-badge sw-badge-${result.status === 'MANUAL_REVIEW_REQUIRED' ? 'warn' : 'ok'}`}>
+                <span className={`sw-badge sw-badge-${result.status === 'MANUAL_REVIEW_REQUIRED' ? 'warn' : 'review'}`}>
                   {statusLabel[result.status] || 'Review required'}
                 </span>
               </div>
@@ -150,6 +155,13 @@ export default function SwitchingReference() {
                   <ul>{result.ingredientAgreement.sources.map(source => (
                     <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>
                   ))}</ul>
+                </div>
+              )}
+
+              {result.evidenceGap && (
+                <div className="sw-info-block">
+                  <h3>Evidence restriction</h3>
+                  <p>{result.evidenceGap}</p>
                 </div>
               )}
 
