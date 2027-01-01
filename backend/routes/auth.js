@@ -28,6 +28,10 @@ const {
 } = require("../security/passwordRecoveryOtp");
 const { resolveUnitAlias, DEFAULT_CLINICAL_UNIT_PREFERENCES } = require("../../frontend/src/components/universalClinicalUnits.mjs");
 const authMiddleware = require("../middleware/authMiddleware");
+const {
+  getAdminMfaCookieName,
+  getAdminMfaCookieClearOptions,
+} = require("../middleware/requireAdminMfa");
 const { NEW_REGISTRATION_STATUS, getInactiveAccountMessage } = require("../security/accountStatus");
 const {
   getSessionCookieName,
@@ -1608,6 +1612,7 @@ router.post("/logout-all", settingsLimiter, authMiddleware, cookieCsrfProtection
     }
     res.clearCookie(getSessionCookieName(), getSessionCookieClearOptions());
     res.clearCookie(getCsrfCookieName(), getCsrfCookieClearOptions());
+    res.clearCookie(getAdminMfaCookieName(), getAdminMfaCookieClearOptions());
     return res.status(200).json({
       success: true,
       message: "Signed out from all devices. All active sessions have been revoked.",
@@ -1654,6 +1659,11 @@ router.post("/logout", authMiddleware, cookieCsrfProtection, async (req, res) =>
     res.clearCookie(
       getCsrfCookieName(),
       getCsrfCookieClearOptions()
+    );
+
+    res.clearCookie(
+      getAdminMfaCookieName(),
+      getAdminMfaCookieClearOptions()
     );
 
     res.set("Cache-Control", "no-store");

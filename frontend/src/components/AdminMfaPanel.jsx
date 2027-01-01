@@ -8,11 +8,12 @@ export default function AdminMfaPanel() {
   const [label, setLabel] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [recoveryInput, setRecoveryInput] = useState('');
+  const [revokeReasons, setRevokeReasons] = useState({});
   const [generatedCodes, setGeneratedCodes] = useState([]);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState(false);
 
-  async function loadStatus() {
+  async function refreshStatus() {
     try {
       const res = await apiFetch(`${API_BASE_URL}/admin/mfa/status`, { method: 'GET' });
       const data = await res.json().catch(() => ({}));
@@ -64,7 +65,7 @@ export default function AdminMfaPanel() {
       setLabel('');
       setCurrentPassword('');
       setMessage({ type: 'success', text: 'Passkey registered successfully.' });
-      await loadStatus();
+      await refreshStatus();
     } catch {
       setMessage({ type: 'error', text: 'Passkey enrollment was cancelled or could not be completed.' });
     } finally {
@@ -97,8 +98,8 @@ export default function AdminMfaPanel() {
         setMessage({ type: 'error', text: verifyData.message || 'Passkey verification failed.' });
         return;
       }
-      setMessage({ type: 'success', text: 'Administrator passkey verified.' });
-      await loadStatus();
+      setMessage({ type: 'success', text: 'Administrator passkey verified for this session.' });
+      await refreshStatus();
     } catch {
       setMessage({ type: 'error', text: 'Passkey verification was cancelled or failed.' });
     } finally {
@@ -123,7 +124,7 @@ export default function AdminMfaPanel() {
       setGeneratedCodes(Array.isArray(data.recoveryCodes) ? data.recoveryCodes : []);
       setCurrentPassword('');
       setMessage({ type: 'success', text: 'New single-use recovery codes generated. Save them offline now.' });
-      await loadStatus();
+      await refreshStatus();
     } finally {
       setBusy(false);
     }
@@ -145,14 +146,43 @@ export default function AdminMfaPanel() {
       }
       setRecoveryInput('');
       setMessage({ type: 'success', text: 'Recovery code accepted and marked used.' });
-      await loadStatus();
+      await refreshStatus();
     } finally {
       setBusy(false);
     }
   }
 
+  async function handleRevoke(credentialId) {
+    const reason = String(revokeReasons[credentialId] || '').trim();
+    if (reason.length < 10) {
+      setMessage({ type: 'error', text: 'Enter a revocation reason of 10–500 characters.' });
+      return;
+    }
+    setBusy(true);
+    setMessage({ type: '', text: '' });
+    try {
+      const res = await apiFetch(`${API_BASE_URL}/admin/mfa/credentials/${credentialId}/revoke`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage({ type: 'error', text: data.message || 'Could not revoke passkey.' });
+        return;
+      }
+      setRevokeReasons((prev) => ({ ...prev, [credentialId]: '' }));
+      setMessage({ type: 'success', text: 'Passkey revoked.' });
+      await refreshStatus();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const credentials = Array.isArray(status?.activeCredentials) ? status.activeCredentials : [];
+
   return (
-    <section aria-label="Administrator Multi-Factor Authentication">
+    <section className="patient-table-row" aria-label="Administrator Multi-Factor Authentication">
       <h3>Administrator Passkey MFA</h3>
       {status && (
         <p>
@@ -162,9 +192,13 @@ export default function AdminMfaPanel() {
           <strong>{status.sessionMfaVerified ? 'Verified' : 'Not verified'}</strong>
         </p>
       )}
-      {message.text && <p role="alert">{message.text}</p>}
+      {message.text && (
+        <p role="alert" className={message.type === 'error' ? 'error-message' : 'success-message'}>
+          {message.text}
+        </p>
+      )}
 
-      <div>
+      <div className="module-actions">
         <label htmlFor="mfa-label">Passkey label</label>
         <input id="mfa-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="e.g. Primary Laptop Passkey" />
         <label htmlFor="mfa-password">Current password (re-authentication)</label>
@@ -174,7 +208,30 @@ export default function AdminMfaPanel() {
         <button type="button" disabled={busy} onClick={handleRegenerateCodes}>Generate Recovery Codes</button>
       </div>
 
-      <div>
+      {credentials.length > 0 && (
+        <div>
+          <h4>Registered Passkeys</h4>
+          {credentials.map((cred) => (
+            <div key={cred.id}>
+              <span>
+                <strong>{cred.label}</strong>
+                {cred.last_used_at ? ` · Last used ${new Date(cred.last_used_at).toLocaleString()}` : ' · Never used'}
+              </span>
+              <input
+                type="text"
+                maxLength={500}
+                placeholder="Revocation reason (10–500 chars)"
+                value={revokeReasons[cred.id] || ''}
+                onChange={(e) => setRevokeReasons((prev) => ({ ...prev, [cred.id]: e.target.value }))}
+                aria-label={`Revocation reason for ${cred.label}`}
+              />
+              <button type="button" disabled={busy} onClick={() => handleRevoke(cred.id)}>Revoke</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="module-actions">
         <label htmlFor="mfa-recovery-code">Use single-use recovery code</label>
         <input id="mfa-recovery-code" value={recoveryInput} onChange={(e) => setRecoveryInput(e.target.value)} autoComplete="off" />
         <button type="button" disabled={busy} onClick={handleRecoveryVerify}>Verify Recovery Code</button>

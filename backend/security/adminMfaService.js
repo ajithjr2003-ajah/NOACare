@@ -471,6 +471,8 @@ async function regenerateRecoveryCodes({ pool, userId, currentPassword }) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // Serialize recovery-code rotation per administrator account to prevent races.
+    await client.query('SELECT id FROM public.healthcare_professionals WHERE id = $1 FOR UPDATE', [userId]);
     await client.query(
       `UPDATE public.admin_mfa_recovery_codes SET revoked_at = NOW() WHERE user_id = $1 AND used_at IS NULL AND revoked_at IS NULL`,
       [userId]
@@ -550,6 +552,9 @@ async function revokeCredential({ pool, actorUserId, credentialDbId, reason, env
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // Serialize credential revocation per administrator account so concurrent
+    // revocations cannot both pass the anti-lockout count check.
+    await client.query('SELECT id FROM public.healthcare_professionals WHERE id = $1 FOR UPDATE', [actorUserId]);
     const active = await client.query(
       `SELECT count(*)::integer AS c FROM public.admin_mfa_credentials WHERE user_id = $1 AND revoked_at IS NULL`,
       [actorUserId]

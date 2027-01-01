@@ -15,6 +15,7 @@ import BleedingRiskChecker from './components/BleedingRiskChecker.jsx';
 import { GuidelinesPage, ReportsPage, SettingsPage } from './components/WorkspaceReferencePages.jsx';
 import SwitchingReference from './components/SwitchingReference.jsx';
 import PilotAdminPage from './components/PilotAdminPage.jsx';
+import AdminMfaPanel from './components/AdminMfaPanel.jsx';
 import PilotUsabilityPage from './components/PilotUsabilityPage.jsx';
 import { indiaRiskReview } from './components/indiaRiskReview.mjs';
 import { isIndiaRegion } from './components/indiaIndicationScope.mjs';
@@ -1487,6 +1488,7 @@ function Dashboard({
               </p>
               {adminError && <p role="alert" className="error-message">{adminError}</p>}
               {adminNotice && <p role="status" className="success-message">{adminNotice}</p>}
+              {isAdministrator && <AdminMfaPanel />}
               <label htmlFor="admin-review-reason">Review reason (10–1000 characters)</label>
               <textarea
                 id="admin-review-reason"

@@ -4,7 +4,8 @@ const pool = require("../config/db");
 const authMiddleware = require("../middleware/authMiddleware");
 const { createCookieCsrfProtection } = require("../security/csrfProtection");
 const { requireAdmin } = require("../middleware/requireAdmin");
-const { requireAdminMfa } = require("../middleware/requireAdminMfa");
+const { requireAdminMfa, readVerifiedMfaTimestamp } = require("../middleware/requireAdminMfa");
+const { getAdminMfaEnforcementMode } = require("../security/adminMfaPolicy");
 const { validateDecisionInput } = require("../security/adminApprovalPolicy");
 const { normalizePositivePgBigIntId } = require("../security/positivePgBigIntId");
 
@@ -19,11 +20,28 @@ const {
 
 router.use(authMiddleware, requireAdmin);
 router.use(createCookieCsrfProtection());
-router.use(requireAdminMfa());
 
+// Identity discovery endpoint stays reachable before MFA verification so
+// administrators can always open their own MFA enrollment/verification UI.
 router.get("/access", adminReadLimiter, (req, res) => {
-  return res.status(200).json({ success: true, isAdministrator: true });
+  let mfaMode = "off";
+  try {
+    mfaMode = getAdminMfaEnforcementMode();
+  } catch {
+    mfaMode = "off";
+  }
+  const mfaVerified = Boolean(readVerifiedMfaTimestamp(req));
+  return res.status(200).json({
+    success: true,
+    isAdministrator: true,
+    mfaMode,
+    mfaRequired: mfaMode === "enforce" && !mfaVerified,
+    mfaVerified,
+  });
 });
+
+// All privileged administrator endpoints below require MFA when enforced.
+router.use(requireAdminMfa());
 
 // GET /api/admin/accounts/pending?limit=50&offset=0
 router.get("/accounts/pending", adminReadLimiter, async (req, res) => {
