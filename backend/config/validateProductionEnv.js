@@ -105,14 +105,16 @@ function validateProductionEnv(env = process.env) {
     errors.push(trustProxyError.message);
   }
 
+  // NOACare 1.33: Application-level admin workflows are retired;
+  // NOACARE_ADMIN_USER_IDS is optional and only format-checked if still configured.
   if (
-    typeof adminIds !== "string" ||
-    !adminIds.trim() ||
+    typeof adminIds === "string" &&
+    adminIds.trim() &&
     adminIds.split(",").some(
       (value) => !normalizePositivePgBigIntId(value.trim())
     )
   ) {
-    errors.push("NOACARE_ADMIN_USER_IDS must contain comma-separated valid positive PostgreSQL BIGINT user IDs.");
+    errors.push("NOACARE_ADMIN_USER_IDS, when provided, must contain comma-separated valid positive PostgreSQL BIGINT user IDs.");
   }
 
   if (errors.length > 0) {

@@ -101,12 +101,12 @@ test("rejects frontend URLs containing paths", () => {
   );
 });
 
-test("rejects missing administrator allowlist", () => {
-  assert.throws(
-    () => validateProductionEnv(validEnv({
+test("1.33: accepts missing administrator allowlist in public self-service mode", () => {
+  assert.equal(
+    validateProductionEnv(validEnv({
       NOACARE_ADMIN_USER_IDS: ""
     })),
-    /comma-separated valid positive PostgreSQL BIGINT user IDs/
+    true
   );
 });
 

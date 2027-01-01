@@ -59,10 +59,9 @@ test('1.32: MFA verification cookie is bound to the active session token', () =>
   assert.equal(readVerifiedMfaTimestamp(reqUnbound, env), null);
 });
 
-test('1.32: AdminMfaPanel is integrated in both standard and pilot administrator views', () => {
+test('1.33: AdminMfaPanel is retired from Dashboard after removing admin workflows', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../frontend/src/Dashboard.jsx'), 'utf8');
-  const panels = src.match(/<AdminMfaPanel \/>/g) || [];
-  assert.equal(panels.length, 2, 'Expected AdminMfaPanel in both standard and pilot admin views');
+  assert.ok(!src.includes('<AdminMfaPanel />'), 'AdminMfaPanel must not be rendered in public self-service Dashboard');
 });
 
 test('1.32: admin identity discovery is placed before MFA gate while privileged routes remain gated', () => {

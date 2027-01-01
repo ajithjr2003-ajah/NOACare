@@ -1,7 +1,7 @@
 import {riskDisplay} from './components/clinicalWorkspaceOverview.mjs';
 import { REPORT_FILTERS } from './components/workspaceReference.mjs';
 import { LegalLinks, LegalReader } from './components/AccountDialogs.jsx';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import DashboardAnalytics from './ui/DashboardAnalytics.jsx';
 import PatientReport from './components/PatientReport.jsx';
 import { LoadingStatus, Notice } from './ui/WorkspaceFeedback.jsx';
@@ -14,13 +14,11 @@ import GeneralDdiChecker from './components/GeneralDdiChecker.jsx';
 import BleedingRiskChecker from './components/BleedingRiskChecker.jsx';
 import { GuidelinesPage, ReportsPage, SettingsPage } from './components/WorkspaceReferencePages.jsx';
 import SwitchingReference from './components/SwitchingReference.jsx';
-import PilotAdminPage from './components/PilotAdminPage.jsx';
-import AdminMfaPanel from './components/AdminMfaPanel.jsx';
 import PilotUsabilityPage from './components/PilotUsabilityPage.jsx';
 import { indiaRiskReview } from './components/indiaRiskReview.mjs';
 import { isIndiaRegion } from './components/indiaIndicationScope.mjs';
 import { filterPatientRows } from './ui/pilotUsability95.mjs';
-import { LegacyHistory, HeldRecoveryIssue } from './components/MigrationRehearsal.jsx';
+import { LegacyHistory } from './components/MigrationRehearsal.jsx';
 import { migrationRehearsalEnabled } from './components/migrationRehearsal.mjs';
 const PILOT_MODE = import.meta.env.VITE_NOACARE_PILOT_MODE === 'true';
 
@@ -37,8 +35,6 @@ function WorkspaceIcon({ name }) {
     Reports: 'M4 3h16v18H4zM8 16v-3m4 3V8m4 8v-5',
     Settings: 'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M18 6l-2 2M8 16l-2 2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
     'Help & Support': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 9a3 3 0 1 1 4 3v2m0 3h.01',
-    'Super Admin': 'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6',
-    'Account Verification': 'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM8 12l3 3 5-6',
     'Safety Tools': 'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM12 8v5m0 3h.01'
   };
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name] || paths.Reports} /></svg>;
@@ -108,7 +104,6 @@ function Dashboard({
     'Guidelines',
     'Reports',
     'Settings',
-    'Account Verification',
     'Help' + ' & Support',
   ]);
   const [policy, setPolicy] = useState('');
@@ -116,7 +111,6 @@ function Dashboard({
     try {
       const saved = sessionStorage.getItem('noacare_active_page');
       if (saved && ALLOWED_DASHBOARD_PAGES.has(saved)) {
-        if (saved === 'Account Verification' || saved === 'Super Admin') return 'Home';
         return saved;
       }
     } catch { /* ignore storage errors */ }
@@ -124,68 +118,6 @@ function Dashboard({
   });
   const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia('(max-width: 650px)').matches);
   const [profileOpen, setProfileOpen] = useState(false);
-
-  // Administrator access is determined by the backend allowlist, never by client-side role labels.
-  const [adminAccessAllowed, setAdminAccessAllowed] = useState(false);
-  const [adminVerifiedUserId, setAdminVerifiedUserId] = useState(null);
-  const isAdministrator = Boolean(user?.id && adminVerifiedUserId === user.id && adminAccessAllowed);
-  const [adminAccounts, setAdminAccounts] = useState([]);
-  const [adminLoading, setAdminLoading] = useState(false);
-  const [adminError, setAdminError] = useState('');
-  const [adminReason, setAdminReason] = useState('');
-  const [adminDecisionBusy, setAdminDecisionBusy] = useState(null);
-  const [adminNotice, setAdminNotice] = useState('');
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!user?.id) {
-      return () => { cancelled = true; };
-    }
-
-    apiFetch(`${API_URL}/admin/access`, {
-      headers: {}
-    })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) return false;
-        return data.isAdministrator === true;
-      })
-      .then((allowed) => {
-        if (!cancelled) {
-          setAdminAccessAllowed(allowed);
-          setAdminVerifiedUserId(user.id);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAdminAccessAllowed(false);
-          setAdminVerifiedUserId(user.id);
-        }
-      });
-
-    return () => { cancelled = true; };
-  }, [user?.id, API_URL]);
-
-  const loadPendingAccounts = useCallback(async () => {
-    // Yield before changing state so callers from effects do not trigger
-    // synchronous state updates during the effect's execution.
-    await Promise.resolve();
-    if (!user?.id || !isAdministrator) return;
-    setAdminLoading(true);
-    setAdminError('');
-    try {
-      const response = await apiFetch(`${API_URL}/admin/accounts/pending`, {
-        headers: {}
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Unable to load pending accounts.');
-      setAdminAccounts(Array.isArray(data.accounts) ? data.accounts : []);
-    } catch (error) {
-      setAdminError(error.message || 'Unable to load pending accounts.');
-    } finally {
-      setAdminLoading(false);
-    }
-  }, [API_URL, isAdministrator, user?.id]);
 
   // Patient list states
   const [patients, setPatients] = useState([]);
@@ -457,8 +389,7 @@ function Dashboard({
     { name: 'Guidelines', icon: '▣' },
     { name: 'Reports', icon: '▥' },
     { name: 'Settings', icon: '⚙' },
-    ...(PILOT_MODE ? [{ name: 'Help & Support', icon: '?' }] : []),
-    ...(isAdministrator ? [{ name: PILOT_MODE ? 'Super Admin' : 'Account Verification', icon: '✓' }] : [])
+    ...(PILOT_MODE ? [{ name: 'Help & Support', icon: '?' }] : [])
   ];
 
   const features = [
@@ -527,7 +458,6 @@ function Dashboard({
 
   // Dashboard navigation
   const openPage = (name) => {
-    if (name === 'Super Admin' && !isAdministrator) return;
     if (['Home', 'Patient List', 'NOAC Assessment'].includes(name) && name !== activePage) setPatientsLoading(true);
     if (name === 'Settings') {
       setSelectedPatientProfile(null);
@@ -541,45 +471,6 @@ function Dashboard({
     setPatientSearch('');
     if (window.matchMedia('(max-width: 650px)').matches) setSidebarOpen(false);
     setProfileOpen(false);
-    // Load administrator data directly from the navigation interaction, not
-    // from an effect. The backend remains the authority for every request.
-    if (name === 'Account Verification' && isAdministrator) {
-      void loadPendingAccounts();
-    }
-  };
-
-  const submitAccountDecision = async (accountId, decision) => {
-    const reason = adminReason.trim();
-    if (reason.length < 10 || reason.length > 1000) {
-      setAdminError('Enter a review reason between 10 and 1000 characters.');
-      return;
-    }
-    if (!user?.id || !isAdministrator) {
-      setAdminError('Administrator authorization is unavailable.');
-      return;
-    }
-
-    setAdminDecisionBusy(accountId);
-    setAdminError('');
-    setAdminNotice('');
-    try {
-      const response = await apiFetch(`${API_URL}/admin/accounts/${accountId}/decision`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ decision, reason })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Account decision failed.');
-      setAdminNotice(data.message || 'Account decision recorded.');
-      setAdminReason('');
-      await loadPendingAccounts();
-    } catch (error) {
-      setAdminError(error.message || 'Account decision failed.');
-    } finally {
-      setAdminDecisionBusy(null);
-    }
   };
 
 
@@ -1473,87 +1364,11 @@ function Dashboard({
             </section>
           )}
 
-          {PILOT_MODE && activePage === 'Super Admin' && isAdministrator && (
-            <>
-              <AdminMfaPanel />
-              <PilotAdminPage onBack={() => openPage('Home')} />
-            </>
-          )}
-          {/* ADMINISTRATOR ACCOUNT VERIFICATION */}
-          {!PILOT_MODE && activePage === 'Account Verification' && (
-            <section className="module-page">
-              <button type="button" className="back-link" onClick={() => openPage('Home')}>
-                <span aria-hidden="true">←</span><span>BACK</span>
-              </button>
-              <span className="eyebrow">ADMINISTRATOR WORKSPACE</span>
-              <h1>Professional Account Verification</h1>
-              <p className="module-description">
-                Review professional registration details before granting NOACare access.
-                Verify credentials independently using the appropriate professional register.
-              </p>
-              {adminError && <p role="alert" className="error-message">{adminError}</p>}
-              {adminNotice && <p role="status" className="success-message">{adminNotice}</p>}
-              {isAdministrator && <AdminMfaPanel />}
-              <label htmlFor="admin-review-reason">Review reason (10–1000 characters)</label>
-              <textarea
-                id="admin-review-reason"
-                value={adminReason}
-                onChange={(event) => setAdminReason(event.target.value)}
-                maxLength={1000}
-                rows={3}
-                placeholder="Record the registry checked, reference and verification outcome."
-              />
-              <div className="module-actions">
-                <button type="button" onClick={loadPendingAccounts} disabled={adminLoading}>
-                  {adminLoading ? 'Refreshing…' : 'Refresh pending accounts'}
-                </button>
-              </div>
-              {adminLoading && <LoadingStatus>Loading pending accounts…</LoadingStatus>}
-              {!adminLoading && adminAccounts.length === 0 && (
-                <p>No pending professional accounts were returned.</p>
-              )}
-              <div className="patient-table-container">
-                {adminAccounts.map((account) => (
-                  <article className="patient-table-row" key={account.id}>
-                    <h3>{account.full_name} — {account.professional_role}</h3>
-                    <p>{account.professional_email} · {account.country}</p>
-                    <p>Institution: {account.hospital_or_organization || 'Not provided'}</p>
-                    <p>Registration number: {account.registration_number || 'Not provided'}</p>
-                    <p>Submitted: {account.created_at ? new Date(account.created_at).toLocaleString() : 'Not available'}</p>
-                    <p><strong>Status: {account.account_status}</strong></p>
-                    {migrationRehearsal && isAdministrator && <HeldRecoveryIssue key={`${user.id}:${account.id}`} accountId={String(account.id)} />}
-                    <div className="module-actions">
-                      <button
-                        type="button"
-                        disabled={adminDecisionBusy !== null || adminReason.trim().length < 10}
-                        onClick={() => submitAccountDecision(account.id, 'approve')}
-                      >
-                        {adminDecisionBusy === account.id ? 'Saving…' : 'Approve after verification'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={adminDecisionBusy !== null || adminReason.trim().length < 10}
-                        onClick={() => submitAccountDecision(account.id, 'reject')}
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              <p className="module-description">
-                Approval is an administrative access decision, not proof that NOACare is clinically validated.
-                Do not approve an account until its professional credentials have been independently verified.
-              </p>
-            </section>
-          )}
-
           {/* OTHER DASHBOARD MODULES */}
           {activePage !== 'Home' &&
             activePage !== 'Patient List' &&
             activePage !== 'Patient Profile' &&
-            activePage !== 'NOAC Assessment' &&
-            activePage !== 'Account Verification' && activePage !== 'Super Admin' && (
+            activePage !== 'NOAC Assessment' && (
               <section className="module-page">
 
                 <button

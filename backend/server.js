@@ -73,10 +73,15 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/feedback", require("./routes/feedback"));
 app.use("/api/pilot/feedback", require("./routes/pilotFeedback.cjs"));
-// Administrator-only professional account verification & MFA
-app.use("/api/admin/mfa", require("./routes/adminMfa"));
-app.use("/api/admin/pilot", require("./routes/pilotAdmin.cjs"));
-app.use("/api/admin", require("./routes/adminAccounts"));
+// NOACare 1.33: Application-level administrator workflows are retired (fail-closed 410).
+app.use("/api/admin", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  return res.status(410).json({
+    success: false,
+    code: "ADMIN_WORKFLOW_RETIRED",
+    message: "Application-level administrator workflows have been removed in NOACare 1.33.",
+  });
+});
 // Patient management
 app.use("/api/patients", require("./routes/patients"));
 // Global medicine search (RxNorm)
