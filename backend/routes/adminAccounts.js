@@ -4,6 +4,7 @@ const pool = require("../config/db");
 const authMiddleware = require("../middleware/authMiddleware");
 const { createCookieCsrfProtection } = require("../security/csrfProtection");
 const { requireAdmin } = require("../middleware/requireAdmin");
+const { requireAdminMfa } = require("../middleware/requireAdminMfa");
 const { validateDecisionInput } = require("../security/adminApprovalPolicy");
 const { normalizePositivePgBigIntId } = require("../security/positivePgBigIntId");
 
@@ -18,6 +19,7 @@ const {
 
 router.use(authMiddleware, requireAdmin);
 router.use(createCookieCsrfProtection());
+router.use(requireAdminMfa());
 
 router.get("/access", adminReadLimiter, (req, res) => {
   return res.status(200).json({ success: true, isAdministrator: true });
@@ -71,7 +73,7 @@ router.get("/accounts/pending", adminReadLimiter, async (req, res) => {
 
 // POST /api/admin/accounts/:accountId/decision
 // Body: { decision: "approve" | "reject", reason: "..." }
-router.post("/accounts/:accountId/decision", adminDecisionLimiter, async (req, res) => {
+router.post("/accounts/:accountId/decision", adminDecisionLimiter, requireAdminMfa({ requireStepUp: true }), async (req, res) => {
   if (pilot.enabled()) return res.status(403).json({success:false,message:"Professional verification is disabled in this restricted deployment."});
   const accountId = normalizePositivePgBigIntId(String(req.params.accountId || ""));
   if (!accountId) {

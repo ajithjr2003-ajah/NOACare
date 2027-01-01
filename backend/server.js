@@ -73,7 +73,8 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/feedback", require("./routes/feedback"));
 app.use("/api/pilot/feedback", require("./routes/pilotFeedback.cjs"));
-// Administrator-only professional account verification
+// Administrator-only professional account verification & MFA
+app.use("/api/admin/mfa", require("./routes/adminMfa"));
 app.use("/api/admin/pilot", require("./routes/pilotAdmin.cjs"));
 app.use("/api/admin", require("./routes/adminAccounts"));
 // Patient management

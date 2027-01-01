@@ -7,6 +7,7 @@ const {createCsrfProtection}=require('../security/csrfProtection');
 const pool=require('../config/db');
 const auth=require('../middleware/authMiddleware');
 const {requireAdmin}=require('../middleware/requireAdmin');
+const {requireAdminMfa}=require('../middleware/requireAdminMfa');
 const {createCookieCsrfProtection}=require('../security/csrfProtection');
 const {createAdminApiLimiters}=require('../security/adminApiLimiter');
 const {normalizePositivePgBigIntId}=require('../security/positivePgBigIntId');
@@ -14,7 +15,7 @@ const pilot=require('../pilotAdmin/policy.cjs');
 const {logSafeError}=require('../security/safeLogger');
 const router=express.Router();
 const {adminReadLimiter,adminDecisionLimiter}=createAdminApiLimiters();
-router.use((req,res,next)=>pilot.enabled()?next():res.status(404).json({success:false,message:'Access management is not enabled.'}),auth,requireAdmin,createCookieCsrfProtection());
+router.use((req,res,next)=>pilot.enabled()?next():res.status(404).json({success:false,message:'Access management is not enabled.'}),auth,requireAdmin,createCookieCsrfProtection(),requireAdminMfa());
 router.get('/accounts',adminReadLimiter,async(req,res)=>{
  try{
  const c=pilot.config(); const pattern='^'+pilot.prefix(c)+'[a-f0-9]{32}$'; const offset=Math.max(0,Math.min(100000,Number.parseInt(req.query.offset,10)||0));
@@ -23,7 +24,7 @@ router.get('/accounts',adminReadLimiter,async(req,res)=>{
  res.json({success:true,accounts:result.rows.slice(0,100),hasMore:result.rows.length>100,offset,counts:counts.rows,pilot:pilot.publicInfo(c)});
  }catch(error){logSafeError('PILOT ACCOUNT LIST ERROR',error);res.status(503).json({success:false,message:'Account list unavailable.'});}
 });
-router.post('/accounts/:id/status',adminDecisionLimiter,async(req,res)=>{
+router.post('/accounts/:id/status',adminDecisionLimiter,requireAdminMfa({requireStepUp:true}),async(req,res)=>{
  const c=pilot.config(), id=normalizePositivePgBigIntId(req.params.id), status=req.body?.status, reason=req.body?.reason;
  if(!id||id===c.ownerId||!['active','suspended'].includes(status)||typeof reason!=='string'||reason.trim().length<10||reason.length>500)return res.status(400).json({success:false,message:'Valid participant, status and reason of 10–500 characters required.'});
  const eventId=crypto.randomUUID(); let client,committed=false,discard;
@@ -41,7 +42,7 @@ router.post('/accounts/:id/status',adminDecisionLimiter,async(req,res)=>{
  }catch(error){if(client&&!committed){try{await client.query('ROLLBACK');}catch(e){discard=e;}}logSafeError('PILOT STATUS CHANGE ERROR',error);return res.status(503).json({success:false,message:'Status or audit confirmation unavailable. Refresh the list and inspect the local audit log before retrying.'});}finally{client?.release(discard);}
 });
 // Reauthentication plus explicit identity-verification reason before issuing a code.
-router.post('/accounts/:id/recovery-code',adminDecisionLimiter,createCsrfProtection(),async(req,res)=>{
+router.post('/accounts/:id/recovery-code',adminDecisionLimiter,requireAdminMfa({requireStepUp:true}),createCsrfProtection(),async(req,res)=>{
  res.set('Cache-Control','no-store');
  try {
   const c=pilot.config(),id=normalizePositivePgBigIntId(req.params.id),{reason,currentPassword,identityVerified}=req.body||{};
