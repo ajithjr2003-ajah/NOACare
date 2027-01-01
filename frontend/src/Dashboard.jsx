@@ -1473,7 +1473,12 @@ function Dashboard({
             </section>
           )}
 
-          {PILOT_MODE && activePage === 'Super Admin' && isAdministrator && <PilotAdminPage onBack={() => openPage('Home')} />}
+          {PILOT_MODE && activePage === 'Super Admin' && isAdministrator && (
+            <>
+              <AdminMfaPanel />
+              <PilotAdminPage onBack={() => openPage('Home')} />
+            </>
+          )}
           {/* ADMINISTRATOR ACCOUNT VERIFICATION */}
           {!PILOT_MODE && activePage === 'Account Verification' && (
             <section className="module-page">

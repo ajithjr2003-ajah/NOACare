@@ -43,6 +43,26 @@ test('1.32: MFA verification cookie is bound to the active session token', () =>
     headers: { cookie: `__Host-noacare_session=${sessionB}; ${mfaCookieName}=${encodeURIComponent(mfaToken)}` },
   };
   assert.equal(readVerifiedMfaTimestamp(reqBStolen, env), null);
+
+  // Missing session binding (sb) claim is rejected unconditionally
+  const unboundToken = signAdminMfaToken({
+    userId: '1',
+    tokenVersion: 0,
+    sessionBinding: null,
+    verifiedAtMs: Date.now(),
+    secret,
+  });
+  const reqUnbound = {
+    user: { id: '1', tokenVersion: 0 },
+    headers: { cookie: `__Host-noacare_session=${sessionA}; ${mfaCookieName}=${encodeURIComponent(unboundToken)}` },
+  };
+  assert.equal(readVerifiedMfaTimestamp(reqUnbound, env), null);
+});
+
+test('1.32: AdminMfaPanel is integrated in both standard and pilot administrator views', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../frontend/src/Dashboard.jsx'), 'utf8');
+  const panels = src.match(/<AdminMfaPanel \/>/g) || [];
+  assert.equal(panels.length, 2, 'Expected AdminMfaPanel in both standard and pilot admin views');
 });
 
 test('1.32: admin identity discovery is placed before MFA gate while privileged routes remain gated', () => {

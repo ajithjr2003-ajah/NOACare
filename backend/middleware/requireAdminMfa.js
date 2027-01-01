@@ -85,12 +85,13 @@ function readVerifiedMfaTimestamp(req, env = process.env) {
     if (String(decoded.sub) !== String(req.user?.id)) return null;
     if (Number(decoded.tv) !== Number(req.user?.tokenVersion || 0)) return null;
     if (!Number.isSafeInteger(decoded.mfa_at) || decoded.mfa_at <= 0) return null;
-    // Bind MFA verification to the active session when session binding is present.
-    if (typeof decoded.sb === 'string') {
-      const currentBinding = computeSessionBinding(req, env);
-      if (!currentBinding || !timingSafeHexEqual(decoded.sb, currentBinding)) {
-        return null;
-      }
+    // Unconditionally require valid session binding on every accepted MFA token.
+    if (typeof decoded.sb !== 'string' || !/^[0-9a-f]{64}$/i.test(decoded.sb)) {
+      return null;
+    }
+    const currentBinding = computeSessionBinding(req, env);
+    if (!currentBinding || !timingSafeHexEqual(decoded.sb, currentBinding)) {
+      return null;
     }
     return decoded.mfa_at;
   } catch {
