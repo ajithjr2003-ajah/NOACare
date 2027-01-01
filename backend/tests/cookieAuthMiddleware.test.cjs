@@ -186,3 +186,20 @@ test.after(() => {
 
   delete require.cache[dbPath];
 });
+test("JWT profile rejects missing expiration, non-HS256 signatures, and invalid database subjects", async () => {
+  const claims = { role: "pharmacist", tokenVersion: 0 };
+  const options = { subject: "8101", issuer: "NOACare", audience: "NOACare-API" };
+  const tokens = [
+    jwt.sign(claims, JWT_SECRET, options),
+    jwt.sign(claims, JWT_SECRET, { ...options, expiresIn: "5m", algorithm: "HS384" }),
+    jwt.sign(claims, JWT_SECRET, { ...options, expiresIn: "5m", algorithm: "HS512" }),
+    jwt.sign(claims, JWT_SECRET, { ...options, expiresIn: "-1s" }),
+    ...["0", "08101", "9223372036854775808"].map(subject =>
+      jwt.sign(claims, JWT_SECRET, { ...options, expiresIn: "5m", subject }))
+  ];
+  for (const token of tokens) {
+    const result = await runMiddleware({ authorization: `Bearer ${token}` });
+    assert.equal(result.nextCalled, false);
+    assert.equal(result.res.statusCode, 401);
+  }
+});

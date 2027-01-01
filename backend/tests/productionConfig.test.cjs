@@ -137,3 +137,22 @@ test("rejects zero and administrator IDs above PostgreSQL BIGINT range", () => {
     );
   }
 });
+test("rejects ambiguous sslmode and query connection target overrides", () => {
+  const url = validEnv().DATABASE_URL;
+  for (const suffix of ["&sslmode=disable", "&sslmode=verify-full"]) {
+    assert.throws(() => validateProductionEnv(validEnv({ DATABASE_URL: url + suffix })), /sslmode=verify-full exactly once/);
+  }
+  for (const suffix of ["&host=other.invalid", "&hostaddr=127.0.0.1", "&port=1234", "&user=other", "&password=synthetic", "&dbname=other", "&ssl=0"]) {
+    assert.throws(() => validateProductionEnv(validEnv({ DATABASE_URL: url + suffix })), /must not override/);
+  }
+});
+
+test("rejects universal trusted proxy CIDRs while allowing bounded routes", () => {
+  const { resolveTrustProxySetting } = require("../security/trustProxyPolicy");
+  for (const trust of ["0.0.0.0/0", "::/0", "loopback,0.0.0.0/0", "0.0.0.0/00"]) {
+    assert.throws(() => validateProductionEnv(validEnv({ TRUST_PROXY: trust })), /TRUST_PROXY/);
+  }
+  assert.equal(resolveTrustProxySetting({ NODE_ENV: "production" }), 1);
+  assert.equal(resolveTrustProxySetting({ TRUST_PROXY: "10.0.0.0/8" }), "10.0.0.0/8");
+  assert.equal(resolveTrustProxySetting({ TRUST_PROXY: "2001:db8::/32" }), "2001:db8::/32");
+});

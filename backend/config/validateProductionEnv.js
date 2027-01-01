@@ -39,8 +39,16 @@ function validateProductionEnv(env = process.env) {
         errors.push("DATABASE_URL must identify a database.");
       }
 
-      if (databaseUrl.searchParams.get("sslmode") !== "verify-full") {
-        errors.push("DATABASE_URL must include sslmode=verify-full.");
+      const sslModes = databaseUrl.searchParams.getAll("sslmode");
+      if (sslModes.length !== 1 || sslModes[0] !== "verify-full") {
+        errors.push("DATABASE_URL must include sslmode=verify-full exactly once.");
+      }
+
+      // pg-connection-string interprets query parameters as connection options.
+      // Refuse alternate connection targets/credentials that bypass URL checks.
+      const forbiddenOverrides = new Set(["host", "hostaddr", "port", "user", "password", "database", "dbname", "ssl"]);
+      if ([...databaseUrl.searchParams.keys()].some(key => forbiddenOverrides.has(key.toLowerCase()))) {
+        errors.push("DATABASE_URL must not override the connection target, credentials, or TLS via query parameters.");
       }
 
 

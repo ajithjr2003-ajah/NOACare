@@ -3,6 +3,7 @@
 const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
 const pilot = require("../pilotAdmin/policy.cjs");
+const { normalizePositivePgBigIntId } = require("../security/positivePgBigIntId");
 const {
   getSessionCookieName,
   parseCookies
@@ -62,11 +63,13 @@ const authMiddleware = async (req, res, next) => {
     }
 
     const decoded = jwt.verify(authentication.token, process.env.JWT_SECRET, {
+      algorithms: ["HS256"],
       issuer: "NOACare",
       audience: "NOACare-API",
     });
 
-    if (!decoded.sub || !/^\d+$/.test(String(decoded.sub))) {
+    const subjectId = normalizePositivePgBigIntId(decoded?.sub);
+    if (!subjectId || !Number.isSafeInteger(decoded.exp) || decoded.exp <= 0) {
       return res.status(401).json({
         success: false,
         message: "Invalid authentication token.",
@@ -79,7 +82,7 @@ const authMiddleware = async (req, res, next) => {
        FROM healthcare_professionals
        WHERE id = $1
        LIMIT 1`,
-      [decoded.sub]
+      [subjectId]
     );
 
     if (account.rowCount !== 1 || account.rows[0].account_status !== "active" || !pilot.canLogin(pilotConfig, account.rows[0])) {
@@ -101,7 +104,7 @@ const authMiddleware = async (req, res, next) => {
 
     req.sessionExpiresAt = Number(decoded.exp) * 1000;
     req.user = {
-      id: String(decoded.sub),
+      id: subjectId,
       role: pilotConfig ? account.rows[0].professional_role : decoded.role,
       ...(pilotConfig ? {pilotOwner:pilot.isOwner(pilotConfig,account.rows[0])} : {}),
       tokenVersion,

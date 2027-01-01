@@ -4,10 +4,10 @@ import {
 } from '../clinicalRules/indiaHybridEvidenceRegistry.mjs';
 
 export const APP_METADATA = Object.freeze({
-  publicVersion: '1.29 (review candidate)',
+  publicVersion: '1.30 (review candidate)',
   applicationName: 'NOACare',
   applicationVersion: '2.4.0-india-hybrid-stage7',
-  buildIdentifier: 'noacare-workspace-1.29-review-candidate',
+  buildIdentifier: 'noacare-workspace-1.30-review-candidate',
   baselineCommit: '15b96caa5b1e303ed58248b773ce79483921d284',
   clinicalEngineVersion: HYBRID_ENGINE_VERSION,
   clinicalEvidenceVersion: HYBRID_REGISTRY_VERSION,

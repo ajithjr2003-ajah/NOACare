@@ -18,7 +18,7 @@ function isValidIpOrCidr(token) {
 
   const prefix = Number(prefixText);
   const maxPrefix = ipVersion === 4 ? 32 : 128;
-  return Number.isInteger(prefix) && prefix >= 0 && prefix <= maxPrefix;
+  return Number.isInteger(prefix) && prefix > 0 && prefix <= maxPrefix;
 }
 
 /**
