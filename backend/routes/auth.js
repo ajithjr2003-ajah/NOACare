@@ -244,13 +244,14 @@ router.post("/register", limitRegistration, strictCsrfProtection, async (req, re
       professionalDeclaration,
     } = req.body || {};
 
-    // 1. Validate required fields (professional details are optional for public self-registration)
+    // 1. Validate required fields (NOACare 1.34: exclusively for healthcare professionals and authorized trainees)
 
     if (
       !fullName ||
       !professionalEmail ||
       !username ||
-      !password
+      !password ||
+      (!pilotConfig && (!professionRole || !registrationNumber || !country))
     ) {
       return res.status(400).json({
         success: false,
@@ -265,9 +266,7 @@ router.post("/register", limitRegistration, strictCsrfProtection, async (req, re
       typeof professionalEmail !== "string" ||
       typeof username !== "string" ||
       typeof password !== "string" ||
-      (professionRole !== undefined && professionRole !== null && typeof professionRole !== "string") ||
-      (registrationNumber !== undefined && registrationNumber !== null && typeof registrationNumber !== "string") ||
-      (country !== undefined && country !== null && typeof country !== "string")
+      (!pilotConfig && (typeof professionRole !== "string" || typeof registrationNumber !== "string" || typeof country !== "string"))
     ) {
       return res.status(400).json({
         success: false,
@@ -278,13 +277,13 @@ router.post("/register", limitRegistration, strictCsrfProtection, async (req, re
     const cleanName = cleanString(fullName);
     const cleanEmail = cleanString(professionalEmail).toLowerCase();
     const cleanUsername = cleanString(username).toLowerCase();
-    const cleanRole = pilotEnrollment?.role || cleanString(professionRole).toLowerCase() || "other_healthcare_professional";
-    const cleanCountry = pilotEnrollment?.country || cleanString(country) || "Not specified";
+    const cleanRole = pilotEnrollment?.role || cleanString(professionRole).toLowerCase();
+    const cleanCountry = pilotEnrollment?.country || cleanString(country);
 
     const cleanInstitution =
-      pilotEnrollment?.institution || cleanString(institution) || "Self-registered account";
+      pilotEnrollment?.institution || cleanString(institution) || "Independent Practitioner";
 
-    const cleanRegistrationNumber = pilotEnrollment?.registrationNumber || cleanString(registrationNumber) || "SELF-REGISTERED";
+    const cleanRegistrationNumber = pilotEnrollment?.registrationNumber || cleanString(registrationNumber);
 
     // 3. Validate name
 
